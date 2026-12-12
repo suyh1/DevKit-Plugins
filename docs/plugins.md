@@ -1,10 +1,18 @@
 # Official plugin guide
 
-Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. Check for updates and install or enable a package. You can also run the commands below. For offline import, keep the signed catalog next to the package.
+Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. To install online, check for updates and select a package or run one of the commands below.
 
 Existing developer tools keep their original entries. Select a file or enter text in the tool, then run it after installation. The desktop command also supports disable, enable, update and uninstall.
 
 [Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)
+
+## Install offline from a folder
+
+1. Download the `.devkit-plugin` files you need from the [official release](https://github.com/suyh1/DevKit-Plugins/releases/tag/official-plugins). Keep them together at the top level of one folder. DevKit verifies packages against its built-in or cached signed catalog. For newer packages, include the matching [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json) in the same folder.
+2. Copy the folder to the offline computer. In the desktop sidebar, open **Official plugins → Offline installation → Choose folder**. DevKit remembers the folder and lists its packages without installing them. Subfolders are skipped.
+3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.
+
+DevKit 3.5.0 requires **Offline import** for each file. Folder installation requires a newer desktop version. You can still import individual files after upgrading.
 
 ## Intelligence
 

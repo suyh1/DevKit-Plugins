@@ -7,7 +7,9 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 <!-- downloads -->
 [What each plugin does, with inputs, results and commands](docs/plugins.md)
 
-Choose the SSH target platform. Download the [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json) alongside offline packages. Search requires plugin API 2 and optional tools require API 3. DevKit 3.5.0 includes these features.
+For remote hosting, match the SSH target platform. Search requires plugin API 2 and optional tools require API 3. DevKit 3.5.0 includes these features.
+
+To install offline, save the packages and [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json) in one folder. In **Official plugins**, choose **Offline installation → Choose folder**. DevKit 3.5.0 supports **Offline import** for one package at a time.
 
 ### Intelligence
 

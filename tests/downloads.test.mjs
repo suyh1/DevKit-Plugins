@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { descriptors, validateGuide } from '../scripts/descriptors.mjs';
+import { base, descriptors, validateGuide } from '../scripts/descriptors.mjs';
 import { guide, packages, releaseNotes } from '../scripts/downloads.mjs';
 
 test('one bilingual section per category with a download per target', () => {
@@ -11,6 +11,21 @@ test('one bilingual section per category with a download per target', () => {
   assert.equal(notes.match(/### /g).length, 2);
   assert.equal(notes.match(/Linux ARM64/g).length, 2);
   assert.equal(notes.match(/node.devkit-plugin/g).length, 4);
+});
+
+test('offline folder instructions remain available in both languages and point to the signed release', () => {
+  const notes = releaseNotes([]);
+  for (const english of [true, false]) {
+    const doc = guide([], english);
+    const workflow = english ? 'Offline installation → Choose folder' : '离线安装 → 选择文件夹';
+    for (const text of [doc, notes]) {
+      assert.ok(text.includes(workflow));
+      assert.ok(text.includes(base + 'official-plugins.json'));
+      assert.match(text, english ? /3\.5\.0.*Offline import/i : /3\.5\.0.*离线导入/);
+    }
+    assert.ok(doc.includes('/releases/tag/official-plugins'));
+    assert.match(doc, english ? /install together.*Rescan/ : /一起安装.*重新扫描/);
+  }
 });
 
 test('every plugin has a bilingual guide, current platform downloads and commands', async () => {

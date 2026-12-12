@@ -7,7 +7,9 @@
 <!-- downloads -->
 [查看每个插件的功能、输入输出与安装命令](docs/plugins.zh-CN.md)
 
-远程托管按 SSH 目标机选择。离线安装建议同时下载[签名清单](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json)。搜索插件需要接口 2，工具插件需要接口 3。DevKit 3.5.0 已内置这些功能。
+远程托管按 SSH 目标机选择。搜索插件需要接口 2，工具插件需要接口 3。DevKit 3.5.0 已内置这些功能。
+
+离线使用时，把插件包和[签名清单](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json)放在同一文件夹，打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 3.5.0 请用 **离线导入** 逐个安装。
 
 ### 智能增强
 
