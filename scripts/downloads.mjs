@@ -35,8 +35,8 @@ export function packages(specs) {
 
 export function guide(specs, english) {
   const lines = [english ? '# Official plugin guide' : '# 官方插件功能与使用指南', '',
-    english ? 'Open **Preferences → Official plugins** on the host. Check for updates and install or enable a package. You can also run the commands below. For offline import, keep the signed catalog next to the package.'
-      : '在提供功能的主机打开 **偏好设置 → 官方插件**，检查更新后安装或启用，也可使用下方命令。离线导入时请将签名清单与插件包放在一起。',
+    english ? 'Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. Check for updates and install or enable a package. You can also run the commands below. For offline import, keep the signed catalog next to the package.'
+      : '在提供功能的主机上，从桌面端侧栏打开 **官方插件**（旧版入口在偏好设置中）。检查更新后安装或启用，也可使用下方命令。离线导入时请将签名清单与插件包放在一起。',
     '', english ? 'Existing developer tools keep their original entries. Select a file or enter text in the tool, then run it after installation. The desktop command also supports disable, enable, update and uninstall.'
       : '已有工具保留原入口。在工具内选好文件或输入内容，安装后即可执行。桌面命令也支持停用、启用、更新和卸载。',
     '', english ? '[Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)' : '[下载与兼容性](../README.zh-CN.md) · [English](plugins.md)'];

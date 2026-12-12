@@ -1,6 +1,6 @@
 # Official plugin guide
 
-Open **Preferences → Official plugins** on the host. Check for updates and install or enable a package. You can also run the commands below. For offline import, keep the signed catalog next to the package.
+Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. Check for updates and install or enable a package. You can also run the commands below. For offline import, keep the signed catalog next to the package.
 
 Existing developer tools keep their original entries. Select a file or enter text in the tool, then run it after installation. The desktop command also supports disable, enable, update and uninstall.
 
