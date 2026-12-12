@@ -1,0 +1,22 @@
+{
+  "id": "sqlite-viewer",
+  "name": "SQLite 离线查看器",
+  "nameEn": "Offline SQLite viewer",
+  "category": "databases",
+  "icon": "database",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "sqlite-inspect"
+  ],
+  "description": "只读查看本地数据库的表、索引和建表语句，按关键字筛选记录。无需配置数据库连接。",
+  "descriptionEn": "Browse tables, indexes and DDL in a local database and filter rows by keyword. No connection or writes are required.",
+  "entry": "SQLite 数据库离线查看器",
+  "entryEn": "SQLite browser",
+  "input": "SQLite 3 数据库文件",
+  "inputEn": "SQLite 3 database file",
+  "output": "结构清单、分页记录和 CSV",
+  "outputEn": "Schema report, paged rows and CSV"
+}

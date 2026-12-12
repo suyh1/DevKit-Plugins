@@ -63,3 +63,9 @@ Declare the user-facing `category` from `registry/categories.json`, technical `k
 Offline smart search uses plugin API 2 and ships the model, tokenizer, cached vectors, WASM and module worker. The host supplies action phrases. Missing embeddings are computed locally and scores returned in the original order. The host selects actions and parameters. Older hosts ignore this plugin.
 
 Run `node plugins/task-search/index.mjs --check` to validate cached vectors. After changing the model, use `node plugins/task-search/index.mjs --rebuild` to recompute the existing phrases in `plugins/task-search/assets/action-vectors.json`. Bump the plugin version and digest when the index changes.
+
+## Keeping the guide current
+
+Each plugin.json declares name, description, entry, input and output in Chinese and with an En suffix in English. Update the fields with the behavior. Every build regenerates both READMEs and the [plugin guide](plugins.md). Run `npm run docs:update` for documentation alone. CI validates required fields and syncs generated changes to main after publishing.
+
+API 3 tool plugins declare kind tool, capability tool-worker-v1 and a list of supported tool IDs. Register a handler in tool.ts via sdk/tool.ts. The host handles file selection, previews, cancellation and saving. Modules run in workers and return text, file reports or images. Coordinate host support before introducing a new tool entry.

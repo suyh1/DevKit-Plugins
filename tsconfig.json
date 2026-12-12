@@ -11,6 +11,17 @@
   "include": [
     "plugins/project-todos/src",
     "sdk/*.d.ts",
-    "plugins/task-search/*.ts"
+    "plugins/task-search/*.ts",
+    "sdk/tool.ts",
+    "plugins/excel/*.ts",
+    "plugins/parquet/*.ts",
+    "plugins/sqlite-viewer/*.ts",
+    "plugins/font-inspector/*.ts",
+    "plugins/svg-optimizer/*.ts",
+    "plugins/geography/*.ts",
+    "plugins/image-tools/*.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts"
   ]
 }

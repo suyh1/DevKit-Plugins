@@ -7,5 +7,13 @@
   "category": "graphics",
   "icon": "diagram",
   "nameEn": "Mermaid diagrams",
-  "capability": "mermaid-v1"
+  "capability": "mermaid-v1",
+  "description": "把流程、时序、状态和实体关系图的定义渲染为可导出的图形。",
+  "descriptionEn": "Render flowcharts, sequence, state and entity relationship diagrams locally.",
+  "entry": "Mermaid 离线绘图",
+  "entryEn": "Mermaid diagrams",
+  "input": "Mermaid 源码或 .mmd 文件",
+  "inputEn": "Mermaid source or an .mmd file",
+  "output": "图形预览和 SVG",
+  "outputEn": "Diagram preview and SVG"
 }

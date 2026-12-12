@@ -1,0 +1,28 @@
+{
+  "id": "geography",
+  "name": "地理与坐标",
+  "nameEn": "Geography and coordinates",
+  "category": "data",
+  "icon": "map",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "geo-coordinates",
+    "coord-convert",
+    "geojson-map"
+  ],
+  "description": "提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。",
+  "descriptionEn": "Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.",
+  "entry": "经纬度工具、多坐标系离线转换、GeoJSON 离线地图",
+  "entryEn": "Geographic coordinates, coordinate conversion or GeoJSON viewer",
+  "input": "坐标文本、WKT、Polyline 或 GeoJSON",
+  "inputEn": "Coordinates, WKT, Polyline or GeoJSON",
+  "output": "坐标表、转换后的几何数据、地图和测量报告",
+  "outputEn": "Coordinate tables, converted geometry, maps and measurements",
+  "libraries": [
+    "geographiclib-dms",
+    "geographiclib-geodesic"
+  ]
+}

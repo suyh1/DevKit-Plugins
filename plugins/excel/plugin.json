@@ -1,0 +1,25 @@
+{
+  "id": "excel",
+  "name": "Excel 工作簿检查",
+  "nameEn": "Excel workbook inspector",
+  "category": "data",
+  "icon": "sheet",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "excel-inspect"
+  ],
+  "description": "切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。",
+  "descriptionEn": "Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas.",
+  "entry": "Excel 工作簿检查",
+  "entryEn": "Excel workbook inspector",
+  "input": "XLSX 工作簿",
+  "inputEn": "XLSX workbook",
+  "output": "公式清单、当前表的 CSV 数据",
+  "outputEn": "Formula list and CSV data for the selected sheet",
+  "libraries": [
+    "exceljs"
+  ]
+}

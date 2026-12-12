@@ -12,5 +12,13 @@
   "category": "runtime",
   "icon": "server",
   "nameEn": "Remote Node.js runtime",
-  "capability": "ssh-node-v1"
+  "capability": "ssh-node-v1",
+  "description": "当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。",
+  "descriptionEn": "Supply a portable runtime when the SSH target lacks compatible Node.js. Choose the target platform. Skip this if Node.js is already available.",
+  "entry": "远程主机 → 远程托管",
+  "entryEn": "Remote hosts → Remote hosting",
+  "input": "SSH 目标机与托管配置",
+  "inputEn": "SSH target and hosting settings",
+  "output": "供远程托管服务使用的 Node.js 24 运行环境",
+  "outputEn": "Node.js 24 runtime for the managed service"
 }

@@ -1,0 +1,27 @@
+{
+  "id": "parquet",
+  "name": "Parquet 数据查看",
+  "nameEn": "Parquet viewer",
+  "category": "data",
+  "icon": "table",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "parquet-view"
+  ],
+  "description": "先看字段和类型，再选择列、起始行和行数，检查缺失值。",
+  "descriptionEn": "Inspect schema and null counts for a selected range of rows and columns.",
+  "entry": "Parquet 数据查看",
+  "entryEn": "Parquet viewer",
+  "input": "Parquet 或 PQ 文件",
+  "inputEn": "Parquet or PQ file",
+  "output": "字段统计、所选行列的 CSV",
+  "outputEn": "Column statistics and CSV for the selected range",
+  "libraries": [
+    "hyparquet",
+    "hyparquet-compressors",
+    "fzstd"
+  ]
+}

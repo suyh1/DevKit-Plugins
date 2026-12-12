@@ -1,0 +1,23 @@
+{
+  "id": "font-inspector",
+  "name": "字体检查",
+  "nameEn": "Font inspector",
+  "category": "graphics",
+  "icon": "type",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "font-inspect"
+  ],
+  "description": "预览字体，核对字重和字符覆盖。WOFF2 提供容器信息与预览，完整覆盖统计请用 TTF、OTF 或 WOFF。",
+  "descriptionEn": "Preview typefaces and inspect weights and glyph coverage. WOFF2 provides container details and preview. Use TTF, OTF or WOFF for full coverage.",
+  "entry": "字体文件检查器",
+  "entryEn": "Font inspector",
+  "input": "TTF、OTF、TTC、WOFF 或 WOFF2",
+  "inputEn": "TTF, OTF, TTC, WOFF or WOFF2",
+  "output": "多字号预览和元数据表",
+  "outputEn": "Multi-size preview and metadata table",
+  "libraries": []
+}

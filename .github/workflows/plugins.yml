@@ -67,3 +67,16 @@ jobs:
         run: node scripts/publish.mjs
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Sync generated plugin guides on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/downloads.mjs
+          git add README.md README.zh-CN.md docs/plugins.md docs/plugins.zh-CN.md
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Refresh the official plugin guides / 同步官方插件功能介绍"
+            gh auth setup-git
+            git push origin HEAD:main
+          fi

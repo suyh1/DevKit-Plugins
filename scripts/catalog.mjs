@@ -1,24 +1,28 @@
 import { searchFiles } from '../plugins/task-search/build.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { base, root, readJson, targets } from './descriptors.mjs';
 import { checkIdentity, digest } from '../sdk/package.mjs';
 import JSZip from 'jszip';
 
-export const root = fileURLToPath(new URL('../', import.meta.url));
 export const out = path.join(root, 'dist');
-export const release = 'official-plugins';
-export const base = 'https://github.com/suyh1/DevKit-Plugins/releases/download/' + release + '/';
-export const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
-export const targets = { 'win32-x64': 'Windows x64', 'linux-x64': 'Linux x64', 'linux-arm64': 'Linux ARM64' };
 
 export async function verify() {
   const { plugins } = await readJson(path.join(out, 'official-plugins.json'));
   const pins = await readJson(path.join(root, 'registry/versions.json'));
   const remaining = new Set(Object.keys(pins));
   const categories = await readJson(path.join(root, 'registry/categories.json'));
+  const tools = new Set();
   for (const item of plugins) {
     checkIdentity(item);
+    if (item.kind === 'tool') {
+      if (item.capability !== 'tool-worker-v1' || item.apiVersion !== 3 || !Array.isArray(item.tools) || !item.tools.length)
+        throw new Error('Invalid tool contract: ' + item.id);
+      for (const tool of item.tools) {
+        if (!/^[a-z][a-z0-9-]+$/.test(tool) || tools.has(tool)) throw new Error('Invalid or duplicate tool: ' + tool);
+        tools.add(tool);
+      }
+    }
     if (!Object.hasOwn(categories, item.category) || categories[item.category][0] !== item.categoryName ||
         categories[item.category][1] !== item.categoryEn || !item.nameEn || !item.icon || !item.kind || !item.capability ||
         item.platforms.length !== 1 || (item.kind === 'runtime' ? !targets[item.platforms[0]] || targets[item.platforms[0]] !== item.targetName : item.platforms[0] !== 'all'))
@@ -33,7 +37,7 @@ export async function verify() {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     if (manifest.id !== id || manifest.version !== version) throw new Error('Wrong manifest: ' + filename);
-    const required = id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
+    const required = item.kind === 'tool' ? ['tool.js'] : id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
       ? ['ui.js','ui.css','server/todo-lists.mjs','shared/todo-text.mjs'] : ['runtime.gz','LICENSE'];
     for (const member of required) if (!zip.file(member)) throw new Error('Missing ' + member);
     console.log('Verified', filename, item.sha256);

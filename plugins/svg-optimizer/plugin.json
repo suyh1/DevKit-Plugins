@@ -1,0 +1,25 @@
+{
+  "id": "svg-optimizer",
+  "name": "SVG 图像优化",
+  "nameEn": "SVG optimizer",
+  "category": "graphics",
+  "icon": "vector",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "svg-optimize"
+  ],
+  "description": "清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。",
+  "descriptionEn": "Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.",
+  "entry": "SVG 图像优化",
+  "entryEn": "SVG optimizer",
+  "input": "SVG 源码",
+  "inputEn": "SVG source",
+  "output": "优化前后预览和 SVG 源码",
+  "outputEn": "Before and after previews and optimized SVG",
+  "libraries": [
+    "svgo"
+  ]
+}

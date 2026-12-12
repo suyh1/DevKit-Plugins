@@ -7,5 +7,13 @@
   "category": "intelligence",
   "icon": "search",
   "nameEn": "Offline smart search",
-  "capability": "task-search-v1"
+  "capability": "task-search-v1",
+  "description": "在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。",
+  "descriptionEn": "Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.",
+  "entry": "总览、工具库、全局搜索",
+  "entryEn": "Overview, tool library and global search",
+  "input": "想做的事情，例如“想让手机收到电脑里的这份文件”",
+  "inputEn": "A request in Chinese, such as “想让手机收到电脑里的这份文件”",
+  "output": "匹配的工具或共享操作",
+  "outputEn": "Suggested tools or shared actions"
 }

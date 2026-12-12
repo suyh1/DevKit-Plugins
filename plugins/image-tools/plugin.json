@@ -1,0 +1,28 @@
+{
+  "id": "image-tools",
+  "name": "图片处理工具箱",
+  "nameEn": "Image toolkit",
+  "category": "graphics",
+  "icon": "image",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "image-compress",
+    "pixel-diff",
+    "favicon-kit"
+  ],
+  "description": "比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。",
+  "descriptionEn": "Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.",
+  "entry": "图片压缩对照、截图像素对比、站点图标包",
+  "entryEn": "Image compression, screenshot diff or site icons",
+  "input": "一张图片或两张同尺寸截图",
+  "inputEn": "One image or two equal-size screenshots",
+  "output": "压缩图片、差异热图或包含 PNG、ICO、清单和链接示例的 ZIP",
+  "outputEn": "Compressed images, a heatmap or a ZIP containing PNGs, ICO, a manifest and sample links",
+  "libraries": [
+    "jszip",
+    "pixelmatch"
+  ]
+}

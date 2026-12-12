@@ -22,5 +22,33 @@
   "task-search": {
     "version": "1.0.0",
     "sha256": "1de7e82758d33f45c21cd7a617afdfc14f371e4bc46ad6e8a162b7531a447e19"
+  },
+  "excel": {
+    "version": "1.0.0",
+    "sha256": "2504fb3dd18ac844cd6f426bf8a41e7fd4c54b149627e5cee963ba7401373b94"
+  },
+  "parquet": {
+    "version": "1.0.0",
+    "sha256": "c3df0deebc5d817a5f021b2edd6e4bbfeaa296bc268ae60c1cce99d1aa32987e"
+  },
+  "font-inspector": {
+    "version": "1.0.0",
+    "sha256": "bcd2b707504c234e7e5eedc299a1f84d68f7c7c27aebb0614af27ce98785e92d"
+  },
+  "geography": {
+    "version": "1.0.0",
+    "sha256": "965e8624ae7777d4ca516ef29d04019aae61a33882c456d874cde0d2470a1a99"
+  },
+  "image-tools": {
+    "version": "1.0.0",
+    "sha256": "67a58007a23654c6be53a1fe4c5c4b97c58948ba8560d048bd6146742c7701de"
+  },
+  "svg-optimizer": {
+    "version": "1.0.0",
+    "sha256": "9873fcec9c402d141d7ce1c38ba2150d9ccb252c3292fbbf936ed53f021d2072"
+  },
+  "sqlite-viewer": {
+    "version": "1.0.0",
+    "sha256": "5d5147473b135171b1d81ea0279ed7fb32cf7143162e0967a9c3cf4f3bcec6c2"
   }
 }

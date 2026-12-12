@@ -7,5 +7,13 @@
   "category": "collaboration",
   "icon": "checklist",
   "nameEn": "Todo lists",
-  "capability": "project-todos-v1"
+  "capability": "project-todos-v1",
+  "description": "记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。",
+  "descriptionEn": "Organize tasks, subtasks and recurring work and share lists with authorized browser users.",
+  "entry": "待办清单，在提供共享服务的主机上安装",
+  "entryEn": "Todo lists on the sharing host",
+  "input": "任务文本、清单文件、完成状态",
+  "inputEn": "Task text, list files and completion status",
+  "output": "可编辑、归档和导出的清单",
+  "outputEn": "Editable lists with archiving and export"
 }
