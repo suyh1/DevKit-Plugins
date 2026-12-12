@@ -1,3 +1,4 @@
+import { releaseNotes } from './downloads.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -49,3 +50,5 @@ if (missing.length) gh('release', 'upload', tag, ...missing.map(file => file.sou
 if (!assets.some(asset => asset.name === 'official-plugins.json' && asset.digest === 'sha256:' + digest(bytes)))
   gh('release', 'upload', tag, '--clobber', catalog);
 console.log('Published', missing.length, 'new plugin packages');
+
+gh('release', 'edit', tag, '--notes', releaseNotes(plugins));

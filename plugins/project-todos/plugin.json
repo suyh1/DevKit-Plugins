@@ -3,5 +3,9 @@
   "name": "待办清单",
   "kind": "workspace",
   "version": "1.0.0",
-  "apiVersion": 1
+  "apiVersion": 1,
+  "category": "collaboration",
+  "icon": "checklist",
+  "nameEn": "Todo lists",
+  "capability": "project-todos-v1"
 }

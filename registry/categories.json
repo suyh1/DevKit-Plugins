@@ -1,0 +1,42 @@
+{
+  "intelligence": [
+    "智能增强",
+    "Intelligence"
+  ],
+  "development": [
+    "开发工具",
+    "Development"
+  ],
+  "data": [
+    "数据处理",
+    "Data processing"
+  ],
+  "databases": [
+    "数据库",
+    "Databases"
+  ],
+  "graphics": [
+    "图形与设计",
+    "Graphics and design"
+  ],
+  "collaboration": [
+    "文档与协作",
+    "Documents and collaboration"
+  ],
+  "network": [
+    "网络与通信",
+    "Networking"
+  ],
+  "operations": [
+    "运维与部署",
+    "Operations and deployment"
+  ],
+  "security": [
+    "安全与审计",
+    "Security and auditing"
+  ],
+  "runtime": [
+    "运行时与驱动",
+    "Runtimes and drivers"
+  ]
+}

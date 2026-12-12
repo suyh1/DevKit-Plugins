@@ -1,0 +1,11 @@
+{
+  "id": "task-search",
+  "name": "离线智能搜索",
+  "kind": "enhancement",
+  "version": "1.0.0",
+  "apiVersion": 2,
+  "category": "intelligence",
+  "icon": "search",
+  "nameEn": "Offline smart search",
+  "capability": "task-search-v1"
+}

@@ -8,5 +8,9 @@
     "win32-x64",
     "linux-x64",
     "linux-arm64"
-  ]
+  ],
+  "category": "runtime",
+  "icon": "server",
+  "nameEn": "Remote Node.js runtime",
+  "capability": "ssh-node-v1"
 }

@@ -26,6 +26,7 @@ jobs:
           key: node-archives-${{ hashFiles('plugins/ssh-node/runtimes.mjs') }}
       - run: npm run build
       - run: npm run verify
+      - run: npm run test:docs
       - uses: actions/upload-artifact@v4
         with:
           name: official-plugins

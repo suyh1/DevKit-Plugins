@@ -18,5 +18,9 @@
   "project-todos": {
     "version": "1.0.0",
     "sha256": "813f916cef8d31ca99984bfc38b35e1b8e2d33e1b75bf0cc45f03eb573a66fa8"
+  },
+  "task-search": {
+    "version": "1.0.0",
+    "sha256": "1de7e82758d33f45c21cd7a617afdfc14f371e4bc46ad6e8a162b7531a447e19"
   }
 }

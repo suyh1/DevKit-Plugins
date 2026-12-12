@@ -3,5 +3,9 @@
   "name": "Mermaid 绘图",
   "kind": "renderer",
   "version": "1.0.0",
-  "apiVersion": 1
+  "apiVersion": 1,
+  "category": "graphics",
+  "icon": "diagram",
+  "nameEn": "Mermaid diagrams",
+  "capability": "mermaid-v1"
 }

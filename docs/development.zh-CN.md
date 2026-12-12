@@ -61,3 +61,9 @@ npm run plugin -- build my-tool
 ## 独立更新
 
 支持签名清单的 DevKit 从本仓库的 official-plugins 预发布页获取更新。工作流在生成来源证明前使用 Ed25519 为 {schema, plugins} 的 UTF-8 JSON 签名。私钥只放在 Actions 的 DEVKIT_CATALOG_SIGNING_KEY 密钥中，更换公钥须先协调客户端更新。API 级别 1 沿用当前宿主接口。离线升级请将 official-plugins.json 与安装包一起分发。早期客户端继续使用各自内置清单。
+
+## 官方目录与搜索插件
+
+在插件描述中分别填写用途分类 `category`（取自 `registry/categories.json`）、技术类型 `kind`、宿主接口 `capability`、内置图标名 `icon` 和中英文名称。平台由构建脚本按目标展开，通用包标记为 `all`。完整构建后运行 `npm run docs:update` 和 `npm run test:docs`，提交两份 README。工作流从同一目录生成分类下载说明。
+
+离线智能搜索使用插件接口 2。它自带本地模型、词表、预计算索引、WASM 和模块 Worker。宿主传入每个操作的短语，插件在本地补算未收录的短语，按原顺序返回分数。选择操作和参数由宿主负责。旧版主程序会忽略这项插件。

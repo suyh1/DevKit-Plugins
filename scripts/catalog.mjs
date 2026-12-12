@@ -1,3 +1,4 @@
+import { searchFiles } from '../plugins/task-search/build.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +15,14 @@ export const targets = { 'win32-x64': 'Windows x64', 'linux-x64': 'Linux x64', '
 export async function verify() {
   const { plugins } = await readJson(path.join(out, 'official-plugins.json'));
   const pins = await readJson(path.join(root, 'registry/versions.json'));
-  const remaining = new Set(['mermaid', 'project-todos', ...Object.keys(targets).map(t => 'ssh-node-' + t)]);
+  const remaining = new Set(Object.keys(pins));
+  const categories = await readJson(path.join(root, 'registry/categories.json'));
   for (const item of plugins) {
     checkIdentity(item);
+    if (!Object.hasOwn(categories, item.category) || categories[item.category][0] !== item.categoryName ||
+        categories[item.category][1] !== item.categoryEn || !item.nameEn || !item.icon || !item.kind || !item.capability ||
+        item.platforms.length !== 1 || (item.kind === 'runtime' ? !targets[item.platforms[0]] || targets[item.platforms[0]] !== item.targetName : item.platforms[0] !== 'all'))
+      throw new Error('Invalid metadata: ' + item.id);
     const { id, filename, version } = item;
     if (!remaining.delete(id) || filename !== id + '-' + version + '.devkit-plugin' || item.url !== base + filename)
       throw new Error('Unexpected plugin: ' + id);
@@ -27,7 +33,7 @@ export async function verify() {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     if (manifest.id !== id || manifest.version !== version) throw new Error('Wrong manifest: ' + filename);
-    const required = id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
+    const required = id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
       ? ['ui.js','ui.css','server/todo-lists.mjs','shared/todo-text.mjs'] : ['runtime.gz','LICENSE'];
     for (const member of required) if (!zip.file(member)) throw new Error('Missing ' + member);
     console.log('Verified', filename, item.sha256);

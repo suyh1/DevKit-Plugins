@@ -11,21 +11,25 @@
     "plugin": "node sdk/cli.mjs",
     "build": "node scripts/build.mjs",
     "verify": "node scripts/verify.mjs",
-    "test": "tsc --noEmit && node --test tests/*.test.mjs && vitest run plugins/project-todos"
+    "test": "tsc --noEmit && node --test tests/*.test.mjs && vitest run plugins/project-todos",
+    "docs:update": "node scripts/downloads.mjs",
+    "docs:check": "node scripts/downloads.mjs --check",
+    "test:docs": "npm run docs:check && node --test tests/downloads.test.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.1",
-    "@codemirror/view": "6.43.15",
     "@codemirror/state": "6.7.6",
-    "codemirror": "6.0.2",
-    "lucide-react": "0.468.0",
-    "react": "19.3.1",
-    "vite": "8.3.5",
-    "jszip": "3.10.2",
-    "pako": "1.0.11",
-    "mermaid": "12.3.0",
-    "vitest": "5.0.5",
+    "@codemirror/view": "6.43.15",
+    "@huggingface/transformers": "3.8.1",
     "@types/react": "19.3.0",
-    "typescript": "5.9.3"
+    "codemirror": "6.0.2",
+    "jszip": "3.10.2",
+    "lucide-react": "0.468.0",
+    "mermaid": "12.3.0",
+    "pako": "1.0.11",
+    "react": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
   }
 }

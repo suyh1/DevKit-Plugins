@@ -55,3 +55,9 @@ The official adapters share the [packager](../sdk/package.mjs). To reproduce the
 ## Independent updates
 
 DevKit builds that support signed catalogs use the stable official-plugins prerelease in this repository. CI signs the UTF-8 JSON of {schema, plugins} with Ed25519 before attestation. The private key is stored only in the DEVKIT_CATALOG_SIGNING_KEY Actions secret. Changing the verification key requires coordinating a host update. API level 1 preserves the current host contracts. For offline upgrades, distribute official-plugins.json alongside the package. Earlier clients continue using their bundled catalog.
+
+## Official catalog and search
+
+Declare the user-facing `category` from `registry/categories.json`, technical `kind`, host `capability`, built-in `icon` and both names in each descriptor. The builder expands targets and marks portable packages as `all`. After a full build run `npm run docs:update` and `npm run test:docs`. Commit both READMEs. The workflow generates grouped downloads from this same catalog.
+
+Offline smart search uses plugin API 2 and ships the model, tokenizer, cached vectors, WASM and module worker. The host supplies action phrases. Missing embeddings are computed locally and scores returned in the original order. The host selects actions and parameters. Older hosts ignore this plugin.
