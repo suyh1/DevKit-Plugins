@@ -37,6 +37,44 @@ Expect `hello`, then check `my-tool/dist/my-tool-1.0.0.devkit-plugin` and the pr
 
 Validation checks the descriptor and entry file. The development runner executes trusted local code with the current user's Node privileges and checks the return type. An empty permission list provides no sandbox. Only the two regular files above are packaged, each limited to 1 MiB. Bundle dependencies into the entry first. A local build does not register an official package.
 
+## Test tools and workspaces before publishing
+
+Use Node.js 24 and run `npm ci --ignore-scripts` in each checkout. Place DevKit and DevKit-Plugins in sibling directories or set `DEVKIT_PLUGINS_REPO` to the absolute path of the plugin checkout. Run only code you wrote or reviewed.
+
+After editing a plugin, use the following commands in the **DevKit host checkout**. By default, the host builds, installs and checks registration without a window. Use `--smoke` for Electron regression tests or `--desktop` for an interactive preview. For Electron, run `npm rebuild electron` in the host checkout first. Prefix the regression command with `xvfb-run -a` on headless Linux.
+
+```sh
+npm run dev:plugins -- cron-jobs protobuf
+npm run dev:plugins -- --changed
+npm run dev:plugins -- --smoke cron-jobs protobuf
+npm run dev:plugins -- --desktop cron-jobs protobuf
+```
+
+Use `--changed` to detect new and modified plugin files under `plugins/` before committing. Specify the plugin IDs explicitly for committed changes and edits outside that folder.
+
+To inspect the packages alone, run this command in the **plugin checkout**. It creates two `.devkit-plugin` files and an unsigned `dev-plugins.json` at the specified absolute path and prints the output paths. Use a fresh or empty directory outside the checkout each time. The script rejects relative paths, directory links as destinations and nonempty folders. It leaves `dist/`, the official catalog, version pins and guides untouched and skips signing and publishing.
+
+```sh
+node scripts/build.mjs --dev-output /tmp/devkit-review-01 cron-jobs protobuf
+```
+
+On Windows PowerShell, use `npm run build:dev -- "$env:TEMP\devkit-review-01" cron-jobs protobuf`. Specify at least one distinct directory name from `plugins/`. Selecting `serial-driver` or `ssh-node` builds all targets for that plugin. The catalog uses the same metadata format as a release. Integration tests read local files, and the URLs do not imply availability online. Regular installations still require a trusted signed catalog.
+
+### Add an unpublished entry
+
+Try the [tool example](../examples/demo-upper) and [workspace example](../examples/demo-panel) in a separate development checkout. These cross-platform commands create two plugin directories and stop on a file collision. No initial entry in `registry/versions.json` is needed.
+
+```sh
+node -e "const fs=require('node:fs'); for (const id of ['demo-upper','demo-panel']) fs.cpSync('examples/'+id,'plugins/'+id,{recursive:true,force:false,errorOnExist:true})"
+npm run build:dev -- /tmp/devkit-review-02 demo-upper demo-panel
+```
+
+For Windows PowerShell, replace the second command's path with `"$env:TEMP\devkit-review-02"`. The `demo-upper` worker converts `hello` to `HELLO`. The workspace factory exports `DemoPanel`, which displays `Hello, DevKit!` when active. Run `node --test tests/dev-output.test.mjs` to verify both examples in an isolated copy without adding them to your checkout.
+
+In the host checkout, run `npm run dev:plugins -- demo-upper --run demo-upper hello` to check the text output. Run `npm run dev:plugins -- --smoke demo-upper demo-panel` to exercise the temporary tool card and workspace. Each run rebuilds from current source, so you can retry without bumping the version. Temporary entries are local to the preview and grant no sharing permissions.
+
+For release, register new tool names, categories and input and output controls in the host. Register new workspace navigation entries, mount points and permissions there as well. Check overview matching. Keep trial examples out of production builds. See the [host integration guide](https://github.com/suyh1/DevKit/blob/main/docs/plugin-development.md#english) and follow the versioning steps below for release.
+
 ## Official adapters
 
 The official adapters share the [packager](../sdk/package.mjs). Early manifests contained only the ID and version. Current manifests carry bilingual metadata and target information. Keep ZIP member order, timestamps and line endings deterministic.

@@ -1,0 +1,20 @@
+{
+  "id": "demo-panel",
+  "version": "1.0.0",
+  "kind": "workspace",
+  "apiVersion": 4,
+  "capability": "workspace-ui-v1",
+  "components": ["DemoPanel"],
+  "category": "development",
+  "icon": "code",
+  "name": "工作区示例",
+  "nameEn": "Workspace example",
+  "description": "在工作区显示一条问候。",
+  "descriptionEn": "Display a greeting in a workspace.",
+  "entry": "工作区示例",
+  "entryEn": "Workspace example",
+  "input": "打开栏目",
+  "inputEn": "Open the workspace",
+  "output": "显示 Hello, DevKit!",
+  "outputEn": "Displays Hello, DevKit!"
+}

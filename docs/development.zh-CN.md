@@ -43,6 +43,44 @@ npm run plugin -- build my-tool
 
 `validate` 检查清单和入口文件，`dev` 会执行代码并检查返回值。空权限数组仅用于描述接口，开发命令没有沙箱。请勿运行未审查的第三方源码。打包只读取这两个普通文件，每份上限 1 MiB。依赖本地其他文件的工具应先打成单个入口。开发包不会自动进入官方清单。
 
+## 在发布前联调工具和工作区
+
+使用 Node.js 24，在 DevKit 与 DevKit-Plugins 两个仓库分别运行 `npm ci --ignore-scripts`。两个仓库可以放在同一级目录。放在其他位置时，将 `DEVKIT_PLUGINS_REPO` 设为插件仓库的绝对路径。只对自己编写或审查过的源码运行联调。
+
+修改已有插件后，从 **DevKit 主仓库** 运行以下命令。默认无窗口验证构建、安装和入口注册。`--smoke` 运行 Electron 回归，`--desktop` 打开交互预览。需要 Electron 时先在主仓库运行 `npm rebuild electron`，无显示器的 Linux 运行回归时加上 `xvfb-run -a` 前缀。
+
+```sh
+npm run dev:plugins -- cron-jobs protobuf
+npm run dev:plugins -- --changed
+npm run dev:plugins -- --smoke cron-jobs protobuf
+npm run dev:plugins -- --desktop cron-jobs protobuf
+```
+
+`--changed` 自动选择 `plugins/` 下尚未提交的新增和修改，已提交或仅修改 SDK 时请明确指定插件目录。
+
+只检查构建结果时，从 **插件仓库** 运行以下命令。它会在指定的绝对路径生成两个 `.devkit-plugin` 包和一份无签名的 `dev-plugins.json`，最后打印文件路径。每次使用仓库外全新的目录，或已存在的空目录。脚本拒绝相对路径、链接作为目标目录及非空目录。它不会更改 `dist/`、官方清单、版本记录或指南，也不执行签名和发布。
+
+```sh
+node scripts/build.mjs --dev-output /tmp/devkit-review-01 cron-jobs protobuf
+```
+
+在 Windows PowerShell 里也可使用 `npm run build:dev -- "$env:TEMP\devkit-review-01" cron-jobs protobuf`。每次至少选择一个 `plugins/` 下的目录名，不可重复。使用 `serial-driver` 或 `ssh-node` 时会构建该插件的全部目标平台。清单保留发行构建的元数据格式，联调读取本地包，URL 不代表已发布。正式安装仍需受信任的签名清单。
+
+### 新增尚未发布的入口
+
+在插件仓库复制[工具示例](../examples/demo-upper)和[工作区示例](../examples/demo-panel)即可试建。以下命令使用 Node.js，适用于各平台。它会创建两个新目录，遇到同名文件时停止。首次试建无需在 `registry/versions.json` 登记。
+
+```sh
+node -e "const fs=require('node:fs'); for (const id of ['demo-upper','demo-panel']) fs.cpSync('examples/'+id,'plugins/'+id,{recursive:true,force:false,errorOnExist:true})"
+npm run build:dev -- /tmp/devkit-review-02 demo-upper demo-panel
+```
+
+Windows 请将第二条命令中的路径替换为 `"$env:TEMP\devkit-review-02"`。工具注册的 `demo-upper` 接收 `hello`，返回 `HELLO`。工作区工厂提供 `DemoPanel`，激活后显示 `Hello, DevKit!`。运行 `node --test tests/dev-output.test.mjs` 可在独立副本中验证两个示例，原仓库不需要先复制示例。
+
+在主仓库运行 `npm run dev:plugins -- demo-upper --run demo-upper hello` 即可验证文本结果。运行 `npm run dev:plugins -- --smoke demo-upper demo-panel` 可以验证临时工具卡片和工作区。每次从当前源码重建，修改后可直接重跑，无需预先升版。通用入口仅在本次开发预览生效，不会开放共享权限。
+
+正式接入时，新工具需要在主程序登记工具名称、分类和输入输出界面，新工作区需要登记栏目、挂载位置及权限。请同步检查总览匹配。试用示例应放在独立开发副本中，避免示例进入后续正式构建。详见[主程序联调指南](https://github.com/suyh1/DevKit/blob/main/docs/plugin-development.md)。真正发布时按下文的升版流程处理。
+
 ## 官方适配器
 
 通用 SDK 和官方适配器共享 [打包器](../sdk/package.mjs)。早期版本只写入 ID 与版本，新包嵌入双语元数据和目标平台。请保持 ZIP 条目顺序、时间戳和换行稳定。

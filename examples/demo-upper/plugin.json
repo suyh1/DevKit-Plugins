@@ -1,0 +1,20 @@
+{
+  "id": "demo-upper",
+  "version": "1.0.0",
+  "kind": "tool",
+  "apiVersion": 3,
+  "capability": "tool-worker-v1",
+  "tools": ["demo-upper"],
+  "category": "development",
+  "icon": "code",
+  "name": "大写转换示例",
+  "nameEn": "Uppercase example",
+  "description": "将输入文本转换为大写。",
+  "descriptionEn": "Convert the input text to uppercase.",
+  "entry": "大写转换示例",
+  "entryEn": "Uppercase example",
+  "input": "输入 hello",
+  "inputEn": "Enter hello",
+  "output": "返回 HELLO",
+  "outputEn": "Returns HELLO"
+}
