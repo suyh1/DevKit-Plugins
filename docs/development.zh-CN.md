@@ -45,7 +45,7 @@ npm run plugin -- build my-tool
 
 ## 官方适配器
 
-通用 SDK 和官方适配器共享 [打包器](../sdk/package.mjs)。商定的官方 1.0.0 包内清单只写入 ID 与版本，其他元数据由构建脚本写到外部清单。请保持 ZIP 条目顺序、时间戳和换行稳定。
+通用 SDK 和官方适配器共享 [打包器](../sdk/package.mjs)。早期版本只写入 ID 与版本，新包嵌入双语元数据和目标平台。请保持 ZIP 条目顺序、时间戳和换行稳定。
 
 - [Mermaid](../plugins/mermaid/build.mjs) 提取锁定依赖中的浏览器脚本和许可文件。版本号与 Mermaid 库单独管理。
 - [待办清单](../plugins/project-todos/build.mjs) 将 React 和宿主组件作为外部参数，入口为 `createWorkspace(React, jsxRuntime, host)`。[宿主类型声明](../plugins/project-todos/src/todo-plugin-api.d.ts) 列出表单、确认框、文件选择、工作台导航和共享请求接口。新增交互优先复用这些接口。服务模块导出 `createTodoLists(directory)`，用 `request` 访问，结束时调用 `close`。访客只能读取已共享清单，写入须获授权，保存带 revision。
@@ -54,13 +54,13 @@ npm run plugin -- build my-tool
 ## 修改和发布
 
 1. 修改对应的 `plugins/<名称>/plugin.json` 版本。修复增加修订号，向后兼容的功能增加次版本，破坏兼容性时增加主版本并先协调宿主支持。操作前确认旧版仍可打开既有数据。
-2. 运行 `npm run build -- project-todos` 等单插件命令。核对输出和变更范围后更新 [registry/versions.json](../registry/versions.json) 中对应条目的版本与 SHA-256。SSH 共用一个版本，需核对全部三个目标。
+2. 运行 `npm run release:prepare` 完整构建。核对 [registry/versions.json](../registry/versions.json) 的版本、SHA-256 和批次标签以及生成的文档。相同内容沿用下载链接，同版内容变化会报错。日期取自准备发布的电脑，批次标识取自本次新增包文件名和摘要，格式为 `plugins-YYYYMMDD-12位摘要`。同一插件的各平台共用一个版本和批次。
 3. 运行 `npm test`、`npm run build`、`npm run verify`。在 PR 中说明变更、测试输入、权限和数据迁移。PR 只检查和构建。
-4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，在本仓库的 `official-plugins` 预发布页追加新版本并刷新清单。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
+4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，按批次发布新增的包。校验新旧下载文件后，再刷新[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)和签名清单。仅改文档不会创建新批次。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
 
 ## 独立更新
 
-支持签名清单的 DevKit 从本仓库的 official-plugins 预发布页获取更新。工作流在生成来源证明前使用 Ed25519 为 {schema, plugins} 的 UTF-8 JSON 签名。私钥只放在 Actions 的 DEVKIT_CATALOG_SIGNING_KEY 密钥中，更换公钥须先协调客户端更新。API 级别 1 沿用当前宿主接口。离线升级请将 official-plugins.json 与安装包一起分发。早期客户端继续使用各自内置清单。
+新版 DevKit 从固定的 `plugin-catalog` 下载 `official-plugins.json`。旧的 `official-plugins` 清单和历史包保持原地址，供旧版客户端及仍使用原包的新版客户端访问。工作流在生成来源证明前使用 Ed25519 为 {schema, plugins} 的 UTF-8 JSON 签名。私钥只放在 Actions 的 DEVKIT_CATALOG_SIGNING_KEY 密钥中，更换公钥须先协调客户端更新。API 级别 1 沿用当前宿主接口。离线升级请将 official-plugins.json 与安装包一起分发。早期客户端继续使用各自内置清单。
 
 ## 官方目录与搜索插件
 
@@ -74,7 +74,7 @@ npm run plugin -- build my-tool
 
 构建会把每个目标的分类、平台和双语使用说明等公开信息写入包内的 `plugin.json`，签名前逐项核对目录。调整写入包内的字段时要同步更新插件版本。
 
-在每个 `plugins/<id>/plugin.json` 写清楚名称、用途、使用入口、输入与结果，字段依次为 `name`、`description`、`entry`、`input`、`output`，并提供加 En 后缀的英文版本。功能变化时同时修改对应字段。构建会自动刷新分类 README 和[插件功能指南](plugins.zh-CN.md)。仅修改介绍时可以直接执行 `npm run docs:update`。CI 会校验字段，发布成功后将未提交的生成结果同步到 main。
+在每个 `plugins/<id>/plugin.json` 写清楚名称、用途、使用入口、输入与结果，字段依次为 `name`、`description`、`entry`、`input`、`output`，并提供加 En 后缀的英文版本。功能变化时同时修改对应字段。构建会自动刷新分类 README 和[插件功能指南](plugins.zh-CN.md)。只调整文档模板可直接运行 `npm run docs:update`。CI 会校验字段，发布成功后将未提交的生成结果同步到 main。
 
 工具插件使用接口 3，声明 `kind: tool`、`capability: tool-worker-v1` 和负责的 `tools` 列表。在 tool.ts 用 sdk/tool.ts 的 register 注册处理器。宿主负责选取文件、预览、取消和保存，插件在模块 Worker 内计算并返回字符串、文件报告或图片列表。工具入口必须由宿主支持。新增工具先协调宿主接口。
 

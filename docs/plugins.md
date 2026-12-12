@@ -6,9 +6,13 @@ Existing developer tools keep their original entries. Select a file or enter tex
 
 [Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)
 
+## Browse by category
+
+[Intelligence](#category-intelligence) · [Development](#category-development) · [Data processing](#category-data) · [Databases](#category-databases) · [Graphics and design](#category-graphics) · [Documents and collaboration](#category-collaboration) · [Networking](#category-network) · [Operations and deployment](#category-operations) · [Security and auditing](#category-security) · [Runtimes and drivers](#category-runtime)
+
 ## Install offline from a folder
 
-1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including its category folders and signed catalog. For manual downloads from the [official release](https://github.com/suyh1/DevKit-Plugins/releases/tag/official-plugins), include the matching [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json) for versions the offline computer does not yet recognize.
+1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the signed catalog. For manual downloads, choose packages from the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog) and include the matching [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog/official-plugins.json).
 2. Open **Official plugins → Offline installation → Choose folder** on the offline computer. DevKit scans subfolders at any depth, groups verified packages by metadata and shows the highest compatible version of each plugin. You can mix files or rename folders. The latest packages include bilingual descriptions, categories and platforms in `plugin.json`.
 3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.
 
@@ -24,6 +28,8 @@ DevKit 3.5.0 requires **Offline import** for each file. Folder installation requ
 | Install or update Excel from this folder only | `devkit plugin install excel --offline` |
 | Forget the folder and keep the files and installed plugins | `devkit plugin folder --clear` |
 
+<a name="category-intelligence"></a>
+
 ## Intelligence
 
 ### Offline smart search · v1.0.1
@@ -35,6 +41,8 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Result** Suggested tools or shared actions
 - **Compatibility** Plugin API 2 · All desktop platforms
 - `devkit plugin install task-search` · [task-search-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/task-search-1.0.1.devkit-plugin)
+
+<a name="category-development"></a>
 
 ## Development
 
@@ -98,6 +106,8 @@ Compare Protobuf fields between schema versions or use a local message definitio
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install protobuf` · [protobuf-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protobuf-1.0.1.devkit-plugin)
 
+<a name="category-data"></a>
+
 ## Data processing
 
 ### Excel workbook inspector · v1.0.1
@@ -140,6 +150,8 @@ Inspect schema and null counts for a selected range of rows and columns.
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install parquet` · [parquet-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/parquet-1.0.1.devkit-plugin)
 
+<a name="category-databases"></a>
+
 ## Databases
 
 ### Databases and caches · v1.0.2
@@ -171,6 +183,8 @@ Browse tables, indexes and DDL in a local database and filter rows by keyword. N
 - **Result** Schema report, paged rows and CSV
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/sqlite-viewer-1.0.1.devkit-plugin)
+
+<a name="category-graphics"></a>
 
 ## Graphics and design
 
@@ -214,6 +228,8 @@ Remove comments, simplify paths and colors, and retain titles, IDs and the viewB
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install svg-optimizer` · [svg-optimizer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/svg-optimizer-1.0.1.devkit-plugin)
 
+<a name="category-collaboration"></a>
+
 ## Documents and collaboration
 
 ### Knowledge base and developer docs · v1.0.3
@@ -255,6 +271,8 @@ Annotate screenshots together and save or export the canvas.
 - **Result** Shared canvas and exported image
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install whiteboard` · [whiteboard-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/whiteboard-1.0.2.devkit-plugin)
+
+<a name="category-network"></a>
 
 ## Networking
 
@@ -318,6 +336,8 @@ Manage an authorized local debugging proxy and review traffic and simulation rul
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install traffic-proxy` · [traffic-proxy-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/traffic-proxy-1.0.2.devkit-plugin)
 
+<a name="category-operations"></a>
+
 ## Operations and deployment
 
 ### Release requests · v1.0.2
@@ -380,6 +400,8 @@ Find previous output, jump to matching lines or save the current terminal buffer
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install terminal-tools` · [terminal-tools-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/terminal-tools-1.0.2.devkit-plugin)
 
+<a name="category-security"></a>
+
 ## Security and auditing
 
 ### Environment secrets · v1.0.2
@@ -401,6 +423,8 @@ Compare snapshots and baseline changes for authorized hosts.
 - **Result** Changes and exported reports
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install fleet-radar` · [fleet-radar-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/fleet-radar-1.0.2.devkit-plugin)
+
+<a name="category-runtime"></a>
 
 ## Runtimes and drivers
 

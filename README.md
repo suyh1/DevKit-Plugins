@@ -1,20 +1,30 @@
 # DevKit Plugins
 
-[简体中文](README.zh-CN.md) · [Developer guide](docs/development.md) · [开发手册](docs/development.zh-CN.md) · [Downloads](https://github.com/suyh1/DevKit-Plugins/releases/tag/official-plugins)
+[简体中文](README.zh-CN.md) · [Developer guide](docs/development.md) · [开发手册](docs/development.zh-CN.md) · [Downloads](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)
 
 Build DevKit's official plugins without a desktop checkout. This repository contains the source, package builder, development examples and independent GitHub Actions workflow. The initial five packages reproduce the SHA-256 digests shipped by [DevKit](https://github.com/suyh1/DevKit) at commit [4cac55e](https://github.com/suyh1/DevKit/commit/4cac55e).
 
 <!-- downloads -->
 [What each plugin does, with inputs, results and commands](docs/plugins.md)
 
+## Downloads by category
+
+[Intelligence](#category-intelligence) · [Development](#category-development) · [Data processing](#category-data) · [Databases](#category-databases) · [Graphics and design](#category-graphics) · [Documents and collaboration](#category-collaboration) · [Networking](#category-network) · [Operations and deployment](#category-operations) · [Security and auditing](#category-security) · [Runtimes and drivers](#category-runtime)
+
+- **Choose individual plugins** from a category and save the packages with the latest [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog/official-plugins.json) in one folder.
+- **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the signed catalog.
+- **Install offline** under **Official plugins → Offline installation → Choose folder**. In DevKit 3.5.0, use **Offline import** for each file.
+
 For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host. DevKit 3.5.0 still uses its built-in features.
 
-In **Online installation**, choose **Download all plugins** to save the latest packages for all platforms and the [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json) under `DevKit-Plugins`, organized by category. In **Official plugins**, choose **Offline installation → Choose folder**. DevKit 3.5.0 supports **Offline import** for one package at a time.
+<a name="category-intelligence"></a>
 
 ### Intelligence
 
 - **Offline smart search** · [task-search-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/task-search-1.0.1.devkit-plugin)<br>
   Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
+
+<a name="category-development"></a>
 
 ### Development
 
@@ -31,6 +41,8 @@ In **Online installation**, choose **Download all plugins** to save the latest p
 - **Protobuf** · [protobuf-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protobuf-1.0.1.devkit-plugin)<br>
   Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
 
+<a name="category-data"></a>
+
 ### Data processing
 
 - **Excel workbook inspector** · [excel-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/excel-1.0.1.devkit-plugin)<br>
@@ -42,6 +54,8 @@ In **Online installation**, choose **Download all plugins** to save the latest p
 - **Parquet viewer** · [parquet-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/parquet-1.0.1.devkit-plugin)<br>
   Inspect schema and null counts for a selected range of rows and columns.
 
+<a name="category-databases"></a>
+
 ### Databases
 
 - **Databases and caches** · [db-workbench-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/db-workbench-1.0.2.devkit-plugin)<br>
@@ -50,6 +64,8 @@ In **Online installation**, choose **Download all plugins** to save the latest p
   Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.
 - **Offline SQLite viewer** · [sqlite-viewer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/sqlite-viewer-1.0.1.devkit-plugin)<br>
   Browse tables, indexes and DDL in a local database and filter rows by keyword. No connection or writes are required.
+
+<a name="category-graphics"></a>
 
 ### Graphics and design
 
@@ -62,6 +78,8 @@ In **Online installation**, choose **Download all plugins** to save the latest p
 - **SVG optimizer** · [svg-optimizer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/svg-optimizer-1.0.1.devkit-plugin)<br>
   Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
 
+<a name="category-collaboration"></a>
+
 ### Documents and collaboration
 
 - **Knowledge base and developer docs** · [documents-1.0.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.3.devkit-plugin)<br>
@@ -72,6 +90,8 @@ In **Online installation**, choose **Download all plugins** to save the latest p
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
 - **Whiteboard** · [whiteboard-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/whiteboard-1.0.2.devkit-plugin)<br>
   Annotate screenshots together and save or export the canvas.
+
+<a name="category-network"></a>
 
 ### Networking
 
@@ -88,6 +108,8 @@ In **Online installation**, choose **Download all plugins** to save the latest p
 - **HTTP proxy and fault simulation** · [traffic-proxy-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/traffic-proxy-1.0.2.devkit-plugin)<br>
   Manage an authorized local debugging proxy and review traffic and simulation rules.
 
+<a name="category-operations"></a>
+
 ### Operations and deployment
 
 - **Release requests** · [audit-release-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/audit-release-1.0.2.devkit-plugin)<br>
@@ -103,12 +125,16 @@ In **Online installation**, choose **Download all plugins** to save the latest p
 - **Advanced terminal** · [terminal-tools-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/terminal-tools-1.0.2.devkit-plugin)<br>
   Find previous output, jump to matching lines or save the current terminal buffer.
 
+<a name="category-security"></a>
+
 ### Security and auditing
 
 - **Environment secrets** · [env-vault-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/env-vault-1.0.2.devkit-plugin)<br>
   Manage environment variables and versions. The host retains secret protection and reveal permissions.
 - **Fleet baselines** · [fleet-radar-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/fleet-radar-1.0.2.devkit-plugin)<br>
   Compare snapshots and baseline changes for authorized hosts.
+
+<a name="category-runtime"></a>
 
 ### Runtimes and drivers
 

@@ -10,10 +10,13 @@ import { mermaidFiles } from '../plugins/mermaid/build.mjs';
 import { stageSshNode, runtimeFiles, sshNodeVersion } from '../plugins/ssh-node/build.mjs';
 import { sshNodeRuntimes } from '../plugins/ssh-node/runtimes.mjs';
 import { out } from './catalog.mjs';
-import { base, descriptors, root, targets } from './descriptors.mjs';
+import { packageUrl, descriptors, readJson, root, targets } from './descriptors.mjs';
 import { updateGuides } from './downloads.mjs';
+import { prepareVersions } from './release-plan.mjs';
 
-const selected = process.argv.slice(2);
+const prepare = process.argv[2] === '--prepare-release';
+if (prepare && process.argv.length !== 3) throw new Error('Prepare releases from a full build');
+const selected = prepare ? [] : process.argv.slice(2);
 const specs = await descriptors();
 const ids = specs.map(s => s.id);
 if (selected.some(id => !ids.includes(id))) throw new Error('Choose one or more of ' + ids.join(', '));
@@ -25,7 +28,7 @@ async function add(spec, id, version, name, files, extra = {}) {
     name, nameEn, description, descriptionEn, tools, platforms: ['all'], ...extra };
   const { entry, entryEn, input, inputEn, output, outputEn } = spec;
   const item = await pack(out, { ...metadata, entry, entryEn, input, inputEn, output, outputEn }, files);
-  plugins.push({ ...item, ...metadata, url: base + item.filename });
+  plugins.push({ ...item, ...metadata, url: packageUrl(spec.release, item.filename) });
   console.log(path.join(out, item.filename), item.sha256);
 }
 for (const spec of specs) {
@@ -71,6 +74,15 @@ for (const spec of specs) {
         await runtimeFiles(target), { platforms: [target], targetName: label, nodeVersion: sshNodeVersion, nodeSha256: sshNodeRuntimes[target].sha256 });
     }
   } else throw new Error('Missing builder for ' + id);
+}
+if (prepare) {
+  const file = path.join(root, 'registry/versions.json');
+  const { pins, batch } = prepareVersions(await readJson(file), plugins);
+  if (batch) {
+    await writeOutput(file, json(pins));
+    for (const item of plugins) item.url = packageUrl(pins[item.id].release, item.filename);
+    console.log('Prepared', batch, '— review registry/versions.json and the generated guides before committing.');
+  } else console.log('No new package versions.');
 }
 await updateGuides();
 if (!selected.length) await writeOutput(path.join(out, 'official-plugins.json'), json({ schema: 1, plugins }));

@@ -10,6 +10,7 @@
   "scripts": {
     "plugin": "node sdk/cli.mjs",
     "build": "node scripts/build.mjs",
+    "release:prepare": "node scripts/build.mjs --prepare-release",
     "verify": "node plugins/task-search/index.mjs --check && node scripts/verify.mjs",
     "test": "tsc --noEmit && node --test tests/*.test.mjs && vitest run plugins",
     "docs:update": "node scripts/downloads.mjs",

@@ -1,0 +1,110 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { catalogTag, legacyTag, packageUrl, releaseUrl } from '../scripts/descriptors.mjs';
+import { prepareVersions, planReleases, missingAssets } from '../scripts/release-plan.mjs';
+import { publish } from '../scripts/publish.mjs';
+
+const hash = data => createHash('sha256').update(data).digest('hex');
+function plugin(id, version, tag) {
+  const filename = id + '-' + version + '.devkit-plugin';
+  return { id, version, filename, url:packageUrl(tag, filename), sha256:hash(filename),
+    category:'data', categoryName:'数据', categoryEn:'Data', name:id, nameEn:id };
+}
+const first = plugin('one','1.0.0');
+const previous = {one:{version:first.version,sha256:first.sha256,release:legacyTag}};
+const targets = ['win32-x64','linux-x64','linux-arm64','darwin-arm64'].map(t => plugin('serial-driver-' + t,'1.0.0'));
+const date = new Date(2026, 11, 12);
+const {pins, batch} = prepareVersions(previous, [first,...targets], date);
+const plugins = [first, ...targets.map(p=>({...p,url:packageUrl(batch, p.filename)}))];
+
+test('only changed packages join a deterministic dated batch with all platform variants', () => {
+  assert.match(batch,/^plugins-20261212-[a-f0-9]{12}$/);
+  assert.equal(prepareVersions(previous,[...targets].reverse(), date).batch, batch);
+  assert.deepEqual(prepareVersions(pins,plugins), {pins});
+  assert.equal(pins.one.release, legacyTag);
+  assert.deepEqual([...planReleases(plugins,pins,[first])].map(([tag,items]) => [tag,items.length]), [[legacyTag,1],[batch,4]]);
+  assert.throws(()=>prepareVersions(previous,[{...first,sha256:hash('changed')}]),/Bump/);
+  assert.throws(()=>prepareVersions({one:{version:'2.0.0'}},[first]),/downgrade/);
+  assert.throws(()=>planReleases([first],previous,[{...first,url:'changed'}]),/changed/);
+  assert.throws(()=>planReleases([first],previous,[]),/frozen/);
+  assert.throws(()=>missingAssets(legacyTag,[first],[]),/historical/);
+  assert.throws(()=>missingAssets(batch,targets.slice(1),[]),/historical/);
+  assert.throws(()=>packageUrl('plugins-20261212-../../other', first.filename),/Invalid/);
+});
+
+function repository() {
+  const {privateKey,publicKey} = generateKeyPairSync('ed25519');
+  function catalog(items) {
+    const data = {schema:1, plugins:items};
+    const signature = sign(null, Buffer.from(JSON.stringify(data)), privateKey).toString('base64');
+    return JSON.stringify({...data, signature});
+  }
+  const releases = new Map();
+  const files = new Map();
+  const writes = [];
+  function add(tag, file, bytes) {
+    const id = files.size + 1;
+    files.set(id,bytes);
+    releases.get(tag).assets.set(file, {id,name:file,digest:'sha256:' + hash(bytes)});
+  }
+  releases.set(legacyTag,{assets:new Map(),body:'old notes'});
+  add(legacyTag,'official-plugins.json',catalog([first]));
+  add(legacyTag,first.filename,first.filename);
+  const options = {publicKey,pins,commit:'main-sha',bytes:catalog(plugins),load:async file=>file.slice(5),gh};
+  function gh(command, action, tag, ...args) {
+    if (command === 'api') {
+      if (action === '--paginate') {
+        const id = args[0].split('/').at(-2);
+        return JSON.stringify([[...releases.get(id).assets.values()]]);
+      }
+      if (action.endsWith('/commits/main')) return JSON.stringify({sha:'main-sha'});
+      const key = action.split('/').at(-1);
+      if (action.includes('/assets/')) return files.get(Number(key));
+      if (!releases.has(key)) throw Object.assign(new Error('Missing release'),{stderr:'HTTP 404'});
+      return JSON.stringify({...releases.get(key),tag_name:key,id:key});
+    }
+    assert.equal(command,'release');
+    writes.push([action,tag]);
+    if (action==='create') releases.set(tag, {assets:new Map()});
+    const current = releases.get(tag);
+    if (args.includes('--notes')) current.body = args[args.indexOf('--notes') + 1];
+    if (args.includes('--title')) current.name = args[args.indexOf('--title') + 1];
+    for (const file of args.filter(arg=>arg.startsWith('dist/'))) {
+      add(tag,file.slice(5),file.endsWith('.json') ? options.bytes : file.slice(5));
+    }
+  }
+  return {options,catalog,releases,writes};
+}
+
+test('migration retains legacy downloads, publishes only the index, then appends a batch before updating the index', async () => {
+  const {options,catalog,releases,writes} = repository();
+  const initial = catalog([first]);
+  options.bytes = initial;
+  await publish({...options,pins:previous});
+  assert.deepEqual(writes, [['create',catalogTag],['edit',legacyTag]]);
+  assert.ok(releases.get(legacyTag).body.includes(releaseUrl));
+  assert.equal(releases.get(legacyTag).assets.size,2);
+  writes.length = 0;
+  options.bytes = catalog(plugins);
+  await publish(options);
+  assert.deepEqual(writes, [['create',batch],['upload',catalogTag]]);
+  assert.equal(releases.get(batch).assets.size,4);
+  assert.equal(releases.get(catalogTag).assets.size,1);
+  writes.length = 0;
+  await publish(options);
+  assert.deepEqual(writes,[]);
+  releases.get(batch).assets.delete(targets[2].filename);
+  await publish(options);
+  assert.deepEqual(writes,[['upload',batch]]);
+  releases.get(batch).assets.get(targets[0].filename).digest = 'bad';
+  await assert.rejects(publish(options),/digest/);
+});
+
+test('an invalid signature, stale main or damaged build cannot change any release', async () => {
+  const {options,writes} = repository();
+  await assert.rejects(publish({...options,bytes:options.bytes.replace('1.0.0','1.1.0')}),/Invalid signed/);
+  await assert.rejects(publish({...options,commit:'old'}),/newer/);
+  await assert.rejects(publish({...options,load:async ()=>'bad'}),/Checksum/);
+  assert.deepEqual(writes,[]);
+});

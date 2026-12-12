@@ -63,7 +63,7 @@ jobs:
         with:
           subject-path: dist/*
           create-storage-record: false
-      - name: Append new versions and refresh the download list
+      - name: Verify existing downloads, publish changed packages and refresh the signed index
         run: node scripts/publish.mjs
         env:
           GH_TOKEN: ${{ github.token }}

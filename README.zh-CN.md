@@ -1,20 +1,30 @@
 # DevKit 官方插件
 
-[English](README.md) · [开发手册](docs/development.zh-CN.md) · [下载插件](https://github.com/suyh1/DevKit-Plugins/releases/tag/official-plugins)
+[English](README.md) · [开发手册](docs/development.zh-CN.md) · [下载插件](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)
 
 只需克隆本仓库即可构建插件。这里包含官方插件源码、打包 SDK、示例和独立的 GitHub Actions 工作流。首批 5 个包与 [DevKit 4cac55e](https://github.com/suyh1/DevKit/commit/4cac55e) 收录的 SHA-256 一致。
 
 <!-- downloads -->
 [查看每个插件的功能、输入输出与安装命令](docs/plugins.zh-CN.md)
 
+## 按分类下载插件
+
+[智能增强](#category-intelligence) · [开发工具](#category-development) · [数据处理](#category-data) · [数据库](#category-databases) · [图形与设计](#category-graphics) · [文档与协作](#category-collaboration) · [网络与通信](#category-network) · [运维与部署](#category-operations) · [安全与审计](#category-security) · [运行时与驱动](#category-runtime)
+
+- **手动下载**时，按分类选择插件包，将它们和最新的[签名清单](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog/official-plugins.json)保存在同一文件夹。
+- **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和签名清单。
+- **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 3.5.0 请用 **离线导入** 逐个安装。
+
 远程托管按 SSH 目标机选择。搜索需要接口 2，工具需要接口 3，工作区扩展和驱动需要接口 4。串口驱动按运行主机选择。DevKit 3.5.0 继续使用原有内置功能。
 
-在 **在线安装** 中选择 **下载全部插件**，将全平台最新版按分类保存到 `DevKit-Plugins`，附带[签名清单](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json)。打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 3.5.0 请用 **离线导入** 逐个安装。
+<a name="category-intelligence"></a>
 
 ### 智能增强
 
 - **离线智能搜索** · [task-search-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/task-search-1.0.1.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
+
+<a name="category-development"></a>
 
 ### 开发工具
 
@@ -31,6 +41,8 @@
 - **Protobuf** · [protobuf-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protobuf-1.0.1.devkit-plugin)<br>
   比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
 
+<a name="category-data"></a>
+
 ### 数据处理
 
 - **Excel 工作簿检查** · [excel-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/excel-1.0.1.devkit-plugin)<br>
@@ -42,6 +54,8 @@
 - **Parquet 数据查看** · [parquet-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/parquet-1.0.1.devkit-plugin)<br>
   先看字段和类型，再选择列、起始行和行数，检查缺失值。
 
+<a name="category-databases"></a>
+
 ### 数据库
 
 - **数据库与缓存** · [db-workbench-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/db-workbench-1.0.2.devkit-plugin)<br>
@@ -50,6 +64,8 @@
   还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
 - **SQLite 离线查看器** · [sqlite-viewer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/sqlite-viewer-1.0.1.devkit-plugin)<br>
   只读查看本地数据库的表、索引和建表语句，按关键字筛选记录。无需配置数据库连接。
+
+<a name="category-graphics"></a>
 
 ### 图形与设计
 
@@ -62,6 +78,8 @@
 - **SVG 图像优化** · [svg-optimizer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/svg-optimizer-1.0.1.devkit-plugin)<br>
   清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
 
+<a name="category-collaboration"></a>
+
 ### 文档与协作
 
 - **团队知识库与开发文档** · [documents-1.0.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.3.devkit-plugin)<br>
@@ -72,6 +90,8 @@
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
 - **白板** · [whiteboard-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/whiteboard-1.0.2.devkit-plugin)<br>
   在截图上共同标注、保存和导出画布。
+
+<a name="category-network"></a>
 
 ### 网络与通信
 
@@ -88,6 +108,8 @@
 - **HTTP 代理与故障注入** · [traffic-proxy-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/traffic-proxy-1.0.2.devkit-plugin)<br>
   管理已授权的本地调试代理，查看请求记录和模拟规则。
 
+<a name="category-operations"></a>
+
 ### 运维与部署
 
 - **发布单** · [audit-release-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/audit-release-1.0.2.devkit-plugin)<br>
@@ -103,12 +125,16 @@
 - **高级终端** · [terminal-tools-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/terminal-tools-1.0.2.devkit-plugin)<br>
   在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
 
+<a name="category-security"></a>
+
 ### 安全与审计
 
 - **环境密钥** · [env-vault-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/env-vault-1.0.2.devkit-plugin)<br>
   按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。
 - **多机基线** · [fleet-radar-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/fleet-radar-1.0.2.devkit-plugin)<br>
   比较已授权主机的配置快照和基线变化。
+
+<a name="category-runtime"></a>
 
 ### 运行时与驱动
 

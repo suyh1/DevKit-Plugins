@@ -39,7 +39,7 @@ Validation checks the descriptor and entry file. The development runner executes
 
 ## Official adapters
 
-The official adapters share the [packager](../sdk/package.mjs). To reproduce the published 1.0.0 packages, the embedded manifest contains only the ID and version. Other metadata lives in the catalog. Keep ZIP member order, timestamps and line endings deterministic.
+The official adapters share the [packager](../sdk/package.mjs). Early manifests contained only the ID and version. Current manifests carry bilingual metadata and target information. Keep ZIP member order, timestamps and line endings deterministic.
 
 - [Mermaid](../plugins/mermaid/build.mjs) extracts a browser script and license from the locked dependency. The plugin and library have separate versions.
 - [Todo Lists](../plugins/project-todos/build.mjs) exposes `createWorkspace(React, jsxRuntime, host)`. Reuse the [host bindings](../plugins/project-todos/src/todo-plugin-api.d.ts) for forms, confirmations, file handling, navigation and shared requests. The service exposes `createTodoLists(directory)`, `request` and `close`. Visitors can only read published lists, writes require an edit grant and saves carry a revision.
@@ -48,13 +48,13 @@ The official adapters share the [packager](../sdk/package.mjs). To reproduce the
 ## Change and publish
 
 1. Bump the affected version in `plugins/<name>/plugin.json`. Use patch for fixes and minor for backward-compatible features. Coordinate host support for breaking changes before bumping major. Verify that existing data is readable.
-2. Build the affected plugin with a command such as `npm run build -- project-todos`. Review the diff, then update its version and SHA-256 in [registry/versions.json](../registry/versions.json). SSH uses one version for all three targets.
+2. Run `npm run release:prepare` for a full build. Review the version, SHA-256 and release tag in [registry/versions.json](../registry/versions.json) and the generated guides. The batch tag uses the local preparation date and 12 hex digits derived from the new filenames and hashes. All targets of one plugin share a version and release. Unchanged versions keep their URLs and cannot change bytes.
 3. Run `npm test`, `npm run build` and `npm run verify`. Include changes, test inputs, permissions and migration notes in the pull request. Pull requests only test and build.
-4. Merge to main in the upstream plugin repository or run the [workflow](../.github/workflows/plugins.yml) manually on main. It attests artifacts, appends new packages to the same `official-plugins` prerelease and refreshes the catalog. Reusing a published filename with different bytes fails. Verify provenance in the download folder with `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins`. See [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
+4. Merge to main in the upstream plugin repository or run the [workflow](../.github/workflows/plugins.yml) manually on main. It attests artifacts, publishes changed packages in versioned batches and verifies every referenced asset before refreshing the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog). Documentation changes alone create no batch. Reusing a published filename with different bytes fails. Verify provenance in the download folder with `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins`. See [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
 
 ## Independent updates
 
-DevKit builds that support signed catalogs use the stable official-plugins prerelease in this repository. CI signs the UTF-8 JSON of {schema, plugins} with Ed25519 before attestation. The private key is stored only in the DEVKIT_CATALOG_SIGNING_KEY Actions secret. Changing the verification key requires coordinating a host update. API level 1 preserves the current host contracts. For offline upgrades, distribute official-plugins.json alongside the package. Earlier clients continue using their bundled catalog.
+Current hosts use `official-plugins.json` from the fixed `plugin-catalog` release. Keep the legacy `official-plugins` catalog and its assets in place for earlier clients and unchanged packages. CI signs the UTF-8 JSON of {schema, plugins} with Ed25519 before attestation. The private key is stored only in the DEVKIT_CATALOG_SIGNING_KEY Actions secret. Changing the verification key requires coordinating a host update. API level 1 preserves the current host contracts. For offline upgrades, distribute official-plugins.json alongside the package. Earlier clients continue using their bundled catalog.
 
 ## Official catalog and search
 
@@ -68,7 +68,7 @@ Run `node plugins/task-search/index.mjs --check` to validate cached vectors. Aft
 
 The build embeds the public metadata for each target in the archive’s `plugin.json`, including the category, platform and bilingual guide. Verification compares it with the catalog before signing. Changes to embedded fields require a new plugin version.
 
-Each plugin.json declares name, description, entry, input and output in Chinese and with an En suffix in English. Update the fields with the behavior. Every build regenerates both READMEs and the [plugin guide](plugins.md). Run `npm run docs:update` for documentation alone. CI validates required fields and syncs generated changes to main after publishing.
+Each plugin.json declares name, description, entry, input and output in Chinese and with an En suffix in English. Update the fields with the behavior. Every build regenerates both READMEs and the [plugin guide](plugins.md). For template-only changes run `npm run docs:update`. CI validates required fields and syncs generated changes to main after publishing.
 
 API 3 tool plugins declare kind tool, capability tool-worker-v1 and a list of supported tool IDs. Register a handler in tool.ts via sdk/tool.ts. The host handles file selection, previews, cancellation and saving. Modules run in workers and return text, file reports or images. Coordinate host support before introducing a new tool entry.
 

@@ -2,7 +2,7 @@ import { searchFiles } from '../plugins/task-search/build.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
-import { base, root, readJson, targets, validateGuide } from './descriptors.mjs';
+import { packageUrl, root, readJson, targets, validateGuide } from './descriptors.mjs';
 import { checkIdentity, digest } from '../sdk/package.mjs';
 import JSZip from 'jszip';
 
@@ -29,7 +29,7 @@ export async function verify() {
         item.platforms.length !== 1 || (['runtime','driver'].includes(item.kind) ? !targets[item.platforms[0]] || targets[item.platforms[0]] !== item.targetName : item.platforms[0] !== 'all'))
       throw new Error('Invalid metadata: ' + item.id);
     const { id, filename, version } = item;
-    if (!remaining.delete(id) || filename !== id + '-' + version + '.devkit-plugin' || item.url !== base + filename)
+    if (!remaining.delete(id) || filename !== id + '-' + version + '.devkit-plugin' || !pins[id]?.release || item.url !== packageUrl(pins[id].release, filename))
       throw new Error('Unexpected plugin: ' + id);
     const bytes = await readFile(path.join(out, filename));
     if (item.size !== bytes.length || item.sha256 !== digest(bytes)) throw new Error('Corrupt package: ' + filename);

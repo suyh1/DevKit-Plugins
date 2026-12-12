@@ -6,9 +6,13 @@
 
 [下载与兼容性](../README.zh-CN.md) · [English](plugins.md)
 
+## 按分类查看插件
+
+[智能增强](#category-intelligence) · [开发工具](#category-development) · [数据处理](#category-data) · [数据库](#category-databases) · [图形与设计](#category-graphics) · [文档与协作](#category-collaboration) · [网络与通信](#category-network) · [运维与部署](#category-operations) · [安全与审计](#category-security) · [运行时与驱动](#category-runtime)
+
 ## 从文件夹离线安装
 
-1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留分类目录和签名清单。也可以从[官方发布页](https://github.com/suyh1/DevKit-Plugins/releases/tag/official-plugins)手动下载所需插件，离线电脑尚未收录的版本需带上配套的 [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json)。
+1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和签名清单。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)手动下载所需插件和配套的 [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog/official-plugins.json)。
 2. 在离线电脑上打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会扫描任意层级的子文件夹，按官方元数据归类，每个插件只显示最高可用版本。可以混放文件或重命名文件夹。新版包内的 `plugin.json` 含双语介绍、分类和平台信息。
 3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。
 
@@ -24,6 +28,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 | 只从该文件夹安装或更新 Excel 插件 | `devkit plugin install excel --offline` |
 | 忘记文件夹，保留原文件和已安装的插件 | `devkit plugin folder --clear` |
 
+<a name="category-intelligence"></a>
+
 ## 智能增强
 
 ### 离线智能搜索 · v1.0.1
@@ -35,6 +41,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
 - `devkit plugin install task-search` · [task-search-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/task-search-1.0.1.devkit-plugin)
+
+<a name="category-development"></a>
 
 ## 开发工具
 
@@ -98,6 +106,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install protobuf` · [protobuf-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protobuf-1.0.1.devkit-plugin)
 
+<a name="category-data"></a>
+
 ## 数据处理
 
 ### Excel 工作簿检查 · v1.0.1
@@ -140,6 +150,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install parquet` · [parquet-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/parquet-1.0.1.devkit-plugin)
 
+<a name="category-databases"></a>
+
 ## 数据库
 
 ### 数据库与缓存 · v1.0.2
@@ -171,6 +183,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **结果** 结构清单、分页记录和 CSV
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/sqlite-viewer-1.0.1.devkit-plugin)
+
+<a name="category-graphics"></a>
 
 ## 图形与设计
 
@@ -214,6 +228,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install svg-optimizer` · [svg-optimizer-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/svg-optimizer-1.0.1.devkit-plugin)
 
+<a name="category-collaboration"></a>
+
 ## 文档与协作
 
 ### 团队知识库与开发文档 · v1.0.3
@@ -255,6 +271,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **结果** 共享画布及导出图片
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install whiteboard` · [whiteboard-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/whiteboard-1.0.2.devkit-plugin)
+
+<a name="category-network"></a>
 
 ## 网络与通信
 
@@ -318,6 +336,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install traffic-proxy` · [traffic-proxy-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/traffic-proxy-1.0.2.devkit-plugin)
 
+<a name="category-operations"></a>
+
 ## 运维与部署
 
 ### 发布单 · v1.0.2
@@ -380,6 +400,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install terminal-tools` · [terminal-tools-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/terminal-tools-1.0.2.devkit-plugin)
 
+<a name="category-security"></a>
+
 ## 安全与审计
 
 ### 环境密钥 · v1.0.2
@@ -401,6 +423,8 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **结果** 差异明细和导出报告
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install fleet-radar` · [fleet-radar-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/fleet-radar-1.0.2.devkit-plugin)
+
+<a name="category-runtime"></a>
 
 ## 运行时与驱动
 
