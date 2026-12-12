@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "查看分支历史与差异，按授权管理仓库和评审变更。",
   "descriptionEn": "Inspect history and diffs, review changes and manage repositories with the granted access.",
   "entry": "Git 仓库管理",

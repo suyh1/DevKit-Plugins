@@ -7,7 +7,7 @@
   "kind": "protocol",
   "capability": "file-transfer-v1",
   "apiVersion": 4,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。",
   "descriptionEn": "Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.",
   "entry": "主机清单 → FTP / FTPS",

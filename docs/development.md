@@ -66,6 +66,8 @@ Run `node plugins/task-search/index.mjs --check` to validate cached vectors. Aft
 
 ## Keeping the guide current
 
+The build embeds the public metadata for each target in the archive’s `plugin.json`, including the category, platform and bilingual guide. Verification compares it with the catalog before signing. Changes to embedded fields require a new plugin version.
+
 Each plugin.json declares name, description, entry, input and output in Chinese and with an En suffix in English. Update the fields with the behavior. Every build regenerates both READMEs and the [plugin guide](plugins.md). Run `npm run docs:update` for documentation alone. CI validates required fields and syncs generated changes to main after publishing.
 
 API 3 tool plugins declare kind tool, capability tool-worker-v1 and a list of supported tool IDs. Register a handler in tool.ts via sdk/tool.ts. The host handles file selection, previews, cancellation and saving. Modules run in workers and return text, file reports or images. Coordinate host support before introducing a new tool entry.

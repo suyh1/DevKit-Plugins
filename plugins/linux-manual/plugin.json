@@ -3,7 +3,7 @@
   "name": "Linux 命令手册",
   "nameEn": "Linux command reference",
   "apiVersion": 4,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "collaboration",
   "kind": "resource",
   "icon": "book",

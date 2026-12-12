@@ -26,7 +26,12 @@ test('offline folder instructions remain available in both languages and point t
     assert.ok(doc.includes('/releases/tag/official-plugins'));
     assert.match(doc, english ? /install together.*Rescan/ : /一起安装.*重新扫描/);
     assert.match(doc, english ? /Online installation.*official online catalog.*Offline installation.*only verified plugins/ : /在线安装.*官方在线库.*离线安装.*只显示.*通过校验/);
-    assert.match(doc, english ? /512 packages at the top level.*highest compatible version/ : /只扫描当前层.*512 个包.*最高可用版本/);
+    assert.match(doc, english ? /subfolders at any depth.*highest compatible version/ : /任意层级.*最高可用版本/);
+    for (const text of [doc, notes]) {
+      assert.ok(text.includes(english ? 'Download all plugins' : '下载全部插件'));
+      assert.ok(text.includes('DevKit-Plugins'));
+    }
+    assert.ok(doc.includes('plugin.json'));
     for (const command of ['folder "./plugins"', 'offline', 'offline --json', 'install excel --offline', 'folder --clear'])
       assert.ok(doc.includes('`devkit plugin ' + command + '`'));
   }

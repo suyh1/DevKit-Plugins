@@ -19,11 +19,13 @@ const ids = specs.map(s => s.id);
 if (selected.some(id => !ids.includes(id))) throw new Error('Choose one or more of ' + ids.join(', '));
 const plugins = [];
 async function add(spec, id, version, name, files, extra = {}) {
-  const item = await pack(out, { id, version }, files);
   const { apiVersion, kind, category, icon, nameEn, capability, description, descriptionEn, tools } = spec;
   const { categoryName, categoryEn } = spec;
-  plugins.push({ ...item, apiVersion, kind, category, categoryName, categoryEn, icon, capability, nameEn,
-    name, description, descriptionEn, tools, platforms: ['all'], ...extra, url: base + item.filename });
+  const metadata = { id, version, apiVersion, kind, category, categoryName, categoryEn, icon, capability,
+    name, nameEn, description, descriptionEn, tools, platforms: ['all'], ...extra };
+  const { entry, entryEn, input, inputEn, output, outputEn } = spec;
+  const item = await pack(out, { ...metadata, entry, entryEn, input, inputEn, output, outputEn }, files);
+  plugins.push({ ...item, ...metadata, url: base + item.filename });
   console.log(path.join(out, item.filename), item.sha256);
 }
 for (const spec of specs) {

@@ -1,7 +1,8 @@
 import { searchFiles } from '../plugins/task-search/build.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { base, root, readJson, targets } from './descriptors.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { base, root, readJson, targets, validateGuide } from './descriptors.mjs';
 import { checkIdentity, digest } from '../sdk/package.mjs';
 import JSZip from 'jszip';
 
@@ -36,7 +37,11 @@ export async function verify() {
       throw new Error('Review the version and SHA-256 in registry/versions.json for ' + filename + ' (' + item.sha256 + ')');
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
-    if (manifest.id !== id || manifest.version !== version) throw new Error('Wrong manifest: ' + filename);
+    validateGuide(manifest);
+    for (const [field, value] of Object.entries(item)) {
+      if (!['filename', 'sha256', 'size', 'url'].includes(field) && !isDeepStrictEqual(manifest[field], value))
+        throw new Error('Wrong manifest field ' + field + ' in ' + filename);
+    }
     const required = item.capability === 'workspace-ui-v1' ? ['ui.js', ...(['documents','git'].includes(id) ? ['ui.css'] : [])]
       : id === 'mock-data' ? ['tool.js','server/mock-service.mjs','package.json']
       : id === 'linux-manual' ? ['manual.json']

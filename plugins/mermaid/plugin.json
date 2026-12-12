@@ -2,7 +2,7 @@
   "id": "mermaid",
   "name": "Mermaid 绘图",
   "kind": "renderer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "apiVersion": 1,
   "category": "graphics",
   "icon": "diagram",

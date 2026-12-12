@@ -9,8 +9,8 @@ export function downloads(plugins, english) {
     ? 'For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host. DevKit 3.5.0 still uses its built-in features.'
     : '远程托管按 SSH 目标机选择。搜索需要接口 2，工具需要接口 3，工作区扩展和驱动需要接口 4。串口驱动按运行主机选择。DevKit 3.5.0 继续使用原有内置功能。',
     '', english
-      ? 'To install offline, save the packages and [signed catalog](' + catalog + ') in one folder. In **Official plugins**, choose **Offline installation → Choose folder**. DevKit 3.5.0 supports **Offline import** for one package at a time.'
-      : '离线使用时，把插件包和[签名清单](' + catalog + ')放在同一文件夹，打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 3.5.0 请用 **离线导入** 逐个安装。'];
+      ? 'In **Online installation**, choose **Download all plugins** to save the latest packages for all platforms and the [signed catalog](' + catalog + ') under `DevKit-Plugins`, organized by category. In **Official plugins**, choose **Offline installation → Choose folder**. DevKit 3.5.0 supports **Offline import** for one package at a time.'
+      : '在 **在线安装** 中选择 **下载全部插件**，将全平台最新版按分类保存到 `DevKit-Plugins`，附带[签名清单](' + catalog + ')。打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 3.5.0 请用 **离线导入** 逐个安装。'];
   for (const group of Object.values(Object.groupBy(plugins, item => item.category))) {
     lines.push('', '### ' + (english ? group[0].categoryEn : group[0].categoryName), '');
     for (const p of group) {
@@ -45,10 +45,10 @@ export function guide(specs, english) {
       : '已有工具保留原入口。在工具内选好文件或输入内容，安装后即可执行。桌面命令也支持停用、启用、更新和卸载。',
     '', english ? '[Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)' : '[下载与兼容性](../README.zh-CN.md) · [English](plugins.md)',
     '', english ? '## Install offline from a folder' : '## 从文件夹离线安装', '',
-    english ? '1. Download the `.devkit-plugin` files you need from the [official release](' + release + '). Keep them together at the top level of one folder. DevKit verifies packages against its built-in or cached signed catalog. For newer packages, include the matching [official-plugins.json](' + catalog + ') in the same folder.'
-      : '1. 从[官方发布页](' + release + ')下载所需的 `.devkit-plugin` 文件，直接放在同一文件夹下。DevKit 使用内置或已缓存的签名清单校验插件。若下载的版本较新，请把配套的 [official-plugins.json](' + catalog + ') 也放在该文件夹下。',
-    english ? '2. Copy the folder to the offline computer. In the desktop sidebar, open **Official plugins → Offline installation → Choose folder**. DevKit remembers the folder without installing anything. Each scan checks up to 512 packages at the top level and shows the highest compatible version of each verified plugin.'
-      : '2. 把文件夹复制到离线电脑，从桌面端侧栏打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会记住文件夹，不自动安装。每次只扫描当前层，最多检查 512 个包。同一插件有多个版本时只显示最高可用版本。',
+    english ? '1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including its category folders and signed catalog. For manual downloads from the [official release](' + release + '), include the matching [official-plugins.json](' + catalog + ') for versions the offline computer does not yet recognize.'
+      : '1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留分类目录和签名清单。也可以从[官方发布页](' + release + ')手动下载所需插件，离线电脑尚未收录的版本需带上配套的 [official-plugins.json](' + catalog + ')。',
+    english ? '2. Open **Official plugins → Offline installation → Choose folder** on the offline computer. DevKit scans subfolders at any depth, groups verified packages by metadata and shows the highest compatible version of each plugin. You can mix files or rename folders. The latest packages include bilingual descriptions, categories and platforms in `plugin.json`.'
+      : '2. 在离线电脑上打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会扫描任意层级的子文件夹，按官方元数据归类，每个插件只显示最高可用版本。可以混放文件或重命名文件夹。新版包内的 `plugin.json` 含双语介绍、分类和平台信息。',
     english ? '3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.'
       : '3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。',
     '', english ? 'DevKit 3.5.0 requires **Offline import** for each file. Folder installation requires a newer desktop version. You can still import individual files after upgrading.'

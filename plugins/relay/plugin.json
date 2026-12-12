@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "查看和管理已授权的转发任务与网关状态。",
   "descriptionEn": "Review and manage authorized forwarding jobs and gateway status.",
   "entry": "跨网隧道",

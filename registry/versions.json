@@ -1,174 +1,174 @@
 {
   "ssh-node-win32-x64": {
-    "version": "1.0.0",
-    "sha256": "eee4d207d6b8c39f6ceba55f94d9a14cb83e8569a2acb268b0ef34e863879277"
+    "version": "1.0.1",
+    "sha256": "48417650aa7372eb99aa509edf19f3b44bf910006e5a344823fa6294a0ad7f4b"
   },
   "ssh-node-linux-x64": {
-    "version": "1.0.0",
-    "sha256": "ed8a35a33741a473dd71d77834951fe9e7047f1415b87c3ff3c9e4bda565d173"
+    "version": "1.0.1",
+    "sha256": "cc5e6008c64b31d5df2bc53496a2c78501c8d7080165ad6f401b70531269d92a"
   },
   "ssh-node-linux-arm64": {
-    "version": "1.0.0",
-    "sha256": "b161368acf4df7571fb02dd31188a52e2fffb33fba8d12add289d98c78808464"
+    "version": "1.0.1",
+    "sha256": "8ac9845d7d0b4f6dcf50997fffa90ef6503326dbaf03264a578a9f1dd0cbdb5a"
   },
   "mermaid": {
-    "version": "1.0.0",
-    "sha256": "9d40454df8ba2b2fcb453ff1b22924d0c0ee392479db1eee78124f91dba558ed"
+    "version": "1.0.1",
+    "sha256": "4aa8cb14182f984ee0dff91e9665461d35d4473b7f70fe5cba705617623d9c09"
   },
   "project-todos": {
-    "version": "1.0.0",
-    "sha256": "813f916cef8d31ca99984bfc38b35e1b8e2d33e1b75bf0cc45f03eb573a66fa8"
+    "version": "1.0.1",
+    "sha256": "f1374e10369cb49fb78e7246a7817a292a718de301cec93061be6c9de42b1c71"
   },
   "task-search": {
-    "version": "1.0.0",
-    "sha256": "1de7e82758d33f45c21cd7a617afdfc14f371e4bc46ad6e8a162b7531a447e19"
+    "version": "1.0.1",
+    "sha256": "c0db21c8bce3f834f23f1d7c9e0f867b20cd2ae7624d0d3e54e6f097972f7815"
   },
   "code-format": {
-    "version": "1.0.0",
-    "sha256": "481989e494ce9a61b1e20582770fe3a7f6825f5eb17c81fbaab0590f1d49c1ad"
+    "version": "1.0.1",
+    "sha256": "14a289197185c2b2c257e9e5647f25aaa13c6c9093d6f0eea489b796160086fa"
   },
   "excel": {
-    "version": "1.0.0",
-    "sha256": "2504fb3dd18ac844cd6f426bf8a41e7fd4c54b149627e5cee963ba7401373b94"
+    "version": "1.0.1",
+    "sha256": "860e270082b4eb3f4bacaa4b6998f03847e53c1630d9addb0a20e0e068e52d02"
   },
   "parquet": {
-    "version": "1.0.0",
-    "sha256": "c3df0deebc5d817a5f021b2edd6e4bbfeaa296bc268ae60c1cce99d1aa32987e"
+    "version": "1.0.1",
+    "sha256": "0e4b46a517621468862b5cf4c4b58d899fa1c52b0bfedda73c386d5b3fe274cf"
   },
   "font-inspector": {
-    "version": "1.0.0",
-    "sha256": "bcd2b707504c234e7e5eedc299a1f84d68f7c7c27aebb0614af27ce98785e92d"
+    "version": "1.0.1",
+    "sha256": "004fe196101177e56b8a672425508664e95c44ab831036005b8e53a79cef7c37"
   },
   "geography": {
-    "version": "1.0.0",
-    "sha256": "965e8624ae7777d4ca516ef29d04019aae61a33882c456d874cde0d2470a1a99"
+    "version": "1.0.1",
+    "sha256": "ae022c5348697638a500f98dd128dbbef0c3cfabc7e4e563f34120e03df5619e"
   },
   "image-tools": {
-    "version": "1.0.0",
-    "sha256": "67a58007a23654c6be53a1fe4c5c4b97c58948ba8560d048bd6146742c7701de"
+    "version": "1.0.1",
+    "sha256": "acb53e5f4cb3ea8a0c065873e61276209cc741b2ccdae65f6301e3cfb7154882"
   },
   "svg-optimizer": {
-    "version": "1.0.0",
-    "sha256": "9873fcec9c402d141d7ce1c38ba2150d9ccb252c3292fbbf936ed53f021d2072"
+    "version": "1.0.1",
+    "sha256": "df708ccc72f671af1722616d276f8b76dcd76a67e51d99aa77cd6802f90d826a"
   },
   "sqlite-viewer": {
-    "version": "1.0.0",
-    "sha256": "5d5147473b135171b1d81ea0279ed7fb32cf7143162e0967a9c3cf4f3bcec6c2"
+    "version": "1.0.1",
+    "sha256": "1cfc9b455b374f32c44e1a03cc108c28f3f34fd95de00653b182e725db9e70ac"
   },
   "frontend-performance": {
-    "version": "1.0.0",
-    "sha256": "42aa0ea1b59669b354cc3baa9820335aab05241cde65a27c6a6fb95ddbb735db"
+    "version": "1.0.1",
+    "sha256": "e156935d7e1d7b2c001b128678481e1a60d32d39adaaca83d129cea4641f3053"
   },
   "git": {
-    "version": "1.0.2",
-    "sha256": "5067915b4ac6b1a5a501bca1564504574e0bf0d7d92cf455059ded7b5bfb80fe"
+    "version": "1.0.3",
+    "sha256": "3bd4aec5ce7c62bcb126339a289f401f1e82b4258ac50049602bcfe3cac957cd"
   },
   "java-diagnostics": {
-    "version": "1.0.0",
-    "sha256": "7856fcb6c0b35ec28aedab07f504822039c50b820ce1c5cf0b1e9298ccd6bfc2"
+    "version": "1.0.1",
+    "sha256": "5d717997c94d57edcab69b5d8010dd5db850d21f987939504961d83b6595b908"
   },
   "project-archive": {
-    "version": "1.0.0",
-    "sha256": "9fa84b8085d7c8b191ef3f0216cea5ab7d334425a334d86bf5ec5eb353af07f2"
+    "version": "1.0.1",
+    "sha256": "3547791c004d3c51734dfc3fc02616a667edd8e307f5f917b1c2544056a35a27"
   },
   "protobuf": {
-    "version": "1.0.0",
-    "sha256": "0a9aac4f10faf549aa861f8eb5008db27fd9a129802d784ca8370e80a3c38839"
+    "version": "1.0.1",
+    "sha256": "7f9a238543050631d4e133ebee0fa821f02837007cbcf3b0106b7af9b32e3e92"
   },
   "mock-data": {
-    "version": "1.0.0",
-    "sha256": "6180a742eda38d20ea395ad2bcedd84c2951078628dca20c64ec38ace9b7c7cc"
+    "version": "1.0.1",
+    "sha256": "1e535e9b5e0a3ad1432d47df3ab14ebddcdf3dd5cc575892c4f5541ff7715435"
   },
   "db-workbench": {
-    "version": "1.0.1",
-    "sha256": "3364ec7b10f2767067e3137cc4e3526a8339f8167bc8ea3db356bbde9367a528"
+    "version": "1.0.2",
+    "sha256": "d73f254776899d005bebb8f761533e70a6c2993575122be7b7598361affd5007"
   },
   "sql-analysis": {
-    "version": "1.0.0",
-    "sha256": "b266e7858402e15b4b6dc49e4760c9ecbd8157543966bca4b8a71845237e972c"
+    "version": "1.0.1",
+    "sha256": "a520b01da56ff6f7e012f85d418b401fb9a813cd90ca214560f828bbf2d3b107"
   },
   "documents": {
-    "version": "1.0.2",
-    "sha256": "8d97bd9c1b6f52fe251ae4a1897d13dfa55a57ee1e1be6661607fe76bdb9ae93"
+    "version": "1.0.3",
+    "sha256": "80c7fe4951cb75b6202cd2efa0bdd505ae6be4dd5a23688e021316c230930ca6"
   },
   "linux-manual": {
-    "version": "1.0.0",
-    "sha256": "d4e5f7e78d53707a337732d9b25bae2cd3dcb710f29b91e706518e4d6bcc5db7"
+    "version": "1.0.1",
+    "sha256": "81e764ffe70227af9d2d342e0f2a7d81658d8bd95d9d0d70fa3ea9d60e342d79"
   },
   "whiteboard": {
-    "version": "1.0.1",
-    "sha256": "b426d78fe807c021ebf6a6a0e562483c6e0ace2f3488854f42ce06bb7f366f0a"
+    "version": "1.0.2",
+    "sha256": "da906d0a19045f08cc789fd57055d8a44c02d01a9508c08ef3d3ac248ffe119b"
   },
   "file-transfer": {
-    "version": "1.0.0",
-    "sha256": "55820a95717044d58cbfe76c247790632e6c55f93019ba5e4e1cbbcc82a14131"
+    "version": "1.0.1",
+    "sha256": "68893f2f5f9b191689379a445fb3015ef4be05859a65f64f2c08fae05980f87b"
   },
   "protocol-lab": {
-    "version": "1.0.1",
-    "sha256": "c6aed68d64a7f0abdd0d321d34c6e452ae5e33a415d0e2dd9c79b3b54ff46edf"
+    "version": "1.0.2",
+    "sha256": "d98c87090c65d6a6625e890ceb319bbffad805347bc9a2644909f01f9ff3f451"
   },
   "relay": {
-    "version": "1.0.1",
-    "sha256": "62617eefedb55e279a4da7f79f227be7b2c85d59e2453d32c84bfbb2467704a6"
+    "version": "1.0.2",
+    "sha256": "f9e00cb3da48ac288f9319adbe826fb735c145e0bd94e1f784eaf9965bae95fa"
   },
   "remote-desktop": {
-    "version": "1.0.1",
-    "sha256": "076f1fbb704fbb70795c90ab997fa4adf6adc1702d321687d0eca31fadc46fd7"
+    "version": "1.0.2",
+    "sha256": "8f053d181568e0a3999b55ed9c95757c4e615f617f0fb59117f4cd3faf4b3577"
   },
   "telnet": {
-    "version": "1.0.0",
-    "sha256": "d90a7d87bd10fc18b81364bbd637fcf2c9b4ba92a7c1f9285a3d709724c4061a"
+    "version": "1.0.1",
+    "sha256": "5a81d2126495e43b9437fcd38b0a1b6c2e3c440cf4699cc02cdf0d7c831c68e9"
   },
   "traffic-proxy": {
-    "version": "1.0.1",
-    "sha256": "c4b41fe2b8c9d62d8abb2497e6289d86aed7bb1920eff5745d77b4c685dbb0f8"
+    "version": "1.0.2",
+    "sha256": "96989c01505be246db4c893031d0bdc8e891f7f9c477175395e2f59da6aab09f"
   },
   "audit-release": {
-    "version": "1.0.1",
-    "sha256": "8401c0eb45a1c8d771af5bdbe04c44b8c426fc49875933dae6040cb23ae052af"
+    "version": "1.0.2",
+    "sha256": "cecab76a8780678a51305ba8bcabf4566044c94603d0f49c10ddaa66bafd4f4b"
   },
   "containers": {
-    "version": "1.0.1",
-    "sha256": "e9c4afd941d71a7fa56e12d59f8015d38145d12a9f80e44e674fd8277604578d"
+    "version": "1.0.2",
+    "sha256": "060a9e859a1400caf7b17dee5dc008a3c2c33d3fe49bab75ee50597ceb7cbf2e"
   },
   "cron-jobs": {
-    "version": "1.0.1",
-    "sha256": "5d3900c252212813465f20c1d0ea4d1e1cf26d54b4e912882c8f6beb6de87b67"
+    "version": "1.0.2",
+    "sha256": "45b68855a51e2292800bc90b62981a7372bdd939d26fe71466f3608cfbf794a3"
   },
   "incident-blackbox": {
-    "version": "1.0.1",
-    "sha256": "855a1f8e8f1f779413b3eacd1d8d37207a1ab68481ac62ebb9dc685e9ccaddae"
+    "version": "1.0.2",
+    "sha256": "2ff84116462bd00dbf59e83beeb39c6b5facc9a6d3ee73111569014b6d90c8a8"
   },
   "runbooks": {
-    "version": "1.0.1",
-    "sha256": "12f885ef2b84b3c81327ed259d92d22ddbf5d0f7b47680a6a1b8a5d1aab15b3b"
+    "version": "1.0.2",
+    "sha256": "d712ceda0ed3598c3a8a96047dc02f8853a1c0135bdecd13b3ec474b9361ad6e"
   },
   "terminal-tools": {
-    "version": "1.0.1",
-    "sha256": "14f2fad056d5e76a8e747323c826cb52bace389f551d1781682927d09aa2c307"
+    "version": "1.0.2",
+    "sha256": "cb979f8d33c4080337fee63a0f593f23564a4d0c165ccec7ad6e91c14c5f9078"
   },
   "env-vault": {
-    "version": "1.0.1",
-    "sha256": "9af458ec3a93984478a7a4d62a1a15cbdc7538cb8e6afe8598adb53081b859f9"
+    "version": "1.0.2",
+    "sha256": "ade1842544ec312aeb43dde574f39089b087763e3cad91166fd78ffe5268bc0d"
   },
   "fleet-radar": {
-    "version": "1.0.1",
-    "sha256": "67e6194b6a96724fbcaa0344df38e8259ee2535563689c1c7c3decd03141cfaa"
+    "version": "1.0.2",
+    "sha256": "82b0434144e8bd94e3c3ba6aa793fe9c08d3504ce4d936d3e906fbf9b9cf25ef"
   },
   "serial-driver-win32-x64": {
-    "version": "1.0.0",
-    "sha256": "871bcf9b5de7e8bda213b16e5220c74d828318b2030599159d9cbaace36cf66c"
+    "version": "1.0.1",
+    "sha256": "dd0731d9fe6f41523aaf7d9fbecdbb3fe067038426ef93c8b5c72ec2f67de094"
   },
   "serial-driver-linux-x64": {
-    "version": "1.0.0",
-    "sha256": "a09ee93813edd6ab10bc444f088073c61c4fd93ade08082d43f643b1d63907f1"
+    "version": "1.0.1",
+    "sha256": "64cd9f78605c060b6cca1468742cea0f009cf87894093e724b2294a2a35ccc17"
   },
   "serial-driver-linux-arm64": {
-    "version": "1.0.0",
-    "sha256": "94091f325c923d07da86903f0bdb293ff42fb80d00928fed69f4122e3c906858"
+    "version": "1.0.1",
+    "sha256": "70253796de93829a96ff7e6569846c72991ffbc9c735639eed0fb88ba214909d"
   },
   "serial-driver-darwin-arm64": {
-    "version": "1.0.0",
-    "sha256": "4e78aa1b5da0fca50740e3a4a8b48191afd3f03ab5134edbc96cee3f5e2b9318"
+    "version": "1.0.1",
+    "sha256": "d558aaf81abc03af80c4442fb8fa897c819e0e7fb64b59a68e8255dfe66fead3"
   }
 }

@@ -72,6 +72,8 @@ npm run plugin -- build my-tool
 
 ## 维护插件功能介绍
 
+构建会把每个目标的分类、平台和双语使用说明等公开信息写入包内的 `plugin.json`，签名前逐项核对目录。调整写入包内的字段时要同步更新插件版本。
+
 在每个 `plugins/<id>/plugin.json` 写清楚名称、用途、使用入口、输入与结果，字段依次为 `name`、`description`、`entry`、`input`、`output`，并提供加 En 后缀的英文版本。功能变化时同时修改对应字段。构建会自动刷新分类 README 和[插件功能指南](plugins.zh-CN.md)。仅修改介绍时可以直接执行 `npm run docs:update`。CI 会校验字段，发布成功后将未提交的生成结果同步到 main。
 
 工具插件使用接口 3，声明 `kind: tool`、`capability: tool-worker-v1` 和负责的 `tools` 列表。在 tool.ts 用 sdk/tool.ts 的 register 注册处理器。宿主负责选取文件、预览、取消和保存，插件在模块 Worker 内计算并返回字符串、文件报告或图片列表。工具入口必须由宿主支持。新增工具先协调宿主接口。

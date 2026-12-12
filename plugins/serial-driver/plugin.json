@@ -7,7 +7,7 @@
   "kind": "driver",
   "capability": "serial-driver-v1",
   "apiVersion": 4,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "为终端和协议调试提供本机串口支持，按运行主机的平台安装。",
   "descriptionEn": "Enable local serial ports in the terminal and protocol lab. Match the host platform.",
   "entry": "主机清单 / 网络协议调试 → 串口",
