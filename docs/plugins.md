@@ -1,6 +1,6 @@
 # Official plugin guide
 
-Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. To install online, check for updates and select a package or run one of the commands below.
+Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. Switch catalogs on this page. **Online installation** shows the official online catalog. **Offline installation** shows only verified plugins from your chosen folder. Both modes use the same cards, category filters and controls for enabling or disabling plugins.
 
 Existing developer tools keep their original entries. Select a file or enter text in the tool, then run it after installation. The desktop command also supports disable, enable, update and uninstall.
 
@@ -9,10 +9,20 @@ Existing developer tools keep their original entries. Select a file or enter tex
 ## Install offline from a folder
 
 1. Download the `.devkit-plugin` files you need from the [official release](https://github.com/suyh1/DevKit-Plugins/releases/tag/official-plugins). Keep them together at the top level of one folder. DevKit verifies packages against its built-in or cached signed catalog. For newer packages, include the matching [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/official-plugins.json) in the same folder.
-2. Copy the folder to the offline computer. In the desktop sidebar, open **Official plugins → Offline installation → Choose folder**. DevKit remembers the folder and lists its packages without installing them. Subfolders are skipped.
+2. Copy the folder to the offline computer. In the desktop sidebar, open **Official plugins → Offline installation → Choose folder**. DevKit remembers the folder without installing anything. Each scan checks up to 512 packages at the top level and shows the highest compatible version of each verified plugin.
 3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.
 
 DevKit 3.5.0 requires **Offline import** for each file. Folder installation requires a newer desktop version. You can still import individual files after upgrading.
+
+### Offline commands
+
+| Action | Command |
+| --- | --- |
+| Use the plugins folder in the current directory | `devkit plugin folder "./plugins"` |
+| List offline packages and verification results | `devkit plugin offline` |
+| Show the same results as JSON | `devkit plugin offline --json` |
+| Install or update Excel from this folder only | `devkit plugin install excel --offline` |
+| Forget the folder and keep the files and installed plugins | `devkit plugin folder --clear` |
 
 ## Intelligence
 

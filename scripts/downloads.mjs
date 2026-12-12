@@ -39,20 +39,29 @@ export function packages(specs) {
 
 export function guide(specs, english) {
   const lines = [english ? '# Official plugin guide' : '# 官方插件功能与使用指南', '',
-    english ? 'Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. To install online, check for updates and select a package or run one of the commands below.'
-      : '在提供功能的主机上，从桌面端侧栏打开 **官方插件**（旧版入口在偏好设置中）。在线安装可先检查更新再选择插件，也可使用下方命令。',
+    english ? 'Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. Switch catalogs on this page. **Online installation** shows the official online catalog. **Offline installation** shows only verified plugins from your chosen folder. Both modes use the same cards, category filters and controls for enabling or disabling plugins.'
+      : '在提供功能的主机上，从桌面端侧栏打开 **官方插件**（旧版入口在偏好设置中）。在同一页切换插件库。**在线安装** 显示官方在线库，**离线安装** 只显示指定文件夹中通过校验的插件。两种模式共用插件卡片、分类筛选和启用、停用操作。',
     '', english ? 'Existing developer tools keep their original entries. Select a file or enter text in the tool, then run it after installation. The desktop command also supports disable, enable, update and uninstall.'
       : '已有工具保留原入口。在工具内选好文件或输入内容，安装后即可执行。桌面命令也支持停用、启用、更新和卸载。',
     '', english ? '[Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)' : '[下载与兼容性](../README.zh-CN.md) · [English](plugins.md)',
     '', english ? '## Install offline from a folder' : '## 从文件夹离线安装', '',
     english ? '1. Download the `.devkit-plugin` files you need from the [official release](' + release + '). Keep them together at the top level of one folder. DevKit verifies packages against its built-in or cached signed catalog. For newer packages, include the matching [official-plugins.json](' + catalog + ') in the same folder.'
       : '1. 从[官方发布页](' + release + ')下载所需的 `.devkit-plugin` 文件，直接放在同一文件夹下。DevKit 使用内置或已缓存的签名清单校验插件。若下载的版本较新，请把配套的 [official-plugins.json](' + catalog + ') 也放在该文件夹下。',
-    english ? '2. Copy the folder to the offline computer. In the desktop sidebar, open **Official plugins → Offline installation → Choose folder**. DevKit remembers the folder and lists its packages without installing them. Subfolders are skipped.'
-      : '2. 把文件夹复制到离线电脑，从桌面端侧栏打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会记住这个文件夹，只列出当前层的插件包，不自动安装。',
+    english ? '2. Copy the folder to the offline computer. In the desktop sidebar, open **Official plugins → Offline installation → Choose folder**. DevKit remembers the folder without installing anything. Each scan checks up to 512 packages at the top level and shows the highest compatible version of each verified plugin.'
+      : '2. 把文件夹复制到离线电脑，从桌面端侧栏打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会记住文件夹，不自动安装。每次只扫描当前层，最多检查 512 个包。同一插件有多个版本时只显示最高可用版本。',
     english ? '3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.'
       : '3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。',
     '', english ? 'DevKit 3.5.0 requires **Offline import** for each file. Folder installation requires a newer desktop version. You can still import individual files after upgrading.'
-      : 'DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升级桌面端，升级后仍可单独导入一个文件。'];
+      : 'DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升级桌面端，升级后仍可单独导入一个文件。',
+    '', english ? '### Offline commands' : '### 离线管理命令', '',
+    english ? '| Action | Command |' : '| 操作 | 命令 |', '| --- | --- |',
+    ...[
+      ['folder "./plugins"', 'Use the plugins folder in the current directory', '将当前目录下的 plugins 文件夹设为离线来源'],
+      ['offline', 'List offline packages and verification results', '查看离线插件库和校验结果'],
+      ['offline --json', 'Show the same results as JSON', '以 JSON 输出扫描结果'],
+      ['install excel --offline', 'Install or update Excel from this folder only', '只从该文件夹安装或更新 Excel 插件'],
+      ['folder --clear', 'Forget the folder and keep the files and installed plugins', '忘记文件夹，保留原文件和已安装的插件'],
+    ].map(([command, en, zh]) => '| ' + (english ? en : zh) + ' | `devkit plugin ' + command + '` |')];
   for (const group of Object.values(Object.groupBy(specs, p => p.category))) {
     lines.push('', '## ' + (english ? group[0].categoryEn : group[0].categoryName));
     for (const p of group) {
