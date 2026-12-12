@@ -14,6 +14,7 @@
     "release:prepare": "node scripts/build.mjs --prepare-release",
     "verify": "node plugins/task-search/index.mjs --check && node scripts/verify.mjs",
     "test": "tsc --noEmit && node --test tests/*.test.mjs && vitest run plugins",
+    "posttest": "node scripts/test-devkit.mjs",
     "docs:update": "node scripts/downloads.mjs",
     "docs:check": "node scripts/downloads.mjs --check",
     "test:docs": "npm run docs:check && node --test tests/downloads.test.mjs"

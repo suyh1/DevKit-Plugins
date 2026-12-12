@@ -47,7 +47,11 @@ npm run plugin -- build my-tool
 
 使用 Node.js 24，在 DevKit 与 DevKit-Plugins 两个仓库分别运行 `npm ci --ignore-scripts`。两个仓库可以放在同一级目录。放在其他位置时，将 `DEVKIT_PLUGINS_REPO` 设为插件仓库的绝对路径。只对自己编写或审查过的源码运行联调。
 
-修改已有插件后，从 **DevKit 主仓库** 运行以下命令。默认无窗口验证构建、安装和入口注册。`--smoke` 运行 Electron 回归，`--desktop` 打开交互预览。需要 Electron 时先在主仓库运行 `npm rebuild electron`，无显示器的 Linux 运行回归时加上 `xvfb-run -a` 前缀。
+**新增或修改插件后，在插件仓库运行 `npm test`。** 测试通过后，`posttest` 自动从宿主执行 `node scripts/dev-plugins.mjs --if-changed`，无窗口验证 `plugins/` 中未提交的新建、已暂存和未暂存改动的构建、安装和入口注册。它按顺序检查 `../DevKit` 和 `../toolkit`，默认只选用 Git 来源为 `suyh1/DevKit` 的宿主。其他位置或受信任的 fork 可通过 `DEVKIT_HOST_REPO` 指定宿主绝对路径。自动联调会将 `DEVKIT_PLUGINS_REPO` 指回当前插件仓库。
+
+没有待检查的插件、缺少合适的宿主或依赖未准备好时会打印跳过原因，不会下载宿主。联调失败会让 `npm test` 失败。提交前核对实际启用的插件。如果宿主暂不可用，先按下文单独检查开发包，待宿主可用后再补做联调。
+
+也可以从 **DevKit 主仓库** 运行以下命令。`--smoke` 用于桌面界面和交互变更的 Electron 回归，`--desktop` 打开交互预览。需要 Electron 时先在主仓库运行 `npm rebuild electron`，无显示器的 Linux 运行回归时加上 `xvfb-run -a` 前缀。
 
 ```sh
 npm run dev:plugins -- cron-jobs protobuf
@@ -56,7 +60,7 @@ npm run dev:plugins -- --smoke cron-jobs protobuf
 npm run dev:plugins -- --desktop cron-jobs protobuf
 ```
 
-`--changed` 自动选择 `plugins/` 下尚未提交的新增和修改，已提交或仅修改 SDK 时请明确指定插件目录。
+`--changed` 自动选择 `plugins/` 下尚未提交的新增和修改。已提交的改动请明确指定插件目录。修改共享 SDK 或构建逻辑时，选择受影响的代表插件，例如上面的 `cron-jobs` 工作区和 `protobuf` 工具。
 
 只检查构建结果时，从 **插件仓库** 运行以下命令。它会在指定的绝对路径生成两个 `.devkit-plugin` 包和一份无签名的 `dev-plugins.json`，最后打印文件路径。每次使用仓库外全新的目录，或已存在的空目录。脚本拒绝相对路径、链接作为目标目录及非空目录。它不会更改 `dist/`、官方清单、版本记录或指南，也不执行签名和发布。
 

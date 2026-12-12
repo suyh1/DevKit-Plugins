@@ -41,7 +41,11 @@ Validation checks the descriptor and entry file. The development runner executes
 
 Use Node.js 24 and run `npm ci --ignore-scripts` in each checkout. Place DevKit and DevKit-Plugins in sibling directories or set `DEVKIT_PLUGINS_REPO` to the absolute path of the plugin checkout. Run only code you wrote or reviewed.
 
-After editing a plugin, use the following commands in the **DevKit host checkout**. By default, the host builds, installs and checks registration without a window. Use `--smoke` for Electron regression tests or `--desktop` for an interactive preview. For Electron, run `npm rebuild electron` in the host checkout first. Prefix the regression command with `xvfb-run -a` on headless Linux.
+**Run `npm test` in the plugin checkout after adding or editing a plugin.** Once the tests pass, `posttest` runs `node scripts/dev-plugins.mjs --if-changed` in the host checkout. It builds, installs and checks registration without opening a window for staged, unstaged and new files under `plugins/`. It tries `../DevKit` and then `../toolkit`, accepting only a Git origin of `suyh1/DevKit` by default. Set `DEVKIT_HOST_REPO` to an absolute path for another location or a trusted fork. The hook sets `DEVKIT_PLUGINS_REPO` to the current plugin checkout.
+
+If there are no pending plugin changes, or the host or its dependencies are unavailable, the hook prints the reason for skipping the check. It never downloads the host. An integration failure fails `npm test`. Check which plugins were activated before committing. If the host is unavailable, check the packages separately as described below and run the integration check when the host is ready.
+
+You can also run the following commands in the **DevKit host checkout**. Use `--smoke` for Electron regression tests after desktop UI or interaction changes, or `--desktop` for an interactive preview. For Electron, run `npm rebuild electron` in the host checkout first. Prefix the regression command with `xvfb-run -a` on headless Linux.
 
 ```sh
 npm run dev:plugins -- cron-jobs protobuf
@@ -50,7 +54,7 @@ npm run dev:plugins -- --smoke cron-jobs protobuf
 npm run dev:plugins -- --desktop cron-jobs protobuf
 ```
 
-Use `--changed` to detect new and modified plugin files under `plugins/` before committing. Specify the plugin IDs explicitly for committed changes and edits outside that folder.
+Use `--changed` to detect new and modified plugin files under `plugins/` before committing. Specify the plugin IDs explicitly for committed changes. For shared SDK or build changes, select representative affected plugins such as the `cron-jobs` workspace and `protobuf` tool above.
 
 To inspect the packages alone, run this command in the **plugin checkout**. It creates two `.devkit-plugin` files and an unsigned `dev-plugins.json` at the specified absolute path and prints the output paths. Use a fresh or empty directory outside the checkout each time. The script rejects relative paths, directory links as destinations and nonempty folders. It leaves `dist/`, the official catalog, version pins and guides untouched and skips signing and publishing.
 
