@@ -82,7 +82,7 @@
 
 ### 文档与协作
 
-- **团队知识库与开发文档** · [documents-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/documents-1.1.0.devkit-plugin)<br>
+- **团队知识库与开发文档** · [documents-1.1.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-214ebb4404f5/documents-1.1.1.devkit-plugin)<br>
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 - **Linux 命令手册** · [linux-manual-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/linux-manual-1.1.0.devkit-plugin)<br>
   离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。

@@ -230,7 +230,7 @@ Remove comments, simplify paths and colors, and retain titles, IDs and the viewB
 
 ## Documents and collaboration
 
-### Knowledge base and developer docs · v1.1.0
+### Knowledge base and developer docs · v1.1.1
 
 Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 
@@ -238,7 +238,7 @@ Write, search and restore pages in two separate libraries and optionally mount t
 - **Input** Markdown, attachments, project links or revisions
 - **Result** Articles, folders and revision history shared by permission
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install documents` · [documents-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/documents-1.1.0.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.1.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-214ebb4404f5/documents-1.1.1.devkit-plugin)
 
 ### Linux command reference · v1.1.0
 

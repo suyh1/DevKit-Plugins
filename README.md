@@ -82,7 +82,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 ### Documents and collaboration
 
-- **Knowledge base and developer docs** · [documents-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/documents-1.1.0.devkit-plugin)<br>
+- **Knowledge base and developer docs** · [documents-1.1.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-214ebb4404f5/documents-1.1.1.devkit-plugin)<br>
   Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 - **Linux command reference** · [linux-manual-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/linux-manual-1.1.0.devkit-plugin)<br>
   Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own copy of a chapter.

@@ -1,7 +1,7 @@
 import { useNarrowWorkspace } from './useNarrowWorkspace';
 import { Modal as WorkspaceDialog } from './project-components';
 import { TextInput } from './TextControl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, FolderOpen, FolderPlus, Plus, RefreshCw, Search } from 'lucide-react';
 import { useConfirmation } from './Confirmation';
 import {
@@ -187,7 +187,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     [pages, page, section],
   );
   useCardLight(grid, active && !!pages && !initial, '[data-resource-card]');
-  useEffect(() => {
+  useLayoutEffect(() => {
     setBrowsing(false);
     if ((seedQuery !== undefined || seedFolder !== undefined) && !token) {
       setQuery(seedQuery ?? '');
@@ -195,6 +195,11 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       setProject('');
       setTag('');
       setJump(undefined);
+    } else if (id && !token && !related && id !== selectedHere.current) {
+      // A link can point outside the previous search or folder. Reconcile once
+      // on navigation so typing a new search remains possible afterward.
+      const target = pages?.find(p => p.id === id);
+      if (target) revealDocument(target);
     }
     selectedHere.current = '';
   }, [id, token, seedQuery, seedFolder]);
@@ -227,8 +232,9 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
   function updated(p: KnowledgePage) {
     ++seq.current;
     setPages((old) => [...(old ?? []).filter((item) => item.id !== p.id), p]);
-    // A save or version restore may remove the document from the current
-    // results. Keep every filter that still admits it when returning to read.
+    revealDocument(p);
+  }
+  function revealDocument(p: KnowledgePage) {
     if (!matchesFolder(p, folder)) setFolder(null);
     if (project && p.project !== project) setProject('');
     if (tag && !p.tags.includes(tag)) setTag('');
