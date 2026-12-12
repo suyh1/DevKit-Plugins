@@ -61,3 +61,5 @@ DevKit builds that support signed catalogs use the stable official-plugins prere
 Declare the user-facing `category` from `registry/categories.json`, technical `kind`, host `capability`, built-in `icon` and both names in each descriptor. The builder expands targets and marks portable packages as `all`. After a full build run `npm run docs:update` and `npm run test:docs`. Commit both READMEs. The workflow generates grouped downloads from this same catalog.
 
 Offline smart search uses plugin API 2 and ships the model, tokenizer, cached vectors, WASM and module worker. The host supplies action phrases. Missing embeddings are computed locally and scores returned in the original order. The host selects actions and parameters. Older hosts ignore this plugin.
+
+Run `node plugins/task-search/index.mjs --check` to validate cached vectors. After changing the model, use `node plugins/task-search/index.mjs --rebuild` to recompute the existing phrases in `plugins/task-search/assets/action-vectors.json`. Bump the plugin version and digest when the index changes.

@@ -67,3 +67,5 @@ npm run plugin -- build my-tool
 在插件描述中分别填写用途分类 `category`（取自 `registry/categories.json`）、技术类型 `kind`、宿主接口 `capability`、内置图标名 `icon` 和中英文名称。平台由构建脚本按目标展开，通用包标记为 `all`。完整构建后运行 `npm run docs:update` 和 `npm run test:docs`，提交两份 README。工作流从同一目录生成分类下载说明。
 
 离线智能搜索使用插件接口 2。它自带本地模型、词表、预计算索引、WASM 和模块 Worker。宿主传入每个操作的短语，插件在本地补算未收录的短语，按原顺序返回分数。选择操作和参数由宿主负责。旧版主程序会忽略这项插件。
+
+执行 `node plugins/task-search/index.mjs --check` 检查缓存向量。模型更换后，使用 `node plugins/task-search/index.mjs --rebuild` 对现有短语重新计算，输出到 `plugins/task-search/assets/action-vectors.json`。索引内容变化时请更新插件版本和摘要。
