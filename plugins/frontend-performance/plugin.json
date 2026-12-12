@@ -1,0 +1,29 @@
+{
+  "id": "frontend-performance",
+  "name": "前端性能分析",
+  "nameEn": "Front-end performance analysis",
+  "category": "development",
+  "icon": "diagram",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "source-map",
+    "cpu-profile",
+    "bundle-size"
+  ],
+  "description": "通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。",
+  "descriptionEn": "Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.",
+  "entry": "代码与查询 → Source Map 堆栈定位、CPU 采样火焰图、构建体积归因",
+  "entryEn": "Code and queries → Source Map Stacktrace, V8 CPU Profile or Webpack esbuild Stats",
+  "input": "本地 Source Map 与异常堆栈、V8 CPU 采样文件，或两份 webpack / esbuild 构建统计。大文件入口支持每个文件最多 128 MiB。",
+  "inputEn": "Use a local source map and a stack trace, a V8 CPU profile or two webpack stats or esbuild metafiles. Large-file analysis accepts up to 128 MiB per file.",
+  "output": "定位结果和源码片段、调用栈与耗时、按依赖或产物汇总的字节差异。大文件预览前 500 条，导出完整 CSV。",
+  "outputEn": "Review source locations and excerpts, call stacks and timings, or byte changes by package or asset. Preview 500 rows for large files and export the full CSV.",
+  "libraries": [
+    "@jridgewell/trace-mapping",
+    "@jridgewell/resolve-uri",
+    "@jridgewell/sourcemap-codec"
+  ]
+}

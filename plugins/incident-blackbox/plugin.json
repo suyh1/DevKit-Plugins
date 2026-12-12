@@ -1,0 +1,22 @@
+{
+  "id": "incident-blackbox",
+  "name": "故障复盘",
+  "nameEn": "Incident review",
+  "category": "operations",
+  "icon": "checklist",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "整理事件、日志和快照，导出故障复盘记录。",
+  "descriptionEn": "Organize events, logs and snapshots and export incident reports.",
+  "entry": "故障复盘",
+  "entryEn": "Incident review",
+  "input": "事件时间和关联日志",
+  "inputEn": "Incident time and related logs",
+  "output": "事件时间线与复盘报告",
+  "outputEn": "Event timeline and report",
+  "components": [
+    "IncidentBlackboxWorkspace"
+  ]
+}

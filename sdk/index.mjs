@@ -5,11 +5,11 @@ import { checkIdentity, json, pack } from './package.mjs';
 import versions from '../registry/versions.json' with { type: 'json' };
 
 const entry = 'index.mjs';
-const reserved = new Set(['ssh-node', ...Object.keys(versions)]);
+const reserved = new Set(['ssh-node', 'serial-driver', ...Object.keys(versions)]);
 
 function checkTool(manifest) {
   checkIdentity(manifest);
-  if (reserved.has(manifest.id) || manifest.id.startsWith('ssh-node-')) throw new Error('Reserved official ID');
+  if (reserved.has(manifest.id) || /^(?:ssh-node|serial-driver)-/.test(manifest.id)) throw new Error('Reserved official ID');
   if (manifest.kind !== 'text-tool' || manifest.entry !== entry || manifest.apiVersion !== 1 ||
       typeof manifest.name !== 'string' || !manifest.name.trim() || manifest.name.length > 80 ||
       !Array.isArray(manifest.permissions) || manifest.permissions.length)

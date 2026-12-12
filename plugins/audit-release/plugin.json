@@ -1,0 +1,22 @@
+{
+  "id": "audit-release",
+  "name": "发布单",
+  "nameEn": "Release requests",
+  "category": "operations",
+  "icon": "checklist",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "记录发布申请、审批结果、执行状态和回退信息。",
+  "descriptionEn": "Record release requests, approvals, execution status and rollback details.",
+  "entry": "发布单",
+  "entryEn": "Release requests",
+  "input": "发布内容和回退方案",
+  "inputEn": "Release details and rollback plan",
+  "output": "发布记录和审批轨迹",
+  "outputEn": "Release record and approval history",
+  "components": [
+    "AuditReleaseWorkspace"
+  ]
+}

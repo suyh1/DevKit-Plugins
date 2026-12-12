@@ -1,0 +1,22 @@
+{
+  "id": "whiteboard",
+  "name": "白板",
+  "nameEn": "Whiteboard",
+  "category": "collaboration",
+  "icon": "vector",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "在截图上共同标注、保存和导出画布。",
+  "descriptionEn": "Annotate screenshots together and save or export the canvas.",
+  "entry": "白板",
+  "entryEn": "Whiteboard",
+  "input": "截图、文字与标注",
+  "inputEn": "Screenshots, text and marks",
+  "output": "共享画布及导出图片",
+  "outputEn": "Shared canvas and exported image",
+  "components": [
+    "ScreenshotBoard"
+  ]
+}

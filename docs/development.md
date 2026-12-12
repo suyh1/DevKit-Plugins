@@ -69,3 +69,11 @@ Run `node plugins/task-search/index.mjs --check` to validate cached vectors. Aft
 Each plugin.json declares name, description, entry, input and output in Chinese and with an En suffix in English. Update the fields with the behavior. Every build regenerates both READMEs and the [plugin guide](plugins.md). Run `npm run docs:update` for documentation alone. CI validates required fields and syncs generated changes to main after publishing.
 
 API 3 tool plugins declare kind tool, capability tool-worker-v1 and a list of supported tool IDs. Register a handler in tool.ts via sdk/tool.ts. The host handles file selection, previews, cancellation and saving. Modules run in workers and return text, file reports or images. Coordinate host support before introducing a new tool entry.
+
+## Workspaces, resources and drivers
+
+API 4 workspace packages declare their React entry points in `components`. Keep the source in the plugin's src directory. The workspace builder bundles local modules and libraries, collects notices and exposes a factory with explicit imports. The renderer supplies React, UI controls and authorized data services through a fixed set of named bindings. A new binding needs compatible releases of both repositories. Run `node --test tests/workspace.test.mjs` to check every factory without a host checkout.
+
+Only approved UI assets are available to signed-in visitors with the corresponding workspace grant. Keep data, credentials and scheduler state in host storage. Private server modules and native binaries are never browser assets. Use a lease for a running operation and release it on completion, failure, cancellation and disconnect. The two document libraries use one editor package with separate grants. The optional Linux manual is read-only. The Mock tool and service share one generator.
+
+Specialized adapters export `buildPlugin(target)` from build.mjs. It returns a map of package paths to bytes. For a serial driver, select the platform of the running host, including Apple Silicon, and verify the native module in an isolated process. SSH runtimes follow the remote machine instead. Check that an uninstalled, disabled or incompatible driver leaves SSH and SFTP available.

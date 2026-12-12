@@ -54,5 +54,121 @@
   "sqlite-viewer": {
     "version": "1.0.0",
     "sha256": "5d5147473b135171b1d81ea0279ed7fb32cf7143162e0967a9c3cf4f3bcec6c2"
+  },
+  "frontend-performance": {
+    "version": "1.0.0",
+    "sha256": "42aa0ea1b59669b354cc3baa9820335aab05241cde65a27c6a6fb95ddbb735db"
+  },
+  "git": {
+    "version": "1.0.0",
+    "sha256": "4aa8c3658e3bd0e64cfca19fa6bd0486c3ddcbf9d343fad66ba279a12bbf8f18"
+  },
+  "java-diagnostics": {
+    "version": "1.0.0",
+    "sha256": "7856fcb6c0b35ec28aedab07f504822039c50b820ce1c5cf0b1e9298ccd6bfc2"
+  },
+  "project-archive": {
+    "version": "1.0.0",
+    "sha256": "9fa84b8085d7c8b191ef3f0216cea5ab7d334425a334d86bf5ec5eb353af07f2"
+  },
+  "protobuf": {
+    "version": "1.0.0",
+    "sha256": "0a9aac4f10faf549aa861f8eb5008db27fd9a129802d784ca8370e80a3c38839"
+  },
+  "mock-data": {
+    "version": "1.0.0",
+    "sha256": "6180a742eda38d20ea395ad2bcedd84c2951078628dca20c64ec38ace9b7c7cc"
+  },
+  "db-workbench": {
+    "version": "1.0.0",
+    "sha256": "a9cd32ff650bad9fbe6363d16c3d2b56fcce9935d2327d61ee1051d2a0e479d5"
+  },
+  "sql-analysis": {
+    "version": "1.0.0",
+    "sha256": "b266e7858402e15b4b6dc49e4760c9ecbd8157543966bca4b8a71845237e972c"
+  },
+  "documents": {
+    "version": "1.0.0",
+    "sha256": "094b1a60c7336d9b27511dfd53fb2f3436b552683382cc726a2f195d9352ce82"
+  },
+  "linux-manual": {
+    "version": "1.0.0",
+    "sha256": "d4e5f7e78d53707a337732d9b25bae2cd3dcb710f29b91e706518e4d6bcc5db7"
+  },
+  "whiteboard": {
+    "version": "1.0.0",
+    "sha256": "603881b6cc3207355ca4cc86bcac71bd24a46df01b3aa7eff4d53ca75f19d061"
+  },
+  "file-transfer": {
+    "version": "1.0.0",
+    "sha256": "55820a95717044d58cbfe76c247790632e6c55f93019ba5e4e1cbbcc82a14131"
+  },
+  "protocol-lab": {
+    "version": "1.0.0",
+    "sha256": "a8c76c8f51adc12bd44a77b78d43de19bd51707686509d326e1014f6419e62fb"
+  },
+  "relay": {
+    "version": "1.0.0",
+    "sha256": "58f137c9376598b8f9206e2c1884add83ae1ec83d11856a702ca46d9119fe272"
+  },
+  "remote-desktop": {
+    "version": "1.0.0",
+    "sha256": "a752e6cf023aa57e6c7712009e8bea198224fe71d4e913f6369a658d58f296ce"
+  },
+  "telnet": {
+    "version": "1.0.0",
+    "sha256": "d90a7d87bd10fc18b81364bbd637fcf2c9b4ba92a7c1f9285a3d709724c4061a"
+  },
+  "traffic-proxy": {
+    "version": "1.0.0",
+    "sha256": "63787df67007c29510db22649dc053c8ca29afe908af9b51c8c95ca2813d99c8"
+  },
+  "audit-release": {
+    "version": "1.0.0",
+    "sha256": "eadcfb6f7dacbcf6167ca0b84360bb4f96e283eb843f675ba58ace493e50259e"
+  },
+  "containers": {
+    "version": "1.0.0",
+    "sha256": "00e000104bcc979940cb7676c9b4c78a9b76660cbaf4c3f68c2b98681a793126"
+  },
+  "cron-jobs": {
+    "version": "1.0.0",
+    "sha256": "ee8afb6630d9bd68aac62bb6d2bab98ba5516ce1004cc13a6dca9ce0830a8580"
+  },
+  "incident-blackbox": {
+    "version": "1.0.0",
+    "sha256": "a164c22a9ab4fcb3fb28ee7762e20883a0642c63e54c5a245e28a4969d19bb0c"
+  },
+  "runbooks": {
+    "version": "1.0.0",
+    "sha256": "e602b927adeee59e159916ce5ce0f248c4ee80027b095e5a08f53827afdb7983"
+  },
+  "terminal-tools": {
+    "version": "1.0.0",
+    "sha256": "487a248f13ecc4d059f75f0cc845235ba69eb16bdfcf686c31cdc5be8b1c1047"
+  },
+  "env-vault": {
+    "version": "1.0.0",
+    "sha256": "c91e329dee990c9bf71ed06f79df322ba036faef6e218aedb24eaeafe4a4d2e7"
+  },
+  "fleet-radar": {
+    "version": "1.0.0",
+    "sha256": "6f467cdc36d71d1a554eb30b485af05d0ea491069de97145a71cc19359c3d592"
+  },
+  "serial-driver-win32-x64": {
+    "version": "1.0.0",
+    "sha256": "871bcf9b5de7e8bda213b16e5220c74d828318b2030599159d9cbaace36cf66c"
+  },
+  "serial-driver-linux-x64": {
+    "version": "1.0.0",
+    "sha256": "a09ee93813edd6ab10bc444f088073c61c4fd93ade08082d43f643b1d63907f1"
+  },
+  "serial-driver-linux-arm64": {
+    "version": "1.0.0",
+    "sha256": "94091f325c923d07da86903f0bdb293ff42fb80d00928fed69f4122e3c906858"
+  },
+  "serial-driver-darwin-arm64": {
+    "version": "1.0.0",
+    "sha256": "4e78aa1b5da0fca50740e3a4a8b48191afd3f03ab5134edbc96cee3f5e2b9318"
   }
 }

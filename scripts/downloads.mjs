@@ -6,8 +6,8 @@ const catalog = base + 'official-plugins.json';
 const release = 'https://github.com/suyh1/DevKit-Plugins/releases/tag/official-plugins';
 export function downloads(plugins, english) {
   const lines = [english
-    ? 'For remote hosting, match the SSH target platform. Search requires plugin API 2 and optional tools require API 3. DevKit 3.5.0 includes these features.'
-    : '远程托管按 SSH 目标机选择。搜索插件需要接口 2，工具插件需要接口 3。DevKit 3.5.0 已内置这些功能。',
+    ? 'For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host. DevKit 3.5.0 still uses its built-in features.'
+    : '远程托管按 SSH 目标机选择。搜索需要接口 2，工具需要接口 3，工作区扩展和驱动需要接口 4。串口驱动按运行主机选择。DevKit 3.5.0 继续使用原有内置功能。',
     '', english
       ? 'To install offline, save the packages and [signed catalog](' + catalog + ') in one folder. In **Official plugins**, choose **Offline installation → Choose folder**. DevKit 3.5.0 supports **Offline import** for one package at a time.'
       : '离线使用时，把插件包和[签名清单](' + catalog + ')放在同一文件夹，打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 3.5.0 请用 **离线导入** 逐个安装。'];
@@ -71,7 +71,7 @@ export function guide(specs, english) {
         (english ? '- **Input** ' : '- **输入** ') + text('input'),
         (english ? '- **Result** ' : '- **结果** ') + text('output'),
         (english ? '- **Compatibility** Plugin API ' : '- **兼容性** 插件接口 ') + p.apiVersion +
-          (p.targets ? (english ? ' · Match the remote target' : ' · 按远程目标机选择') : (english ? ' · All desktop platforms' : ' · 通用包，适用于全部桌面平台')));
+          (p.kind === 'driver' ? (english ? ' · Match the local host' : ' · 按运行主机选择') : p.targets ? (english ? ' · Match the remote target' : ' · 按远程目标机选择') : (english ? ' · All desktop platforms' : ' · 通用包，适用于全部桌面平台')));
       for (const item of packages([p])) lines.push('- ' + (item.targetName ? item.targetName + ' · ' : '') + '`devkit plugin install ' + item.id + '` · [' + item.filename + '](' + item.url + ')');
     }
   }

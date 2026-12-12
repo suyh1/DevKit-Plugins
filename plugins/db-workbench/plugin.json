@@ -1,0 +1,22 @@
+{
+  "id": "db-workbench",
+  "name": "数据库与缓存",
+  "nameEn": "Databases and caches",
+  "category": "databases",
+  "icon": "database",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "浏览表结构、查询数据或查看缓存，写入需单独授权和确认。",
+  "descriptionEn": "Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.",
+  "entry": "数据库与缓存",
+  "entryEn": "Databases and caches",
+  "input": "连接设置、查询或缓存键",
+  "inputEn": "Connection settings, queries or cache keys",
+  "output": "可分页查看与导出的查询结果",
+  "outputEn": "Paged query results and exports",
+  "components": [
+    "DbWorkbench"
+  ]
+}

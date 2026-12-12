@@ -1,0 +1,25 @@
+{
+  "id": "serial-driver",
+  "name": "串口驱动",
+  "nameEn": "Serial driver",
+  "category": "runtime",
+  "icon": "server",
+  "kind": "driver",
+  "capability": "serial-driver-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "为终端和协议调试提供本机串口支持，按运行主机的平台安装。",
+  "descriptionEn": "Enable local serial ports in the terminal and protocol lab. Match the host platform.",
+  "entry": "主机清单 / 网络协议调试 → 串口",
+  "entryEn": "Hosts / Protocol lab → Serial",
+  "input": "串口设备与通信参数",
+  "inputEn": "Serial device and port settings",
+  "output": "设备列表、串口会话及收发记录",
+  "outputEn": "Device list, serial sessions and message history",
+  "targets": [
+    "win32-x64",
+    "linux-x64",
+    "linux-arm64",
+    "darwin-arm64"
+  ]
+}

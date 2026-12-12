@@ -1,0 +1,19 @@
+{
+  "id": "telnet",
+  "name": "Telnet 终端",
+  "nameEn": "Telnet terminal",
+  "category": "network",
+  "icon": "code",
+  "kind": "protocol",
+  "capability": "telnet-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "在主机清单中打开独立的 Telnet 终端，连接结束后释放会话。",
+  "descriptionEn": "Open a separate Telnet terminal from the host list and release it on disconnect.",
+  "entry": "主机清单 → Telnet",
+  "entryEn": "Hosts → Telnet",
+  "input": "已保存的 Telnet 连接",
+  "inputEn": "A saved Telnet connection",
+  "output": "终端输出与连接状态",
+  "outputEn": "Terminal output and connection state"
+}

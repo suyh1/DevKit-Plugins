@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as react from 'react';
+import * as jsx from 'react/jsx-runtime';
+import { descriptors } from '../scripts/descriptors.mjs';
+import { bindings, buildWorkspace } from '../scripts/build-workspace.mjs';
+
+const allowed = new Set([...bindings,'react','react-dom','react/jsx-runtime','@codemirror/view']);
+for (const spec of (await descriptors()).filter(p => p.capability === 'workspace-ui-v1')) {
+  test(spec.id + ' exports a self-contained workspace with explicit host imports', async () => {
+    assert.equal(spec.kind, 'workspace');
+    assert.equal(spec.apiVersion, 4);
+    const files = await buildWorkspace(spec);
+    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents'].includes(spec.id));
+    const module = await import('data:text/javascript;base64,' + Buffer.from(files['ui.js']).toString('base64'));
+    for (const key of module.bindings) assert.ok(allowed.has(key), key);
+    assert.ok(module.bindings.includes('react/jsx-runtime'));
+    // noVNC needs the browser feature probes also used by the clipboard tests.
+    const globals = {
+      window: { location: {href:'http://127.0.0.1/'}, isSecureContext:true, addEventListener(){}, removeEventListener(){} },
+      document: {documentElement:{style:{}}, createElement:()=>({style:{},getContext:()=>null}), addEventListener(){}, removeEventListener(){}},
+      MutationObserver: class { observe(){} disconnect(){} },
+    };
+    if (spec.id === 'remote-desktop') Object.assign(globalThis, globals);
+    try {
+      const exported = await module.createWorkspace({ react, 'react/jsx-runtime':jsx });
+      assert.deepEqual(Object.keys(exported).sort(), [...spec.components].sort());
+      for (const component of Object.values(exported)) assert.equal(typeof component, 'function');
+    } finally {
+      if (spec.id === 'remote-desktop') for (const key of Object.keys(globals)) delete globalThis[key];
+    }
+  });
+}

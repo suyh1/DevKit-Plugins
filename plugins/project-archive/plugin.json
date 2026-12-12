@@ -1,0 +1,19 @@
+{
+  "id": "project-archive",
+  "name": "代码项目打包",
+  "nameEn": "Source project archives",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "category": "development",
+  "kind": "workspace",
+  "icon": "archive",
+  "capability": "project-archive-v1",
+  "description": "预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。",
+  "descriptionEn": "Preview files in approved folders, apply exclusions and package projects together or separately.",
+  "entry": "代码项目打包，在提供共享服务的主机上安装",
+  "entryEn": "Source project archives, installed on the sharing host",
+  "input": "本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置",
+  "inputEn": "Authorized local or remote directories, projects, exclusions, archive format and destination",
+  "output": "文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包",
+  "outputEn": "A file and size preview, plus ZIP or tar.gz archives for saving or authorized download"
+}

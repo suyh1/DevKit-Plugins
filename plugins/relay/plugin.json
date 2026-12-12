@@ -1,0 +1,22 @@
+{
+  "id": "relay",
+  "name": "跨网隧道",
+  "nameEn": "Network relays",
+  "category": "network",
+  "icon": "diagram",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "查看和管理已授权的转发任务与网关状态。",
+  "descriptionEn": "Review and manage authorized forwarding jobs and gateway status.",
+  "entry": "跨网隧道",
+  "entryEn": "Network relays",
+  "input": "已授权的主机和转发配置",
+  "inputEn": "Authorized hosts and forwarding settings",
+  "output": "任务状态、连接记录与停止结果",
+  "outputEn": "Job status, connection history and stop results",
+  "components": [
+    "RelayWorkspace"
+  ]
+}

@@ -48,6 +48,56 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install code-format` · [code-format-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/code-format-1.0.0.devkit-plugin)
 
+### 前端性能分析 · v1.0.0
+
+通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
+
+- **入口** 代码与查询 → Source Map 堆栈定位、CPU 采样火焰图、构建体积归因
+- **输入** 本地 Source Map 与异常堆栈、V8 CPU 采样文件，或两份 webpack / esbuild 构建统计。大文件入口支持每个文件最多 128 MiB。
+- **结果** 定位结果和源码片段、调用栈与耗时、按依赖或产物汇总的字节差异。大文件预览前 500 条，导出完整 CSV。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install frontend-performance` · [frontend-performance-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/frontend-performance-1.0.0.devkit-plugin)
+
+### Git 仓库管理 · v1.0.0
+
+查看分支历史与差异，按授权管理仓库和评审变更。
+
+- **入口** Git 仓库管理
+- **输入** 授权仓库、分支与提交
+- **结果** 提交图、差异预览和操作记录
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install git` · [git-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.0.devkit-plugin)
+
+### Java 与 JVM 诊断 · v1.0.0
+
+检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
+
+- **入口** 代码与查询 → Java 线程栈分析、GC 停顿时间线、JAR 内容检查、Maven 依赖来源
+- **输入** 线程转储、GC 日志、Maven 依赖树文本，或一个不超过 128 MiB 的 JAR、WAR 或 ZIP 文件。
+- **结果** 同栈线程和持锁关系、停顿分位数、依赖路径、清单与重名资源。可导出 CSV，不启动 JVM。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install java-diagnostics` · [java-diagnostics-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/java-diagnostics-1.0.0.devkit-plugin)
+
+### 代码项目打包 · v1.0.0
+
+预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
+
+- **入口** 代码项目打包，在提供共享服务的主机上安装
+- **输入** 本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置
+- **结果** 文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install project-archive` · [project-archive-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/project-archive-1.0.0.devkit-plugin)
+
+### Protobuf · v1.0.0
+
+比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
+
+- **入口** 代码与查询 → Protobuf 字段兼容性
+- **输入** 比较时提供两版 .proto。编解码时提供自包含的 .proto 或含依赖的 Base64 FileDescriptorSet，填写消息全名与 JSON / Base64 数据。
+- **结果** 查看字段编号、类型、保留区间的兼容性报告，或复制编码后的 Base64、解码后的 JSON。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install protobuf` · [protobuf-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protobuf-1.0.0.devkit-plugin)
+
 ## 数据处理
 
 ### Excel 工作簿检查 · v1.0.0
@@ -70,6 +120,16 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install geography` · [geography-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/geography-1.0.0.devkit-plugin)
 
+### Mock 数据与接口 · v1.0.0
+
+按样本或 Schema 批量生成测试数据，在共享工作台模拟 HTTP 接口、设置响应场景和维护数据集。
+
+- **入口** 结构化数据 → 批量 Mock 数据，或共享工作台 → 接口模拟服务。共享使用时由主机安装。
+- **输入** JSON 示例或 Schema、字段规则、种子和数量（1–1,000 条）。接口可配置路径、请求条件、延迟、响应模板或数据集。
+- **结果** 可复现的中文 JSON 或 CSV 数据。接口沿用主机共享端口与权限，按场景响应并记录调用。停用会暂停已发布的地址，保留接口与数据集。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install mock-data` · [mock-data-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/mock-data-1.0.0.devkit-plugin)
+
 ### Parquet 数据查看 · v1.0.0
 
 先看字段和类型，再选择列、起始行和行数，检查缺失值。
@@ -81,6 +141,26 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - `devkit plugin install parquet` · [parquet-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/parquet-1.0.0.devkit-plugin)
 
 ## 数据库
+
+### 数据库与缓存 · v1.0.0
+
+浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
+
+- **入口** 数据库与缓存
+- **输入** 连接设置、查询或缓存键
+- **结果** 可分页查看与导出的查询结果
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install db-workbench` · [db-workbench-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/db-workbench-1.0.0.devkit-plugin)
+
+### 专业 SQL 分析 · v1.0.0
+
+还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
+
+- **入口** 代码与查询 → MyBatis 日志还原 SQL、PostgreSQL 执行计划、多数据库 SQL 方言转换、DDL 变更风险与锁表评估
+- **输入** MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。
+- **结果** 还原或转换后的 SQL、执行计划树、变更风险报告或回滚草案。生成的语句需人工复核。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install sql-analysis` · [sql-analysis-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/sql-analysis-1.0.0.devkit-plugin)
 
 ### SQLite 离线查看器 · v1.0.0
 
@@ -136,6 +216,26 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 
 ## 文档与协作
 
+### 团队知识库与开发文档 · v1.0.0
+
+在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
+
+- **入口** 团队知识库 / 开发文档
+- **输入** Markdown、附件、项目引用或修订记录
+- **结果** 可按权限共享的文章、目录与历史版本
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install documents` · [documents-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.0.devkit-plugin)
+
+### Linux 命令手册 · v1.0.0
+
+离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。
+
+- **入口** 开发文档管理 → Linux 命令大全，在提供文档的主机上安装
+- **输入** 命令名、用法片段或中文关键词
+- **结果** 定位到匹配段落的只读手册，停用后仍保留自建文档和副本
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install linux-manual` · [linux-manual-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/linux-manual-1.0.0.devkit-plugin)
+
 ### 待办清单 · v1.0.0
 
 记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
@@ -146,7 +246,176 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-todos` · [project-todos-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/project-todos-1.0.0.devkit-plugin)
 
+### 白板 · v1.0.0
+
+在截图上共同标注、保存和导出画布。
+
+- **入口** 白板
+- **输入** 截图、文字与标注
+- **结果** 共享画布及导出图片
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install whiteboard` · [whiteboard-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/whiteboard-1.0.0.devkit-plugin)
+
+## 网络与通信
+
+### FTP 与 FTPS · v1.0.0
+
+使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
+
+- **入口** 主机清单 → FTP / FTPS
+- **输入** 主机、证书设置与文件
+- **结果** 目录与传输结果
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install file-transfer` · [file-transfer-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/file-transfer-1.0.0.devkit-plugin)
+
+### 网络协议调试 · v1.0.0
+
+在授权的调试会话中查看收发记录，串口调试另需串口驱动。
+
+- **入口** 网络协议调试
+- **输入** 连接设置与测试消息
+- **结果** 连接状态及收发记录
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install protocol-lab` · [protocol-lab-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protocol-lab-1.0.0.devkit-plugin)
+
+### 跨网隧道 · v1.0.0
+
+查看和管理已授权的转发任务与网关状态。
+
+- **入口** 跨网隧道
+- **输入** 已授权的主机和转发配置
+- **结果** 任务状态、连接记录与停止结果
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install relay` · [relay-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/relay-1.0.0.devkit-plugin)
+
+### VNC 与 RDP 远程桌面 · v1.0.0
+
+在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。
+
+- **入口** 主机清单 → 远程桌面
+- **输入** 主机清单中的 VNC 或 RDP 连接
+- **结果** 独立会话和连接状态
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install remote-desktop` · [remote-desktop-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/remote-desktop-1.0.0.devkit-plugin)
+
+### Telnet 终端 · v1.0.0
+
+在主机清单中打开独立的 Telnet 终端，连接结束后释放会话。
+
+- **入口** 主机清单 → Telnet
+- **输入** 已保存的 Telnet 连接
+- **结果** 终端输出与连接状态
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install telnet` · [telnet-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/telnet-1.0.0.devkit-plugin)
+
+### HTTP 代理与故障注入 · v1.0.0
+
+管理已授权的本地调试代理，查看请求记录和模拟规则。
+
+- **入口** HTTP 代理与故障注入
+- **输入** 代理配置与测试规则
+- **结果** 会话记录、规则状态与 HAR 导出
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install traffic-proxy` · [traffic-proxy-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/traffic-proxy-1.0.0.devkit-plugin)
+
+## 运维与部署
+
+### 发布单 · v1.0.0
+
+记录发布申请、审批结果、执行状态和回退信息。
+
+- **入口** 发布单
+- **输入** 发布内容和回退方案
+- **结果** 发布记录和审批轨迹
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install audit-release` · [audit-release-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/audit-release-1.0.0.devkit-plugin)
+
+### 容器与 Compose · v1.0.0
+
+查看授权主机的容器状态、日志和 Compose 项目。
+
+- **入口** 容器与 Compose
+- **输入** 主机、容器或 Compose 文件
+- **结果** 运行状态、日志和控制结果
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install containers` · [containers-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/containers-1.0.0.devkit-plugin)
+
+### 定时任务 · v1.0.0
+
+管理计划和执行记录。停用插件会暂停调度，重新启用后从下个计划时间继续。
+
+- **入口** 定时任务
+- **输入** 任务、时区和执行计划
+- **结果** 下次执行时间及日志
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install cron-jobs` · [cron-jobs-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/cron-jobs-1.0.0.devkit-plugin)
+
+### 故障复盘 · v1.0.0
+
+整理事件、日志和快照，导出故障复盘记录。
+
+- **入口** 故障复盘
+- **输入** 事件时间和关联日志
+- **结果** 事件时间线与复盘报告
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install incident-blackbox` · [incident-blackbox-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/incident-blackbox-1.0.0.devkit-plugin)
+
+### 运维脚本库 · v1.0.0
+
+维护脚本和运行参数，按主机授权执行并查看审计结果。
+
+- **入口** 运维脚本库
+- **输入** 脚本、参数和目标主机
+- **结果** 运行输出、取消状态和历史记录
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install runbooks` · [runbooks-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/runbooks-1.0.0.devkit-plugin)
+
+### 高级终端 · v1.0.0
+
+在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
+
+- **入口** 主机清单 → 终端 → 高级终端
+- **输入** 当前终端的滚动缓冲区及查找内容
+- **结果** 匹配行及可另存为的文本
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install terminal-tools` · [terminal-tools-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/terminal-tools-1.0.0.devkit-plugin)
+
+## 安全与审计
+
+### 环境密钥 · v1.0.0
+
+按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。
+
+- **入口** 环境密钥
+- **输入** 环境、变量和版本
+- **结果** 脱敏列表和授权后的详情
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install env-vault` · [env-vault-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/env-vault-1.0.0.devkit-plugin)
+
+### 多机基线 · v1.0.0
+
+比较已授权主机的配置快照和基线变化。
+
+- **入口** 多机基线
+- **输入** 主机清单和基线快照
+- **结果** 差异明细和导出报告
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install fleet-radar` · [fleet-radar-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/fleet-radar-1.0.0.devkit-plugin)
+
 ## 运行时与驱动
+
+### 串口驱动 · v1.0.0
+
+为终端和协议调试提供本机串口支持，按运行主机的平台安装。
+
+- **入口** 主机清单 / 网络协议调试 → 串口
+- **输入** 串口设备与通信参数
+- **结果** 设备列表、串口会话及收发记录
+- **兼容性** 插件接口 4 · 按运行主机选择
+- Windows x64 · `devkit plugin install serial-driver-win32-x64` · [serial-driver-win32-x64-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/serial-driver-win32-x64-1.0.0.devkit-plugin)
+- Linux x64 · `devkit plugin install serial-driver-linux-x64` · [serial-driver-linux-x64-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/serial-driver-linux-x64-1.0.0.devkit-plugin)
+- Linux ARM64 · `devkit plugin install serial-driver-linux-arm64` · [serial-driver-linux-arm64-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/serial-driver-linux-arm64-1.0.0.devkit-plugin)
+- macOS Apple Silicon · `devkit plugin install serial-driver-darwin-arm64` · [serial-driver-darwin-arm64-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/serial-driver-darwin-arm64-1.0.0.devkit-plugin)
 
 ### 远程托管运行时 · v1.0.0
 

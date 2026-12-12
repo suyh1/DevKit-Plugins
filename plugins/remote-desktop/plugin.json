@@ -1,0 +1,23 @@
+{
+  "id": "remote-desktop",
+  "name": "VNC 与 RDP 远程桌面",
+  "nameEn": "VNC and RDP remote desktop",
+  "category": "network",
+  "icon": "server",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。",
+  "descriptionEn": "Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.",
+  "entry": "主机清单 → 远程桌面",
+  "entryEn": "Hosts → Remote desktop",
+  "input": "主机清单中的 VNC 或 RDP 连接",
+  "inputEn": "A VNC or RDP connection from the host list",
+  "output": "独立会话和连接状态",
+  "outputEn": "Separate sessions and connection status",
+  "components": [
+    "VncSession",
+    "RemoteDesktop"
+  ]
+}

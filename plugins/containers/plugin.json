@@ -1,0 +1,22 @@
+{
+  "id": "containers",
+  "name": "容器与 Compose",
+  "nameEn": "Containers and Compose",
+  "category": "operations",
+  "icon": "server",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "查看授权主机的容器状态、日志和 Compose 项目。",
+  "descriptionEn": "Inspect container status, logs and Compose projects on authorized hosts.",
+  "entry": "容器与 Compose",
+  "entryEn": "Containers and Compose",
+  "input": "主机、容器或 Compose 文件",
+  "inputEn": "Host, container or Compose file",
+  "output": "运行状态、日志和控制结果",
+  "outputEn": "Runtime state, logs and control results",
+  "components": [
+    "ContainersWorkspace"
+  ]
+}

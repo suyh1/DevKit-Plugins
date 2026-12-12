@@ -1,0 +1,25 @@
+{
+  "id": "mock-data",
+  "name": "Mock 数据与接口",
+  "nameEn": "Mock data and APIs",
+  "category": "data",
+  "icon": "mock",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "mock-data"
+  ],
+  "description": "按样本或 Schema 批量生成测试数据，在共享工作台模拟 HTTP 接口、设置响应场景和维护数据集。",
+  "descriptionEn": "Generate test records from examples or schemas and simulate HTTP APIs with response scenarios and datasets in the shared workspace.",
+  "entry": "结构化数据 → 批量 Mock 数据，或共享工作台 → 接口模拟服务。共享使用时由主机安装。",
+  "entryEn": "Structured data → Mock Data Generator or shared workspace → Mock service. Install on the host for shared use.",
+  "input": "JSON 示例或 Schema、字段规则、种子和数量（1–1,000 条）。接口可配置路径、请求条件、延迟、响应模板或数据集。",
+  "inputEn": "A JSON sample or schema, field rules, seed and count (1–1,000). API routes accept request conditions, delays, response templates or datasets.",
+  "output": "可复现的中文 JSON 或 CSV 数据。接口沿用主机共享端口与权限，按场景响应并记录调用。停用会暂停已发布的地址，保留接口与数据集。",
+  "outputEn": "Reproducible Chinese test data as JSON or CSV. APIs use the host’s shared port and permissions, serve matching responses and log calls. Disabling pauses published URLs and keeps routes and datasets.",
+  "libraries": [
+    "@faker-js/faker"
+  ]
+}

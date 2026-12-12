@@ -1,3 +1,4 @@
+import { buildWorkspace } from './build-workspace.mjs';
 import { buildTool } from './build-tool.mjs';
 import { buildSearch } from '../plugins/task-search/build.mjs';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
@@ -29,7 +30,17 @@ for (const spec of specs) {
   const { id } = spec;
   if (selected.length && !selected.includes(id)) continue;
   const { version, name } = spec;
-  if (spec.kind === 'tool' && spec.apiVersion === 3 && spec.capability === 'tool-worker-v1') {
+  if (spec.capability === 'workspace-ui-v1') {
+    await add(spec, id, version, name, await buildWorkspace(spec));
+  } else if (spec.apiVersion === 4 || ['protobuf', 'mock-data'].includes(id)) {
+    const { buildPlugin } = await import('../plugins/' + id + '/build.mjs');
+    for (const target of spec.targets || [null]) {
+      const label = targets[target];
+      if (target && !label) throw new Error('Unknown target: ' + target);
+      await add(spec, target ? id + '-' + target : id, version, target ? name + '（' + label + '）' : name,
+        await buildPlugin(target), target ? {platforms:[target], targetName:label} : {});
+    }
+  } else if (spec.kind === 'tool' && spec.apiVersion === 3 && spec.capability === 'tool-worker-v1') {
     await add(spec, id, version, name, await buildTool(root,spec));
   } else if (id === 'task-search') {
     await add(spec, id, version, name, await buildSearch());

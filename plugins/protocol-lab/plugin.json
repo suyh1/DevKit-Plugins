@@ -1,0 +1,22 @@
+{
+  "id": "protocol-lab",
+  "name": "网络协议调试",
+  "nameEn": "Protocol lab",
+  "category": "network",
+  "icon": "diagram",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "在授权的调试会话中查看收发记录，串口调试另需串口驱动。",
+  "descriptionEn": "Review messages in authorized test sessions. Serial connections also require the serial driver.",
+  "entry": "网络协议调试",
+  "entryEn": "Protocol lab",
+  "input": "连接设置与测试消息",
+  "inputEn": "Connection settings and test messages",
+  "output": "连接状态及收发记录",
+  "outputEn": "Connection status and message history",
+  "components": [
+    "ProtocolLabWorkspace"
+  ]
+}

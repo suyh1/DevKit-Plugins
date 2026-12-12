@@ -1,0 +1,22 @@
+{
+  "id": "runbooks",
+  "name": "运维脚本库",
+  "nameEn": "Runbooks",
+  "category": "operations",
+  "icon": "code",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "维护脚本和运行参数，按主机授权执行并查看审计结果。",
+  "descriptionEn": "Edit scripts and parameters and review authorized runs and audit history.",
+  "entry": "运维脚本库",
+  "entryEn": "Runbooks",
+  "input": "脚本、参数和目标主机",
+  "inputEn": "Script, parameters and target host",
+  "output": "运行输出、取消状态和历史记录",
+  "outputEn": "Run output, cancellation status and history",
+  "components": [
+    "RunbooksWorkspace"
+  ]
+}

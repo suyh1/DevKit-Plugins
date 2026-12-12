@@ -1,0 +1,19 @@
+{
+  "id": "linux-manual",
+  "name": "Linux 命令手册",
+  "nameEn": "Linux command reference",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "category": "collaboration",
+  "kind": "resource",
+  "icon": "book",
+  "capability": "linux-manual-v1",
+  "description": "离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。",
+  "descriptionEn": "Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own copy of a chapter.",
+  "entry": "开发文档管理 → Linux 命令大全，在提供文档的主机上安装",
+  "entryEn": "Developer documentation → Linux commands, installed on the documentation host",
+  "input": "命令名、用法片段或中文关键词",
+  "inputEn": "A command, a usage example or a Chinese keyword",
+  "output": "定位到匹配段落的只读手册，停用后仍保留自建文档和副本",
+  "outputEn": "Read-only chapters open at the matching passage. Disabling the plugin keeps user documents and copies."
+}

@@ -75,3 +75,11 @@ npm run plugin -- build my-tool
 在每个 `plugins/<id>/plugin.json` 写清楚名称、用途、使用入口、输入与结果，字段依次为 `name`、`description`、`entry`、`input`、`output`，并提供加 En 后缀的英文版本。功能变化时同时修改对应字段。构建会自动刷新分类 README 和[插件功能指南](plugins.zh-CN.md)。仅修改介绍时可以直接执行 `npm run docs:update`。CI 会校验字段，发布成功后将未提交的生成结果同步到 main。
 
 工具插件使用接口 3，声明 `kind: tool`、`capability: tool-worker-v1` 和负责的 `tools` 列表。在 tool.ts 用 sdk/tool.ts 的 register 注册处理器。宿主负责选取文件、预览、取消和保存，插件在模块 Worker 内计算并返回字符串、文件报告或图片列表。工具入口必须由宿主支持。新增工具先协调宿主接口。
+
+## 工作区、资料和驱动
+
+接口 4 工作区插件在 `components` 中登记 React 入口，源码放在插件的 src 目录。构建器打包本地模块和第三方依赖、收集许可证，并生成显式声明所需接口的工厂函数。宿主提供 React、界面组件和已授权的数据服务，新增接口需同步适配两个仓库。运行 `node --test tests/workspace.test.mjs` 可在插件仓库单独检查所有工厂函数。
+
+共享访客登录后只能读取获授权栏目的界面资源。数据、凭据和调度状态留在主机，服务模块与原生文件不开放给浏览器。运行中的操作需占用插件，完成、失败、取消或断开后释放。两个文档栏目共用编辑器，分别授权。Linux 手册按需只读挂载。Mock 工具和接口共用一个生成器。
+
+专用适配器通过 build.mjs 导出的 `buildPlugin(target)` 返回包内路径与文件内容。串口驱动按运行主机选择，含 Apple Silicon，在独立进程验证原生模块。SSH 运行时按远程机器选择。检查未安装、停用和不兼容时仍能用基础 SSH 和 SFTP。

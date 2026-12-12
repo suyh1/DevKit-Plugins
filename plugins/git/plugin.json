@@ -1,0 +1,22 @@
+{
+  "id": "git",
+  "name": "Git 仓库管理",
+  "nameEn": "Git workbench",
+  "category": "development",
+  "icon": "code",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "查看分支历史与差异，按授权管理仓库和评审变更。",
+  "descriptionEn": "Inspect history and diffs, review changes and manage repositories with the granted access.",
+  "entry": "Git 仓库管理",
+  "entryEn": "Git workbench",
+  "input": "授权仓库、分支与提交",
+  "inputEn": "Authorized repositories, branches and commits",
+  "output": "提交图、差异预览和操作记录",
+  "outputEn": "Commit graph, diff previews and operation results",
+  "components": [
+    "GitWorkspace"
+  ]
+}

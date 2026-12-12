@@ -1,0 +1,22 @@
+{
+  "id": "traffic-proxy",
+  "name": "HTTP 代理与故障注入",
+  "nameEn": "HTTP proxy and fault simulation",
+  "category": "network",
+  "icon": "diagram",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "管理已授权的本地调试代理，查看请求记录和模拟规则。",
+  "descriptionEn": "Manage an authorized local debugging proxy and review traffic and simulation rules.",
+  "entry": "HTTP 代理与故障注入",
+  "entryEn": "HTTP proxy and fault simulation",
+  "input": "代理配置与测试规则",
+  "inputEn": "Proxy settings and test rules",
+  "output": "会话记录、规则状态与 HAR 导出",
+  "outputEn": "Session history, rule status and HAR exports",
+  "components": [
+    "TrafficProxyWorkspace"
+  ]
+}

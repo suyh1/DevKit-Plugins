@@ -1,0 +1,28 @@
+{
+  "id": "java-diagnostics",
+  "name": "Java 与 JVM 诊断",
+  "nameEn": "Java and JVM diagnostics",
+  "category": "development",
+  "icon": "server",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "thread-dump",
+    "gc-pauses",
+    "jar-inspect",
+    "maven-path"
+  ],
+  "description": "检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。",
+  "descriptionEn": "Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.",
+  "entry": "代码与查询 → Java 线程栈分析、GC 停顿时间线、JAR 内容检查、Maven 依赖来源",
+  "entryEn": "Code and queries → Java Thread Dump, JVM GC Pauses, Java Archive or Maven Dependency Tree",
+  "input": "线程转储、GC 日志、Maven 依赖树文本，或一个不超过 128 MiB 的 JAR、WAR 或 ZIP 文件。",
+  "inputEn": "Paste a thread dump, GC log or Maven dependency tree, or select a JAR, WAR or ZIP file up to 128 MiB.",
+  "output": "同栈线程和持锁关系、停顿分位数、依赖路径、清单与重名资源。可导出 CSV，不启动 JVM。",
+  "outputEn": "Review grouped stacks and lock owners, pause percentiles, dependency paths, manifests and duplicate resource names. Export CSV without starting a JVM.",
+  "libraries": [
+    "@zip.js/zip.js"
+  ]
+}

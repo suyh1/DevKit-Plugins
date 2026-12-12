@@ -1,0 +1,27 @@
+{
+  "id": "protobuf",
+  "name": "Protobuf",
+  "nameEn": "Protobuf",
+  "category": "development",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "proto-diff"
+  ],
+  "description": "比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。",
+  "descriptionEn": "Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.",
+  "entry": "代码与查询 → Protobuf 字段兼容性",
+  "entryEn": "Code and queries → Protobuf Wire Compatibility",
+  "input": "比较时提供两版 .proto。编解码时提供自包含的 .proto 或含依赖的 Base64 FileDescriptorSet，填写消息全名与 JSON / Base64 数据。",
+  "inputEn": "Compare two .proto definitions. For encoding or decoding use a self-contained .proto or a Base64 FileDescriptorSet with dependencies, a full message name and JSON or Base64 data.",
+  "output": "查看字段编号、类型、保留区间的兼容性报告，或复制编码后的 Base64、解码后的 JSON。",
+  "outputEn": "Review field numbers, type changes and reserved ranges, or copy the Base64 payload or decoded JSON.",
+  "libraries": [
+    "protobufjs",
+    "long",
+    "@bufbuild/protobuf"
+  ]
+}

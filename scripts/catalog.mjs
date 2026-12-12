@@ -25,7 +25,7 @@ export async function verify() {
     }
     if (!Object.hasOwn(categories, item.category) || categories[item.category][0] !== item.categoryName ||
         categories[item.category][1] !== item.categoryEn || !item.nameEn || !item.icon || !item.kind || !item.capability ||
-        item.platforms.length !== 1 || (item.kind === 'runtime' ? !targets[item.platforms[0]] || targets[item.platforms[0]] !== item.targetName : item.platforms[0] !== 'all'))
+        item.platforms.length !== 1 || (['runtime','driver'].includes(item.kind) ? !targets[item.platforms[0]] || targets[item.platforms[0]] !== item.targetName : item.platforms[0] !== 'all'))
       throw new Error('Invalid metadata: ' + item.id);
     const { id, filename, version } = item;
     if (!remaining.delete(id) || filename !== id + '-' + version + '.devkit-plugin' || item.url !== base + filename)
@@ -37,7 +37,13 @@ export async function verify() {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     if (manifest.id !== id || manifest.version !== version) throw new Error('Wrong manifest: ' + filename);
-    const required = item.kind === 'tool' ? ['tool.js'] : id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
+    const required = item.capability === 'workspace-ui-v1' ? ['ui.js', ...(['documents','git'].includes(id) ? ['ui.css'] : [])]
+      : id === 'mock-data' ? ['tool.js','server/mock-service.mjs','package.json']
+      : id === 'linux-manual' ? ['manual.json']
+      : id === 'project-archive' ? ['ui.js','ui.css','server/project-archive.mjs']
+      : item.kind === 'driver' ? ['server/driver.mjs','server/serial.cjs','server/binding.node', ...(item.id.includes('-linux-') ? ['server/binding-musl.node'] : [])]
+      : item.apiVersion === 4 ? ['server/driver.mjs']
+      : item.kind === 'tool' ? ['tool.js'] : id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
       ? ['ui.js','ui.css','server/todo-lists.mjs','shared/todo-text.mjs'] : ['runtime.gz','LICENSE'];
     for (const member of required) if (!zip.file(member)) throw new Error('Missing ' + member);
     console.log('Verified', filename, item.sha256);

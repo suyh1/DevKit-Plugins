@@ -10,6 +10,7 @@
   },
   "include": [
     "plugins/project-todos/src",
+    "plugins/project-archive/src",
     "sdk/*.d.ts",
     "plugins/*/*.ts",
     "sdk/tool.ts"

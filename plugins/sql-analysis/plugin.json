@@ -1,0 +1,25 @@
+{
+  "id": "sql-analysis",
+  "name": "专业 SQL 分析",
+  "nameEn": "Advanced SQL analysis",
+  "category": "databases",
+  "icon": "database",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": [
+    "mybatis-sql",
+    "pg-plan",
+    "sql-dialect",
+    "ddl-impact"
+  ],
+  "description": "还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。",
+  "descriptionEn": "Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.",
+  "entry": "代码与查询 → MyBatis 日志还原 SQL、PostgreSQL 执行计划、多数据库 SQL 方言转换、DDL 变更风险与锁表评估",
+  "entryEn": "Code and queries → MyBatis SQL, PostgreSQL EXPLAIN, SQL Dialect Converter or DDL Migration Impact Analyzer",
+  "input": "MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。",
+  "inputEn": "Paste MyBatis logs, EXPLAIN JSON or SQL. Include the original table definition for a more specific DDL review.",
+  "output": "还原或转换后的 SQL、执行计划树、变更风险报告或回滚草案。生成的语句需人工复核。",
+  "outputEn": "Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use."
+}

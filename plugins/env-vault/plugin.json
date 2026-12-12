@@ -1,0 +1,22 @@
+{
+  "id": "env-vault",
+  "name": "环境密钥",
+  "nameEn": "Environment secrets",
+  "category": "security",
+  "icon": "server",
+  "kind": "workspace",
+  "capability": "workspace-ui-v1",
+  "apiVersion": 4,
+  "version": "1.0.0",
+  "description": "按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。",
+  "descriptionEn": "Manage environment variables and versions. The host retains secret protection and reveal permissions.",
+  "entry": "环境密钥",
+  "entryEn": "Environment secrets",
+  "input": "环境、变量和版本",
+  "inputEn": "Environment, variables and version",
+  "output": "脱敏列表和授权后的详情",
+  "outputEn": "Masked lists and details subject to access rights",
+  "components": [
+    "EnvVaultWorkspace"
+  ]
+}
