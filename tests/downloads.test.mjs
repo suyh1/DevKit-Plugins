@@ -68,9 +68,10 @@ test('offline folder instructions remain available in both languages and point t
       assert.ok(text.includes(workflow));
       assert.ok(text.includes(catalogUrl));
       assert.ok(!text.includes(base + 'official-plugins.json'));
-      assert.match(text, english ? /3\.5\.0.*Offline import/i : /3\.5\.0.*离线导入/);
+      assert.match(text, english ? /Install and enable.*display/i : /安装并启用.*显示/);
     }
     assert.ok(doc.includes(releaseUrl));
+    assert.match(doc, english ? /Disabling or uninstalling.*hides/ : /停用或卸载.*隐藏/);
     assert.match(doc, english ? /install together.*Rescan/ : /一起安装.*重新扫描/);
     assert.match(doc, english ? /Online installation.*official online catalog.*Offline installation.*only verified plugins/ : /在线安装.*官方在线库.*离线安装.*只显示.*通过校验/);
     assert.match(doc, english ? /subfolders at any depth.*highest compatible version/ : /任意层级.*最高可用版本/);
