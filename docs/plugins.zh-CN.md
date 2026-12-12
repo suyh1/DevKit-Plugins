@@ -36,6 +36,18 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
 - `devkit plugin install task-search` · [task-search-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/task-search-1.0.0.devkit-plugin)
 
+## 开发工具
+
+### 前端代码格式化 · v1.0.0
+
+使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
+
+- **入口** 代码与查询 → 前端代码格式化
+- **输入** 最多 200,000 字符的源码。选择语言、2 或 4 空格缩进和 JS 引号偏好。
+- **结果** 可复制或导出的格式化源码。HTML 内嵌脚本和样式不单独格式化。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install code-format` · [code-format-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/code-format-1.0.0.devkit-plugin)
+
 ## 数据处理
 
 ### Excel 工作簿检查 · v1.0.0

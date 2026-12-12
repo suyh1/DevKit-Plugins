@@ -16,6 +16,11 @@
 - **离线智能搜索** · [task-search-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/task-search-1.0.0.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
+### 开发工具
+
+- **前端代码格式化** · [code-format-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/code-format-1.0.0.devkit-plugin)<br>
+  使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
+
 ### 数据处理
 
 - **Excel 工作簿检查** · [excel-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/excel-1.0.0.devkit-plugin)<br>

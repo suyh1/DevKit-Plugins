@@ -15,9 +15,14 @@ export async function buildTool(root, spec) {
   const files = { 'tool.js':entry.code };
   for (const name of spec.libraries || []) {
     const dir = path.join(root,'node_modules',name);
-    const license = (await readdir(dir)).find(file => /^license(\.(txt|md|markdown))?$/i.test(file));
+    const entries = await readdir(dir);
+    const license = entries.find(file => /^license(\.(txt|md|markdown))?$/i.test(file));
     if (!license) throw new Error('Missing license for ' + name);
     files['licenses/' + name + '.txt'] = (await readFile(path.join(dir,license),'utf8')).replaceAll('\r\n','\n');
+    const notices = 'THIRD-PARTY-NOTICES.md';
+    if (entries.includes(notices)) {
+      files['licenses/' + name + '-' + notices] = (await readFile(path.join(dir, notices), 'utf8')).replaceAll('\r\n', '\n');
+    }
   }
   return files;
 }

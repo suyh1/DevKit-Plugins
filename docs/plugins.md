@@ -36,6 +36,18 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Compatibility** Plugin API 2 · All desktop platforms
 - `devkit plugin install task-search` · [task-search-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/task-search-1.0.0.devkit-plugin)
 
+## Development
+
+### Front-end code formatter · v1.0.0
+
+Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
+
+- **Open** Code and queries → Code Formatter
+- **Input** Up to 200,000 characters of source code. Choose the language, two or four spaces and the JavaScript quote style.
+- **Result** Formatted source ready to copy or export. Scripts and styles embedded in HTML are left unformatted.
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install code-format` · [code-format-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/code-format-1.0.0.devkit-plugin)
+
 ## Data processing
 
 ### Excel workbook inspector · v1.0.0

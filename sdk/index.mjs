@@ -2,9 +2,10 @@ import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkIdentity, json, pack } from './package.mjs';
+import versions from '../registry/versions.json' with { type: 'json' };
 
 const entry = 'index.mjs';
-const reserved = new Set(['mermaid','project-todos','ssh-node']);
+const reserved = new Set(['ssh-node', ...Object.keys(versions)]);
 
 function checkTool(manifest) {
   checkIdentity(manifest);

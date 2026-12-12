@@ -28,6 +28,6 @@ test('create, validate, run and package trusted text tools without bundling priv
   }
   for (const name of ['../file','C:/name','plugin.json','NUL.js','unsafe\\name'])
     await assert.rejects(pack(dir, manifest, {[name]:'x'}), /Unsafe/);
-  for (const id of ['mermaid', 'ssh-node-linux-x64', '../bad', 'aux'])
+  for (const id of ['mermaid', 'ssh-node-linux-x64', 'code-format', '../bad', 'aux'])
     await assert.rejects(createTool(id,dir));
 });

@@ -23,6 +23,10 @@
     "version": "1.0.0",
     "sha256": "1de7e82758d33f45c21cd7a617afdfc14f371e4bc46ad6e8a162b7531a447e19"
   },
+  "code-format": {
+    "version": "1.0.0",
+    "sha256": "481989e494ce9a61b1e20582770fe3a7f6825f5eb17c81fbaab0590f1d49c1ad"
+  },
   "excel": {
     "version": "1.0.0",
     "sha256": "2504fb3dd18ac844cd6f426bf8a41e7fd4c54b149627e5cee963ba7401373b94"

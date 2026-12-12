@@ -1,0 +1,21 @@
+{
+  "id": "code-format",
+  "name": "前端代码格式化",
+  "nameEn": "Front-end code formatter",
+  "category": "development",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["code-format"],
+  "description": "使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。",
+  "descriptionEn": "Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.",
+  "entry": "代码与查询 → 前端代码格式化",
+  "entryEn": "Code and queries → Code Formatter",
+  "input": "最多 200,000 字符的源码。选择语言、2 或 4 空格缩进和 JS 引号偏好。",
+  "inputEn": "Up to 200,000 characters of source code. Choose the language, two or four spaces and the JavaScript quote style.",
+  "output": "可复制或导出的格式化源码。HTML 内嵌脚本和样式不单独格式化。",
+  "outputEn": "Formatted source ready to copy or export. Scripts and styles embedded in HTML are left unformatted.",
+  "libraries": ["prettier"]
+}
