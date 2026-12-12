@@ -53,6 +53,10 @@ jobs:
         with:
           name: official-plugins
           path: dist
+      - name: Sign the update catalog
+        run: node scripts/sign-catalog.mjs
+        env:
+          DEVKIT_CATALOG_SIGNING_KEY: ${{ secrets.DEVKIT_CATALOG_SIGNING_KEY }}
       - name: Attest verified packages and catalog
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:

@@ -5,6 +5,7 @@ import { pack, json, writeOutput } from '../sdk/package.mjs';
 import { buildTodoPlugin } from '../plugins/project-todos/build.mjs';
 import { mermaidFiles } from '../plugins/mermaid/build.mjs';
 import { stageSshNode, runtimeFiles, sshNodeVersion } from '../plugins/ssh-node/build.mjs';
+import { sshNodeRuntimes } from '../plugins/ssh-node/runtimes.mjs';
 import { base, out, readJson, root, targets } from './catalog.mjs';
 
 const selected = process.argv.slice(2);
@@ -13,7 +14,7 @@ if (selected.some(id => !ids.includes(id))) throw new Error('Choose one or more 
 const plugins = [];
 async function add(id, version, name, description, files, extra = {}) {
   const item = await pack(out, { id, version }, files);
-  plugins.push({ ...item, name, description, ...extra, url: base + item.filename });
+  plugins.push({ ...item, apiVersion: 1, name, description, ...extra, url: base + item.filename });
   console.log(path.join(out, item.filename), item.sha256);
 }
 for (const id of ids) {
@@ -44,8 +45,8 @@ for (const id of ids) {
       const label = targets[target];
       await add(id + '-' + target, version, name + '（' + label + '）',
         '为 ' + label + ' SSH 目标提供便携 Node.js ' + sshNodeVersion + '，用于托管远程服务。',
-        await runtimeFiles(target), { nodeVersion: sshNodeVersion });
+        await runtimeFiles(target), { nodeVersion: sshNodeVersion, nodeSha256: sshNodeRuntimes[target].sha256 });
     }
   }
 }
-if (!selected.length) await writeOutput(path.join(out, 'official-plugins.json'), json({ plugins }));
+if (!selected.length) await writeOutput(path.join(out, 'official-plugins.json'), json({ schema: 1, plugins }));

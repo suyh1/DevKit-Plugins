@@ -58,6 +58,6 @@ npm run plugin -- build my-tool
 3. 运行 `npm test`、`npm run build`、`npm run verify`。在 PR 中说明变更、测试输入、权限和数据迁移。PR 只检查和构建。
 4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，在本仓库的 `official-plugins` 预发布页追加新版本并刷新清单。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
 
-## 与客户端的边界
+## 独立更新
 
-新仓库可独立构建和发布。已有 DevKit 仍使用它自带的官方清单和原下载地址。导入提示校验失败时，请对照本机 `devkit plugin list --json` 的文件名和 SHA-256，重新下载匹配的包。仅改文件名无效。通用第三方工具注册、客户端自动信任新目录和自动升级需要后续宿主支持。
+支持签名清单的 DevKit 从本仓库的 official-plugins 预发布页获取更新。工作流在生成来源证明前使用 Ed25519 为 {schema, plugins} 的 UTF-8 JSON 签名。私钥只放在 Actions 的 DEVKIT_CATALOG_SIGNING_KEY 密钥中，更换公钥须先协调客户端更新。API 级别 1 沿用当前宿主接口。离线升级请将 official-plugins.json 与安装包一起分发。早期客户端继续使用各自内置清单。
