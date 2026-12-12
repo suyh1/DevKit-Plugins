@@ -22,7 +22,7 @@ To install offline, save the packages and [signed catalog](https://github.com/su
   Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
 - **Front-end performance analysis** · [frontend-performance-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/frontend-performance-1.0.0.devkit-plugin)<br>
   Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
-- **Git workbench** · [git-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.1.devkit-plugin)<br>
+- **Git workbench** · [git-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.2.devkit-plugin)<br>
   Inspect history and diffs, review changes and manage repositories with the granted access.
 - **Java and JVM diagnostics** · [java-diagnostics-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/java-diagnostics-1.0.0.devkit-plugin)<br>
   Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
@@ -64,7 +64,7 @@ To install offline, save the packages and [signed catalog](https://github.com/su
 
 ### Documents and collaboration
 
-- **Knowledge base and developer docs** · [documents-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.1.devkit-plugin)<br>
+- **Knowledge base and developer docs** · [documents-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.2.devkit-plugin)<br>
   Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 - **Linux command reference** · [linux-manual-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/linux-manual-1.0.0.devkit-plugin)<br>
   Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own copy of a chapter.

@@ -33,6 +33,15 @@ import './knowledge.css';
 type LibraryProps = { active: boolean; portal?: boolean; canEdit?: boolean; visitor?: string;
   manualRevision?: string; onManageManual?: () => void };
 
+function matchesFolder(page: KnowledgePage, folder: string | null) {
+  return folder === null || page.folder === folder || (!!folder && page.folder.startsWith(folder + '/'));
+}
+
+function matchesSearch(page: KnowledgePage, term: string) {
+  return !term || [page.title, page.folder, page.project, ...page.tags, page.body]
+    .some((value) => value.toLowerCase().includes(term));
+}
+
 export default function KnowledgeBase({
   section = 'knowledge',
   ...props
@@ -141,14 +150,11 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       (pages ?? [])
         .filter(
           (p) =>
-            (folder === null || p.folder === folder || (!!folder && p.folder.startsWith(folder + '/'))) &&
+            matchesFolder(p, folder) &&
             (!project || p.project === project) &&
             (!tag || p.tags.includes(tag)) &&
             (!related || refersTo(p.body, related.page, related.id)) &&
-            (!term ||
-              [p.title, p.folder, p.project, ...p.tags, p.body].some((value) =>
-                value.toLowerCase().includes(term),
-              )),
+            matchesSearch(p, term),
         )
         .sort(
           (a, b) =>
@@ -221,6 +227,13 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
   function updated(p: KnowledgePage) {
     ++seq.current;
     setPages((old) => [...(old ?? []).filter((item) => item.id !== p.id), p]);
+    // A save or version restore may remove the document from the current
+    // results. Keep every filter that still admits it when returning to read.
+    if (!matchesFolder(p, folder)) setFolder(null);
+    if (project && p.project !== project) setProject('');
+    if (tag && !p.tags.includes(tag)) setTag('');
+    if (!matchesSearch(p, term)) setQuery('');
+    setJump(undefined);
   }
   async function action(work: () => Promise<void>) {
     setBusy(true);

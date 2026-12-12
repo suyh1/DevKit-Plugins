@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。",
   "descriptionEn": "Write, search and restore pages in two separate libraries and optionally mount the Linux manual.",
   "entry": "团队知识库 / 开发文档",

@@ -22,7 +22,7 @@
   使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
 - **前端性能分析** · [frontend-performance-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/frontend-performance-1.0.0.devkit-plugin)<br>
   通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
-- **Git 仓库管理** · [git-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.1.devkit-plugin)<br>
+- **Git 仓库管理** · [git-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.2.devkit-plugin)<br>
   查看分支历史与差异，按授权管理仓库和评审变更。
 - **Java 与 JVM 诊断** · [java-diagnostics-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/java-diagnostics-1.0.0.devkit-plugin)<br>
   检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
@@ -64,7 +64,7 @@
 
 ### 文档与协作
 
-- **团队知识库与开发文档** · [documents-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.1.devkit-plugin)<br>
+- **团队知识库与开发文档** · [documents-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.2.devkit-plugin)<br>
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 - **Linux 命令手册** · [linux-manual-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/linux-manual-1.0.0.devkit-plugin)<br>
   离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。

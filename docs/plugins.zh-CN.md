@@ -58,7 +58,7 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install frontend-performance` · [frontend-performance-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/frontend-performance-1.0.0.devkit-plugin)
 
-### Git 仓库管理 · v1.0.1
+### Git 仓库管理 · v1.0.2
 
 查看分支历史与差异，按授权管理仓库和评审变更。
 
@@ -66,7 +66,7 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **输入** 授权仓库、分支与提交
 - **结果** 提交图、差异预览和操作记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git` · [git-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.1.devkit-plugin)
+- `devkit plugin install git` · [git-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.2.devkit-plugin)
 
 ### Java 与 JVM 诊断 · v1.0.0
 
@@ -216,7 +216,7 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 
 ## 文档与协作
 
-### 团队知识库与开发文档 · v1.0.1
+### 团队知识库与开发文档 · v1.0.2
 
 在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 
@@ -224,7 +224,7 @@ DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升�
 - **输入** Markdown、附件、项目引用或修订记录
 - **结果** 可按权限共享的文章、目录与历史版本
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install documents` · [documents-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.1.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.2.devkit-plugin)
 
 ### Linux 命令手册 · v1.0.0
 

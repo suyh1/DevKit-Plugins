@@ -100,7 +100,7 @@ export default function GitFileGroup({
           />
         )}
         <h4 ref={headingRef} tabIndex={-1}>
-          {staged ? <Layers size={14} /> : <CircleDot size={14} />} {name} <small>本页 {shown.length} · {filtered ? '匹配' : '共'} {files.length} · 已选 {selected.length}</small>
+          {staged ? <Layers size={14} /> : <CircleDot size={14} />} {name} <small>本页 {shown.length} · {filtered ? '匹配' : '共'} {files.length} · 已选 {checked.length}{checked.length !== selected.length && '（当前匹配 ' + selected.length + '）'}</small>
         </h4>
         {edit && targets.length > 0 && (
           <button
@@ -137,9 +137,9 @@ export default function GitFileGroup({
               onSelect(files[next * pageSize].path);
             }}
           />
-          {edit && selected.length > 0 && (
+          {edit && checked.length > 0 && (
             <>
-              {pagePicked === onPage.length && selected.length < eligible.length && (
+              {onPage.length > 0 && pagePicked === onPage.length && selected.length < eligible.length && (
                 <button type="button" className="text-button" disabled={busy} onClick={() => setChecked(eligible)}>
                   选中全部 {eligible.length} 个匹配文件
                 </button>

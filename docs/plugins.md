@@ -58,7 +58,7 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install frontend-performance` · [frontend-performance-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/frontend-performance-1.0.0.devkit-plugin)
 
-### Git workbench · v1.0.1
+### Git workbench · v1.0.2
 
 Inspect history and diffs, review changes and manage repositories with the granted access.
 
@@ -66,7 +66,7 @@ Inspect history and diffs, review changes and manage repositories with the grant
 - **Input** Authorized repositories, branches and commits
 - **Result** Commit graph, diff previews and operation results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install git` · [git-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.1.devkit-plugin)
+- `devkit plugin install git` · [git-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.2.devkit-plugin)
 
 ### Java and JVM diagnostics · v1.0.0
 
@@ -216,7 +216,7 @@ Remove comments, simplify paths and colors, and retain titles, IDs and the viewB
 
 ## Documents and collaboration
 
-### Knowledge base and developer docs · v1.0.1
+### Knowledge base and developer docs · v1.0.2
 
 Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 
@@ -224,7 +224,7 @@ Write, search and restore pages in two separate libraries and optionally mount t
 - **Input** Markdown, attachments, project links or revisions
 - **Result** Articles, folders and revision history shared by permission
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install documents` · [documents-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.1.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.2.devkit-plugin)
 
 ### Linux command reference · v1.0.0
 

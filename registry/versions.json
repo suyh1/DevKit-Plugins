@@ -60,8 +60,8 @@
     "sha256": "42aa0ea1b59669b354cc3baa9820335aab05241cde65a27c6a6fb95ddbb735db"
   },
   "git": {
-    "version": "1.0.1",
-    "sha256": "139e63db0237e093247be6bced9f0667e2ff317d38c1ac887f8b1bc1a656fa7d"
+    "version": "1.0.2",
+    "sha256": "5067915b4ac6b1a5a501bca1564504574e0bf0d7d92cf455059ded7b5bfb80fe"
   },
   "java-diagnostics": {
     "version": "1.0.0",
@@ -88,8 +88,8 @@
     "sha256": "b266e7858402e15b4b6dc49e4760c9ecbd8157543966bca4b8a71845237e972c"
   },
   "documents": {
-    "version": "1.0.1",
-    "sha256": "51dcb493bb1850a1cfc2f2c5bce6206a3d2be8fa6a2f83f0e27547ad9332a43c"
+    "version": "1.0.2",
+    "sha256": "8d97bd9c1b6f52fe251ae4a1897d13dfa55a57ee1e1be6661607fe76bdb9ae93"
   },
   "linux-manual": {
     "version": "1.0.0",
