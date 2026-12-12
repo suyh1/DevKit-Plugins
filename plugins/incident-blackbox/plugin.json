@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "整理事件、日志和快照，导出故障复盘记录。",
   "descriptionEn": "Organize events, logs and snapshots and export incident reports.",
   "entry": "故障复盘",

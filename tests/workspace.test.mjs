@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import contract from '../scripts/workspace-exports.json' with { type: 'json' };
 import * as react from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { descriptors } from '../scripts/descriptors.mjs';
@@ -23,7 +24,15 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
     };
     if (spec.id === 'remote-desktop') Object.assign(globalThis, globals);
     try {
-      const exported = await module.createWorkspace({ react, 'react/jsx-runtime':jsx });
+      const reads = new Set();
+      const host = Object.fromEntries(module.bindings.map(name => [name,
+        new Proxy({}, { get(_, key) {
+          assert.ok(contract[name].includes(key), name + ' unexpected export ' + String(key));
+          reads.add(name + ':' + key);
+        } }),
+      ]));
+      const exported = await module.createWorkspace({ ...host, react, 'react/jsx-runtime':jsx });
+      if (spec.id === 'documents') assert.ok(reads.has('./Skeleton:default'), 'React defaults must resolve to the component, not the namespace');
       assert.deepEqual(Object.keys(exported).sort(), [...spec.components].sort());
       for (const component of Object.values(exported)) assert.equal(typeof component, 'function');
     } finally {

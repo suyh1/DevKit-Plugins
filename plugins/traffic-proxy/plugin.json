@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "管理已授权的本地调试代理，查看请求记录和模拟规则。",
   "descriptionEn": "Manage an authorized local debugging proxy and review traffic and simulation rules.",
   "entry": "HTTP 代理与故障注入",

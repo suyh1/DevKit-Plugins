@@ -1,3 +1,4 @@
+import contract from './workspace-exports.json' with { type: 'json' };
 import { build } from 'esbuild';
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
@@ -9,7 +10,7 @@ import { root } from './descriptors.mjs';
 export async function buildWorkspace(spec) {
   const dir = path.join(root, 'plugins', spec.id);
   const imports = new Set();
-  const expose = ({ path }) => ({ path: path + '.cjs', namespace: 'host' });
+  const expose = ({ path }) => ({ path, namespace: 'host' });
   const { outputFiles, metafile } = await build({
     absWorkingDir: root, write: false, bundle: true, target: 'es2022', platform: 'browser',
     format: 'esm', jsx: 'automatic', legalComments: 'inline', minify: true, metafile: true,
@@ -22,10 +23,15 @@ export async function buildWorkspace(spec) {
     },
     plugins: [{ name:'workspace-api', setup(builder) {
       builder.onResolve({ filter: /^(?:react(?:-dom|\/jsx-runtime)?|@codemirror\/view)$/ }, expose);
-      builder.onLoad({filter: /.*/, namespace:'host'}, ({ path: file }) => {
-        const name = file.slice(0, -4);
+      builder.onLoad({filter: /.*/, namespace:'host'}, ({ path: name }) => {
         imports.add(name);
-        return { contents: 'module.exports = { __esModule:true, ...__devkitHost[' + JSON.stringify(name) + '] };' };
+        // Preserve ESM default identity. A CommonJS wrapper can turn React
+        // components into a namespace object when the package is type=module.
+        const mod = '__devkitHost[' + JSON.stringify(name) + ']';
+        const contents = contract[name].map(key => key === 'default'
+          ? 'export default ' + mod + '.default;'
+          : 'export const ' + key + ' = ' + mod + '.' + key + ';').join('\n');
+        return { contents };
       });
       builder.onResolve({ filter: /^\.\.?\// }, args => {
         if (!args.resolveDir.startsWith(dir + path.sep)) return;
@@ -60,13 +66,4 @@ export async function buildWorkspace(spec) {
   return assets;
 }
 
-export const bindings = [
-  './Confirmation','./FloatingDetails','./Motion','./SegmentedControl','./Skeleton','./TextControl',
-  './project-components','./useNarrowWorkspace','./useDirectoryDetail','./workspace-links','./workspace-remote',
-  './related-workspaces','./files','./motion-primitives','./tool-card-motion','./useInputSeed','./SessionDock',
-  './SessionClipboard','./remote-clipboard','./CodeEditor','./ResultPager','./FileMeta','./ToastStack',
-  './JsonViewer','./PathSummary','./OpsEditor','./audit-labels','./catalog','./result-model','./tools',
-  './analysis/tabular','./developer','./knowledge-language','./knowledge-api','./git-api','./ops-api',
-  './project-api','./collab-api','./lan-api','../shared/routing-profiles.mjs','../shared/file-timestamp.mjs',
-  '../shared/sharing.mjs',
-];
+export const bindings = Object.keys(contract);

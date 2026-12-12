@@ -58,7 +58,7 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install frontend-performance` · [frontend-performance-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/frontend-performance-1.0.0.devkit-plugin)
 
-### Git workbench · v1.0.0
+### Git workbench · v1.0.1
 
 Inspect history and diffs, review changes and manage repositories with the granted access.
 
@@ -66,7 +66,7 @@ Inspect history and diffs, review changes and manage repositories with the grant
 - **Input** Authorized repositories, branches and commits
 - **Result** Commit graph, diff previews and operation results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install git` · [git-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.0.devkit-plugin)
+- `devkit plugin install git` · [git-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/git-1.0.1.devkit-plugin)
 
 ### Java and JVM diagnostics · v1.0.0
 
@@ -142,7 +142,7 @@ Inspect schema and null counts for a selected range of rows and columns.
 
 ## Databases
 
-### Databases and caches · v1.0.0
+### Databases and caches · v1.0.1
 
 Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
 
@@ -150,7 +150,7 @@ Browse schemas, query data and inspect caches. Writes require a separate grant a
 - **Input** Connection settings, queries or cache keys
 - **Result** Paged query results and exports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install db-workbench` · [db-workbench-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/db-workbench-1.0.0.devkit-plugin)
+- `devkit plugin install db-workbench` · [db-workbench-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/db-workbench-1.0.1.devkit-plugin)
 
 ### Advanced SQL analysis · v1.0.0
 
@@ -216,7 +216,7 @@ Remove comments, simplify paths and colors, and retain titles, IDs and the viewB
 
 ## Documents and collaboration
 
-### Knowledge base and developer docs · v1.0.0
+### Knowledge base and developer docs · v1.0.1
 
 Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 
@@ -224,7 +224,7 @@ Write, search and restore pages in two separate libraries and optionally mount t
 - **Input** Markdown, attachments, project links or revisions
 - **Result** Articles, folders and revision history shared by permission
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install documents` · [documents-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.0.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/documents-1.0.1.devkit-plugin)
 
 ### Linux command reference · v1.0.0
 
@@ -246,7 +246,7 @@ Organize tasks, subtasks and recurring work and share lists with authorized brow
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install project-todos` · [project-todos-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/project-todos-1.0.0.devkit-plugin)
 
-### Whiteboard · v1.0.0
+### Whiteboard · v1.0.1
 
 Annotate screenshots together and save or export the canvas.
 
@@ -254,7 +254,7 @@ Annotate screenshots together and save or export the canvas.
 - **Input** Screenshots, text and marks
 - **Result** Shared canvas and exported image
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install whiteboard` · [whiteboard-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/whiteboard-1.0.0.devkit-plugin)
+- `devkit plugin install whiteboard` · [whiteboard-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/whiteboard-1.0.1.devkit-plugin)
 
 ## Networking
 
@@ -268,7 +268,7 @@ Manage FTP and FTPS transfers in the file panel. SFTP remains available separate
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install file-transfer` · [file-transfer-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/file-transfer-1.0.0.devkit-plugin)
 
-### Protocol lab · v1.0.0
+### Protocol lab · v1.0.1
 
 Review messages in authorized test sessions. Serial connections also require the serial driver.
 
@@ -276,9 +276,9 @@ Review messages in authorized test sessions. Serial connections also require the
 - **Input** Connection settings and test messages
 - **Result** Connection status and message history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install protocol-lab` · [protocol-lab-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protocol-lab-1.0.0.devkit-plugin)
+- `devkit plugin install protocol-lab` · [protocol-lab-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/protocol-lab-1.0.1.devkit-plugin)
 
-### Network relays · v1.0.0
+### Network relays · v1.0.1
 
 Review and manage authorized forwarding jobs and gateway status.
 
@@ -286,9 +286,9 @@ Review and manage authorized forwarding jobs and gateway status.
 - **Input** Authorized hosts and forwarding settings
 - **Result** Job status, connection history and stop results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install relay` · [relay-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/relay-1.0.0.devkit-plugin)
+- `devkit plugin install relay` · [relay-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/relay-1.0.1.devkit-plugin)
 
-### VNC and RDP remote desktop · v1.0.0
+### VNC and RDP remote desktop · v1.0.1
 
 Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
 
@@ -296,7 +296,7 @@ Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the sy
 - **Input** A VNC or RDP connection from the host list
 - **Result** Separate sessions and connection status
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install remote-desktop` · [remote-desktop-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/remote-desktop-1.0.0.devkit-plugin)
+- `devkit plugin install remote-desktop` · [remote-desktop-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/remote-desktop-1.0.1.devkit-plugin)
 
 ### Telnet terminal · v1.0.0
 
@@ -308,7 +308,7 @@ Open a separate Telnet terminal from the host list and release it on disconnect.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install telnet` · [telnet-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/telnet-1.0.0.devkit-plugin)
 
-### HTTP proxy and fault simulation · v1.0.0
+### HTTP proxy and fault simulation · v1.0.1
 
 Manage an authorized local debugging proxy and review traffic and simulation rules.
 
@@ -316,11 +316,11 @@ Manage an authorized local debugging proxy and review traffic and simulation rul
 - **Input** Proxy settings and test rules
 - **Result** Session history, rule status and HAR exports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install traffic-proxy` · [traffic-proxy-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/traffic-proxy-1.0.0.devkit-plugin)
+- `devkit plugin install traffic-proxy` · [traffic-proxy-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/traffic-proxy-1.0.1.devkit-plugin)
 
 ## Operations and deployment
 
-### Release requests · v1.0.0
+### Release requests · v1.0.1
 
 Record release requests, approvals, execution status and rollback details.
 
@@ -328,9 +328,9 @@ Record release requests, approvals, execution status and rollback details.
 - **Input** Release details and rollback plan
 - **Result** Release record and approval history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install audit-release` · [audit-release-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/audit-release-1.0.0.devkit-plugin)
+- `devkit plugin install audit-release` · [audit-release-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/audit-release-1.0.1.devkit-plugin)
 
-### Containers and Compose · v1.0.0
+### Containers and Compose · v1.0.1
 
 Inspect container status, logs and Compose projects on authorized hosts.
 
@@ -338,9 +338,9 @@ Inspect container status, logs and Compose projects on authorized hosts.
 - **Input** Host, container or Compose file
 - **Result** Runtime state, logs and control results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install containers` · [containers-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/containers-1.0.0.devkit-plugin)
+- `devkit plugin install containers` · [containers-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/containers-1.0.1.devkit-plugin)
 
-### Scheduled jobs · v1.0.0
+### Scheduled jobs · v1.0.1
 
 Manage schedules and run history. Disabling the plugin pauses scheduling. Enabling it resumes at the next scheduled time.
 
@@ -348,9 +348,9 @@ Manage schedules and run history. Disabling the plugin pauses scheduling. Enabli
 - **Input** Job, time zone and schedule
 - **Result** Next run and job logs
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install cron-jobs` · [cron-jobs-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/cron-jobs-1.0.0.devkit-plugin)
+- `devkit plugin install cron-jobs` · [cron-jobs-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/cron-jobs-1.0.1.devkit-plugin)
 
-### Incident review · v1.0.0
+### Incident review · v1.0.1
 
 Organize events, logs and snapshots and export incident reports.
 
@@ -358,9 +358,9 @@ Organize events, logs and snapshots and export incident reports.
 - **Input** Incident time and related logs
 - **Result** Event timeline and report
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install incident-blackbox` · [incident-blackbox-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/incident-blackbox-1.0.0.devkit-plugin)
+- `devkit plugin install incident-blackbox` · [incident-blackbox-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/incident-blackbox-1.0.1.devkit-plugin)
 
-### Runbooks · v1.0.0
+### Runbooks · v1.0.1
 
 Edit scripts and parameters and review authorized runs and audit history.
 
@@ -368,9 +368,9 @@ Edit scripts and parameters and review authorized runs and audit history.
 - **Input** Script, parameters and target host
 - **Result** Run output, cancellation status and history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install runbooks` · [runbooks-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/runbooks-1.0.0.devkit-plugin)
+- `devkit plugin install runbooks` · [runbooks-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/runbooks-1.0.1.devkit-plugin)
 
-### Advanced terminal · v1.0.0
+### Advanced terminal · v1.0.1
 
 Find previous output, jump to matching lines or save the current terminal buffer.
 
@@ -378,11 +378,11 @@ Find previous output, jump to matching lines or save the current terminal buffer
 - **Input** Current terminal scrollback and search text
 - **Result** Located lines and text ready to save
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install terminal-tools` · [terminal-tools-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/terminal-tools-1.0.0.devkit-plugin)
+- `devkit plugin install terminal-tools` · [terminal-tools-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/terminal-tools-1.0.1.devkit-plugin)
 
 ## Security and auditing
 
-### Environment secrets · v1.0.0
+### Environment secrets · v1.0.1
 
 Manage environment variables and versions. The host retains secret protection and reveal permissions.
 
@@ -390,9 +390,9 @@ Manage environment variables and versions. The host retains secret protection an
 - **Input** Environment, variables and version
 - **Result** Masked lists and details subject to access rights
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install env-vault` · [env-vault-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/env-vault-1.0.0.devkit-plugin)
+- `devkit plugin install env-vault` · [env-vault-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/env-vault-1.0.1.devkit-plugin)
 
-### Fleet baselines · v1.0.0
+### Fleet baselines · v1.0.1
 
 Compare snapshots and baseline changes for authorized hosts.
 
@@ -400,7 +400,7 @@ Compare snapshots and baseline changes for authorized hosts.
 - **Input** Host list and baseline snapshots
 - **Result** Changes and exported reports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install fleet-radar` · [fleet-radar-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/fleet-radar-1.0.0.devkit-plugin)
+- `devkit plugin install fleet-radar` · [fleet-radar-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/fleet-radar-1.0.1.devkit-plugin)
 
 ## Runtimes and drivers
 

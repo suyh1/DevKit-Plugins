@@ -60,8 +60,8 @@
     "sha256": "42aa0ea1b59669b354cc3baa9820335aab05241cde65a27c6a6fb95ddbb735db"
   },
   "git": {
-    "version": "1.0.0",
-    "sha256": "4aa8c3658e3bd0e64cfca19fa6bd0486c3ddcbf9d343fad66ba279a12bbf8f18"
+    "version": "1.0.1",
+    "sha256": "139e63db0237e093247be6bced9f0667e2ff317d38c1ac887f8b1bc1a656fa7d"
   },
   "java-diagnostics": {
     "version": "1.0.0",
@@ -80,80 +80,80 @@
     "sha256": "6180a742eda38d20ea395ad2bcedd84c2951078628dca20c64ec38ace9b7c7cc"
   },
   "db-workbench": {
-    "version": "1.0.0",
-    "sha256": "a9cd32ff650bad9fbe6363d16c3d2b56fcce9935d2327d61ee1051d2a0e479d5"
+    "version": "1.0.1",
+    "sha256": "3364ec7b10f2767067e3137cc4e3526a8339f8167bc8ea3db356bbde9367a528"
   },
   "sql-analysis": {
     "version": "1.0.0",
     "sha256": "b266e7858402e15b4b6dc49e4760c9ecbd8157543966bca4b8a71845237e972c"
   },
   "documents": {
-    "version": "1.0.0",
-    "sha256": "094b1a60c7336d9b27511dfd53fb2f3436b552683382cc726a2f195d9352ce82"
+    "version": "1.0.1",
+    "sha256": "51dcb493bb1850a1cfc2f2c5bce6206a3d2be8fa6a2f83f0e27547ad9332a43c"
   },
   "linux-manual": {
     "version": "1.0.0",
     "sha256": "d4e5f7e78d53707a337732d9b25bae2cd3dcb710f29b91e706518e4d6bcc5db7"
   },
   "whiteboard": {
-    "version": "1.0.0",
-    "sha256": "603881b6cc3207355ca4cc86bcac71bd24a46df01b3aa7eff4d53ca75f19d061"
+    "version": "1.0.1",
+    "sha256": "b426d78fe807c021ebf6a6a0e562483c6e0ace2f3488854f42ce06bb7f366f0a"
   },
   "file-transfer": {
     "version": "1.0.0",
     "sha256": "55820a95717044d58cbfe76c247790632e6c55f93019ba5e4e1cbbcc82a14131"
   },
   "protocol-lab": {
-    "version": "1.0.0",
-    "sha256": "a8c76c8f51adc12bd44a77b78d43de19bd51707686509d326e1014f6419e62fb"
+    "version": "1.0.1",
+    "sha256": "c6aed68d64a7f0abdd0d321d34c6e452ae5e33a415d0e2dd9c79b3b54ff46edf"
   },
   "relay": {
-    "version": "1.0.0",
-    "sha256": "58f137c9376598b8f9206e2c1884add83ae1ec83d11856a702ca46d9119fe272"
+    "version": "1.0.1",
+    "sha256": "62617eefedb55e279a4da7f79f227be7b2c85d59e2453d32c84bfbb2467704a6"
   },
   "remote-desktop": {
-    "version": "1.0.0",
-    "sha256": "a752e6cf023aa57e6c7712009e8bea198224fe71d4e913f6369a658d58f296ce"
+    "version": "1.0.1",
+    "sha256": "076f1fbb704fbb70795c90ab997fa4adf6adc1702d321687d0eca31fadc46fd7"
   },
   "telnet": {
     "version": "1.0.0",
     "sha256": "d90a7d87bd10fc18b81364bbd637fcf2c9b4ba92a7c1f9285a3d709724c4061a"
   },
   "traffic-proxy": {
-    "version": "1.0.0",
-    "sha256": "63787df67007c29510db22649dc053c8ca29afe908af9b51c8c95ca2813d99c8"
+    "version": "1.0.1",
+    "sha256": "c4b41fe2b8c9d62d8abb2497e6289d86aed7bb1920eff5745d77b4c685dbb0f8"
   },
   "audit-release": {
-    "version": "1.0.0",
-    "sha256": "eadcfb6f7dacbcf6167ca0b84360bb4f96e283eb843f675ba58ace493e50259e"
+    "version": "1.0.1",
+    "sha256": "8401c0eb45a1c8d771af5bdbe04c44b8c426fc49875933dae6040cb23ae052af"
   },
   "containers": {
-    "version": "1.0.0",
-    "sha256": "00e000104bcc979940cb7676c9b4c78a9b76660cbaf4c3f68c2b98681a793126"
+    "version": "1.0.1",
+    "sha256": "e9c4afd941d71a7fa56e12d59f8015d38145d12a9f80e44e674fd8277604578d"
   },
   "cron-jobs": {
-    "version": "1.0.0",
-    "sha256": "ee8afb6630d9bd68aac62bb6d2bab98ba5516ce1004cc13a6dca9ce0830a8580"
+    "version": "1.0.1",
+    "sha256": "5d3900c252212813465f20c1d0ea4d1e1cf26d54b4e912882c8f6beb6de87b67"
   },
   "incident-blackbox": {
-    "version": "1.0.0",
-    "sha256": "a164c22a9ab4fcb3fb28ee7762e20883a0642c63e54c5a245e28a4969d19bb0c"
+    "version": "1.0.1",
+    "sha256": "855a1f8e8f1f779413b3eacd1d8d37207a1ab68481ac62ebb9dc685e9ccaddae"
   },
   "runbooks": {
-    "version": "1.0.0",
-    "sha256": "e602b927adeee59e159916ce5ce0f248c4ee80027b095e5a08f53827afdb7983"
+    "version": "1.0.1",
+    "sha256": "12f885ef2b84b3c81327ed259d92d22ddbf5d0f7b47680a6a1b8a5d1aab15b3b"
   },
   "terminal-tools": {
-    "version": "1.0.0",
-    "sha256": "487a248f13ecc4d059f75f0cc845235ba69eb16bdfcf686c31cdc5be8b1c1047"
+    "version": "1.0.1",
+    "sha256": "14f2fad056d5e76a8e747323c826cb52bace389f551d1781682927d09aa2c307"
   },
   "env-vault": {
-    "version": "1.0.0",
-    "sha256": "c91e329dee990c9bf71ed06f79df322ba036faef6e218aedb24eaeafe4a4d2e7"
+    "version": "1.0.1",
+    "sha256": "9af458ec3a93984478a7a4d62a1a15cbdc7538cb8e6afe8598adb53081b859f9"
   },
   "fleet-radar": {
-    "version": "1.0.0",
-    "sha256": "6f467cdc36d71d1a554eb30b485af05d0ea491069de97145a71cc19359c3d592"
+    "version": "1.0.1",
+    "sha256": "67e6194b6a96724fbcaa0344df38e8259ee2535563689c1c7c3decd03141cfaa"
   },
   "serial-driver-win32-x64": {
     "version": "1.0.0",
