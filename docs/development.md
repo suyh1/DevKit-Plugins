@@ -1,0 +1,57 @@
+# Plugin developer guide
+
+[简体中文](development.zh-CN.md) · [Setup](../README.md)
+
+## Create a text tool
+
+After installing dependencies, run `npm run plugin -- create my-tool` in the repository root. It creates a new directory and refuses to overwrite an existing one. Edit `my-tool/index.mjs` to remove empty and duplicate lines while preserving order.
+
+```js
+export function transform(text) {
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  return [...new Set(lines)].join('\n');
+}
+```
+
+Return text or a promise resolving to text. Each invocation of `dev` loads the entry again. See [unique-lines](../examples/unique-lines) for the full example.
+
+```sh
+npm run plugin -- validate my-tool
+npm run plugin -- dev my-tool "  hello  "
+npm run plugin -- build my-tool
+```
+
+Expect `hello`, then check `my-tool/dist/my-tool-1.0.0.devkit-plugin` and the printed digest. Run `npm test` to cover duplicate lines, Unicode, Windows line endings, invalid descriptors and unsafe paths.
+
+## Text tool SDK v1
+
+| plugin.json field | Contract |
+| --- | --- |
+| id | Start with a lowercase letter. Use lowercase letters, digits and single separating hyphens. Maximum 64 characters. Official IDs are reserved. |
+| name | Display name of 1 to 80 characters |
+| version | Independent major, minor and patch numbers starting at 1.0.0 |
+| apiVersion | Number 1 |
+| kind | `text-tool` |
+| entry | `index.mjs`, a self-contained ES module |
+| permissions | Empty array |
+
+Validation checks the descriptor and entry file. The development runner executes trusted local code with the current user's Node privileges and checks the return type. An empty permission list provides no sandbox. Only the two regular files above are packaged, each limited to 1 MiB. Bundle dependencies into the entry first. A local build does not register an official package.
+
+## Official adapters
+
+The official adapters share the [packager](../sdk/package.mjs). To reproduce the published 1.0.0 packages, the embedded manifest contains only the ID and version. Other metadata lives in the catalog. Keep ZIP member order, timestamps and line endings deterministic.
+
+- [Mermaid](../plugins/mermaid/build.mjs) extracts a browser script and license from the locked dependency. The plugin and library have separate versions.
+- [Todo Lists](../plugins/project-todos/build.mjs) exposes `createWorkspace(React, jsxRuntime, host)`. Reuse the [host bindings](../plugins/project-todos/src/todo-plugin-api.d.ts) for forms, confirmations, file handling, navigation and shared requests. The service exposes `createTodoLists(directory)`, `request` and `close`. Visitors can only read published lists, writes require an edit grant and saves carry a revision.
+- [SSH Node](../plugins/ssh-node/runtimes.mjs) targets Windows x64, Linux x64 and Linux ARM64. macOS can manage these targets. On first build the script downloads Node.js distributions and verifies the archives, binaries and licenses. For offline builds point `DEVKIT_SSH_NODE_DIST_DIR` at a directory containing the three original archives.
+
+## Change and publish
+
+1. Bump the affected version in `plugins/<name>/plugin.json`. Use patch for fixes and minor for backward-compatible features. Coordinate host support for breaking changes before bumping major. Verify that existing data is readable.
+2. Build the affected plugin with a command such as `npm run build -- project-todos`. Review the diff, then update its version and SHA-256 in [registry/versions.json](../registry/versions.json). SSH uses one version for all three targets.
+3. Run `npm test`, `npm run build` and `npm run verify`. Include changes, test inputs, permissions and migration notes in the pull request. Pull requests only test and build.
+4. Merge to main in the upstream plugin repository or run the [workflow](../.github/workflows/plugins.yml) manually on main. It attests artifacts, appends new packages to the same `official-plugins` prerelease and refreshes the catalog. Reusing a published filename with different bytes fails. Verify provenance in the download folder with `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins`. See [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
+
+## Desktop compatibility
+
+This repository builds and publishes independently. Existing DevKit builds still use their embedded catalog and original download URLs. If import fails, match the filename and SHA-256 reported by `devkit plugin list --json` and download the matching file again. Renaming it cannot change its digest. Third-party tool registration, discovery of new releases and automatic upgrades require further host support.

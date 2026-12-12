@@ -1,0 +1,64 @@
+name: Build and publish DevKit plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm test
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/devkit/ssh-node
+          key: node-archives-${{ hashFiles('plugins/ssh-node/runtimes.mjs') }}
+      - run: npm run build
+      - run: npm run verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-plugins
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    concurrency: official-plugins
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: official-plugins
+          path: dist
+      - name: Attest verified packages and catalog
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/*
+          create-storage-record: false
+      - name: Append new versions and refresh the download list
+        run: node scripts/publish.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

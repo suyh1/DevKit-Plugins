@@ -1,0 +1,7 @@
+{
+  "id": "project-todos",
+  "name": "待办清单",
+  "kind": "workspace",
+  "version": "1.0.0",
+  "apiVersion": 1
+}

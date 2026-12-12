@@ -1,0 +1,63 @@
+# 插件开发手册
+
+[English](development.md) · [回到首页](../README.zh-CN.md)
+
+## 从一个文本工具开始
+
+按首页安装依赖，在仓库根目录运行以下命令。开发工具在当前目录新建 `my-tool/`，若已存在同名目录则停止，避免覆盖源码。
+
+```sh
+npm run plugin -- create my-tool
+```
+
+打开 `my-tool/index.mjs`，让工具把每行前后的空白去掉，删除空行并保留首次出现的文本。
+
+```js
+export function transform(text) {
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  return [...new Set(lines)].join('\n');
+}
+```
+
+`transform(text)` 接收字符串，返回字符串或解析为字符串的 Promise。每次运行 `dev` 都会重新载入入口。完整示例在 [examples/unique-lines](../examples/unique-lines)。
+
+```sh
+npm run plugin -- validate my-tool
+npm run plugin -- dev my-tool "  hello  "
+npm run plugin -- build my-tool
+```
+
+预期输出为 `hello`。打包后查看 `my-tool/dist/my-tool-1.0.0.devkit-plugin` 和终端输出的 SHA-256。使用 `npm test` 验证中文、重复行、Windows 换行、清单错误和禁止打包的路径。
+
+## SDK 1 的文本工具协议
+
+| plugin.json 字段 | 约定 |
+| --- | --- |
+| id | 小写英文字母开头，后续使用小写字母、数字和分隔用的短横线，最长 64 字符。官方 ID 保留 |
+| name | 展示名称，1 至 80 字符 |
+| version | 独立的主版本、次版本和修订号，从 1.0.0 开始 |
+| apiVersion | 数字 1 |
+| kind | `text-tool` |
+| entry | `index.mjs`，使用独立的 ES 模块 |
+| permissions | 空数组 |
+
+`validate` 检查清单和入口文件，`dev` 会执行代码并检查返回值。空权限数组仅用于描述接口，开发命令没有沙箱。请勿运行未审查的第三方源码。打包只读取这两个普通文件，每份上限 1 MiB。依赖本地其他文件的工具应先打成单个入口。开发包不会自动进入官方清单。
+
+## 官方适配器
+
+通用 SDK 和官方适配器共享 [打包器](../sdk/package.mjs)。商定的官方 1.0.0 包内清单只写入 ID 与版本，其他元数据由构建脚本写到外部清单。请保持 ZIP 条目顺序、时间戳和换行稳定。
+
+- [Mermaid](../plugins/mermaid/build.mjs) 提取锁定依赖中的浏览器脚本和许可文件。版本号与 Mermaid 库单独管理。
+- [待办清单](../plugins/project-todos/build.mjs) 将 React 和宿主组件作为外部参数，入口为 `createWorkspace(React, jsxRuntime, host)`。[宿主类型声明](../plugins/project-todos/src/todo-plugin-api.d.ts) 列出表单、确认框、文件选择、工作台导航和共享请求接口。新增交互优先复用这些接口。服务模块导出 `createTodoLists(directory)`，用 `request` 访问，结束时调用 `close`。访客只能读取已共享清单，写入须获授权，保存带 revision。
+- [远程托管](../plugins/ssh-node/runtimes.mjs) 为 Windows x64、Linux x64 和 Linux ARM64 目标机打包。macOS 可管理这些目标。首次构建从 Node.js 下载发行包并校验归档、二进制和许可证。离线构建可设置 `DEVKIT_SSH_NODE_DIST_DIR` 指向含三个原始归档的目录。
+
+## 修改和发布
+
+1. 修改对应的 `plugins/<名称>/plugin.json` 版本。修复增加修订号，向后兼容的功能增加次版本，破坏兼容性时增加主版本并先协调宿主支持。操作前确认旧版仍可打开既有数据。
+2. 运行 `npm run build -- project-todos` 等单插件命令。核对输出和变更范围后更新 [registry/versions.json](../registry/versions.json) 中对应条目的版本与 SHA-256。SSH 共用一个版本，需核对全部三个目标。
+3. 运行 `npm test`、`npm run build`、`npm run verify`。在 PR 中说明变更、测试输入、权限和数据迁移。PR 只检查和构建。
+4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，在本仓库的 `official-plugins` 预发布页追加新版本并刷新清单。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
+
+## 与客户端的边界
+
+新仓库可独立构建和发布。已有 DevKit 仍使用它自带的官方清单和原下载地址。导入提示校验失败时，请对照本机 `devkit plugin list --json` 的文件名和 SHA-256，重新下载匹配的包。仅改文件名无效。通用第三方工具注册、客户端自动信任新目录和自动升级需要后续宿主支持。
