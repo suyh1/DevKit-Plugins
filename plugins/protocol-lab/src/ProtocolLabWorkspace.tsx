@@ -1,3 +1,4 @@
+import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { JsonValuePreview } from './JsonViewer';
 import { useCallback, useEffect, useState } from 'react';
 import { Cable, Play, Plus, RefreshCw, Send, Square, Trash2 } from 'lucide-react';
@@ -34,21 +35,37 @@ const emptyProfile: ProtocolProfile = {
   serialPath: '', baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', specId: '', autoReplies: [],
 };
 
-export default function ProtocolLabWorkspace({ active, seed, canEdit = true, canConnect = true, protocols }: {
+type Outbox = { text: string; mode: 'text' | 'hex' };
+type ProtocolDraft = {
+  selectedId: string | null; outboxes: Record<string, Outbox>;
+  editing: ProtocolProfile | null; serialDraft: ProtocolProfile | null;
+  editingSpec: { id?: string; name: string; json: string } | null;
+};
+
+export default function ProtocolLabWorkspace({ active, seed, canEdit = true, canConnect = true, protocols, draftSession }: {
+  draftSession?: DraftSession;
   active: boolean; seed?: InputSeed; canEdit?: boolean; canConnect?: boolean; protocols?: Providers;
 }) {
   const serial = available(protocols, 'serial');
+  const [restored] = useState(() => canEdit || canConnect ? draftSession?.read<ProtocolDraft>('protocol-v1') : undefined);
   const [profiles, setProfiles] = useState<ProtocolProfile[]>([]);
   const [specs, setSpecs] = useState<FrameSpec[]>([]);
   const [serialPorts, setSerialPorts] = useState<{ path: string; manufacturer: string }[]>([]);
-  const [selectedId, setSelectedId] = useState('');
+  // Empty string is the first visit only. Null means the selected endpoint
+  // disappeared and a person must explicitly choose the next recipient.
+  const [selectedId, setSelectedId] = useState<string | null>(restored ? restored.selectedId : '');
+  const [outboxes, setOutboxes] = useState<Record<string, Outbox>>(canConnect && restored?.outboxes || {});
   const [capture, setCapture] = useState<{ id: string; frames: FrameEntry[] }>();
   const [viewMode, setViewMode] = useState<'text' | 'hex'>('text');
-  const [sendMode, setSendMode] = useState<'text' | 'hex'>('text');
-  const [payloadText, setPayloadText] = useState('');
-  const [editing, setEditing] = useState<ProtocolProfile | null>(null);
-  const [serialDraft, setSerialDraft] = useState<ProtocolProfile | null>(null);
-  const [editingSpec, setEditingSpec] = useState<{ id?: string; name: string; json: string } | null>(null);
+  const [editing, setEditing] = useState<ProtocolProfile | null>(canEdit ? restored?.editing ?? null : null);
+  const [serialDraft, setSerialDraft] = useState<ProtocolProfile | null>(canEdit ? restored?.serialDraft ?? null : null);
+  const [editingSpec, setEditingSpec] = useState<ProtocolDraft['editingSpec']>(canEdit ? restored?.editingSpec ?? null : null);
+  const unsent = canConnect && Object.values(outboxes).some(box => !!box.text);
+  useWorkspaceDraft<ProtocolDraft>(draftSession, 'protocol-v1', unsent || (canEdit && (editing || serialDraft || editingSpec)) ? {
+    resource: editing?.id || serialDraft?.id || editingSpec?.id || selectedId || 'new',
+    data: { editing: canEdit ? editing : null, serialDraft: canEdit ? serialDraft : null,
+      editingSpec: canEdit ? editingSpec : null, selectedId, outboxes: canConnect ? outboxes : {} },
+  } : null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -61,11 +78,11 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
       const data = await opsRequest<{ profiles: ProtocolProfile[]; specs: FrameSpec[] }>('protocol-lab', 'get');
       setProfiles(data.profiles);
       setSpecs(data.specs);
-      setSelectedId((prev) => (prev && data.profiles.some((p) => p.id === prev) ? prev : data.profiles[0]?.id || ''));
+      setSelectedId(prev => prev === '' ? data.profiles.find(p => serial || p.protocol !== 'serial')?.id || '' : prev);
       setError('');
     } catch (e) { setError((e as Error).message); }
     finally { setLoading(false); }
-  }, []);
+  }, [serial]);
 
   useEffect(() => {
     if (!active) return;
@@ -74,7 +91,23 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   }, [active, load]);
 
   const visible = serial ? profiles : profiles.filter(p => p.protocol !== 'serial');
-  const current = visible.find(p => p.id === selectedId) ?? visible[0];
+  const current = visible.find(p => p.id === selectedId);
+  useEffect(() => {
+    if (!loading && selectedId && !current) setSelectedId(null);
+  }, [loading, selectedId, current]);
+  useEffect(() => {
+    if (!canConnect) setOutboxes({});
+    if (!canEdit) { setEditing(null); setSerialDraft(null); setEditingSpec(null); }
+  }, [canConnect, canEdit]);
+  const { text: payloadText, mode: sendMode } = current && canConnect && Object.hasOwn(outboxes, current.id)
+    ? outboxes[current.id] : { text: '', mode: 'text' };
+  function updateOutbox(patch: Partial<Outbox>) {
+    if (current && canConnect) setOutboxes(previous => ({
+      ...previous, [current.id]: { ...(previous[current.id] ?? { text: '', mode: 'text' }), ...patch },
+    }));
+  }
+  const canSend = canConnect && !!current && current.protocol !== 'sse' && current.status === 'connected'
+    && !loading && !busy && !!payloadText.trim();
   const currentId = current?.id;
   const frames = capture?.id === currentId ? capture?.frames ?? [] : [];
   const [listQuery, setListQuery] = useState('');
@@ -97,6 +130,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
         if (!live) return;
         setCapture({ id: currentId, frames: res.frames });
         if (res.profile) setProfiles(old => old.map(p => p.id === currentId ? res.profile! : p));
+        else setProfiles(old => old.filter(p => p.id !== currentId));
       } catch { /* ignore transient poll errors */ }
     };
     void poll();
@@ -104,7 +138,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     return () => { live = false; window.clearInterval(timer); };
   }, [active, currentId]);
 
-  useBeforeUnload(!!serialDraft);
+  useBeforeUnload(!!serialDraft || unsent);
   useEffect(() => {
     if (!serial && editing?.protocol === 'serial') {
       setSerialDraft(editing);
@@ -135,7 +169,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
       const res = await opsRequest<{ profiles: ProtocolProfile[]; specs: FrameSpec[]; reconfigured: boolean }>('protocol-lab', 'save-profile', editing);
       setProfiles(res.profiles);
       setSpecs(res.specs);
-      if (!selectedId && res.profiles[0]) setSelectedId(res.profiles[0].id);
+      if (selectedId === '') setSelectedId(res.profiles.find(p => serial || p.protocol !== 'serial')?.id || '');
       setEditing(null);
       setNotice(res.reconfigured ? '端点已保存，旧连接已断开。点击连接可使用新参数。' : '协议端点档案已保存。');
     } catch (e) { setError((e as Error).message); }
@@ -143,12 +177,17 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   }
 
   async function removeProfile(p: ProtocolProfile) {
-    if (!await confirm({ title: `移除协议端点「${p.name}」？`, detail: '将断开当前连接并删除该端点档案及自动应答规则。', confirm: '移除端点', cancel: '取消' })) return;
+    if (!await confirm({ title: `移除协议端点「${p.name}」？`, detail: '将断开当前连接并删除该端点档案、发送草稿及自动应答规则。', confirm: '移除端点', cancel: '取消' })) return;
     setBusy(true); setError('');
     try {
       const res = await opsRequest<{ profiles: ProtocolProfile[]; specs: FrameSpec[] }>('protocol-lab', 'remove-profile', { id: p.id });
       setProfiles(res.profiles);
-      setSelectedId(res.profiles[0]?.id || '');
+      setSelectedId(prev => prev === p.id ? null : prev);
+      setOutboxes(previous => {
+        const next = { ...previous };
+        delete next[p.id];
+        return next;
+      });
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -166,7 +205,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   }
 
   async function sendPayload() {
-    if (!current || !payloadText.trim()) return;
+    if (!current || !canSend) return;
     setBusy(true); setError('');
     try {
       const res = await opsRequest<{ frames: FrameEntry[] }>('protocol-lab', 'send', { id: current.id, mode: sendMode, data: payloadText });
@@ -229,6 +268,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
       {error && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
       {notice && <div className="ops-banner-note" role="status">{notice}</div>}
 
+      {selectedId === null && <div className="ops-banner-note" role="status">原端点已不可用。请从列表选择发送目标，各端点的发送内容互不共用。</div>}
       <div className="ops-split" {...directory.split}>
         <aside className="ops-card">
           <label className="ops-field">筛选端点<input value={listQuery} onChange={event => setListQuery(event.target.value)} /></label>
@@ -277,12 +317,12 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
                   <div className="ops-toolbar">
                     <SegmentedControl label="发送格式" value={sendMode}
                       options={[{ value: 'text', label: 'UTF-8 文本' }, { value: 'hex', label: '十六进制 HEX' }]}
-                      onChange={(v) => setSendMode(v as 'text' | 'hex')} />
-                    <MotionButton className="run-button" busy={busy} disabled={current.status !== 'connected' || !payloadText.trim()} onClick={() => void sendPayload()}>
+                      onChange={(v) => updateOutbox({ mode: v as Outbox['mode'] })} />
+                    <MotionButton className="run-button" busy={busy} disabled={!canSend} onClick={() => void sendPayload()}>
                       <Send size={14} />发送帧
                     </MotionButton>
                   </div>
-                  <textarea rows={2} placeholder={sendMode === 'hex' ? '输入 HEX 字节，例如：01 03 00 00 00 02 C4 0B' : '输入文本或 JSON 载荷…'} value={payloadText} onChange={(e) => setPayloadText(e.target.value)} />
+                  <textarea aria-label={'发送到「' + current.name + '」的内容'} rows={2} placeholder={sendMode === 'hex' ? '输入 HEX 字节，例如：01 03 00 00 00 02 C4 0B' : '输入文本或 JSON 载荷…'} value={payloadText} onChange={(e) => updateOutbox({ text: e.target.value })} />
                 </div>
               )}
 

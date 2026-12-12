@@ -1,3 +1,4 @@
+import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Camera, Download, MessageSquarePlus, RefreshCw, Save, ShieldAlert, Trash2 } from 'lucide-react';
 import { useBeforeUnload, useConfirmation } from './Confirmation';
@@ -33,28 +34,53 @@ type SnapshotDetail = {
   };
 };
 
-export default function IncidentBlackboxWorkspace({ active, canEdit = true, canCapture = true, ...access }: WorkspaceAccess & {
+type Review = { id: string; rootCause?: string; note: string; tag: string };
+type IncidentDraft = {
+  review: Review | null;
+  capturing: { title: string; severity: SnapshotMeta['severity']; project: string } | null;
+};
+
+export default function IncidentBlackboxWorkspace({ active, canEdit = true, canCapture = true, draftSession, ...access }: WorkspaceAccess & {
+  draftSession?: DraftSession;
   active: boolean; canEdit?: boolean; canCapture?: boolean;
 }) {
   const canPublish = canEdit && canWriteTo(access, 'knowledge');
   const [items, setItems] = useState<SnapshotMeta[]>([]);
   const [listQuery, setListQuery] = useState('');
   const filtered = items.filter(item => (`${item.title} ${item.project} ${item.severity}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
-  const [selectedId, setSelectedId] = useState('');
+  const [restored] = useState(() => draftSession?.read<IncidentDraft>('incident-v1'));
+  const [review, setReview] = useState<Review | null>(canEdit ? restored?.review ?? null : null);
+  const [selection, setSelectedId] = useState(review?.id || '');
+  const selectedId = review?.id ?? selection;
   const [detail, setDetail] = useState<SnapshotDetail | null>(null);
   const [subTab, setSubTab] = useState<'timeline' | 'runtime' | 'logs'>('timeline');
-  const [capturing, setCapturing] = useState<{ title: string; severity: SnapshotMeta['severity']; project: string } | null>(null);
-  const [noteText, setNoteText] = useState('');
-  const [noteTag, setNoteTag] = useState('线索');
-  const [rootCauseDraft, setRootCauseDraft] = useState('');
+  const [capturing, setCapturing] = useState<IncidentDraft['capturing']>(canCapture ? restored?.capturing ?? null : null);
+  const noteText = review?.note ?? '';
+  const noteTag = review?.tag ?? '线索';
+  const rootCauseDraft = review?.rootCause ?? detail?.rootCause ?? '';
+  function editReview(change: Partial<Review>) {
+    if (!detail || !canEdit) return;
+    setReview(previous => ({ id: detail.id, note: '', tag: '线索', ...previous, ...change }));
+  }
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const directory = useDirectoryDetail('快照列表');
   const confirm = useConfirmation();
-  const dirty = !!detail && (rootCauseDraft !== (detail.rootCause ?? '') || !!noteText.trim());
-  useBeforeUnload(canEdit && dirty);
+  const dirty = canEdit && !!review && (review.rootCause !== undefined || !!review.note.trim());
+  useBeforeUnload(dirty);
+  useWorkspaceDraft<IncidentDraft>(draftSession, 'incident-v1', dirty || capturing ? {
+    resource: selectedId || 'new', data: { review, capturing },
+    save: !capturing && detail && !busy ? async () => {
+      if (review?.rootCause !== undefined && !await saveRootCause()) return false;
+      return !noteText.trim() || !!await addAnnotation();
+    } : undefined,
+  } : null);
+  useEffect(() => {
+    if (!canEdit) setReview(null);
+    if (!canCapture) setCapturing(null);
+  }, [canEdit, canCapture]);
   const allowSwitch = () => !dirty || confirm({
     title: '放弃当前故障记录草稿？', detail: '当前快照有未保存的根因或批注。', confirm: '放弃并继续', cancel: '返回编辑',
   });
@@ -73,11 +99,11 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
   useEffect(() => { if (active) void loadList(); }, [active, loadList]);
 
   useEffect(() => {
-    setNoteText(''); setRootCauseDraft(''); setDetail(null);
+    setDetail(null);
     if (!selectedId) return;
     let mounted = true;
     void opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'detail', { id: selectedId })
-      .then((res) => { if (mounted) { setDetail(res.snapshot); setRootCauseDraft(res.snapshot.rootCause || ''); } })
+      .then((res) => { if (mounted) setDetail(res.snapshot); })
       .catch((e) => { if (mounted) setError((e as Error).message); });
     return () => { mounted = false; };
   }, [selectedId]);
@@ -90,7 +116,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
       setItems(res.items);
       setSelectedId(res.snapshot.id);
       setDetail(res.snapshot);
-      setRootCauseDraft(res.snapshot.rootCause || '');
+      setReview(null);
       setCapturing(null);
       setNotice('故障现场黑匣子快照已冻结保存（敏感密钥已自动隔离，日志已脱敏）。');
     } catch (e) { setError((e as Error).message); }
@@ -103,8 +129,9 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
     try {
       const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'annotate', { id: detail.id, tag: noteTag, text: noteText });
       setDetail(res.snapshot);
-      setNoteText('');
+      setReview(previous => previous?.rootCause !== undefined ? { ...previous, note: '' } : null);
       setNotice('时间线批注已写入。');
+      return true;
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -116,7 +143,9 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
       const res = await opsRequest<{ snapshot: SnapshotDetail; items: SnapshotMeta[] }>('incident-blackbox', 'update-meta', { id: detail.id, rootCause: rootCauseDraft });
       setDetail(res.snapshot);
       setItems(res.items);
+      setReview(previous => previous?.note.trim() ? { ...previous, rootCause: undefined } : null);
       setNotice('根因结论已更新。');
+      return true;
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -156,6 +185,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
     try {
       const res = await opsRequest<{ items: SnapshotMeta[] }>('incident-blackbox', 'remove', { id: meta.id });
       setItems(res.items);
+      setReview(null);
       setSelectedId(res.items[0]?.id || '');
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -195,9 +225,10 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
           {loading ? <Skeleton kind="list" label="读取故障快照列表" /> : filtered.length ? (
             <div className="ops-list">
               {filtered.map((item) => (
-                <button key={item.id} className="ops-list-item" aria-current={item.id === selectedId} onClick={async (event) => {
+                <button key={item.id} className="ops-list-item" disabled={busy} aria-current={item.id === selectedId} onClick={async (event) => {
                   const button = event.currentTarget;
                   if (item.id !== selectedId && !await allowSwitch()) return;
+                  if (item.id !== selectedId) setReview(null);
                   directory.open(button); setSelectedId(item.id);
                 }}>
                   <div className="ops-list-item-head">
@@ -213,6 +244,12 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
 
         <div className="ops-card">
           {directory.back}
+          {review && dirty && !loading && !items.some(item => item.id === review.id) && (
+            <div role="alert" className="ops-banner-note">
+              对应快照已不可用，请复制保留的根因与批注后再切换快照。
+              <textarea readOnly value={[review.rootCause, review.note].filter(Boolean).join('\n')} />
+            </div>
+          )}
           {!detail ? <div className="ops-empty">选择一份故障快照查看统一时间线与现场状态。</div> : (
             <>
               <div className="ops-toolbar">
@@ -225,12 +262,12 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                   <button className="secondary-button" disabled={busy} onClick={() => void exportReport('export-markdown')}><Download size={13} />导出复盘 MD</button>
                   <button className="secondary-button" disabled={busy} onClick={() => void exportReport('export-bundle')}><Download size={13} />导出离线包</button>
                   {canPublish && <button className="secondary-button" disabled={busy} onClick={() => void pushToKnowledge()}><BookOpen size={13} />写入知识库</button>}
-                  {canEdit && <button className="text-button" disabled={busy} onClick={() => void removeSnapshot(items.find((i) => i.id === detail.id)!)}><Trash2 size={13} />删除</button>}
+                  {canEdit && items.some(item => item.id === detail.id) && <button className="text-button" disabled={busy} onClick={() => void removeSnapshot(items.find((i) => i.id === detail.id)!)}><Trash2 size={13} />删除</button>}
                 </div>
               </div>
 
               <div className="ops-row-actions">
-                <input style={{ flex: 1 }} readOnly={!canEdit} placeholder="记录初步根因与止血结论…" value={rootCauseDraft} onChange={(e) => setRootCauseDraft(e.target.value)} />
+                <input style={{ flex: 1 }} readOnly={!canEdit} placeholder="记录初步根因与止血结论…" value={rootCauseDraft} disabled={busy} onChange={(e) => editReview({ rootCause: e.target.value === detail.rootCause ? undefined : e.target.value })} />
                 {canEdit && <button className="secondary-button" disabled={busy} onClick={() => void saveRootCause()}><Save size={13} />保存根因</button>}
               </div>
 
@@ -280,10 +317,10 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                   </div>
                   {canEdit && (
                     <div className="ops-row-actions">
-                      <select value={noteTag} onChange={(e) => setNoteTag(e.target.value)}>
+                      <select value={noteTag} disabled={busy} onChange={(e) => editReview({ tag: e.target.value })}>
                         <option value="线索">线索</option><option value="根因">根因</option><option value="止血">止血</option><option value="待跟进">待跟进</option>
                       </select>
-                      <input style={{ flex: 1 }} placeholder="向时间线追加协作排查批注…" value={noteText} onChange={(e) => setNoteText(e.target.value)} />
+                      <input style={{ flex: 1 }} placeholder="向时间线追加协作排查批注…" value={noteText} disabled={busy} onChange={(e) => editReview({ note: e.target.value })} />
                       <MotionButton className="run-button" busy={busy} disabled={!noteText.trim()} onClick={() => void addAnnotation()}><MessageSquarePlus size={14} />追加批注</MotionButton>
                     </div>
                   )}

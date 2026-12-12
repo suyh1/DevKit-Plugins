@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { toolContractCases } from './tool-contract.mjs';
 import { available, canWriteTo } from '../sdk/contributions.ts';
 import { descriptors, validateContributions } from '../scripts/descriptors.mjs';
 import { packages } from '../scripts/downloads.mjs';
@@ -52,4 +53,13 @@ test('the host must advertise each entry and independently grant writes to the t
     assert.equal(canWriteTo({workspaces, editableWorkspaces:[target]}, target), true);
     assert.equal(canWriteTo({workspaces:{}, editableWorkspaces:[target]}, target), false);
   }
+});
+
+test('worker and contribution arrays must match in order without duplicates', async () => {
+  const entry = (await descriptors()).find(p => p.id === 'frontend-performance');
+  for (const { name, valid, value } of toolContractCases(entry)) {
+    if (valid) assert.doesNotThrow(() => validateContributions([value]), name);
+    else assert.throws(() => validateContributions([value]), /Duplicate|must match/, name);
+  }
+  assert.throws(() => validateContributions([{ ...entry, tools: entry.tools.map(() => entry.tools[0]) }]), /must match/);
 });

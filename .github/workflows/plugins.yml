@@ -11,9 +11,27 @@ permissions:
 
 jobs:
   build:
+    outputs:
+      release: ${{ steps.scope.outputs.release }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Distinguish source changes from prepared releases
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == push ]] && git cat-file -e "$BEFORE^{commit}"; then
+            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- registry/versions.json)
+            if [[ "$changed" == registry/versions.json ]]; then
+              echo "release=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -25,9 +43,24 @@ jobs:
           path: ~/.cache/devkit/ssh-node
           key: node-archives-${{ hashFiles('plugins/ssh-node/runtimes.mjs') }}
       - run: npm run build
+      - uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: main
+          path: .devkit-host
+          persist-credentials: false
+      - run: npm ci --prefix .devkit-host --ignore-scripts --no-audit
+      - name: Check workspace types and the candidate catalog with DevKit
+        run: npm run test:host
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
+      - run: npm run verify -- --development
+        if: steps.scope.outputs.release != 'true'
       - run: npm run verify
+        if: steps.scope.outputs.release == 'true'
       - run: npm run test:docs
       - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.release == 'true'
         with:
           name: official-plugins
           path: dist/
@@ -36,7 +69,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: needs.build.outputs.release == 'true' && github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     concurrency: official-plugins
     permissions:

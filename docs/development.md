@@ -89,6 +89,8 @@ The official adapters share the [packager](../sdk/package.mjs). Early manifests 
 
 ## Change and publish
 
+For a source-only change, keep the published versions and digests. Run `npm run build`, `npm run verify -- --development` and `npm run test:host`. Development verification checks archive contents, file digests, entry points and the host contract, and reports packages that differ from their published versions. Source-only pushes run checks. Pushes changing `registry/versions.json` and manual release runs require the full `npm run verify` before upload, signing or publication.
+
 1. Bump the affected version in `plugins/<name>/plugin.json`. Use patch for fixes and minor for backward-compatible features. Coordinate host support for breaking changes before bumping major. Verify that existing data is readable.
 2. Run `npm run release:prepare` for a full build. Review the version, SHA-256 and release tag in [registry/versions.json](../registry/versions.json) and the generated guides. The batch tag uses the local preparation date and 12 hex digits derived from the new filenames and hashes. All targets of one plugin share a version and release. Unchanged versions keep their URLs and cannot change bytes.
 3. Run `npm test`, `npm run build` and `npm run verify`. Include changes, test inputs, permissions and migration notes in the pull request. Pull requests only test and build.
@@ -133,6 +135,21 @@ Hosts update component props when plugins or visitor permissions change. The `wo
 
 API 4 workspace packages declare their React entry points in `components`. Keep the source in the plugin's src directory. The workspace builder bundles local modules and libraries, collects notices and exposes a factory with explicit imports. The renderer supplies React, UI controls and authorized data services through a fixed set of named bindings. A new binding needs compatible releases of both repositories. Run `node --test tests/workspace.test.mjs` to check every factory without a host checkout.
 
+`npm test` checks TypeScript sources in every plugin's `src` directory and mounts each declared workspace component in a simulated browser. When adding a `workspace-ui-v1` plugin, add its folder to `rootDirs` in `tsconfig.json`. The tests compare that list with the descriptors and verify the files TypeScript actually loads. Keep the tool IDs in `contributes.tools` unique and in the exact order of `tools`.
+
+After changing a host binding, install dependencies in both repositories and run `npm run sdk:update` in the plugin checkout. Commit the generated declarations under `sdk/host`. These commands use the trusted `../DevKit` checkout or the path in `DEVKIT_HOST_REPO`. After a full build, run `npm run test:host` to check the declarations and verify the candidate catalog with DevKit across all supported platforms. The check uses an ephemeral key in memory and leaves the release files unchanged.
+
 Only approved UI assets are available to signed-in visitors with the corresponding workspace grant. Keep data, credentials and scheduler state in host storage. Private server modules and native binaries are never browser assets. Use a lease for a running operation and release it on completion, failure, cancellation and disconnect. The two document libraries use one editor package with separate grants. The optional Linux manual is read-only. The Mock tool and service share one generator.
 
 Specialized adapters export `buildPlugin(target)` from build.mjs. It returns a map of package paths to bytes. For a serial driver, select the platform of the running host, including Apple Silicon, and verify the native module in an isolated process. SSH runtimes follow the remote machine instead. Check that an uninstalled, disabled or incompatible driver leaves SSH and SFTP available.
+
+### Keeping drafts during plugin changes
+
+Workspace editors can accept the optional `draftSession` prop. The host keeps editor state in memory, separately for each session, plugin and workspace. Check access, resource IDs and saved versions in the editor. The same visitor can sign in again with the same permissions and resume editing. Logging out, switching visitors, changing permissions or closing the page ends recovery. Keep drafts out of local storage, logs and plugin packages.
+
+- Use [the workspace draft SDK](../sdk/workspace-draft.ts) and its `useDraftEditor` hook for forms where `null` means closed. Set the value to `null` after cancelling or saving successfully. See [scheduled jobs](../plugins/cron-jobs/src/CronJobsWorkspace.tsx).
+- For complex editors, initialize state with `draftSession?.read<Draft>('review-v1')`. Call `useWorkspaceDraft` on every render with the same schema identifier and an object containing `resource` and `data`. Store the resource ID and original version so the user can review conflicts. Key concurrent drafts by resource inside `data`. Pass `null` when clean. Change the schema identifier when the format becomes incompatible.
+- When direct saving is appropriate, supply an asynchronous `save` callback returning `true` only after a successful write. A failed save blocks the requested plugin change. Omit the callback for actions such as running a task or sending data so users can retain input for the session. For older plugins using only `useBeforeUnload`, the manager can prompt the user to cancel and return to editing. The host cannot recover undisclosed editor state after an external replacement.
+- Use `useInputSeed` for text from Overview. Components handling input themselves should call `seed.consume?.()` after receiving it so remounting cannot replay a cancelled selection.
+
+Run `node --test tests/workspace-draft.test.mjs tests/env-vault.test.mjs` to check replacement, revocation, saving and retry. Run `node scripts/smoke-portal.mjs --plugins-only` in the host checkout to verify slow connections, outages, reauthentication and plugin deactivation on the shared page.

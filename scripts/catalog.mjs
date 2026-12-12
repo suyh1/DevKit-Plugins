@@ -8,7 +8,16 @@ import JSZip from 'jszip';
 
 export const out = path.join(root, 'dist');
 
-export async function verify() {
+export function verifyPackage(item, bytes, pin, { development = false } = {}) {
+  if (item.size !== bytes.length || item.sha256 !== digest(bytes)) throw new Error('Corrupt package: ' + item.filename);
+  if (item.version !== pin.version || (!development && item.sha256 !== pin.sha256))
+    throw new Error('Review the version and SHA-256 in registry/versions.json for ' + item.filename + ' (' + item.sha256 + ')');
+}
+
+// A development build can differ from the pinned release, but must still
+// satisfy every package, archive and host contract. Publication calls verify()
+// without this option and requires every SHA-256 to match the release lock.
+export async function verify({ development = false } = {}) {
   const { plugins } = await readJson(path.join(out, 'official-plugins.json'));
   const pins = await readJson(path.join(root, 'registry/versions.json'));
   const remaining = new Set(Object.keys(pins));
@@ -36,9 +45,7 @@ export async function verify() {
     if (!remaining.delete(id) || filename !== id + '-' + version + '.devkit-plugin' || !pins[id]?.release || item.url !== packageUrl(pins[id].release, filename))
       throw new Error('Unexpected plugin: ' + id);
     const bytes = await readFile(path.join(out, filename));
-    if (item.size !== bytes.length || item.sha256 !== digest(bytes)) throw new Error('Corrupt package: ' + filename);
-    if (version !== pins[id]?.version || item.sha256 !== pins[id]?.sha256)
-      throw new Error('Review the version and SHA-256 in registry/versions.json for ' + filename + ' (' + item.sha256 + ')');
+    verifyPackage(item, bytes, pins[id], { development });
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     validateGuide(manifest);
@@ -58,7 +65,7 @@ export async function verify() {
       : item.kind === 'tool' ? ['tool.js'] : id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
       ? ['ui.js','ui.css','server/todo-lists.mjs','shared/todo-text.mjs'] : ['runtime.gz','LICENSE'];
     for (const member of required) if (!zip.file(member)) throw new Error('Missing ' + member);
-    console.log('Verified', filename, item.sha256);
+    console.log(item.sha256 === pins[id].sha256 ? 'Verified' : 'Development only', filename, item.sha256);
   }
   if (remaining.size) throw new Error('Incomplete catalog');
   return plugins;

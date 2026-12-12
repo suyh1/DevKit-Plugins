@@ -51,7 +51,7 @@ export function validateContributions(specs) {
       }
     }
     if (!Object.values(declarations).some(entries => entries.length)) throw new Error('Missing contributions in ' + id);
-    if (kind === 'tool' && (!Array.isArray(tools) || tools.length !== declarations.tools.length || tools.some(tool => !declarations.tools.includes(tool))))
+    if (kind === 'tool' && (!Array.isArray(tools) || tools.length !== declarations.tools.length || tools.some((tool, index) => tool !== declarations.tools[index])))
       throw new Error('Worker tools must match contributes.tools in ' + id);
     resolved.set(id, declarations);
   }

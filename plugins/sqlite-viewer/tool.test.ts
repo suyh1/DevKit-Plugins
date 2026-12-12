@@ -37,3 +37,61 @@ import { inspectSqlite } from './tool';
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+it('exports the same logical columns as SELECT *, filters before paging and rejects stale selections', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'devkit-sqlite-logical-'));
+  const file = path.join(dir, 'data.sqlite');
+  try {
+    const db = new DatabaseSync(file);
+    db.exec(`
+      CREATE TABLE t(id INTEGER PRIMARY KEY, price INTEGER, gross INTEGER AS (price * 2) VIRTUAL, name TEXT);
+      INSERT INTO t(price, name) VALUES (42, 'widget');
+      ALTER TABLE t ADD COLUMN flag INTEGER DEFAULT 3;
+      INSERT INTO t(price, name, flag) VALUES (12, 'other', 7), (42, 'widget two', NULL);
+      CREATE TABLE "quote""d"(
+        amount INTEGER, code TEXT, x INTEGER AS (amount + 1) STORED,
+        y INTEGER GENERATED ALWAYS AS (x * 2), id INT, PRIMARY KEY (id, code)
+      ) WITHOUT ROWID;
+      INSERT INTO "quote""d"(amount, code, id) VALUES (2, 'item', 91);
+      ALTER TABLE "quote""d" ADD COLUMN label TEXT DEFAULT 'latest';
+      CREATE TABLE empty(id INT, name TEXT);
+      CREATE TABLE large(id INTEGER PRIMARY KEY);
+      INSERT INTO large VALUES(9223372036854775807);
+    `);
+    const expected = ['t', 'quote"d'].map(name => {
+      const query = db.prepare(`SELECT * FROM "${name.replaceAll('"', '""')}"`);
+      return [query.columns().map(col => col.name), ...query.all().map(row => Object.values(row))].map(line => line.join(',')).join('\r\n');
+    });
+    db.close();
+    const bytes = Uint8Array.from(readFileSync(file)).buffer;
+    const preview = inspectSqlite(bytes, {});
+    expect(preview.data).toBe(expected[0]);
+    expect(preview.data).toContain('1,42,84,widget,3');
+    expect(preview.data).toContain('3,42,84,widget two,');
+    expect(inspectSqlite(bytes, {sheet: 'quote"d'}).data).toBe(expected[1]);
+    expect(inspectSqlite(bytes, {sheet: 't', query: '84', offset: '1', limit: '1'})).toMatchObject({
+      data: 'id,price,gross,name,flag\r\n3,42,84,widget two,',
+      summary: expect.stringContaining('筛选命中 2 行'),
+    });
+    expect(inspectSqlite(bytes, {sheet: 't', offset: '1', limit: '1'}).data).toBe('id,price,gross,name,flag\r\n2,12,24,other,7');
+    expect(inspectSqlite(bytes, {sheet: 'large'}).data).toBe('id\r\n9223372036854775807');
+    expect(inspectSqlite(bytes, {sheet: 'empty'}).data).toBe('id,name');
+    expect(() => inspectSqlite(bytes, {sheet: 'missing'})).toThrow('未找到');
+    expect(Uint8Array.from(readFileSync(file)).buffer).toEqual(bytes);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+it('rejects oversized generated output rather than returning a partial CSV', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'devkit-sqlite-output-'));
+  const file = path.join(dir, 'data.sqlite');
+  try {
+    const db = new DatabaseSync(file);
+    db.exec("CREATE TABLE t(n INT, data TEXT AS (hex(zeroblob(n)))); INSERT INTO t VALUES(2000001);");
+    db.close();
+    expect(() => inspectSqlite(Uint8Array.from(readFileSync(file)).buffer, {})).toThrow('减少每批行数');
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});

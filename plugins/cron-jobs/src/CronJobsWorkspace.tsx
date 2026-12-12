@@ -1,5 +1,6 @@
+import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from './Confirmation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, Code2, Copy, FolderOpen, Play, Plus, Power, RefreshCw, Square, Trash2 } from 'lucide-react';
 import SegmentedControl from './SegmentedControl';
 import { MotionButton } from './Motion';
@@ -12,14 +13,16 @@ import { useInputSeed, type InputSeed } from './useInputSeed';
 
 type CronJob = {
   id: string; name: string; schedule: string; timezone: string; command: string; cwd: string;
-  project: string; timeoutSec: number; enabled: boolean; running: boolean; nextRunAt: string; lastRunAt: string; lastStatus: string;
+  project: string; timeoutSec: number; enabled: boolean; pausePending?: boolean; running: boolean; nextRunAt: string; lastRunAt: string; lastStatus: string;
 };
 type RunRecord = { id: string; jobId: string; jobName: string; trigger: string; startedAt: string; status: string; exitCode: number | null; durationMs: number; output: string };
+
+type CronSnapshot = { jobs: CronJob[]; history: RunRecord[]; pauseWarning?: string; historyWarning?: string };
 
 const runStates: Record<string, string> = { idle: '尚未执行', running: '执行中', success: '成功', failed: '失败', timeout: '已超时', cancelled: '已停止' };
 const emptyJob = { id: '', name: '', schedule: '0 2 * * *', timezone: '', command: '', cwd: '', project: '', timeoutSec: 60, enabled: false };
 
-export default function CronJobsWorkspace({ active, seed, canEdit = true, canControl = true }: { active: boolean; seed?: InputSeed; canEdit?: boolean; canControl?: boolean }) {
+export default function CronJobsWorkspace({ active, draftSession, seed, canEdit = true, canControl = true }: { draftSession?: DraftSession; active: boolean; seed?: InputSeed; canEdit?: boolean; canControl?: boolean }) {
   const [tab, setTab] = useState<'jobs' | 'history'>('jobs');
   const [jobs, setJobs] = useState<CronJob[]>([]);
   const [historyOrder, setHistoryOrder] = useState('time');
@@ -29,38 +32,52 @@ export default function CronJobsWorkspace({ active, seed, canEdit = true, canCon
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [editing, setEditing] = useState<typeof emptyJob | null>(null);
+  const [editing, setEditing] = useDraftEditor<typeof emptyJob>(draftSession, 'cron-jobs-v1', canEdit);
   const [previewRuns, setPreviewRuns] = useState<string[]>([]);
   const [snippets, setSnippets] = useState<Record<string, string> | null>(null);
 
+  const [pauseWarning, setPauseWarning] = useState('');
+  const [historyWarning, setHistoryWarning] = useState('');
+  const readEpoch = useRef(0);
+  const apply = useCallback((data: CronSnapshot) => {
+    readEpoch.current++;
+    setJobs(data.jobs); setHistory(data.history);
+    setPauseWarning(data.pauseWarning || ''); setHistoryWarning(data.historyWarning || '');
+    setLoading(false);
+  }, []);
+
   const load = useCallback(async () => {
+    const epoch = ++readEpoch.current;
     setLoading(true);
     try {
-      const data = await opsRequest<{ jobs: CronJob[]; history: RunRecord[] }>('cron-jobs', 'get');
-      setJobs(data.jobs); setHistory(data.history); setError('');
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
-  }, []);
+      const data = await opsRequest<CronSnapshot>('cron-jobs', 'get');
+      if (epoch === readEpoch.current) { apply(data); setError(''); }
+    } catch (e) {
+      if (epoch === readEpoch.current) { setError((e as Error).message); setLoading(false); }
+    }
+  }, [apply]);
 
   useEffect(() => { if (active) void load(); }, [active, load]);
   useInputSeed(active && canEdit && !editing, seed, text => setEditing({ ...emptyJob, schedule: text }));
-  const running = jobs.some(job => job.running);
+  const pollMs = jobs.some(job => job.running) ? 1500 :
+    jobs.some(job => job.enabled && !job.pausePending) ? 10_000 : 0;
   useEffect(() => {
-    if (!active || !running) return;
+    if (!active || !pollMs || busy || loading) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
+      const epoch = readEpoch.current;
       try {
-        const next = await opsRequest<{ jobs: CronJob[]; history: RunRecord[] }>('cron-jobs', 'get');
-        if (!stopped) { setJobs(next.jobs); setHistory(next.history); }
+        const next = await opsRequest<CronSnapshot>('cron-jobs', 'get');
+        if (!stopped && epoch === readEpoch.current) apply(next);
       } catch (failure) {
         if (!stopped) setError((failure as Error).message);
       }
-      if (!stopped) timer = setTimeout(() => void poll(), 1500);
+      if (!stopped) timer = setTimeout(() => void poll(), pollMs);
     }
-    timer = setTimeout(() => void poll(), 1500);
+    timer = setTimeout(() => void poll(), pollMs);
     return () => { stopped = true; clearTimeout(timer); };
-  }, [active, running]);
+  }, [active, pollMs, busy, loading, apply]);
 
   async function previewCron(schedule: string, timezone: string) {
     try {
@@ -71,9 +88,15 @@ export default function CronJobsWorkspace({ active, seed, canEdit = true, canCon
 
   async function saveJob() {
     if (!editing) return;
-    const res = await opsRequest<{ jobs: CronJob[]; history: RunRecord[] }>('cron-jobs', 'upsert', editing);
-    setJobs(res.jobs); setHistory(res.history); setEditing(null); setPreviewRuns([]);
-    setNotice('定时任务已保存。');
+    setNotice(''); setError('');
+    try {
+      apply(await opsRequest<CronSnapshot>('cron-jobs', 'upsert', editing));
+      setEditing(null); setPreviewRuns([]);
+      setNotice('定时任务已保存。');
+    } catch (failure) {
+      if (editing.id && !editing.enabled) await load();
+      throw failure;
+    }
   }
 
   async function showSnippets(id: string) {
@@ -82,20 +105,28 @@ export default function CronJobsWorkspace({ active, seed, canEdit = true, canCon
     catch (failure) { setError((failure as Error).message); }
   }
 
-  async function toggleJob(id: string) {
-    setBusy(true); setError('');
+  async function toggleJob(job: CronJob) {
+    setBusy(true); setError(''); setNotice('');
     try {
-      const res = await opsRequest<{ jobs: CronJob[]; history: RunRecord[] }>('cron-jobs', 'toggle', { id });
-      setJobs(res.jobs); setHistory(res.history);
-    } catch (e) { setError((e as Error).message); }
+      apply(await opsRequest<CronSnapshot>('cron-jobs', 'toggle', { id: job.id, targetEnabled: !job.enabled }));
+    } catch (e) {
+      await load();
+      setError((e as Error).message);
+    } finally { setBusy(false); }
+  }
+
+  async function retryHistory() {
+    setBusy(true); setError(''); setNotice('');
+    try { apply(await opsRequest<CronSnapshot>('cron-jobs', 'retry-history')); }
+    catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
 
   async function runNow(id: string) {
     setBusy(true); setError(''); setNotice('');
     try {
-      const res = await opsRequest<{ record: RunRecord; jobs: CronJob[]; history: RunRecord[] }>('cron-jobs', 'run-now', { id, background: true });
-      setJobs(res.jobs); setHistory(res.history);
+      const res = await opsRequest<CronSnapshot & { record: RunRecord }>('cron-jobs', 'run-now', { id, background: true });
+      apply(res);
       setNotice(`已开始执行「${res.record.jobName}」。`);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -114,8 +145,8 @@ export default function CronJobsWorkspace({ active, seed, canEdit = true, canCon
   async function removeItem(item: CronJob) {
     if (!await confirm({ title: "移除定时任务「" + item.name + "」？", detail: "将移除这项调度，后续不再自动触发。已有运行历史会保留。", confirm: "移除定时任务", cancel: "取消" })) return;
     try {
-      const r = await opsRequest<{ jobs: CronJob[]; history: RunRecord[] }>('cron-jobs', 'remove', { id: item.id });
-      setJobs(r.jobs); setHistory(r.history);
+      const r = await opsRequest<CronSnapshot>('cron-jobs', 'remove', { id: item.id });
+      apply(r);
     } catch (e) { setError((e as Error).message); }
   }
 
@@ -135,7 +166,12 @@ export default function CronJobsWorkspace({ active, seed, canEdit = true, canCon
         </div>
       </header>
 
-      {error && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
+      {pauseWarning && <div className="ops-banner-note" data-tone="error" role="alert">{pauseWarning}</div>}
+      {historyWarning && <div className="ops-banner-note" data-tone="error" role="alert">
+        {historyWarning}
+        {canControl && <button className="secondary-button" onClick={() => void retryHistory()} disabled={busy}>重试保存历史</button>}
+      </div>}
+      {error && error !== pauseWarning && error !== historyWarning && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
       {notice && <div className="ops-banner-note" role="status">{notice}</div>}
 
       <SegmentedControl label="定时调度视图" value={tab}
@@ -156,13 +192,13 @@ export default function CronJobsWorkspace({ active, seed, canEdit = true, canCon
                       <td>{job.command.length > 64 ? <details><summary><code>{job.command.slice(0, 64)}…</code></summary>
                         <pre className="ops-pre">{job.command}</pre></details> : <code>{job.command}</code>}</td>
                       <td>
-                        <span className="ops-badge" data-tone={job.enabled ? 'ok' : undefined}>{job.enabled ? '调度中' : '已暂停'}</span>{' '}
+                        <span className="ops-badge" data-tone={job.pausePending ? 'danger' : job.enabled ? 'ok' : undefined}>{job.pausePending ? '临时停调，未保存' : job.enabled ? '调度中' : '已暂停'}</span>{' '}
                         <span className="ops-badge" data-tone={job.running ? 'accent' : job.lastStatus === 'success' ? 'ok' : job.lastStatus === 'idle' ? undefined : 'danger'}>{job.running ? '执行中' : runStates[job.lastStatus] || job.lastStatus}</span>
                       </td>
-                      <td><small>{job.nextRunAt ? new Date(job.nextRunAt).toLocaleString('zh-CN', { hour12: false }) : '-'}</small></td>
+                      <td><small>{job.enabled && !job.pausePending && job.nextRunAt ? new Date(job.nextRunAt).toLocaleString('zh-CN', { hour12: false }) : '-'}</small></td>
                       <td>
                         <div className="ops-row-actions">
-                          {canControl && <button className="text-button" disabled={busy} onClick={() => void toggleJob(job.id)}><Power size={13} />{job.enabled ? '暂停' : '启用'}</button>}
+                          {canControl && <button className="text-button" disabled={busy} onClick={() => void toggleJob(job)}><Power size={13} />{job.pausePending ? '重试暂停' : job.enabled ? '暂停' : '启用'}</button>}
                           {canControl && <button className="text-button" disabled={busy || job.running} aria-label={'立即执行「' + job.name + '」'} onClick={() => void runNow(job.id)}><Play size={13} />立即执行</button>}
                           {canControl && job.running && <button className="text-button" disabled={busy} aria-label={'停止「' + job.name + '」'} onClick={() => void stopRun(job)}><Square size={13} />停止</button>}
                           <button className="text-button" title="导出 Linux、Windows 或 macOS 的系统定时片段" onClick={() => void showSnippets(job.id)}><Code2 size={13} />系统片段</button>

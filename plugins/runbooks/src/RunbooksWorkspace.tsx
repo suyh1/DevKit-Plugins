@@ -1,3 +1,4 @@
+import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from './Confirmation';
 import { useDirectoryDetail } from './useDirectoryDetail';
 import { useCallback, useEffect, useState } from 'react';
@@ -19,14 +20,14 @@ function extractTemplateParams(tpl: string): string[] {
   return [...names];
 }
 
-export default function RunbooksWorkspace({ active, canEdit = true, canRun = true }: { active: boolean; canEdit?: boolean; canRun?: boolean }) {
+export default function RunbooksWorkspace({ active, draftSession, canEdit = true, canRun = true }: { draftSession?: DraftSession; active: boolean; canEdit?: boolean; canRun?: boolean }) {
   const [items, setItems] = useState<Runbook[]>([]);
   const directory = useDirectoryDetail('手册列表');
   const [selectedId, setSelectedId] = useState('');
   const [filter, setFilter] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [execResult, setExecResult] = useState<{ exitCode: number; durationMs: number; output: string; cancelled?: boolean } | null>(null);
-  const [editing, setEditing] = useState<Runbook | null>(null);
+  const [editing, setEditing] = useDraftEditor<Runbook>(draftSession, 'runbooks-v1', canEdit);
   const [loading, setLoading] = useState(true);
   const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);

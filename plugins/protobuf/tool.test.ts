@@ -44,3 +44,47 @@ it('rejects missing dependencies, ambiguous names, unknown fields and bad input'
   expect(() => proto(user, { mode: 'decode', target: '$$$' })).toThrow();
   expect(() => proto(user, { mode: 'invalid', target: '' })).toThrow('编码');
 });
+
+it('reports complete map definitions, keys, values and map-to-scalar changes at the exact field number', () => {
+  const message = (definition: string) => `syntax="proto3"; package sample; message T { ${definition} data=7; }`;
+  const original = message('map<string,string>');
+  const key = message('map<int32,string>');
+  const value = message('map<string,int32>');
+  const scalar = message('string');
+  const diff = proto(original, { target: key });
+  expect(diff).toContain('.sample.T,7,');
+  expect(diff).toContain('map<string, string> data');
+  expect(diff).toContain('map<int32, string> data');
+  expect(diff).toContain('映射键类型变化');
+  expect(proto(original, { target: value })).toContain('映射值类型变化');
+  expect(proto(original, { target: scalar })).toContain('映射与普通字段互换');
+  expect(proto(scalar, { target: original })).toContain('映射与普通字段互换');
+  expect(proto(original, { target: original }).split('\r\n')).toHaveLength(1);
+
+  const convert = (from: string, to: string, data: object) => {
+    const encoded = proto(from, { mode: 'encode', target: JSON.stringify({data}) });
+    return JSON.parse(proto(to, { mode: 'decode', target: encoded }));
+  };
+  expect(() => convert(original, key, { id: 'text' })).toThrow();
+  expect(() => convert(key, original, { 36: 'text' })).toThrow();
+  expect(() => convert(original, value, { id: 'text' })).toThrow();
+  expect(() => convert(value, original, { id: 36 })).toThrow();
+  expect(convert(original, original, { id: 'text' })).toEqual({ data: { id: 'text' } });
+});
+
+it('reports required fields in both directions, additions and proto3 explicit presence', () => {
+  const optional = 'syntax="proto2"; message T { optional string data=1; }';
+  const required = 'syntax="proto2"; message T { required string data=1; }';
+  const report = proto(optional, { target: required });
+  expect(report).toContain('.T,1,optional string data,required string data,改为必填');
+  expect(proto(required, { target: optional })).toContain('取消必填');
+  expect(proto('syntax="proto2"; message T {}', { target: required })).toContain('新增必填字段');
+  expect(proto(required, { target: required }).split('\r\n')).toHaveLength(1);
+  expect(proto('syntax="proto3"; message T {string data=1;}', { target: optional.replace('proto2', 'proto3') })).toContain('字段规则变化');
+  for (const [from, to] of [[required, optional], [optional, required]]) {
+    const encoded = proto(from, { mode: 'encode', target: '{"data":"ok"}' });
+    expect(JSON.parse(proto(to, { mode: 'decode', target: encoded }))).toEqual({data: 'ok'});
+  }
+  expect(() => proto(required, { mode: 'encode', target: '{}' })).toThrow();
+  expect(proto(optional, { mode: 'encode', target: '{}' })).toBe('');
+});

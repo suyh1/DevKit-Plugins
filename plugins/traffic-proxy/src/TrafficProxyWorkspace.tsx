@@ -1,3 +1,4 @@
+import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Download, Play, Plus, Radio, RefreshCw, Settings, Search, ShieldAlert, Square, Star, Trash2, Workflow } from 'lucide-react';
 import { useConfirmation } from './Confirmation';
@@ -121,8 +122,8 @@ function CaptureMessage({ capture }: { capture: CaptureEntry }) {
   </>;
 }
 
-export default function TrafficProxyWorkspace({ active, canEdit = true, canControl = true, ...access }: WorkspaceAccess & {
-  active: boolean; canEdit?: boolean; canControl?: boolean;
+export default function TrafficProxyWorkspace({ active, draftSession, canEdit = true, canControl = true, ...access }: WorkspaceAccess & {
+  draftSession?: DraftSession; active: boolean; canEdit?: boolean; canControl?: boolean;
 }) {
   const canSaveMock = canEdit && canWriteTo(access, 'mock');
   const [tab, setTab] = useState<ProxyTab>('captures');
@@ -135,7 +136,7 @@ export default function TrafficProxyWorkspace({ active, canEdit = true, canContr
   const [statusGroup, setStatusGroup] = useState('');
   const [detail, setDetail] = useState<CaptureDetailResult | null>(null);
   const [detailRetry, setDetailRetry] = useState(0);
-  const [editingRule, setEditingRule] = useState<ChaosRule | null>(null);
+  const [editingRule, setEditingRule] = useDraftEditor<ChaosRule>(draftSession, 'traffic-proxy-v1', canEdit);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

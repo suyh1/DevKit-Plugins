@@ -1,3 +1,4 @@
+import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { TextArea } from './TextControl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -17,7 +18,7 @@ import {
   RefreshCw,
   Tag,
 } from 'lucide-react';
-import { useConfirmation } from './Confirmation';
+import { useBeforeUnload, useConfirmation } from './Confirmation';
 import { MotionButton } from './Motion';
 import SegmentedControl from './SegmentedControl';
 import Skeleton from './Skeleton';
@@ -52,6 +53,14 @@ const views = [
 ] as const;
 const branchName = (state: GitState) => (state.branch === '(detached)' ? '分离 HEAD' : state.branch);
 
+type CommitDraft = {
+  repo: string;
+  message?: string;
+  amend?: { head: string; message?: string; active: boolean };
+};
+type Drafts = Record<string, CommitDraft>;
+type UpdateDraft = (patch: Partial<CommitDraft>) => void;
+
 function Changes({
   state,
   portal,
@@ -60,8 +69,8 @@ function Changes({
   busy,
   mutate,
   generation,
-  message,
-  setMessage,
+  draft,
+  updateDraft,
   onPreviewPush,
   seed,
   delivery,
@@ -76,16 +85,17 @@ function Changes({
   onPreviewPush?: () => void;
   seed?: GitSeed;
   delivery: ReactNode;
-  message: string;
-  setMessage: (value: string) => void;
+  draft: CommitDraft;
+  updateDraft: UpdateDraft;
 }) {
   const [selection, select] = useState({ path: seed?.path ?? '', staged: !!seed?.staged });
   const [query, setQuery] = useState('');
   const [composing, setComposing] = useState(!!seed?.compose && edit && !state.mergeHead);
-  const [amend, setAmend] = useState<{ head: string; message?: string } | undefined>(
-    seed?.amend && state.head ? { head: state.head } : undefined,
-  );
-  const amending = !!amend && amend.head === state.head;
+  const amend = draft.amend?.head === state.head ? draft.amend : undefined;
+  const amending = !!amend?.active;
+  useEffect(() => {
+    if (seed?.amend && state.head) updateDraft({ amend: { ...amend, head: state.head, active: true } });
+  }, [seed]);
   const headCommit = useGitRead<{ id: string; parents: string[]; subject: string; message: string }>(
     portal,
     'head-commit',
@@ -94,7 +104,8 @@ function Changes({
     generation,
   );
   const lastCommit = headCommit.data;
-  const commitMessage = amending ? (amend.message ?? lastCommit?.message ?? '') : message;
+  const commitMessage = amending ? (amend.message ?? lastCommit?.message ?? '') : draft.message || '';
+  const hasMessage = amending ? amend.message !== undefined : !!draft.message;
   const confirm = useConfirmation();
   const stagedHeading = useRef<HTMLHeadingElement>(null);
   // Keep the reviewed bytes bound to the view that displayed them, including partially staged files.
@@ -171,7 +182,7 @@ function Changes({
     !busy &&
     !!commitMessage.trim() &&
     commitMessage.length <= 8000 &&
-    (amending || stagedCount > 0 || stageAll) &&
+    (amending ? lastCommit?.id === state.head : stagedCount > 0 || stageAll) &&
     !state.mergeHead &&
     !state.files.some((f) => f.conflict);
   const commit = async (preview = false) => {
@@ -200,8 +211,7 @@ function Changes({
         '已提交到 ' + state.branch,
       )
     ) {
-      if (!amending) setMessage('');
-      setAmend(undefined);
+      updateDraft({ message: amending ? draft.message : undefined, amend: undefined });
       setComposing(false);
       if (preview) onPreviewPush?.();
     }
@@ -223,7 +233,7 @@ function Changes({
       }))
     )
       return;
-    if (await mutate('undo-commit', { head: lastCommit.id }, '已撤销上次提交')) setAmend(undefined);
+    await mutate('undo-commit', { head: lastCommit.id }, '已撤销上次提交');
   };
   const reviewProps = current
     ? { id, portal, file: current.file, staged: current.staged, generation, edit, busy, mutate }
@@ -285,7 +295,6 @@ function Changes({
           closeLabel="关闭提交窗口"
           className="git-commit-dialog"
           close={() => setComposing(false)}
-          draft={{ message: commitMessage }}
           busy={busy}
         >
           <ModalForm
@@ -333,7 +342,7 @@ function Changes({
                   type="checkbox"
                   checked={amending}
                   disabled={busy}
-                  onChange={(event) => setAmend(event.target.checked ? { head: state.head } : undefined)}
+                  onChange={(event) => updateDraft({ amend: { ...amend, head: state.head, active: event.target.checked } })}
                 />
                 修改上次提交（{lastCommit.id.slice(0, 8)}）
               </label>
@@ -357,7 +366,7 @@ function Changes({
               value={commitMessage}
               maxLength={8000}
               onChange={(e) =>
-                amending ? setAmend({ head: state.head, message: e.target.value }) : setMessage(e.target.value)
+                amending ? updateDraft({ amend: { ...amend, message: e.target.value } }) : updateDraft({ message: e.target.value })
               }
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -366,6 +375,17 @@ function Changes({
                 }
               }}
             />
+            {hasMessage && (
+              <div className="git-actions">
+                <small>说明草稿仅保留在本次会话中。</small>
+                <button type="button" className="text-button" disabled={busy} onClick={async () => {
+                  if (await confirm({
+                    title: '放弃提交说明草稿？', detail: '将清除当前说明，暂存区和文件保持不变。',
+                    confirm: '放弃草稿', cancel: '继续编辑',
+                  })) updateDraft(amending ? { amend: { ...amend, message: undefined } } : { message: undefined });
+                }}>放弃说明草稿</button>
+              </div>
+            )}
           </ModalForm>
         </Modal>
       )}
@@ -594,6 +614,8 @@ function References({
 
 function RepositoryView({
   repo,
+  drafts,
+  setDrafts,
   onModeChange,
   seed,
   portal,
@@ -607,6 +629,8 @@ function RepositoryView({
   report,
 }: {
   repo: Repository;
+  drafts: Drafts;
+  setDrafts: React.Dispatch<React.SetStateAction<Drafts>>;
   onModeChange: (mode: GitMode) => void;
   seed?: import('./git-api').GitSeed;
   portal: boolean;
@@ -620,7 +644,6 @@ function RepositoryView({
   report: (message: string, error?: boolean) => void;
 }) {
   const [pushOpen, setPushOpen] = useState(!!seed?.push);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const { data: state, error, loading } = useGitRead<GitState>(portal, 'state', { id: repo.id }, true, generation);
   const mutate: GitMutation = async (action, payload, notice) => {
     if (!state || busy || loading) return false;
@@ -632,7 +655,7 @@ function RepositoryView({
         revision: state.revision,
         ...payload,
       });
-      if (action === 'undo-commit' && result.message !== undefined) setMessage(result.message);
+      if (action === 'undo-commit' && result.message !== undefined) updateDraft({ message: result.message, amend: undefined });
       report(result.notice || notice);
       return true;
     } catch (failure) {
@@ -651,8 +674,14 @@ function RepositoryView({
     ) : (
       <Skeleton kind="projects" label="正在读取仓库" />
     );
-  const message = drafts[state.branch] || '';
-  const setMessage = (value: string) => setDrafts((prev) => ({ ...prev, [state.branch]: value }));
+  const key = JSON.stringify([repo.id, state.branch, state.branch === '(detached)' ? state.head : null]);
+  const draft = drafts[key] ?? { repo: repo.id };
+  const updateDraft: UpdateDraft = patch => setDrafts(previous => {
+    const next = { ...previous, [key]: { ...previous[key], ...patch, repo: repo.id } };
+    const item = next[key];
+    if (!item.message && !item.amend?.active && item.amend?.message === undefined) delete next[key];
+    return next;
+  });
   const delivery = sync && state.worktree && (
     <GitDelivery
       open={pushOpen}
@@ -727,8 +756,8 @@ function RepositoryView({
           onPreviewPush={
             sync && state.remotes.length && state.branch !== '(detached)' ? () => setPushOpen(true) : undefined
           }
-          message={message}
-          setMessage={setMessage}
+          draft={draft}
+          updateDraft={updateDraft}
           state={state}
           id={repo.id}
           portal={portal}
@@ -781,13 +810,17 @@ export default function GitWorkspace({
   edit = !portal,
   sync = !portal,
   seed,
+  draftSession,
 }: {
   active: boolean;
+  draftSession?: DraftSession;
   portal?: boolean;
   edit?: boolean;
   sync?: boolean;
   seed?: import('./git-api').GitSeed;
 }) {
+  const [drafts, setDrafts] = useState<Drafts>(() => edit ? draftSession?.read<Drafts>('git-v1') ?? {} : {});
+  const [request, setRequest] = useState<{ id: number; value?: GitSeed }>({ id: 0 });
   const [mode, setMode] = useState<GitMode>('changes'),
     [selected, setSelected] = useState('');
   const [generation, bump] = useState(0),
@@ -801,9 +834,27 @@ export default function GitWorkspace({
     repo = repos?.find((r) => r.id === selected) || (!selected ? repos?.[0] : undefined);
   const container = useRef<HTMLDivElement>(null);
   useCardLight(container, active && !!repos && !repos.length, '[data-resource-card]');
+  // Keep the drafts outside RepositoryView, which unmounts on every page
+  // switch. Only a successful list response can revoke access to one repo.
+  const dirty = edit && Object.values(drafts).some(d => !!d.message || d.amend?.message !== undefined);
+  useBeforeUnload(dirty);
+  useWorkspaceDraft(draftSession, 'git-v1', dirty ? { resource: repo?.id || selected, data: drafts } : null);
   useEffect(() => {
-    if (seed) setMode(seed.mode);
-  }, [seed]);
+    if (edit && (!repos || list.loading)) return;
+    const visible = new Set(repos?.filter(r => r.access?.edit !== false).map(r => r.id));
+    setDrafts(previous => {
+      const kept = Object.entries(previous).filter(([, draft]) => edit && visible.has(draft.repo));
+      return kept.length === Object.keys(previous).length ? previous : Object.fromEntries(kept);
+    });
+  }, [edit, repos, list.loading]);
+  const clearRequest = () => setRequest(previous => previous.value ? { id: previous.id } : previous);
+  useEffect(() => {
+    if (!active) { clearRequest(); return; }
+    if (!seed) return;
+    setMode(seed.mode);
+    setRequest(previous => ({ id: previous.id + 1, value: seed }));
+    seed.consume?.();
+  }, [active, seed]);
   useEffect(() => {
     if (active && resource) setSelected(resource);
   }, [active, resource]);
@@ -862,7 +913,8 @@ export default function GitWorkspace({
         <div className="git-actions">
           {!portal && (
             <CloneRepo
-              initialSource={seed?.clone}
+              key={request.id}
+              initialSource={request.value?.clone}
               onAdded={(r) => {
                 setSelected(r.id);
                 refresh();
@@ -922,6 +974,7 @@ export default function GitWorkspace({
                 disabled={busy}
                 value={repo?.id || ''}
                 onChange={(e) => {
+                  clearRequest();
                   setSelected(e.target.value);
                   report('');
                 }}
@@ -976,10 +1029,12 @@ export default function GitWorkspace({
           </div>
           {repo ? (
             <RepositoryView
-              key={repo.id + JSON.stringify(seed ?? {})}
+              key={JSON.stringify([repo.id, request.id])}
               repo={repo}
-              seed={seed}
-              onModeChange={setMode}
+              drafts={drafts}
+              setDrafts={setDrafts}
+              seed={request.value}
+              onModeChange={mode => { clearRequest(); setMode(mode); }}
               portal={portal}
               edit={edit && (repo.access?.edit ?? true)}
               sync={sync && (repo.access?.sync ?? true)}

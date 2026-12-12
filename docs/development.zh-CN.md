@@ -95,6 +95,8 @@ Windows 请将第二条命令中的路径替换为 `"$env:TEMP\devkit-review-02"
 
 ## 修改和发布
 
+只提交开发中的源码时，保留已发布版本及摘要。运行 `npm run build`、`npm run verify -- --development` 和 `npm run test:host`。开发检查仍会核对每个包的内容、文件摘要、入口和宿主契约，并标出与已发布版本不同的包。普通源码推送只运行检查。推送包含 `registry/versions.json` 的变更或手动运行发布工作流时，必须通过正式的 `npm run verify`，之后才能上传、签名和发布。
+
 1. 修改对应的 `plugins/<名称>/plugin.json` 版本。修复增加修订号，向后兼容的功能增加次版本，破坏兼容性时增加主版本并先协调宿主支持。操作前确认旧版仍可打开既有数据。
 2. 运行 `npm run release:prepare` 完整构建。核对 [registry/versions.json](../registry/versions.json) 的版本、SHA-256 和批次标签以及生成的文档。相同内容沿用下载链接，同版内容变化会报错。日期取自准备发布的电脑，批次标识取自本次新增包文件名和摘要，格式为 `plugins-YYYYMMDD-12位摘要`。同一插件的各平台共用一个版本和批次。
 3. 运行 `npm test`、`npm run build`、`npm run verify`。在 PR 中说明变更、测试输入、权限和数据迁移。PR 只检查和构建。
@@ -139,6 +141,21 @@ DevKit 从固定的 `plugin-catalog` 下载 `official-plugins.json`。签名清�
 
 接口 4 工作区插件在 `components` 中登记 React 入口，源码放在插件的 src 目录。构建器打包本地模块和第三方依赖、收集许可证，并生成显式声明所需接口的工厂函数。宿主提供 React、界面组件和已授权的数据服务，新增接口需同步适配两个仓库。运行 `node --test tests/workspace.test.mjs` 可在插件仓库单独检查所有工厂函数。
 
+`npm test` 对每个插件 `src` 目录下的 TypeScript 源码做类型检查，并在模拟浏览器里挂载清单声明的各个工作区组件。新增 `workspace-ui-v1` 插件时，将插件目录加入 `tsconfig.json` 的 `rootDirs`。测试会核对该列表、清单和 TypeScript 实际读取的文件。工具的 `contributes.tools` 不允许重复，顺序必须与 `tools` 完全一致。
+
+修改宿主接口后，在两个仓库安装依赖，在插件仓库运行 `npm run sdk:update`，提交 `sdk/host` 下生成的类型声明。命令使用受信任的 `../DevKit` 或 `DEVKIT_HOST_REPO` 指定的目录。完整构建后运行 `npm run test:host`，核对声明，并由实际宿主检查待发布清单在各支持平台的兼容性。检查只在内存中使用临时密钥，不改动发布文件。
+
 共享访客登录后只能读取获授权栏目的界面资源。数据、凭据和调度状态留在主机，服务模块与原生文件不开放给浏览器。运行中的操作需占用插件，完成、失败、取消或断开后释放。两个文档栏目共用编辑器，分别授权。Linux 手册按需只读挂载。Mock 工具和接口共用一个生成器。
 
 专用适配器通过 build.mjs 导出的 `buildPlugin(target)` 返回包内路径与文件内容。串口驱动按运行主机选择，含 Apple Silicon，在独立进程验证原生模块。SSH 运行时按远程机器选择。检查未安装、停用和不兼容时仍能用基础 SSH 和 SFTP。
+
+### 在插件变更时保留草稿
+
+工作区编辑器可以接收可选的 `draftSession` 属性。宿主按会话、插件和栏目分别保留内存中的编辑状态。编辑器仍需校验权限、资源 ID 和已保存版本。同一访客以相同权限重新登录可以继续编辑。退出登录、切换访客、权限变化或关闭页面都会结束这次保留。请勿将草稿写入本地存储、日志或插件包。
+
+- 使用 [工作区草稿接口](../sdk/workspace-draft.ts) 的 `useDraftEditor` 管理关闭时值为 `null` 的表单。取消或保存成功后将值设为 `null`。可参考[定时任务](../plugins/cron-jobs/src/CronJobsWorkspace.tsx)。
+- 复杂编辑器在初始化时用 `draftSession?.read<Draft>('review-v1')` 读取兼容的草稿，在每次渲染时调用 `useWorkspaceDraft`。传入同一个格式标识以及包含 `resource` 和 `data` 的对象。保留资源标识和原始版本，遇到冲突时请用户重新核对。多条并行草稿需在 `data` 内按资源区分。没有改动时传入 `null`。格式不再兼容时更新标识。
+- 如果可以直接保存，提供异步 `save` 回调，仅在写入成功后返回 `true`。用户选择保存后再变更插件时，保存失败会阻止操作。涉及执行任务、发送数据等操作时省略回调，允许在本次会话保留输入。旧插件只调用 `useBeforeUnload` 时，宿主可以在管理页变更前提示用户取消并返回编辑，无法在外部替换后还原插件未提供的内容。
+- 使用 `useInputSeed` 接收总览带入的文本。自行接收输入的组件应在处理后调用 `seed.consume?.()`，避免取消后重新挂载时再次弹出相同输入。
+
+用 `node --test tests/workspace-draft.test.mjs tests/env-vault.test.mjs` 检查组件替换、权限收回、保存和重试。另在宿主运行 `node scripts/smoke-portal.mjs --plugins-only` 验证共享页在慢网、断连、重登和停用后的状态。

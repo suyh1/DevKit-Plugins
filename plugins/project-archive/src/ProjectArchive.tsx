@@ -122,7 +122,7 @@ export default function ProjectArchive({
 }: {
   active: boolean;
   access?: { create: boolean; download: boolean };
-  seed?: { path: string };
+  seed?: { path: string; consume?: () => void };
   recovery: { draft?: { rule: Rule; presetId: string; presetName: string; password: string; newName: string; seed?: { path: string } } };
 }) {
   const confirm = useConfirmation();
@@ -220,6 +220,7 @@ export default function ProjectArchive({
   useEffect(() => {
     if (!active || !state || !seed || lastSeed.current === seed) return;
     lastSeed.current = seed;
+    seed.consume?.();
     const match = findArchiveFolder(state.roots, seed.path);
     if (!match) {
       if (admin) setAuthorizationPath(seed.path);

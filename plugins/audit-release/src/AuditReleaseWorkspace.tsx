@@ -1,3 +1,4 @@
+import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from './Confirmation';
 import { useDirectoryDetail } from './useDirectoryDetail';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -27,7 +28,7 @@ const statusMeta: Record<ReleaseTicket['status'], { label: string; tone?: string
   'rolled-back': { label: '已回滚', tone: 'danger' },
 };
 
-export default function AuditReleaseWorkspace({ active, canEdit = true, workspaces }: WorkspaceAccess & { active: boolean; canEdit?: boolean }) {
+export default function AuditReleaseWorkspace({ active, draftSession, canEdit = true, workspaces }: WorkspaceAccess & { draftSession?: DraftSession; active: boolean; canEdit?: boolean }) {
   const modules = workspaceModules.filter(item => available(workspaces, item.id));
   const [tab, setTab] = useState<'releases' | 'audit'>('releases');
   const [releases, setReleases] = useState<ReleaseTicket[]>([]);
@@ -35,7 +36,7 @@ export default function AuditReleaseWorkspace({ active, canEdit = true, workspac
   const directory = useDirectoryDetail('发布单列表');
   const [selectedId, setSelectedId] = useState('');
   const [auditQuery, setAuditQuery] = useState('');
-  const [editing, setEditing] = useState<ReleaseTicket | null>(null);
+  const [editing, setEditing] = useDraftEditor<ReleaseTicket>(draftSession, 'audit-release-v1', canEdit);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const confirm = useConfirmation();

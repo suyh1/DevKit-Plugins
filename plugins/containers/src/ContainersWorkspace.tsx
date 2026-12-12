@@ -1,3 +1,4 @@
+import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useBeforeUnload, useConfirmation } from './Confirmation';
 import { useDirectoryDetail } from './useDirectoryDetail';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,23 +14,36 @@ type RuntimeInfo = { available: boolean; binary: string; version: string; compos
 type ComposeProject = { id: string; name: string; directory: string; file: string; project: string; updatedAt: string };
 type ContainerRow = { id: string; name: string; image: string; state: string; status: string; ports: string; created: string };
 
-export default function ContainersWorkspace({ active, seed, canEdit = true, canControl = true }: { active: boolean; seed?: InputSeed; canEdit?: boolean; canControl?: boolean }) {
+type ComposeDraft = {
+  editing: { id?: string; name: string; directory: string; file: string; project: string } | null;
+  file: { id: string; path: string; content: string; original: string } | null;
+  incoming: string;
+};
+
+export default function ContainersWorkspace({ active, seed, canEdit = true, canControl = true, draftSession }: { draftSession?: DraftSession; active: boolean; seed?: InputSeed; canEdit?: boolean; canControl?: boolean }) {
   const [tab, setTab] = useState<'compose' | 'containers'>('compose');
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null);
   const [runtimeError, setRuntimeError] = useState('');
   const [projects, setProjects] = useState<ComposeProject[]>([]);
   const [containers, setContainers] = useState<ContainerRow[]>([]);
   const directory = useDirectoryDetail('项目列表');
-  const [selectedId, setSelectedId] = useState('');
+  const [restored] = useState(() => canEdit ? draftSession?.read<ComposeDraft>('compose-v1') : undefined);
+  const [file, setFile] = useState<ComposeDraft['file']>(restored?.file ?? null);
+  const [selection, setSelectedId] = useState(file?.id || '');
+  const selectedId = file?.id || selection;
   const [composePath, setComposePath] = useState('');
-  const [composeText, setComposeText] = useState('');
-  const [original, setOriginal] = useState('');
+  const [diskText, setDiskText] = useState('');
+  const composeText = file?.content ?? diskText;
+  const original = file?.original ?? diskText;
+  function setComposeText(content: string) {
+    setFile(content === diskText ? null : { id: selectedId, path: composePath, original, content });
+  }
   const [backupPath, setBackupPath] = useState('');
   const [logTail, setLogTail] = useState(150);
   const [logId, setLogId] = useState('');
-  const dirty = composeText !== original;
-  useBeforeUnload(active && dirty);
-  const [incomingCompose, setIncomingCompose] = useState('');
+  const dirty = !!file;
+  useBeforeUnload(dirty);
+  const [incomingCompose, setIncomingCompose] = useState(restored?.incoming ?? '');
   const [readAttempt, setReadAttempt] = useState(0);
   const [readError, setReadError] = useState('');
   const [output, setOutput] = useState('');
@@ -40,7 +54,12 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [editing, setEditing] = useState<{ id?: string; name: string; directory: string; file: string; project: string } | null>(null);
+  const [editing, setEditing] = useState<ComposeDraft['editing']>(restored?.editing ?? null);
+  useWorkspaceDraft<ComposeDraft>(draftSession, 'compose-v1', canEdit && (file || editing || incomingCompose) ? {
+    resource: selectedId || 'new', data: { file, editing, incoming: incomingCompose },
+    save: !editing && !incomingCompose && file && composePath && file.path === composePath && !busy
+      ? async () => !!await saveCompose() : undefined,
+  } : null);
 
   const load = useCallback(async (refresh = false) => {
     setLoading(true);
@@ -60,25 +79,29 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   useInputSeed(active && canEdit, seed, text => { setTab('compose'); setIncomingCompose(text); });
 
   useEffect(() => {
-    setReadError(''); setBackupPath(''); setOriginal(''); setOutput('');
-    if (!selectedId) { setComposePath(''); setComposeText(''); return; }
+    setReadError(''); setBackupPath(''); setDiskText(''); setOutput(''); setComposePath('');
+    if (!selectedId) return;
     let current = true;
-    setComposeText(''); setComposePath('');
     void opsRequest<{ path: string; content: string; backupPath: string }>('containers', 'read-compose', { id: selectedId })
-      .then(res => { if (current) { setComposePath(res.path); setComposeText(res.content); setOriginal(res.content); setBackupPath(res.backupPath); } })
+      .then(res => { if (current) { setComposePath(res.path); setDiskText(res.content); setBackupPath(res.backupPath); } })
       .catch(e => { if (current) setReadError((e as Error).message); });
     return () => { current = false; };
   }, [selectedId, readAttempt]);
 
   async function saveCompose(restore = false) {
-    if (!selectedId) return;
+    if (!selectedId || !composePath) return;
+    if (file && file.path !== composePath) {
+      setError('编排文件路径已变化，已保留原文件草稿。请复制内容后重新选择项目。');
+      return false;
+    }
     if (restore && !await confirm({ title: '恢复编排备份？', detail: `备份将覆盖 ${composePath} 的内容${dirty ? '及当前编辑区的草稿' : ''}。`, confirm: '恢复备份', cancel: '取消' })) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const res = await opsRequest<{ path: string; backupPath: string; content: string }>(
         'containers', restore ? 'restore-compose' : 'save-compose', { id: selectedId, content: composeText, original });
-      setComposeText(res.content); setOriginal(res.content); setBackupPath(res.backupPath);
+      setDiskText(res.content); setFile(null); setBackupPath(res.backupPath);
       setNotice(restore ? `已恢复 ${res.path}` : `已保存 ${res.path}${res.backupPath ? '，可使用原文件备份恢复。' : ''}`);
+      return true;
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -185,6 +208,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
                   <button key={p.id} className="ops-list-item" disabled={busy} aria-current={p.id === selectedId} onClick={async (e) => {
                     const button = e.currentTarget;
                     if (p.id !== selectedId && dirty && !await confirm({ title: '放弃编排草稿？', detail: `「${projects.find(item => item.id === selectedId)?.name}」有未保存的内容。`, confirm: '放弃并切换', cancel: '返回编辑' })) return;
+                    if (p.id !== selectedId) setFile(null);
                     directory.open(button); setSelectedId(p.id);
                   }}>
                     <div className="ops-list-item-head"><strong>{p.name}</strong><span className="ops-badge">{p.file}</span></div>
@@ -203,6 +227,10 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
               }}>载入当前项目的编辑区</button>
               <button className="text-button" onClick={() => setIncomingCompose('')}>关闭带入内容</button>
             </section>}
+            {file && (!currentProject || composePath && file.path !== composePath) && <label className="ops-field">
+              原编排文件已不可用，请先复制保留的草稿。
+              <textarea readOnly value={file.content} />
+            </label>}
             {!currentProject ? <div className="ops-empty">{canEdit ? '登记项目后，可在这里查看、编辑和备份编排文件。' : '主机登记项目后，可在这里查看编排文件。'}</div> : (
               <>
                 <div className="ops-toolbar">

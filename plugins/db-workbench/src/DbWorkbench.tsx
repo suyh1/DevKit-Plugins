@@ -1,3 +1,4 @@
+import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { JsonValuePreview } from './JsonViewer';
 import { useConfirmation } from './Confirmation';
 import { useDirectoryDetail } from './useDirectoryDetail';
@@ -28,8 +29,8 @@ const emptyDraft = {
   username: '', password: '', clearPassword: false, database: '', filePath: '', db: 0, tls: false, project: '', readOnly: true,
 };
 
-export default function DbWorkbench({ active, seed, canEdit = true, canQuery = true, canWrite = true }: {
-  active: boolean; seed?: InputSeed; canEdit?: boolean; canQuery?: boolean; canWrite?: boolean;
+export default function DbWorkbench({ active, draftSession, seed, canEdit = true, canQuery = true, canWrite = true }: {
+  draftSession?: DraftSession; active: boolean; seed?: InputSeed; canEdit?: boolean; canQuery?: boolean; canWrite?: boolean;
 }) {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [savedQueries, setSavedQueries] = useState<SavedQuery[]>([]);
@@ -62,7 +63,7 @@ export default function DbWorkbench({ active, seed, canEdit = true, canQuery = t
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
   const [page, setPage] = useState(1);
 
-  const [editing, setEditing] = useState<typeof emptyDraft | null>(null);
+  const [editing, setEditing] = useDraftEditor<typeof emptyDraft>(draftSession, 'db-workbench-v1', canEdit);
   const [saveTitle, setSaveTitle] = useState('');
 
   const confirm = useConfirmation();

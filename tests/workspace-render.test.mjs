@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { act } from 'react';
+import { descriptors } from '../scripts/descriptors.mjs';
+import { mountWorkspace } from './workspace-render.mjs';
+
+const reads = {
+  'project-todos': [{ documents: [] }, '新建清单', '刷新清单'],
+  'project-archive': [{ roots: [], jobs: [], hosts: [], presets: [] }, '新建规则', '重新读取'],
+  'audit-release': [{ releases: [], audit: [] }, '新建发布单'],
+  containers: [{ runtime: null, projects: [], containers: [] }, '登记 Compose'],
+  'cron-jobs': [{ jobs: [], history: [] }, '新建定时任务'],
+  'db-workbench': [{ connections: [], savedQueries: [] }, '新增连接'],
+  'env-vault': [{ sets: [] }, '新建配置集'],
+  'fleet-radar': [{ profiles: [], scans: [], availableHosts: [] }, '新建方案'],
+  'incident-blackbox': [{ items: [] }, '一键抓取现场快照'],
+  'protocol-lab': [{ profiles: [], specs: [] }, '新建端点'],
+  runbooks: [{ items: [] }, '新建手册模板'],
+  'traffic-proxy': [{ proxyId: '', proxies: [], rules: [], captures: [], markedCaptures: [] }],
+};
+
+async function until(check) {
+  const end = Date.now() + 3000;
+  while (!check()) {
+    assert.ok(Date.now() < end, 'Timed out waiting for the workspace to finish reading');
+    await act(async () => new Promise(resolve => setTimeout(resolve, 10)));
+  }
+}
+
+for (const spec of (await descriptors()).filter(p => p.kind === 'workspace')) {
+  for (const name of spec.components || [spec.id]) test(name + ' mounts, activates, deactivates and remounts on revision change', async t => {
+    const calls = [];
+    const [snapshot, mutation, retry = '刷新'] = reads[spec.id] || [];
+    async function request(module, action) {
+      calls.push([module, action]);
+      if (calls.length === 1) throw Error('Simulated read failure');
+      return snapshot;
+    }
+    const { container, render, unmount } = await mountWorkspace(t, spec.id, {
+      active: false, portal: true, edit: false, canEdit: false, canControl: false, canCapture: false,
+      canRun: false, canScan: false, canConnect: false, canWrite: false, canQuery: false, canReveal: false,
+      host: { name: 'Test host' }, key: 'first', recovery: {}, access: { create: false, download: false },
+    }, {
+      './ops-api': { opsRequest: request },
+      legacy: { remoteRequest: request, todoRequest: (_portal, action) => request(spec.id, action) },
+      // Allow VNC to mount its viewport, but never connect to a real endpoint.
+      './workspace-remote': { remoteResponse: (_url, { signal }) => new Promise((_, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })) },
+    }, name);
+
+    const button = label => [...container.querySelectorAll('button')].find(b => (b.textContent.trim() || b.getAttribute('aria-label')) === label);
+    assert.deepEqual(calls, []);
+    await render({ active: true });
+    assert.ok(container.firstElementChild, 'active panel renders into the document');
+    if (snapshot) {
+      await until(() => container.textContent.includes('Simulated read failure'));
+      assert.deepEqual(calls, [[spec.id, 'get']]);
+      await act(async () => button(retry).click());
+      // A first archive snapshot may also refresh its job polling state.
+      assert.ok(calls.length > 1);
+      for (const call of calls) assert.deepEqual(call, [spec.id, 'get']);
+      assert.doesNotMatch(container.textContent, /Simulated read failure/);
+      if (mutation) assert.equal(button(mutation), undefined, 'viewers cannot mutate');
+    }
+    const count = calls.length;
+    await render({ active: false });
+    assert.equal(calls.length, count);
+    const previous = container.firstElementChild;
+    await render({ active: true, key: 'second', canEdit: true, canCapture: true, edit: true, access: { create: true, download: true } });
+    assert.ok(container.firstElementChild);
+    assert.notEqual(container.firstElementChild, previous);
+    if (snapshot) {
+      await until(() => calls.length > count);
+      for (const call of calls.slice(count)) assert.deepEqual(call, [spec.id, 'get']);
+      if (mutation) assert.ok(button(mutation), 'editors can access ' + mutation);
+    }
+    await unmount();
+    assert.equal(container.childElementCount, 0);
+  });
+}

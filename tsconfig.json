@@ -6,14 +6,31 @@
     "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "rootDirs": [
+      "sdk/host",
+      "plugins/audit-release",
+      "plugins/containers",
+      "plugins/cron-jobs",
+      "plugins/db-workbench",
+      "plugins/documents",
+      "plugins/env-vault",
+      "plugins/fleet-radar",
+      "plugins/git",
+      "plugins/incident-blackbox",
+      "plugins/protocol-lab",
+      "plugins/relay",
+      "plugins/remote-desktop",
+      "plugins/runbooks",
+      "plugins/terminal-tools",
+      "plugins/traffic-proxy",
+      "plugins/whiteboard"
+    ]
   },
   "include": [
-    "plugins/project-todos/src",
-    "plugins/project-archive/src",
-    "sdk/*.d.ts",
+    "plugins/*/src",
     "plugins/*/*.ts",
-    "sdk/tool.ts"
+    "sdk/**/*.ts"
   ],
   "exclude": [
     "**/*.test.ts"
