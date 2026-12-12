@@ -17,19 +17,19 @@ function installOptions(english) {
   return english ? [
     '- **Choose individual plugins** from a category and save the packages with the latest [signed catalog](' + catalogUrl + ') in one folder.',
     '- **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the signed catalog.',
-    '- **Install offline** under **Official plugins → Offline installation → Choose folder**. In DevKit 3.5.0, use **Offline import** for each file.',
+    '- **Install offline** under **Official plugins → Offline installation → Choose folder**. Install and enable the plugin to display its entries.',
   ] : [
     '- **手动下载**时，按分类选择插件包，将它们和最新的[签名清单](' + catalogUrl + ')保存在同一文件夹。',
     '- **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和签名清单。',
-    '- **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 3.5.0 请用 **离线导入** 逐个安装。',
+    '- **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。安装并启用插件后显示相关入口。',
   ];
 }
 
 export function downloads(plugins, english) {
   const lines = [english ? '## Downloads by category' : '## 按分类下载插件', '',
     navigation(plugins, english), '', ...installOptions(english), '', english
-    ? 'For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host. DevKit 3.5.0 still uses its built-in features.'
-    : '远程托管按 SSH 目标机选择。搜索需要接口 2，工具需要接口 3，工作区扩展和驱动需要接口 4。串口驱动按运行主机选择。DevKit 3.5.0 继续使用原有内置功能。'];
+    ? 'For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host.'
+    : '远程托管按 SSH 目标机选择。搜索需要接口 2，工具需要接口 3，工作区扩展和驱动需要接口 4。串口驱动按运行主机选择。'];
   for (const group of byCategory(plugins)) {
     lines.push('', anchor(group[0]), '', '### ' + categoryName(group[0], english), '');
     for (const p of group) {
@@ -71,10 +71,10 @@ export function packages(specs) {
 
 export function guide(specs, english) {
   const lines = [english ? '# Official plugin guide' : '# 官方插件功能与使用指南', '',
-    english ? 'Open **Official plugins** in the desktop sidebar on the host. Older versions have this entry in Preferences. Switch catalogs on this page. **Online installation** shows the official online catalog. **Offline installation** shows only verified plugins from your chosen folder. Both modes use the same cards, category filters and controls for enabling or disabling plugins.'
-      : '在提供功能的主机上，从桌面端侧栏打开 **官方插件**（旧版入口在偏好设置中）。在同一页切换插件库。**在线安装** 显示官方在线库，**离线安装** 只显示指定文件夹中通过校验的插件。两种模式共用插件卡片、分类筛选和启用、停用操作。',
-    '', english ? 'Existing developer tools keep their original entries. Select a file or enter text in the tool, then run it after installation. The desktop command also supports disable, enable, update and uninstall.'
-      : '已有工具保留原入口。在工具内选好文件或输入内容，安装后即可执行。桌面命令也支持停用、启用、更新和卸载。',
+    english ? 'Open **Official plugins** in the desktop sidebar on the host. Switch catalogs on this page. **Online installation** shows the official online catalog. **Offline installation** shows only verified plugins from your chosen folder. Both modes use the same cards, category filters and controls for enabling or disabling plugins.'
+      : '在提供功能的主机上，从桌面端侧栏打开 **官方插件**。在同一页切换插件库。**在线安装** 显示官方在线库，**离线安装** 只显示指定文件夹中通过校验的插件。两种模式共用插件卡片、分类筛选和启用、停用操作。',
+    '', english ? 'Install and enable a plugin to display its tools, workspaces or extra features. Disabling or uninstalling a plugin hides its entries. Shared visitors also need permission for the corresponding workspace. The desktop command supports disable, enable, update and uninstall.'
+      : '安装并启用插件后显示对应工具、共享栏目或扩展功能。停用或卸载插件时隐藏相关入口。共享访客还需要对应栏目的访问权限。桌面命令也支持停用、启用、更新和卸载。',
     '', english ? '[Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)' : '[下载与兼容性](../README.zh-CN.md) · [English](plugins.md)',
     '', english ? '## Browse by category' : '## 按分类查看插件', '', navigation(specs, english),
     '', english ? '## Install offline from a folder' : '## 从文件夹离线安装', '',
@@ -84,8 +84,6 @@ export function guide(specs, english) {
       : '2. 在离线电脑上打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会扫描任意层级的子文件夹，按官方元数据归类，每个插件只显示最高可用版本。可以混放文件或重命名文件夹。新版包内的 `plugin.json` 含双语介绍、分类和平台信息。',
     english ? '3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.'
       : '3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。',
-    '', english ? 'DevKit 3.5.0 requires **Offline import** for each file. Folder installation requires a newer desktop version. You can still import individual files after upgrading.'
-      : 'DevKit 3.5.0 请用 **离线导入** 逐个安装。使用文件夹安装需升级桌面端，升级后仍可单独导入一个文件。',
     '', english ? '### Offline commands' : '### 离线管理命令', '',
     english ? '| Action | Command |' : '| 操作 | 命令 |', '| --- | --- |',
     ...[

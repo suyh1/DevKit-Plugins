@@ -7,7 +7,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "tools": ["code-format"],
   "description": "使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。",
   "descriptionEn": "Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.",

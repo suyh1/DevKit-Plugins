@@ -1,7 +1,8 @@
 import { JsonValuePreview } from './JsonViewer';
 import { useCallback, useEffect, useState } from 'react';
 import { Cable, Play, Plus, RefreshCw, Send, Square, Trash2 } from 'lucide-react';
-import { useConfirmation } from './Confirmation';
+import { useBeforeUnload, useConfirmation } from './Confirmation';
+import { available, type Providers } from '../../../sdk/contributions';
 import { useDirectoryDetail } from './useDirectoryDetail';
 import SegmentedControl from './SegmentedControl';
 import { MotionButton } from './Motion';
@@ -33,18 +34,20 @@ const emptyProfile: ProtocolProfile = {
   serialPath: '', baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', specId: '', autoReplies: [],
 };
 
-export default function ProtocolLabWorkspace({ active, seed, canEdit = true, canConnect = true }: {
-  active: boolean; seed?: InputSeed; canEdit?: boolean; canConnect?: boolean;
+export default function ProtocolLabWorkspace({ active, seed, canEdit = true, canConnect = true, protocols }: {
+  active: boolean; seed?: InputSeed; canEdit?: boolean; canConnect?: boolean; protocols?: Providers;
 }) {
+  const serial = available(protocols, 'serial');
   const [profiles, setProfiles] = useState<ProtocolProfile[]>([]);
   const [specs, setSpecs] = useState<FrameSpec[]>([]);
   const [serialPorts, setSerialPorts] = useState<{ path: string; manufacturer: string }[]>([]);
   const [selectedId, setSelectedId] = useState('');
-  const [frames, setFrames] = useState<FrameEntry[]>([]);
+  const [capture, setCapture] = useState<{ id: string; frames: FrameEntry[] }>();
   const [viewMode, setViewMode] = useState<'text' | 'hex'>('text');
   const [sendMode, setSendMode] = useState<'text' | 'hex'>('text');
   const [payloadText, setPayloadText] = useState('');
   const [editing, setEditing] = useState<ProtocolProfile | null>(null);
+  const [serialDraft, setSerialDraft] = useState<ProtocolProfile | null>(null);
   const [editingSpec, setEditingSpec] = useState<{ id?: string; name: string; json: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -70,9 +73,12 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     void load();
   }, [active, load]);
 
-  const current = profiles.find((p) => p.id === selectedId);
+  const visible = serial ? profiles : profiles.filter(p => p.protocol !== 'serial');
+  const current = visible.find(p => p.id === selectedId) ?? visible[0];
+  const currentId = current?.id;
+  const frames = capture?.id === currentId ? capture?.frames ?? [] : [];
   const [listQuery, setListQuery] = useState('');
-  const filtered = profiles.filter(p => (`${p.name} ${p.url} ${p.host} ${p.serialPath}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
+  const filtered = visible.filter(p => (`${p.name} ${p.url} ${p.host} ${p.serialPath}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
   useInputSeed(active && canEdit && !editing, seed, text => {
     try {
       const url = new URL(text);
@@ -82,29 +88,44 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     } catch { setError('无法解析连接地址，请核对协议和端口。'); }
   });
 
-  const pollFrames = useCallback(async (id: string) => {
-    try {
-      const res = await opsRequest<{ profile: ProtocolProfile | null; frames: FrameEntry[] }>('protocol-lab', 'frames', { id });
-      setFrames(res.frames);
-      if (res.profile) {
-        setProfiles((old) => old.map((p) => (p.id === id ? res.profile! : p)));
-      }
-    } catch { /* ignore transient poll errors */ }
-  }, []);
+  useEffect(() => {
+    if (!active || !currentId) { setCapture(undefined); return; }
+    let live = true;
+    const poll = async () => {
+      try {
+        const res = await opsRequest<{ profile: ProtocolProfile | null; frames: FrameEntry[] }>('protocol-lab', 'frames', { id: currentId });
+        if (!live) return;
+        setCapture({ id: currentId, frames: res.frames });
+        if (res.profile) setProfiles(old => old.map(p => p.id === currentId ? res.profile! : p));
+      } catch { /* ignore transient poll errors */ }
+    };
+    void poll();
+    const timer = window.setInterval(poll, 1500);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [active, currentId]);
+
+  useBeforeUnload(!!serialDraft);
+  useEffect(() => {
+    if (!serial && editing?.protocol === 'serial') {
+      setSerialDraft(editing);
+      setEditing(null);
+    } else if (active && serial && serialDraft && !editing) {
+      setEditing(serialDraft);
+      setSerialDraft(null);
+    }
+  }, [active, serial, serialDraft, editing]);
 
   useEffect(() => {
-    if (!active || !selectedId) { setFrames([]); return; }
-    void pollFrames(selectedId);
-    const timer = window.setInterval(() => { void pollFrames(selectedId); }, 1500);
-    return () => window.clearInterval(timer);
-  }, [active, selectedId, pollFrames]);
+    if (!active || !serial || editing?.protocol !== 'serial') return;
+    let live = true;
+    void opsRequest<{ ports: { path: string; manufacturer: string }[] }>('protocol-lab', 'list-serial-ports')
+      .then(res => { if (live) setSerialPorts(res.ports); })
+      .catch(() => { if (live) setSerialPorts([]); });
+    return () => { live = false; };
+  }, [active, serial, editing?.protocol]);
 
-  async function openEditor(draft: ProtocolProfile) {
+  function openEditor(draft: ProtocolProfile) {
     setEditing({ ...draft, autoReplies: (draft.autoReplies || []).map((r) => ({ ...r })) });
-    try {
-      const res = await opsRequest<{ ports: { path: string; manufacturer: string }[] }>('protocol-lab', 'list-serial-ports');
-      setSerialPorts(res.ports);
-    } catch { setSerialPorts([]); }
   }
 
   async function saveProfile() {
@@ -138,7 +159,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     try {
       const res = await opsRequest<{ profiles: ProtocolProfile[]; frames?: FrameEntry[] }>('protocol-lab', connect ? 'connect' : 'disconnect', { id: current.id });
       setProfiles(res.profiles);
-      if (res.frames) setFrames(res.frames);
+      if (res.frames) setCapture({ id: current.id, frames: res.frames });
       setNotice(connect ? `「${current.name}」已建立连接。` : `「${current.name}」已断开。`);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -149,7 +170,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     setBusy(true); setError('');
     try {
       const res = await opsRequest<{ frames: FrameEntry[] }>('protocol-lab', 'send', { id: current.id, mode: sendMode, data: payloadText });
-      setFrames(res.frames);
+      setCapture({ id: current.id, frames: res.frames });
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -183,8 +204,8 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
         <div className="ops-title-group">
           <span className="tool-icon"><Cable size={20} /></span>
           <div>
-            <h1>网络与串口协议调试</h1>
-            <p>统一调试非 HTTP 实时连接与本机串口，内置声明式二进制帧位域解码与自动应答 Mock 引擎。</p>
+            <h1>{serial ? '网络与串口协议调试' : '网络协议调试'}</h1>
+            <p>调试实时网络连接{serial && '和本机串口'}，查看收发报文、解码二进制帧并配置自动应答。</p>
           </div>
         </div>
         <div className="ops-header-actions">
@@ -214,7 +235,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
           {loading ? <Skeleton kind="list" label="读取协议端点" /> : filtered.length ? (
             <div className="ops-list">
               {filtered.map((p) => (
-                <button key={p.id} className="ops-list-item" aria-current={p.id === selectedId} onClick={(e) => { directory.open(e.currentTarget); setSelectedId(p.id); }}>
+                <button key={p.id} className="ops-list-item" aria-current={p.id === currentId} onClick={(e) => { directory.open(e.currentTarget); setSelectedId(p.id); }}>
                   <div className="ops-list-item-head">
                     <strong>{p.name}</strong>
                     <span className="ops-badge" data-tone={p.status === 'connected' ? 'ok' : p.status === 'error' ? 'danger' : 'accent'}>
@@ -225,7 +246,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
                 </button>
               ))}
             </div>
-          ) : <div className="ops-empty">{listQuery.trim() ? "没有匹配项。" : "暂无协议端点。可新建 WebSocket、TCP 模拟服务端、UDP 或串口连接。"}</div>}
+          ) : <div className="ops-empty">{listQuery.trim() ? "没有匹配项。" : "暂无协议端点。"}</div>}
         </aside>
 
         <div className="ops-card">
@@ -270,7 +291,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
                   options={[{ value: 'text', label: '文本视图' }, { value: 'hex', label: 'HEX 字节流' }]}
                   onChange={(v) => setViewMode(v as 'text' | 'hex')} />
                 {canConnect && frames.length > 0 && (
-                  <button className="text-button" onClick={() => void opsRequest<{ frames: FrameEntry[] }>('protocol-lab', 'clear-frames', { id: current.id }).then((r) => setFrames(r.frames))}>清空记录</button>
+                  <button className="text-button" onClick={() => void opsRequest<{ frames: FrameEntry[] }>('protocol-lab', 'clear-frames', { id: current.id }).then((r) => setCapture({ id: current.id, frames: r.frames }))}>清空记录</button>
                 )}
               </div>
 
@@ -302,7 +323,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
         </div>
       </div>
 
-      {editing && (
+      {editing && (serial || editing.protocol !== 'serial') && (
         <Modal title={editing.id ? '编辑协议端点' : '新建协议端点'} closeLabel="关闭" close={() => setEditing(null)} draft={editing} busy={busy} feedback={error} wide
           footer={<footer><ModalCancel>取消</ModalCancel><MotionButton className="run-button" busy={busy} onClick={() => void saveProfile()}>保存端点</MotionButton></footer>}>
           <div className="ops-form-grid">
@@ -314,7 +335,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
                 <option value="tcp-client">TCP 客户端</option>
                 <option value="tcp-server">TCP 模拟服务端 (Mock)</option>
                 <option value="udp">UDP 数据报</option>
-                <option value="serial">本机串口 (Serial)</option>
+                {serial && <option value="serial">本机串口 (Serial)</option>}
               </select>
             </label>
             {(editing.protocol === 'ws' || editing.protocol === 'sse') && (

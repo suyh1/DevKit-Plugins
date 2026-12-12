@@ -2,7 +2,7 @@ import { searchFiles } from '../plugins/task-search/build.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
-import { packageUrl, root, readJson, targets, validateGuide } from './descriptors.mjs';
+import { descriptors, packageUrl, root, readJson, targets, validateGuide } from './descriptors.mjs';
 import { checkIdentity, digest } from '../sdk/package.mjs';
 import JSZip from 'jszip';
 
@@ -13,6 +13,10 @@ export async function verify() {
   const pins = await readJson(path.join(root, 'registry/versions.json'));
   const remaining = new Set(Object.keys(pins));
   const categories = await readJson(path.join(root, 'registry/categories.json'));
+  const declarations = new Map();
+  for (const spec of await descriptors()) {
+    for (const target of spec.targets || [null]) declarations.set(target ? spec.id + '-' + target : spec.id, spec.contributes);
+  }
   const tools = new Set();
   for (const item of plugins) {
     checkIdentity(item);
@@ -38,6 +42,9 @@ export async function verify() {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     validateGuide(manifest);
+    if (!declarations.has(id) || !isDeepStrictEqual(item.contributes, declarations.get(id)) ||
+        !isDeepStrictEqual(manifest.contributes, item.contributes))
+      throw new Error('Mismatched contributions in ' + filename);
     for (const [field, value] of Object.entries(item)) {
       if (!['filename', 'sha256', 'size', 'url'].includes(field) && !isDeepStrictEqual(manifest[field], value))
         throw new Error('Wrong manifest field ' + field + ' in ' + filename);

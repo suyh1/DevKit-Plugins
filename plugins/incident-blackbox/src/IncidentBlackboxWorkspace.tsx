@@ -8,6 +8,7 @@ import { Modal, ModalCancel } from './project-components';
 import Skeleton from './Skeleton';
 import { saveText } from './files';
 import { opsRequest } from './ops-api';
+import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type SnapshotMeta = {
   id: string; title: string; severity: 'P1' | 'P2' | 'P3' | 'info'; project: string;
@@ -32,9 +33,10 @@ type SnapshotDetail = {
   };
 };
 
-export default function IncidentBlackboxWorkspace({ active, canEdit = true, canCapture = true }: {
+export default function IncidentBlackboxWorkspace({ active, canEdit = true, canCapture = true, ...access }: WorkspaceAccess & {
   active: boolean; canEdit?: boolean; canCapture?: boolean;
 }) {
+  const canPublish = canEdit && canWriteTo(access, 'knowledge');
   const [items, setItems] = useState<SnapshotMeta[]>([]);
   const [listQuery, setListQuery] = useState('');
   const filtered = items.filter(item => (`${item.title} ${item.project} ${item.severity}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
@@ -139,7 +141,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
   }
 
   async function pushToKnowledge() {
-    if (!detail) return;
+    if (!detail || !canPublish) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await opsRequest<{ title: string; folder: string }>('incident-blackbox', 'save-to-knowledge', { id: detail.id, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -168,7 +170,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
           <span className="tool-icon"><ShieldAlert size={20} /></span>
           <div>
             <h1>故障快照与复盘</h1>
-            <p>一键冻结多模块现场状态（脱敏日志、服务、监控、容器、监听端口与配置键），按校准时间轴协作复盘并沉淀知识库。</p>
+            <p>保存故障现场快照，按时间线协作复盘并导出报告。{canPublish && '也可以将报告写入团队知识库。'}</p>
           </div>
         </div>
         <div className="ops-header-actions">
@@ -222,7 +224,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                 <div className="ops-row-actions">
                   <button className="secondary-button" disabled={busy} onClick={() => void exportReport('export-markdown')}><Download size={13} />导出复盘 MD</button>
                   <button className="secondary-button" disabled={busy} onClick={() => void exportReport('export-bundle')}><Download size={13} />导出离线包</button>
-                  {canEdit && <button className="secondary-button" disabled={busy} onClick={() => void pushToKnowledge()}><BookOpen size={13} />写入知识库</button>}
+                  {canPublish && <button className="secondary-button" disabled={busy} onClick={() => void pushToKnowledge()}><BookOpen size={13} />写入知识库</button>}
                   {canEdit && <button className="text-button" disabled={busy} onClick={() => void removeSnapshot(items.find((i) => i.id === detail.id)!)}><Trash2 size={13} />删除</button>}
                 </div>
               </div>

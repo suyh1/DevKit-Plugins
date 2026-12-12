@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { catalogTag, legacyTag, packageUrl, releaseUrl } from '../scripts/descriptors.mjs';
+import { catalogTag, legacyTag, packageUrl } from '../scripts/descriptors.mjs';
 import { prepareVersions, planReleases, missingAssets } from '../scripts/release-plan.mjs';
 import { publish } from '../scripts/publish.mjs';
 
@@ -82,8 +82,7 @@ test('migration retains legacy downloads, publishes only the index, then appends
   const initial = catalog([first]);
   options.bytes = initial;
   await publish({...options,pins:previous});
-  assert.deepEqual(writes, [['create',catalogTag],['edit',legacyTag]]);
-  assert.ok(releases.get(legacyTag).body.includes(releaseUrl));
+  assert.deepEqual(writes, [['create',catalogTag]]);
   assert.equal(releases.get(legacyTag).assets.size,2);
   writes.length = 0;
   options.bytes = catalog(plugins);
@@ -99,6 +98,20 @@ test('migration retains legacy downloads, publishes only the index, then appends
   assert.deepEqual(writes,[['upload',batch]]);
   releases.get(batch).assets.get(targets[0].filename).digest = 'bad';
   await assert.rejects(publish(options),/digest/);
+});
+
+test('publishing a complete new batch no longer depends on a retired release', async () => {
+  const {options,catalog,releases,writes} = repository();
+  const next = plugin('one', '1.1.0');
+  const plan = prepareVersions(previous, [next], date);
+  options.pins = plan.pins;
+  options.bytes = catalog([plugin('one', '1.1.0', plan.batch)]);
+  await publish(options);
+  assert.deepEqual(writes, [['create',plan.batch],['create',catalogTag]]);
+  releases.delete(legacyTag);
+  writes.length = 0;
+  await publish(options);
+  assert.deepEqual(writes, []);
 });
 
 test('an invalid signature, stale main or damaged build cannot change any release', async () => {

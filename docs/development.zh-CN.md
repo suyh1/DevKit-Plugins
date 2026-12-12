@@ -56,11 +56,13 @@ npm run plugin -- build my-tool
 1. 修改对应的 `plugins/<名称>/plugin.json` 版本。修复增加修订号，向后兼容的功能增加次版本，破坏兼容性时增加主版本并先协调宿主支持。操作前确认旧版仍可打开既有数据。
 2. 运行 `npm run release:prepare` 完整构建。核对 [registry/versions.json](../registry/versions.json) 的版本、SHA-256 和批次标签以及生成的文档。相同内容沿用下载链接，同版内容变化会报错。日期取自准备发布的电脑，批次标识取自本次新增包文件名和摘要，格式为 `plugins-YYYYMMDD-12位摘要`。同一插件的各平台共用一个版本和批次。
 3. 运行 `npm test`、`npm run build`、`npm run verify`。在 PR 中说明变更、测试输入、权限和数据迁移。PR 只检查和构建。
-4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，按批次发布新增的包。校验新旧下载文件后，再刷新[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)和签名清单。仅改文档不会创建新批次。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
+4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，按批次发布新增的包。校验所有引用的下载文件后，再刷新[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)和签名清单。仅改文档不会创建新批次。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.1.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
 
 ## 独立更新
 
-新版 DevKit 从固定的 `plugin-catalog` 下载 `official-plugins.json`。旧的 `official-plugins` 清单和历史包保持原地址，供旧版客户端及仍使用原包的新版客户端访问。工作流在生成来源证明前使用 Ed25519 为 {schema, plugins} 的 UTF-8 JSON 签名。私钥只放在 Actions 的 DEVKIT_CATALOG_SIGNING_KEY 密钥中，更换公钥须先协调客户端更新。API 级别 1 沿用当前宿主接口。离线升级请将 official-plugins.json 与安装包一起分发。早期客户端继续使用各自内置清单。
+DevKit 从固定的 `plugin-catalog` 下载 `official-plugins.json`。签名清单引用的批次必须保持可下载。在 GitHub 上核验新清单和所有下载文件后，才可以下架清单不再引用的旧版本。离线升级请将对应的签名清单与插件包一起分发。
+
+工作流在生成来源证明前使用 Ed25519 为 `{schema, plugins}` 的 UTF-8 JSON 签名。私钥只放在 Actions 的 `DEVKIT_CATALOG_SIGNING_KEY` 密钥中，更换公钥须先协调客户端更新。
 
 ## 官方目录与搜索插件
 
@@ -77,6 +79,19 @@ npm run plugin -- build my-tool
 在每个 `plugins/<id>/plugin.json` 写清楚名称、用途、使用入口、输入与结果，字段依次为 `name`、`description`、`entry`、`input`、`output`，并提供加 En 后缀的英文版本。功能变化时同时修改对应字段。构建会自动刷新分类 README 和[插件功能指南](plugins.zh-CN.md)。只调整文档模板可直接运行 `npm run docs:update`。CI 会校验字段，发布成功后将未提交的生成结果同步到 main。
 
 工具插件使用接口 3，声明 `kind: tool`、`capability: tool-worker-v1` 和负责的 `tools` 列表。在 tool.ts 用 sdk/tool.ts 的 register 注册处理器。宿主负责选取文件、预览、取消和保存，插件在模块 Worker 内计算并返回字符串、文件报告或图片列表。工具入口必须由宿主支持。新增工具先协调宿主接口。
+
+## 声明插件入口
+
+官方插件可以在源码 `plugin.json` 的 `contributes` 字段中覆盖默认值。构建器将完整声明同时写入插件包和待签名的目录。每个包至少要提供一个入口。每项都是宿主支持的 ID 数组，插件名称或翻译不会影响入口。每个类别中的 ID 只能由一个插件提供。同一驱动的多平台包共用一份声明。
+
+| 字段 | 省略时的默认值 | 示例 |
+| --- | --- | --- |
+| `workspaces` | 工作区插件提供与自身 ID 同名的栏目，其余为空 | 文档插件提供 `["knowledge", "dev-docs"]`。仅扩展现有栏目的工作区插件填写 `[]` |
+| `tools` | 沿用顶层的 `tools` | 绘图插件提供 `["mermaid-diagram"]`。工具 Worker 继续在顶层登记工具 |
+| `protocols` | 空 | 远程桌面提供 `["vnc", "rdp"]` |
+| `features` | 增强和运行时插件使用 `capability`，其余为空 | Linux 命令手册提供 `["linux-manual"]` |
+
+宿主会在插件状态或访客权限变化时更新组件属性。`workspaces`、`tools` 和 `protocols` 是从可用入口 ID 到提供方 ID 的映射，`editableWorkspaces` 列出允许编辑的栏目。映射为空或缺失时不显示对应入口。跨栏目写入前要同时检查目标栏目是否可用、是否允许编辑，主机仍会独立检查每次请求。
 
 ## 工作区、资料和驱动
 

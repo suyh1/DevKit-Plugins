@@ -50,11 +50,13 @@ The official adapters share the [packager](../sdk/package.mjs). Early manifests 
 1. Bump the affected version in `plugins/<name>/plugin.json`. Use patch for fixes and minor for backward-compatible features. Coordinate host support for breaking changes before bumping major. Verify that existing data is readable.
 2. Run `npm run release:prepare` for a full build. Review the version, SHA-256 and release tag in [registry/versions.json](../registry/versions.json) and the generated guides. The batch tag uses the local preparation date and 12 hex digits derived from the new filenames and hashes. All targets of one plugin share a version and release. Unchanged versions keep their URLs and cannot change bytes.
 3. Run `npm test`, `npm run build` and `npm run verify`. Include changes, test inputs, permissions and migration notes in the pull request. Pull requests only test and build.
-4. Merge to main in the upstream plugin repository or run the [workflow](../.github/workflows/plugins.yml) manually on main. It attests artifacts, publishes changed packages in versioned batches and verifies every referenced asset before refreshing the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog). Documentation changes alone create no batch. Reusing a published filename with different bytes fails. Verify provenance in the download folder with `gh attestation verify mermaid-1.0.0.devkit-plugin --repo suyh1/DevKit-Plugins`. See [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
+4. Merge to main in the upstream plugin repository or run the [workflow](../.github/workflows/plugins.yml) manually on main. It attests artifacts, publishes changed packages in versioned batches and verifies every referenced asset before refreshing the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog). Documentation changes alone create no batch. Reusing a published filename with different bytes fails. Verify provenance in the download folder with `gh attestation verify mermaid-1.1.0.devkit-plugin --repo suyh1/DevKit-Plugins`. See [GitHub artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
 
 ## Independent updates
 
-Current hosts use `official-plugins.json` from the fixed `plugin-catalog` release. Keep the legacy `official-plugins` catalog and its assets in place for earlier clients and unchanged packages. CI signs the UTF-8 JSON of {schema, plugins} with Ed25519 before attestation. The private key is stored only in the DEVKIT_CATALOG_SIGNING_KEY Actions secret. Changing the verification key requires coordinating a host update. API level 1 preserves the current host contracts. For offline upgrades, distribute official-plugins.json alongside the package. Earlier clients continue using their bundled catalog.
+DevKit reads `official-plugins.json` from the fixed `plugin-catalog` release. Keep every batch referenced by this signed catalog available. Only retire an older release once the replacement catalog and all its downloads have been verified on GitHub. For offline upgrades, distribute the matching signed catalog alongside the packages.
+
+CI signs the UTF-8 JSON of `{schema, plugins}` with Ed25519 before attestation. The private key is stored only in the `DEVKIT_CATALOG_SIGNING_KEY` Actions secret. Changing the verification key requires coordinating a host update.
 
 ## Official catalog and search
 
@@ -71,6 +73,19 @@ The build embeds the public metadata for each target in the archive’s `plugin.
 Each plugin.json declares name, description, entry, input and output in Chinese and with an En suffix in English. Update the fields with the behavior. Every build regenerates both READMEs and the [plugin guide](plugins.md). For template-only changes run `npm run docs:update`. CI validates required fields and syncs generated changes to main after publishing.
 
 API 3 tool plugins declare kind tool, capability tool-worker-v1 and a list of supported tool IDs. Register a handler in tool.ts via sdk/tool.ts. The host handles file selection, previews, cancellation and saving. Modules run in workers and return text, file reports or images. Coordinate host support before introducing a new tool entry.
+
+## Declaring plugin entries
+
+Official plugins can override the defaults in the `contributes` field of their source `plugin.json`. The builder writes the complete declaration to both the package and the catalog that CI signs. Every package must provide at least one entry. Each field is an array of host-supported IDs. Names and translations do not affect registration. Each ID can have only one provider within a group. All platform builds of a driver share a declaration.
+
+| Field | Default when omitted | Example |
+| --- | --- | --- |
+| `workspaces` | The plugin ID for workspace plugins, otherwise empty | Documents provides `["knowledge", "dev-docs"]`. Use `[]` for a workspace plugin that only extends another workspace |
+| `tools` | The top-level `tools` list | The Mermaid renderer provides `["mermaid-diagram"]`. Workers keep their tool lists at the top level |
+| `protocols` | Empty | Remote desktop provides `["vnc", "rdp"]` |
+| `features` | The `capability` for enhancement and runtime plugins, otherwise empty | The Linux manual provides `["linux-manual"]` |
+
+Hosts update component props when plugins or visitor permissions change. The `workspaces`, `tools` and `protocols` maps associate available entry IDs with providers. The `editableWorkspaces` list identifies writable workspaces. An empty or missing map means no entries are available. Check availability and edit access before offering a cross-workspace write. The host still checks every request.
 
 ## Workspaces, resources and drivers
 

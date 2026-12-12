@@ -10,6 +10,7 @@ import { workspaceModules } from './catalog';
 import { RelatedLink } from './related-workspaces';
 import Skeleton from './Skeleton';
 import { opsRequest } from './ops-api';
+import { available, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type CheckItem = { id: string; label: string; module: string; done: boolean };
 type ReleaseTicket = {
@@ -26,7 +27,8 @@ const statusMeta: Record<ReleaseTicket['status'], { label: string; tone?: string
   'rolled-back': { label: '已回滚', tone: 'danger' },
 };
 
-export default function AuditReleaseWorkspace({ active, canEdit = true }: { active: boolean; canEdit?: boolean }) {
+export default function AuditReleaseWorkspace({ active, canEdit = true, workspaces }: WorkspaceAccess & { active: boolean; canEdit?: boolean }) {
+  const modules = workspaceModules.filter(item => available(workspaces, item.id));
   const [tab, setTab] = useState<'releases' | 'audit'>('releases');
   const [releases, setReleases] = useState<ReleaseTicket[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
@@ -177,7 +179,7 @@ export default function AuditReleaseWorkspace({ active, canEdit = true }: { acti
                 <strong>发版核查清单 ({current.checklist.filter((c) => c.done).length}/{current.checklist.length})</strong>
                 <div className="ops-list">
                   {current.checklist.map((item) => {
-                    const module = workspaceModules.find(entry => entry.id === item.module || entry.name === item.module);
+                    const module = modules.find(entry => entry.id === item.module || entry.name === item.module);
                     return <div key={item.id} className="ops-check-row">
                       <label className="ops-check-row">
                       <input type="checkbox" className="form-check" disabled={!canEdit || busy || searching} checked={item.done} onChange={(e) => {
@@ -267,12 +269,12 @@ export default function AuditReleaseWorkspace({ active, canEdit = true }: { acti
                       ...editing,
                       checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, label: e.target.value } : c)),
                     })} />
-                    <select style={{ flex: 1 }} aria-label="关联栏目" value={workspaceModules.find(module => module.name === item.module)?.id ?? item.module} onChange={(event) => setEditing({
+                    <select style={{ flex: 1 }} aria-label="关联栏目" value={modules.find(module => module.name === item.module || module.id === item.module)?.id ?? ''} onChange={(event) => setEditing({
                       ...editing,
                       checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, module: event.target.value } : c)),
                     })}>
                       <option value="">无关联栏目</option>
-                      {workspaceModules.map(module => <option key={module.id} value={module.id}>{module.name}</option>)}
+                      {modules.map(module => <option key={module.id} value={module.id}>{module.name}</option>)}
                     </select>
                     <button type="button" className="icon-button" aria-label="删除核查项" onClick={() => setEditing({
                       ...editing,

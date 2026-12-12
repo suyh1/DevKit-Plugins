@@ -3,7 +3,7 @@ import { createHash, verify } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { batchNotes, releaseNotes } from './downloads.mjs';
-import { catalogTag, legacyTag, readJson, releaseUrl } from './descriptors.mjs';
+import { catalogTag, legacyTag, readJson } from './descriptors.mjs';
 import { missingAssets, planReleases } from './release-plan.mjs';
 
 const repo = 'suyh1/DevKit-Plugins';
@@ -38,18 +38,16 @@ export async function publish({ gh, commit, bytes, publicKey, pins, load = readF
     'repos/' + repo + '/releases/' + data.id + '/assets?per_page=100')).flat();
   latest();
   const plugins = verified(bytes, publicKey);
-  const legacy = release(legacyTag);
-  if (!legacy) throw new Error('Missing legacy release');
   const index = release(catalogTag);
   const oldIndex = index && assets(index).find(a => a.name === filename);
-  const previousIndex = oldIndex || assets(legacy).find(a => a.name === filename);
+  const previousIndex = oldIndex || assets(release(legacyTag)).find(a => a.name === filename);
   if (!previousIndex) throw new Error('Cannot verify previous catalog');
   const previous = verified(gh('api', 'repos/' + repo + '/releases/assets/' + previousIndex.id,
     '-H', 'Accept: application/octet-stream'), publicKey);
   const batches = planReleases(plugins, pins, previous);
   const pending = [];
   for (const [tag, items] of batches) {
-    const current = tag === legacyTag ? legacy : release(tag);
+    const current = release(tag);
     const missing = missingAssets(tag, items, current ? assets(current) : []);
     for (const item of items) {
       if (digest(await load('dist/' + item.filename)) !== 'sha256:' + item.sha256)
@@ -84,10 +82,6 @@ export async function publish({ gh, commit, bytes, publicKey, pins, load = readF
   }
   const published = assets(release(catalogTag)).find(item => item.name === filename);
   if (published?.digest !== digest(bytes)) throw new Error('Published index digest mismatch');
-  // Keep every old file, including its original signed index, reachable by old hosts.
-  if (!legacy.body?.includes(releaseUrl)) gh('release', 'edit', legacyTag,
-    '--title', 'Legacy plugin downloads / 旧版插件下载',
-    '--notes', '[Latest plugins by category / 前往新版插件分类目录](' + releaseUrl + ')\n\n' + (legacy.body || ''));
   console.log('Verified', plugins.length, 'packages and published', pending.length, 'batches');
 }
 

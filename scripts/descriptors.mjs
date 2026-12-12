@@ -26,6 +26,38 @@ export function validateGuide(spec) {
   }
 }
 
+// Validate the logical providers before expanding one driver into platform packages.
+export function validateContributions(specs) {
+  const claimed = new Map();
+  const resolved = new Map();
+  for (const { id, kind, capability, tools, contributes } of specs) {
+    if (contributes !== undefined && (!contributes || typeof contributes !== 'object' || Array.isArray(contributes) ||
+        Object.keys(contributes).some(key => !['tools', 'workspaces', 'protocols', 'features'].includes(key))))
+      throw new Error('Invalid contributes in ' + id);
+    const declarations = {
+      ...(kind === 'workspace' && { workspaces: [id] }),
+      ...(kind === 'tool' && { tools }),
+      ...(['enhancement', 'runtime'].includes(kind) && { features: [capability] }),
+      ...contributes,
+    };
+    for (const [group, entries] of Object.entries(declarations)) {
+      if (!Array.isArray(entries)) throw new Error('Invalid contributes.' + group + ' in ' + id);
+      for (const name of entries) {
+        if (typeof name !== 'string' || name.length > 64 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name))
+          throw new Error('Invalid contributes.' + group + ' entry in ' + id);
+        const key = group + '.' + name;
+        if (claimed.has(key)) throw new Error('Duplicate contribution ' + key + ' in ' + claimed.get(key) + ' and ' + id);
+        claimed.set(key, id);
+      }
+    }
+    if (!Object.values(declarations).some(entries => entries.length)) throw new Error('Missing contributions in ' + id);
+    if (kind === 'tool' && (!Array.isArray(tools) || tools.length !== declarations.tools.length || tools.some(tool => !declarations.tools.includes(tool))))
+      throw new Error('Worker tools must match contributes.tools in ' + id);
+    resolved.set(id, declarations);
+  }
+  return resolved;
+}
+
 export async function descriptors() {
   const categories = await readJson(path.join(root, 'registry/categories.json'));
   const pins = await readJson(path.join(root, 'registry/versions.json'));
@@ -43,6 +75,8 @@ export async function descriptors() {
       throw new Error('All targets must use one release: ' + id);
     result.push({ ...spec, categoryName, categoryEn, release: pins[ids[0]]?.release });
   }
+  const declarations = validateContributions(result);
+  for (const spec of result) spec.contributes = declarations.get(spec.id);
   const rank = p => Object.keys(categories).indexOf(p.category);
   return result.sort((a,b) => rank(a) - rank(b));
 }

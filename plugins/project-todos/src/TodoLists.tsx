@@ -11,6 +11,7 @@ import type { TodoEditorHandle } from './TodoTextEditor';
 import TodoOutline, { needsTodoFollowUp } from './TodoOutline';
 import TodoSyntaxActions from './TodoSyntaxActions';
 import type { ToolId } from './tools';
+import { available, type Providers } from '../../../sdk/contributions';
 import { parseTodo, todoDateKey, todoReferences, todoStorageLimit, todoTaskTitle } from '../shared/todo-text.mjs';
 import type { TodoReference } from '../shared/todo-text.mjs';
 import './todo-lists.css';
@@ -19,8 +20,9 @@ const TodoTextEditor = lazy(() => import('./TodoTextEditor'));
 type Draft = { base: TodoDocument; body: string };
 type SettingsDraft = { current?: TodoDocument; name: string; published: boolean; reference?: string; imported?: string };
 export type TodoRecovery = { draft: Draft | null; settings: SettingsDraft | null };
-export default function TodoLists({ active, portal = false, canEdit = !portal, onOpenTool, recovery, seed, consumeSeed }: {
+export default function TodoLists({ active, portal = false, canEdit = !portal, onOpenTool, recovery, seed, consumeSeed, workspaces, tools: toolProviders }: {
   active: boolean; portal?: boolean; canEdit?: boolean; onOpenTool?: (tool: ToolId) => void; recovery?: TodoRecovery;
+  workspaces?: Providers; tools?: Providers;
   seed?: { text: string }; consumeSeed?: () => void;
 }) {
   const guard = useWorkspaceGuard();
@@ -184,10 +186,14 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
     if (reference.kind === 'tool') {
       const query = reference.name.toLowerCase();
       const module = workspaceModules.find(item => item.id === query || item.name.toLowerCase() === query);
-      if (module) { if (guard(module.id)) openWorkspaceLink(module.id); return; }
+      if (module) {
+        if (!available(workspaces, module.id)) (portal ? feedback : setMessage)('引用的栏目当前不可用。');
+        else if (guard(module.id)) openWorkspaceLink(module.id);
+        return;
+      }
       const tool = tools.find(item => item.id === query || item.name.toLowerCase() === query);
       if (!onOpenTool) feedback('此工具可在 DevKit 桌面端打开。');
-      else if (tool) onOpenTool(tool.id);
+      else if (tool && available(toolProviders, tool.id)) onOpenTool(tool.id);
       else setMessage(`找不到工具“${reference.name}”。`);
       return;
     }
@@ -282,7 +288,7 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
             <p><kbd>Alt+S</kbd> 开始　<kbd>Alt+O</kbd> 打开引用　<kbd>Ctrl/⌘+Shift+A</kbd> 归档　<kbd>Ctrl/⌘+S</kbd> 保存</p>
           </div></FloatingDetails>
         </div>
-        {canEdit && <TodoSyntaxActions active={active} key={sheet.id} model={model} editor={editor} line={line} locked={locked} portal={portal} />}
+        {canEdit && <TodoSyntaxActions active={active} key={sheet.id} model={model} editor={editor} line={line} locked={locked} portal={portal} workspaces={workspaces} />}
         <div className="td-editor-layout" data-outline={outline}>
           <Suspense fallback={<Skeleton kind="editor" label="正在加载编辑器…" />}>
             <TodoTextEditor key={sheet.id} editorRef={setEditor} body={text} readOnly={locked} sourceMode={sourceMode} onChange={edit} onSave={save} onLine={setLine}

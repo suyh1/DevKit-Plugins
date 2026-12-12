@@ -14,6 +14,7 @@ import { jsonTree } from './result-model';
 import { formatJson } from './tools';
 import { opsRequest } from './ops-api';
 import { localFileTimestamp } from '../shared/file-timestamp.mjs';
+import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type ProxyConfig = { listenHost: string; port: number; targetOrigin: string; stripPrefix: string };
 export type ProxyProfile = { id: string; name: string; config: ProxyConfig; running: boolean; port: number; addresses: string[] };
@@ -120,9 +121,10 @@ function CaptureMessage({ capture }: { capture: CaptureEntry }) {
   </>;
 }
 
-export default function TrafficProxyWorkspace({ active, canEdit = true, canControl = true }: {
+export default function TrafficProxyWorkspace({ active, canEdit = true, canControl = true, ...access }: WorkspaceAccess & {
   active: boolean; canEdit?: boolean; canControl?: boolean;
 }) {
+  const canSaveMock = canEdit && canWriteTo(access, 'mock');
   const [tab, setTab] = useState<ProxyTab>('captures');
   const [state, setState] = useState<ProxyState | null>(null);
   const [managing, setManaging] = useState(false);
@@ -278,6 +280,7 @@ export default function TrafficProxyWorkspace({ active, canEdit = true, canContr
   }
 
   async function saveToMock(cap: CaptureEntry) {
+    if (!canSaveMock) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const saved = await opsRequest<{ name: string }>('traffic-proxy', 'save-to-mock', { proxyId: state?.proxyId, id: cap.id });
@@ -400,7 +403,7 @@ export default function TrafficProxyWorkspace({ active, canEdit = true, canContr
                     <button className="secondary-button" onClick={() => void copyText(selectedRow.id).then(() => setNotice('抓包 ID 已复制。'))}><Copy size={13} />复制抓包 ID</button>
                     {selected && <button className="secondary-button" disabled={selected.reqBodyIncomplete} title={selected.reqBodyIncomplete ? '请求正文超出采集范围' : undefined} onClick={() => void copyText(toCurl(selected)).then(() => setNotice('cURL 已复制。'))}><Copy size={13} />复制 cURL</button>}
                     <button className="secondary-button" disabled={busy} onClick={() => void exportHar(selectedRow.id)}><Download size={13} />导出 HAR</button>
-                    {canEdit && selected && <button className="run-button" disabled={busy || !!selected.resBodyNote} title={selected.resBodyNote} onClick={() => void saveToMock(selected)}><Workflow size={13} />一键转存 Mock</button>}
+                    {canSaveMock && selected && <button className="run-button" disabled={busy || !!selected.resBodyNote} title={selected.resBodyNote} onClick={() => void saveToMock(selected)}><Workflow size={13} />一键转存 Mock</button>}
                   </div>
                 </div>
                 <small className="traffic-body-note">

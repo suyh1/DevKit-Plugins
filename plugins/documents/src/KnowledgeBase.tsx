@@ -326,7 +326,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
           )}
         </div>
       </header>
-      {developer && manual?.error && <p className="pc-notice" role="status">
+      {developer && manualRevision && manual?.error && <p className="pc-notice" role="status">
         {portal ? '共享主机暂未提供 Linux 命令手册。' : manual.error}{' '}
         {!portal && onManageManual && <button type="button" className="text-button" onClick={onManageManual}>管理 Linux 命令手册插件</button>}
       </p>}

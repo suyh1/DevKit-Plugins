@@ -10,15 +10,17 @@ import type { FileShareState } from './planning-share-api';
 import type { TodoEditorHandle } from './TodoTextEditor';
 import { planTodoSyntax, todoRepeatRules, todoSyntaxFields, todoViewStates } from './todo-syntax-actions';
 import type { TodoSyntaxAction, TodoSyntaxFields } from './todo-syntax-actions';
+import { available, type Providers } from '../../../sdk/contributions';
 
 const actions = [
   ['check', '验收条件', ListChecks], ['resume', '续做点', Play], ['view', '自定义视图', LayoutList], ['reference', '添加引用', Link2],
   ['wait', '等待回访', CalendarDays], ['dependency', '前置任务', GitBranch], ['repeat', '周期任务', Repeat2], ['defaults', '分组默认', Layers],
 ] as const;
 
-type Props = { active: boolean; model: TodoModel; editor: TodoEditorHandle | null; line: number; locked: boolean; portal: boolean };
+type Props = { active: boolean; model: TodoModel; editor: TodoEditorHandle | null; line: number; locked: boolean; portal: boolean; workspaces?: Providers };
 
-export default function TodoSyntaxActions({ active, model, editor, line, locked, portal }: Props) {
+export default function TodoSyntaxActions({ active, model, editor, line, locked, portal, workspaces }: Props) {
+  const modules = workspaceModules.filter(item => available(workspaces, item.id));
   const [draft, setDraft] = useState<{ action: TodoSyntaxAction; fields: TodoSyntaxFields; model: TodoModel } | null>(null);
   const [error, setError] = useState('');
   const [shares, setShares] = useState<{ id: string; name: string }[]>();
@@ -117,8 +119,8 @@ export default function TodoSyntaxActions({ active, model, editor, line, locked,
               <option value="">选择共享</option>{shares.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
             </select></label> : <p>暂无可引用的共享。</p>)}
             <RelatedLink page="file-shares">查看文件共享</RelatedLink>
-          </> : <label className="pc-field">工作台栏目<select value={workspaceModules.some(item => item.name === fields.primary) ? fields.primary : ''} onChange={event => update({ primary: event.target.value })}>
-            <option value="">选择栏目</option>{workspaceModules.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
+          </> : <label className="pc-field">工作台栏目<select value={modules.some(item => item.name === fields.primary) ? fields.primary : ''} onChange={event => update({ primary: event.target.value })}>
+            <option value="">选择栏目</option>{modules.map(item => <option key={item.id} value={item.name}>{item.name}</option>)}
           </select></label>}
           {input('引用名称', fields.option === '共享' ? '例如 发布材料' : '例如 JSON 格式化')}
         </>}

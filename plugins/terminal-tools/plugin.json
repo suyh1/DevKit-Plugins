@@ -7,7 +7,13 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.0.2",
+  "version": "1.1.0",
+  "contributes": {
+    "workspaces": [],
+    "features": [
+      "terminal-tools"
+    ]
+  },
   "description": "在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。",
   "descriptionEn": "Find previous output, jump to matching lines or save the current terminal buffer.",
   "entry": "主机清单 → 终端 → 高级终端",

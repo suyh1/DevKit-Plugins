@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { available, canWriteTo } from '../sdk/contributions.ts';
+import { descriptors, validateContributions } from '../scripts/descriptors.mjs';
+import { packages } from '../scripts/downloads.mjs';
+
+test('plugins declare additional entries independently from their display names and package IDs', async () => {
+  const specs = await descriptors();
+  const entry = id => specs.find(p => p.id === id);
+  for (const item of packages(specs)) {
+    assert.ok(Object.values(item.contributes).some(ids => ids.length > 0), item.id);
+    if (item.kind === 'tool') assert.deepEqual(item.contributes.tools, item.tools);
+    if (['runtime','enhancement'].includes(item.kind)) assert.deepEqual(item.contributes.features, [item.capability]);
+  }
+  assert.deepEqual(entry('git').contributes.workspaces, ['git']);
+  assert.deepEqual(entry('documents').contributes.workspaces, ['knowledge', 'dev-docs']);
+  assert.deepEqual(entry('mock-data').contributes.workspaces, ['mock']);
+  assert.deepEqual(entry('mock-data').tools, ['mock-data']);
+  assert.deepEqual(entry('mermaid').contributes.tools, ['mermaid-diagram']);
+  assert.deepEqual(entry('remote-desktop').contributes, { workspaces: [], protocols: ['vnc','rdp'] });
+  assert.deepEqual(entry('terminal-tools').contributes, { workspaces: [], features: ['terminal-tools'] });
+  assert.deepEqual(entry('file-transfer').contributes.protocols, ['ftp']);
+  assert.deepEqual(entry('telnet').contributes.protocols, ['telnet']);
+  assert.deepEqual(entry('linux-manual').contributes.features, ['linux-manual']);
+  const drivers = packages([entry('serial-driver')]);
+  assert.equal(drivers.length, 4);
+  for (const driver of drivers) assert.deepEqual(driver.contributes.protocols, ['serial']);
+});
+
+test('invalid or conflicting declarations fail before building any packages', () => {
+  const add = contributes => ({ id:'provider', contributes });
+  for (const value of [null, [], 'name', { protocol:[] }, { tools:null }, { tools:'format' },
+    { features:[''] }, { tools:[10] }, { protocols:['../local'] }, { workspaces:['git','git'] }]) {
+    assert.throws(() => validateContributions([add(value)]), /Invalid|Duplicate/);
+  }
+  const workspace = { id:'team', kind:'workspace' };
+  const worker = { id:'util', kind:'tool', tools:['format'] };
+  assert.throws(() => validateContributions([add({})]), /Missing/);
+  assert.throws(() => validateContributions([workspace, add({workspaces:['team']})]), /Duplicate/);
+  assert.throws(() => validateContributions([worker, add({tools:['format']})]), /Duplicate/);
+  assert.throws(() => validateContributions([{ ...worker, contributes:{ tools:['other'] } }]), /must match/);
+  validateContributions([{ ...workspace, contributes:{ workspaces:[], protocols:['remote'] } }, worker, add({ workspaces:['team','format'] })]);
+});
+
+test('the host must advertise each entry and independently grant writes to the target workspace', () => {
+  for (const providers of [undefined, {}, Object.create({serial:'driver'})]) assert.equal(available(providers, 'serial'), false);
+  assert.equal(available({ serial:'serial-driver-darwin-arm64' }, 'serial'), true);
+  for (const target of ['knowledge','mock']) {
+    const workspaces = { [target]:'plugin' };
+    assert.equal(canWriteTo({workspaces}, target), false);
+    assert.equal(canWriteTo({workspaces, editableWorkspaces:['other']}, target), false);
+    assert.equal(canWriteTo({workspaces, editableWorkspaces:[target]}, target), true);
+    assert.equal(canWriteTo({workspaces:{}, editableWorkspaces:[target]}, target), false);
+  }
+});

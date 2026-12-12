@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "记录发布申请、审批结果、执行状态和回退信息。",
   "descriptionEn": "Record release requests, approvals, execution status and rollback details.",
   "entry": "发布单",
