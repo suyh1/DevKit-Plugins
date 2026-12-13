@@ -344,7 +344,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
                       敏感
                     </label>
                     {canReveal && entry.secret && <button type="button" className="icon-button" aria-label={'显示或隐藏 ' + entry.key}
-                      disabled={!!duplicate && !entry.id && entry.masked} aria-pressed={shown?.id === draft.id && shown.row === entry} onClick={() => void toggleValue(entry)}>
+                      disabled={!active || loading || (!!duplicate && !entry.id && entry.masked)} aria-pressed={shown?.id === draft.id && shown.row === entry} onClick={() => void toggleValue(entry)}>
                       {shown?.row === entry ? <EyeOff size={14} /> : <Eye size={14} />}</button>}
                     <button type="button" className="icon-button" title="复制值" disabled={entry.secret && !(active && canReveal && shown?.id === draft.id && shown.row === entry)}
                       onClick={() => void copyText(entry.masked && active && canReveal && shown?.id === draft.id && shown.row === entry ? shown.value : entry.value)}><Copy size={13} /></button>

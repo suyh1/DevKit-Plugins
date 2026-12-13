@@ -78,3 +78,32 @@ for (const spec of (await descriptors()).filter(p => p.kind === 'workspace')) {
     assert.equal(container.childElementCount, 0);
   });
 }
+
+test('vault waits for the latest masked rows on reactivation and clears revealed values on revoke', async t => {
+  let refresh;
+  const reads = [];
+  const data = reveal => ({ sets: [{ id: 's', version: '1', name: 'Testing', project: '', env: 'dev', updatedAt: '',
+    entries: [{ id: 'k', key: 'EXAMPLE', value: reveal ? 'sample-test' : '', note: '', secret: true, masked: !reveal }] }] });
+  const { container, render } = await mountWorkspace(t, 'env-vault', { active: true, canReveal: true, canEdit: false }, {
+    './ops-api': { opsRequest: async (_, action, input) => {
+      reads.push(input?.reveal === true);
+      if (reads.length === 2) return new Promise(resolve => { refresh = resolve; });
+      return data(input?.reveal);
+    } },
+  });
+  const button = () => container.querySelector('[aria-label="显示或隐藏 EXAMPLE"]');
+  const field = () => container.querySelector('input[aria-label="EXAMPLE 的值"]');
+  await until(button);
+  await render({ active: false });
+  await render({ active: true });
+  assert.equal(button().disabled, true);
+  await act(async () => button().click());
+  assert.deepEqual(reads, [false, false]);
+  await act(async () => refresh(data(false)));
+  assert.equal(button().disabled, false);
+  await act(async () => button().click());
+  assert.equal(field().value, 'sample-test');
+  await render({ canReveal: false });
+  assert.equal(button(), null);
+  assert.equal(field().value, '');
+});
