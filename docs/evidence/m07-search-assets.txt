@@ -1,0 +1,42 @@
+v04eval
+{"cases":62,"correct":50,"missed":0,"wrongTarget":0,"abstained":12,"falsePositive":0,"semanticHits":2,"modelCalls":14,"optional":0,"runtime":"v24.14.1","platform":"win32","arch":"x64"}
+
+search74
+通过桌面和窄屏的总览、工具库与全局搜索，端口精确筛选、否定和拼写纠正。
+
+a8dev
+ℹ pass 15
+ℹ fail 0
+ℹ skipped 0
+mermaid · 已导入并核对 SHA-256 4dc1a81cce5078c61fe32362d81fce286cb54f3864b7168887d6d80bf0a4b345
+task-search · 已导入并核对 SHA-256 58f2936b1ecb88b2d1e14c09abb83d14b528d5b555b5f74a79130f4566cab620
+task-search · 已用本地模型匹配新入口
+mermaid-diagram · 已运行「Mermaid 离线绘图」示例
+mermaid-diagram · 390px 和 1360px 下均可见且无横向溢出
+
+a8host2
+﹣ a failed marker commit restores the exact previous extraction and leaves it usable (2.0895ms) # SKIP
+﹣ all live official packages form one directly usable offline library (0.3231ms) # SKIP
+ℹ pass 58
+ℹ fail 0
+ℹ skipped 2
+
+a8plugin
+DevKit accepted 56 plugin contracts across 4 platforms.
+Host scan: 1441 candidate lines in 172 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+﹣ Linux installs a more-specific exit for ordinary clients and keeps every equal-cost next hop on its own path (0.1558ms) # SKIP
+﹣ Linux forwarding preflights the tunnel and NAT, then rolls back only changed interfaces on a write failure (0.1969ms) # SKIP
+ℹ pass 134
+ℹ fail 0
+ℹ skipped 2
+      Tests  103 passed (103)
+
+port7smoke
+Global sharing settings, file downloads, Todo shortcuts, nested subtasks, syntax and desktop/browser import, export and deletion passed.
+Desktop, portal and independent quick-link transfers, Mock response, shared canvas drawing and mobile layout passed.
+
+t74
+      Tests  698 passed (698)
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0

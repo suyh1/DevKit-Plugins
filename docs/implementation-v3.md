@@ -29,8 +29,8 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 进行中 | 65d7e13 / a5b5011 / 887d507 / 4cc6ab9 | Windows x64 · Node 24.14.1 | 26 工具、18 工作区声明，动态文件参数，实际导出 PNG | [界面](evidence/frozen-image/image-png.png) | 仍需迁出旧结果页、图标和搜索分支 |
 | M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | bce3b9d / ea25e26 | Windows x64 · Node 24.14.1 | 移出 18 组固定权限和环境配置，签名开启及未注册默认关闭，TLS 与服务专项 58 通过 | [实测](evidence/permissions-m07.txt) | 协议分派、后台和生命周期仍有专属代码 |
-| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 9aec005 / 897d9f6 | Windows x64 · Node 24.14.1 | 无内置目录的冻结桌面和服务端通过同源哈希复核，Windows 实测及四平台 CI 成功 | [桌面](evidence/frozen-m07/desktop.json) [服务端](evidence/frozen-m07/service.json) | 固定业务分支、静态测试和平台验证仍未全部迁完 |
-| P01 | 附录 A task-search | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | 本地模型匹配动态入口 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
+| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 06fb6e8 / 53fb410 | Windows x64 · Node 24.14.1 | 签名包声明完整资源文件和浏览器白名单，开发联调 15 通过，权限与资源测试 58 通过、2 跳过 | [复验](evidence/m07-search-assets.txt) | 1441 行候选引用，含误报、旧业务、测试样本和工作流。最终独立重建与冻结待复测 |
+| P01 | 附录 A task-search | 插件 | Codex | M06 | 待验收 | f1d4cfc / 53fb410 | Windows x64 · Node 24.14.1 | 62 条评估与真实模型通过，1360/390 px 停用智能搜索、打包入口、重启用及卸载，320 项首末按钮检查 | [复验](evidence/m07-search-assets.txt) | 最终冻结版待复验 |
 | P02 | 附录 A code-format | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P03 | 附录 A frontend-performance | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P04 | 附录 A git | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
@@ -82,7 +82,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待验收 | 9aec005 / 897d9f6 | Windows x64 · Node 24.14.1 | 冻结 ASAR 空环境安装随机插件，输入 hello 得到 hellohello，卸载后恢复空环境 | [桌面](evidence/frozen-m07/desktop.json) [界面](evidence/frozen-m07/new-tool.png) | 未在同一虚构插件覆盖全部命令、访客授权和帮助 |
 | V02 | 八 打包插件增加删除成品权限 | 两仓 | Codex | M02 | 待验收 | 9aec005 / 897d9f6 | Windows x64 · Node 24.14.1 | 真实访客生成、下载 200，跨用户 403，撤权会话 401，重授权后本人删除 200 | [服务端](evidence/frozen-m07/service.json) | 尚需勾选界面与最终版本复测 |
 | V03 | 八 Mock 修改条数，图片插件增加格式 | 两仓 | Codex | M02/M05 | 待验收 | 887d507 / 4cc6ab9 | Windows x64 · Node 24.14.1 | 同一 ASAR 验证 Mock 10→7，WebP→PNG，导出名称、字节头、帮助及 AVIF 提示，回滚至 1.2.0 | [原版](evidence/frozen-image/image-webp.png) [升级](evidence/frozen-image/image-png.png) [服务](evidence/frozen-image/service.json) | 待最终宿主复验，PNG 无损模式仍显示质量滑块 |
-| V04 | 八 搜索和跨插件跳转 | 两仓 | Codex | M05 | 进行中 | bce3b9d / ea25e26 | Windows x64 · Node 24.14.1 | 62 个真实模型评估案例，50 命中、12 正确不匹配，无误报，2 次语义命中 | [日志](evidence/permissions-m07.txt) | 需验证智能搜索和目标插件分别停用 |
+| V04 | 八 搜索和跨插件跳转 | 两仓 | Codex | M05 | 待验收 | c022faa / a067ec5 / f1d4cfc | Windows x64 · Node 24.14.1 | 名称及完整命令、自然语言、端口、否定和拼写纠正，关闭目标后过期项消失，恢复后再次匹配 | [复验](evidence/m07-search-assets.txt) | 其他跨插件跳转及最后冻结版本待验收 |
 | V05 | 八 分类与目录 | 两仓 | Codex | M04 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | V06 | 八 主题切换 | 两仓 | Codex | M04 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | V07 | 八 界面扩展组合 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
@@ -157,3 +157,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 新增跨仓检查 58f32b0、83df5c2，Actions 49093296522 通过。旧权限断言迁至插件 scripts/test-host-catalog.mjs。初次共享测试出现未知接口 403、未安装的签名包授权被忽略和桌面夹具空字段，均已修复。TLS 首次环境变量误填 1 报 ENOENT，指定 Git 自带 OpenSSL 复测。node --test 共享、协议、TLS 等 9 个文件共 58 项全部通过；主程序构建成功，697 测试通过，启用 DEVKIT_TEST_CROSS_REPO 和 DEVKIT_TEST_CROSS_REPO_UI 后 15 项开发联调通过，test:release 16 和 test:docs 8 通过。插件 134+103 通过、2 个仅 Linux 用例跳过，文档 4 通过。Electron 的 sharing-settings 与 design 均通过。首次修复后的跨仓扫描 1453 行候选、0 新增。冻结夹具释放项目存储后 DEP0137 消失，隔离每个导入尝试后 Windows 临时包 rename EPERM 不再复现。
 
 后续改动为 scripts/dev-regression.mjs 与 electron/search-smoke.cjs，按逻辑插件计数并验证目录与搜索。下一条命令 node scripts/dev-regression.mjs search，并检查共享网页是否按实时声明增加新栏目。
+
+### M05–M07 · 访客界面、搜索、包资源
+
+005ac87 / c022faa 已按访问者投影注册动态页面并验证深链接撤销，698 测试、文档 8 通过，首次漏设 Python 导致跳过 1 项，已补跑。f1d4cfc / a067ec5 将业务搜索测试迁至插件，首次因未安装时的提示和空在线缓存失败。已测试签名临时目录、关闭后的文字命令和重新启用后的语义输入。临时目录外安装被拒后改用系统临时会话。复跑命令 node scripts/dev-regression.mjs search。53fb410 / 06fb6e8 移出固定模型、脚本、手册、驱动文件清单。曾有 2 个旧版资源包用例失败，现按已校验的归档文件表识别只读数据，恢复后 58 通过、2 跳过（实时官方库、系统特定标记失败）。插件 134+103 通过、2 个 Linux 用例跳过。下一步补齐依赖图和可选入口校验，执行两仓独立构建及新一轮冻结验证。
