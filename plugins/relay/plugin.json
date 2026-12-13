@@ -147,6 +147,16 @@
       "badge": "共享",
       "relatedFrom": [
         "lan-hosts"
+      ],
+      "invitePaths": [
+        {
+          "prefix": "routing",
+          "type": "uuid"
+        },
+        {
+          "prefix": "gateway",
+          "type": "ipv4"
+        }
       ]
     }
   ],

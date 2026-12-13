@@ -178,3 +178,9 @@ Export a Report component and reportOptions(options) from the entry in client/in
 Use the file descriptor under tools to set accept, table, image, second, Fields, ResultFields, Preview, Header, onPick and exportSuffix. Source files stay in the session and are excluded from workspace exports. A text tool can return initial parameters from fileOptions(fileName) without smart search. Renderer runClient receives input, options, assetUrl and signal. List browser resources in webAssets, release caches in dispose and enable styles to ship client/ui.css.
 
 Set section, icon, hint, badge and relatedFrom on workspace desktop entries. Use aliases for literal keywords and reserve commands for phrases accepting parameters. Update the [matching checklist](overview-matching.md) and cross-repository cases in tests. Build first, then run npm run test:host. Run node scripts/dev-regression.mjs tool-plugins in DevKit for the full tool interaction suite.
+
+### Visitor access and contextual actions
+
+Each portalAccess rule binds a registered features or protocols slot to a source section, required grants and routes. Permission to see one slot does not expose other slots in the same package. Routes hold the provider revision during a request. The service must still authorize each user, operation and resource.
+
+Use shortcuts with from, action and label on the target workspace. A create action requires a declared permission. An open action may use a fixed prefix. Both workspaces must be visible. Restrict invitePaths to fixed prefixes and uuid or ipv4 values. Run npm run test:host to check signed packages, login, disable, reactivation and denied access.

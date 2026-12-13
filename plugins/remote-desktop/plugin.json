@@ -35,5 +35,30 @@
   "components": [
     "VncSession",
     "RemoteDesktop"
+  ],
+  "portalAccess": [
+    {
+      "group": "protocols",
+      "slot": "rdp",
+      "section": "lan-hosts",
+      "grants": [
+        "rdp"
+      ],
+      "routes": [
+        "open-rdp",
+        "rdp-open"
+      ]
+    },
+    {
+      "group": "protocols",
+      "slot": "vnc",
+      "section": "lan-hosts",
+      "grants": [
+        "rdp"
+      ],
+      "routes": [
+        "vnc-open"
+      ]
+    }
   ]
 }

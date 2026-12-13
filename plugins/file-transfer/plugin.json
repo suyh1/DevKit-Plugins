@@ -28,5 +28,17 @@
   "input": "主机、证书设置与文件",
   "inputEn": "Host, certificate settings and files",
   "output": "目录与传输结果",
-  "outputEn": "Directory listings and transfer results"
+  "outputEn": "Directory listings and transfer results",
+  "portalAccess": [
+    {
+      "group": "protocols",
+      "slot": "ftp",
+      "section": "lan-hosts",
+      "grants": [
+        "terminal",
+        "files"
+      ],
+      "routes": []
+    }
+  ]
 }

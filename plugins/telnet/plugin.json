@@ -28,5 +28,16 @@
   "input": "已保存的 Telnet 连接",
   "inputEn": "A saved Telnet connection",
   "output": "终端输出与连接状态",
-  "outputEn": "Terminal output and connection state"
+  "outputEn": "Terminal output and connection state",
+  "portalAccess": [
+    {
+      "group": "protocols",
+      "slot": "telnet",
+      "section": "lan-hosts",
+      "grants": [
+        "terminal"
+      ],
+      "routes": []
+    }
+  ]
 }

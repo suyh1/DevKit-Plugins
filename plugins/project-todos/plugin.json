@@ -131,7 +131,15 @@
       "icon": "ClipboardList",
       "hint": "纯文本任务与标签",
       "english": "Edit, archive and share plain-text task lists",
-      "badge": "共享"
+      "badge": "共享",
+      "shortcuts": [
+        {
+          "from": "file-shares",
+          "action": "create",
+          "label": "新建引用此共享的待办清单",
+          "permission": "edit"
+        }
+      ]
     }
   ],
   "permissions": [

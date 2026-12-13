@@ -2,15 +2,8 @@
 import type { ReactNode } from 'react';
 import type { WorkspaceModuleId } from './catalog';
 import type { SharingServices } from '../shared/sharing.mjs';
-declare const permissions: {
-    readonly edit: "编辑";
-    readonly send: "发送请求";
-    readonly control: "运行管理";
-    readonly jar: "服务日志";
-    readonly nginx: "Nginx 日志";
-};
-export declare function workspaceRestriction<P extends WorkspaceModuleId>(page: P, ...required: (keyof SharingServices[P] & keyof typeof permissions)[]): string;
-export declare function useWorkspaceGuard(): <P extends WorkspaceModuleId>(page: P, ...required: (keyof SharingServices[P] & keyof typeof permissions)[]) => boolean;
+export declare function workspaceRestriction<P extends WorkspaceModuleId>(page: P, ...required: (keyof SharingServices[P] & string)[]): string;
+export declare function useWorkspaceGuard(): <P extends WorkspaceModuleId>(page: P, ...required: (keyof SharingServices[P] & string)[]) => boolean;
 type ProjectOrigin = {
     name: string;
     id: string;
@@ -23,8 +16,9 @@ export declare function RelatedLink({ page, id, children, onOpen, project }: {
     children: ReactNode;
     onOpen?: () => void;
 }): import("react").JSX.Element | null;
-type CreatePage = 'lan-hosts' | 'projects' | 'jar' | 'nginx' | 'http' | 'mock' | 'project-todos' | 'transfer';
-export declare function CreateRelated({ from, page, resource, beforeOpen, children }: {
+type CreatePage = WorkspaceModuleId;
+export declare function CreateRelated({ from, page, resource, beforeOpen, children, required }: {
+    required?: string;
     beforeOpen?: () => boolean;
     from: WorkspaceModuleId;
     page: CreatePage;

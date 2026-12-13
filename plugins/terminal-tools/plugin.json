@@ -32,5 +32,16 @@
   "outputEn": "Located lines and text ready to save",
   "components": [
     "TerminalTools"
+  ],
+  "portalAccess": [
+    {
+      "group": "features",
+      "slot": "terminal-tools",
+      "section": "lan-hosts",
+      "grants": [
+        "terminal"
+      ],
+      "routes": []
+    }
   ]
 }

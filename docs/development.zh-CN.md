@@ -202,3 +202,9 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 文件工具通过 tools 下的 file 声明 accept、table、image、second、Fields、ResultFields、Preview、Header、onPick 和 exportSuffix。文件本身保留在临时会话，工作区导出不包含原始文件。文本文件的 fileOptions(fileName) 可在没有智能搜索时返回初始参数。渲染器的 runClient 接收 input、options、assetUrl 与 signal，资源需列入 webAssets。停用时通过 dispose 释放缓存。配套样式放在 client/ui.css 并启用 styles。
 
 共享栏目的 desktop 声明用 section、icon、hint、badge 和 relatedFrom 设置分组、图标、短提示、标记和相关帮助入口。aliases 仅用于匹配完整别名，commands 还可接收空格后的参数。不要把通用关键词当成参数命令。更新[总览内容匹配清单](overview-matching.md)和 tests 下的跨仓用例，构建后执行 npm run test:host。需要完整工具交互回归时在主程序运行 node scripts/dev-regression.mjs tool-plugins。
+
+### 访客可见范围与关联操作
+
+在 portalAccess 按本包已注册的 features 或 protocols 入口声明 group、slot、来源栏目 section、须同时具备的 grants 和占用的 routes。未授权的协议不会因为同包其他入口可见而获得权限。路由用于把异步请求绑定到当前版本，实际操作仍须校验用户、数据和权限。
+
+工作区入口的 shortcuts 可声明 from、action、label。create 必须声明本入口已有的 permission，open 可使用固定 prefix。来源和目标同时开放时才显示。invitePaths 仅可声明固定的路径前缀和 uuid 或 ipv4 类型。用 npm run test:host 检查真实签名包及登录、停用、恢复和越权路径。

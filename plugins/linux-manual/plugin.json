@@ -28,5 +28,14 @@
   "input": "命令名、用法片段或中文关键词",
   "inputEn": "A command, a usage example or a Chinese keyword",
   "output": "定位到匹配段落的只读手册，停用后仍保留自建文档和副本",
-  "outputEn": "Read-only chapters open at the matching passage. Disabling the plugin keeps user documents and copies."
+  "outputEn": "Read-only chapters open at the matching passage. Disabling the plugin keeps user documents and copies.",
+  "portalAccess": [
+    {
+      "group": "features",
+      "slot": "linux-manual",
+      "section": "dev-docs",
+      "grants": [],
+      "routes": []
+    }
+  ]
 }

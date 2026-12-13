@@ -137,7 +137,21 @@
       "hint": "部署手册、排查与交接",
       "english": "Write and share team knowledge in Markdown",
       "badge": "共享",
-      "statusText": "知识库文档保存到知识库，写作草稿保存在本机"
+      "statusText": "知识库文档保存到知识库，写作草稿保存在本机",
+      "shortcuts": [
+        {
+          "from": "jar",
+          "action": "open",
+          "label": "关联手册",
+          "prefix": "related:jar:"
+        },
+        {
+          "from": "nginx",
+          "action": "open",
+          "label": "关联手册",
+          "prefix": "related:nginx:"
+        }
+      ]
     },
     {
       "group": "workspaces",

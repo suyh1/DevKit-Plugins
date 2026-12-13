@@ -223,6 +223,14 @@
       "badge": "共享",
       "relatedFrom": [
         "http"
+      ],
+      "shortcuts": [
+        {
+          "from": "http",
+          "action": "create",
+          "label": "从此接口创建模拟",
+          "permission": "edit"
+        }
       ]
     }
   ],

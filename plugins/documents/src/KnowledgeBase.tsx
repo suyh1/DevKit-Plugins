@@ -31,7 +31,7 @@ import Skeleton from './Skeleton';
 import './knowledge.css';
 
 type LibraryProps = { active: boolean; portal?: boolean; canEdit?: boolean; visitor?: string;
-  manualRevision?: string; onManageManual?: () => void };
+  features?: Record<string,string>; revisions?:Record<string,string>; managePlugin?:(id:string)=>void };
 
 function matchesFolder(page: KnowledgePage, folder: string | null) {
   return folder === null || page.folder === folder || (!!folder && page.folder.startsWith(folder + '/'));
@@ -53,7 +53,10 @@ export default function KnowledgeBase({
   );
 }
 
-function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = '', manualRevision, onManageManual }: LibraryProps) {
+function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = '', features, revisions, managePlugin }: LibraryProps) {
+  const provider=features?.['linux-manual'];
+  const manualRevision=provider && revisions?.[provider];
+  const onManageManual=provider && managePlugin ? ()=>managePlugin(provider) : undefined;
   const { section, name, request } = useDocumentLibrary();
   const developer = section === 'dev-docs';
   const resource = useWorkspaceResource(section),

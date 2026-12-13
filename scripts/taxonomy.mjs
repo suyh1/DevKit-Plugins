@@ -59,6 +59,6 @@ export function classify(spec, vocabulary) {
 
 export function declaration(spec) {
   const fields = ['format','publisher','logicalId','taxonomyVersion','domains','tags','primaryEntry','outcome',
-    'entryOverrides','translations','permissions','actions','provides','requires'];
+    'entryOverrides','translations','permissions','actions','provides','requires','portalAccess'];
   return Object.fromEntries(fields.filter(k=>spec[k] !== undefined).map(k=>[k,spec[k]]));
 }
