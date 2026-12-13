@@ -1,10 +1,9 @@
-const { hostImport } = require('./harness.cjs');
+const { testPackage } = require('./harness.cjs');
 const assert = require('node:assert/strict');
 
 // Render the real signed plugin against a fresh loopback host. No scheduled
 // commands are created. Only delays and a single HTTP 503 are injected.
 module.exports = async function portalPluginSmoke({ window, fixture, js, wait, login, button, fill }) {
-  const { testPackage } = await hostImport('../scripts/test-plugins.mjs');
   await fixture.plugins.importFile(await testPackage('cron-jobs'));
   const viewer = 'plugin-reader', password = 'portal-viewer-fixture';
   const options = {

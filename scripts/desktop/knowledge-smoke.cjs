@@ -1,4 +1,3 @@
-const { hostRequire } = require('./harness.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const { BrowserWindow } = require('electron');
@@ -259,7 +258,7 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
     await until(
       'location.hash.includes("~h") && !document.querySelector(".kb-toc[open]") && document.activeElement.matches(".kb-location") && document.activeElement.textContent==="服务术语"',
     );
-    await hostRequire('./focus-smoke.cjs')(wc, wait, output, narrow);
+    await require('./focus-smoke.cjs')(wc, wait, output, narrow);
     console.log(
       (narrow ? '390px shared browser' : '1440px desktop') +
         ' wrote, previewed, resumed after reload, saved and reopened both articles; confirmed cross-module batch, backlinks, search and section navigation. Editor dimensions ' +
@@ -381,3 +380,8 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
     reader.destroy();
   }
 };
+
+module.exports.access = services => ({
+  services: { ...services, knowledge: { enabled: true, edit: true } },
+  visitors: [{ name: '知识库读者', password: 'knowledge-reader-only', services: { ...services, knowledge: { enabled: true, edit: false } } }],
+});

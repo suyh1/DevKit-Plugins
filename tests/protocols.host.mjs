@@ -227,7 +227,7 @@ test('host import previews duplicates and invalid rows, stores metadata and uses
   assert.equal(lan.monitorTargets().at(-1).port, 3391);
   assert.equal((await lan.hostRequest('import-preview', [{ ...remote, mode: 'vnc', port: 5900 }]))[0].error, undefined);
 });
-const {rdpFixture}=await load('electron/rdp-fixture');
+const {rdpFixture}=await import('../scripts/desktop/rdp-fixture.mjs');
 const {emptySharingServices}=await load('shared/sharing');
 const {createProjectHost}=await load('server/project-host');
 const {createProjectStore}=await load('server/project-store');
