@@ -12,7 +12,7 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
     assert.equal(spec.kind, 'workspace');
     assert.equal(spec.apiVersion, 4);
     const files = await buildWorkspace(spec);
-    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents','relay','whiteboard','remote-desktop'].includes(spec.id));
+    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents','relay','whiteboard','remote-desktop','db-workbench'].includes(spec.id));
     if(spec.id==='remote-desktop'){
       for(const selector of ['.lan-rdp-viewport','.lan-vnc-screen','.lan-session-clipboard'])assert.ok(files['ui.css'].includes(selector),selector);
     }
@@ -46,7 +46,9 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
 
 test('collaboration renderers carry their own styles without host asset paths',async()=>{
   const plugins=await descriptors();
-  for(const [id,marker] of [['mock-data','.mock-layout'],['relay','.relay-modes'],['whiteboard','.board-layout']]){
+  for(const [id,marker] of [['mock-data','.mock-layout'],['relay','.relay-modes'],['whiteboard','.board-layout'],
+    ['whiteboard','.board-comparison'],['git','.git-heading'],['documents','.kb-document-actions'],
+    ['db-workbench','.redis-inline-value'],['db-workbench','.redis-value-toggle']]){
     const files=await buildWorkspace(plugins.find(p=>p.id===id));
     assert.ok(files['ui.css'].includes(marker),id);
     assert.doesNotMatch(files['ui.css'],/url\(\s*['"]?\.\.?\//);
