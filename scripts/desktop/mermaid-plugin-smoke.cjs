@@ -21,6 +21,7 @@ module.exports = async function checkDiagramRecovery(window) {
   for (const action of ['disable','enable']) {
     await js(`document.querySelector('.sidebar-workspace [title="官方插件"]').click()`);
     await waitFor(manager);
+    await js('Array.from(' + manager + '.querySelectorAll("button")).find(b=>b.textContent.trim()==="本机已安装").click()');
     const button = manager + '.querySelector(\'[data-plugin-id="mermaid"] [data-plugin-action="' + action + '"]\')';
     await waitFor(button + ' && !' + button + '.disabled');
     await js(button + '.click()');

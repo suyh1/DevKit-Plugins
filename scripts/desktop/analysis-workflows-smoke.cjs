@@ -24,6 +24,7 @@ module.exports = async function analysisWorkflows(window) {
       find('.task-status') + '?.innerText + " · " + ' + find('.run-button') + '?.innerText')) + ' ' + renderer);
   }
   async function open(id) {
+    assert.ok(entries.some(e=>e.id===id), '未加载工具入口 '+id);
     await js('[...document.querySelectorAll(".tab-close")].reverse().forEach(b=>b.click())');
     await openTool(entries.find((e) => e.id === id).name);
     await wait(id, find('h1') + '?.textContent === ' + JSON.stringify(entries.find((e) => e.id === id).name));
