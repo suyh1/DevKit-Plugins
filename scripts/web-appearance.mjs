@@ -27,18 +27,19 @@ export async function webAppearance(runtime,plugins,temp) {
   const {createTransferLinks}=await load('transfer-links');
   const {runPluginCommand}=await load('plugin-commands');
   const dir=path.join(temp,'web-appearance'),dist=path.join(runtime,'dist');
-  const host=await createProjectHost(await createProjectStore(dir),dist,{});
-  const inbox=await createCollabStore(dir);
-  const links=await createTransferLinks(dir,dist,inbox,plugins,{loopback:true});
-  const themes=()=>plugins.snapshot().extensions.filter(e=>e.tokensVersion);
-  const list=themes();
-  assert.equal(list.length,11);
-  assert.ok(list.every(e=>!e.sharedWith.length));
-  const access=async scope=>{
-    for(const theme of list)await runPluginCommand(plugins,['theme-access',theme.provider,theme.id,scope]);
-  };
-  let child;
+  const projects=await createProjectStore(dir);
+  let host,inbox,links,child;
   try {
+    host=await createProjectHost(projects,dist,{});
+    inbox=await createCollabStore(dir);
+    links=await createTransferLinks(dir,dist,inbox,plugins,{loopback:true});
+    const themes=()=>plugins.snapshot().extensions.filter(e=>e.tokensVersion);
+    const list=themes();
+    assert.equal(list.length,11);
+    assert.ok(list.every(e=>!e.sharedWith.length));
+    const access=async scope=>{
+      for(const theme of list)await runPluginCommand(plugins,['theme-access',theme.provider,theme.id,scope]);
+    };
     await assert.rejects(plugins.shareTheme({id:list[0].provider,entry:list[0].id,revision:'wrong',surfaces:['portal']}));
     await assert.rejects(plugins.shareTheme({id:list[0].provider,entry:list[0].id,revision:list[0].revision,surfaces:['desktop']}));
     const password=randomUUID(),visitor='reader', p=await port();
@@ -76,8 +77,15 @@ export async function webAppearance(runtime,plugins,temp) {
     assert.equal((await exit)[0],0);
     return {...report,revoked:true};
   } finally {
-    if(child?.exitCode===null)child.kill();
-    await links.close();await inbox.close();await host.stop();
+    const errors=[];
+    for(const close of [
+      ()=>{if(child?.exitCode===null)child.kill();},
+      ()=>links?.close(), ()=>inbox?.close(), ()=>host?.stop(), ()=>projects.close(),
+    ]) {
+      try { await close(); } catch(error) { errors.push(error); }
+    }
+    if(errors.length)throw new AggregateError(errors,'网页主题测试未能释放全部资源');
+    await assert.rejects(readFile(path.join(dir,'.lock')),{code:'ENOENT'});
   }
 }
 if(import.meta.main){
