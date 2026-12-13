@@ -1,5 +1,4 @@
-import { fromHost } from './host.mjs';
-const { fixture }=await fromHost("scripts/service-fixture.mjs");
+import { fixture } from './service-fixture.mjs';
 // Runs on A inside the existing isolated relay network fixture.
 import { mkdir, writeFile } from 'node:fs/promises';
 const { discoverGateway, gatewayFiles } = await fixture('relay');

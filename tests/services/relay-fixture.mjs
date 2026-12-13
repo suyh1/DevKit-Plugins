@@ -3,7 +3,7 @@ import { fromHost } from './host.mjs';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-const { fixture }=await fromHost("scripts/service-fixture.mjs");
+import { fixture } from './service-fixture.mjs';
 const { createLanWorkspaces }=await fromHost("server/lan-workspaces.mjs");
 const [role, folder, user] = process.argv.slice(2);
 const directory = folder + '/' + role;

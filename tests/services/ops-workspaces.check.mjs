@@ -1,5 +1,5 @@
 import { fromHost } from './host.mjs';
-const { fixtureSharing, fixture: serviceFixture, serviceTest, createOpsHub }=await fromHost("scripts/service-fixture.mjs");
+import { fixtureSharing, fixture as serviceFixture, serviceTest, createOpsHub } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';

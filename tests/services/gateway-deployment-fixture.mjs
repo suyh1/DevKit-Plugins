@@ -1,5 +1,5 @@
 import { fromHost } from './host.mjs';
-const { fixture }=await fromHost("scripts/service-fixture.mjs");
+import { fixture } from './service-fixture.mjs';
 // Run inside the relay CI client namespaces with a verified SSH profile for A.
 import assert from 'node:assert/strict';
 const { createGatewayDeployment } = await fixture('relay');

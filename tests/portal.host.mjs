@@ -10,7 +10,7 @@ import {root as repo} from '../scripts/descriptors.mjs';
 const checkout=path.resolve(process.env.DEVKIT_HOST_REPO || fileURLToPath(new URL('../../DevKit/',import.meta.url)));
 process.env.DEVKIT_PLUGINS_REPO=repo;
 const load=name=>import(pathToFileURL(path.join(checkout,name+'.mjs')));
-const {fixture:serviceFixture,fixtureSharing,guestFixtures}=await load('scripts/service-fixture');
+const {fixture:serviceFixture,fixtureSharing,guestFixtures}=await import('./services/service-fixture.mjs');
 const {createKnowledgeBase}=await serviceFixture('documents');
 const {emptySharingServices,visitorServices}=await load('shared/sharing');
 const {configureOfficialPlugins}=await load('server/official-plugins');

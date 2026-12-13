@@ -1,6 +1,6 @@
 import { fromHost } from './host.mjs';
 const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
-const { fixtureSharing, fixture: serviceFixture, serviceTest, guestFixtures }=await fromHost("scripts/service-fixture.mjs");
+import { fixtureSharing, fixture as serviceFixture, serviceTest, guestFixtures } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';

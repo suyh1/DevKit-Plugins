@@ -1,6 +1,6 @@
 import { fromHost } from './host.mjs';
 const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
-const { fixture: serviceFixture, serviceTest, createOpsHub }=await fromHost("scripts/service-fixture.mjs");
+import { fixture as serviceFixture, serviceTest, createOpsHub } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -15,7 +15,7 @@ const { createFleetRadar } = await serviceFixture('fleet-radar');
 
 const { createKnowledgeBase } = await serviceFixture('documents');
 const { createOfficialPluginStore }=await fromHost("server/official-plugins.mjs");
-const { mockFixture }=await fromHost("scripts/service-fixture.mjs");
+import { mockFixture } from './service-fixture.mjs';
 
 serviceTest('W01 traffic-proxy forwards live HTTP, injects chaos status & JSON patch, and exports HAR', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'devkit-proxy-'));

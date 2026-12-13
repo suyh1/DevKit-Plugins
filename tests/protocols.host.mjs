@@ -15,7 +15,7 @@ import {root as repo} from '../scripts/descriptors.mjs';
 const checkout=path.resolve(process.env.DEVKIT_HOST_REPO || fileURLToPath(new URL('../../DevKit/',import.meta.url)));
 process.env.DEVKIT_PLUGINS_REPO=repo;
 const load=name=>import(pathToFileURL(path.join(checkout,name+'.mjs')));
-const {fixture,serviceTest}=await load('scripts/service-fixture');
+const {fixture,serviceTest}=await import('./services/service-fixture.mjs');
 import {ftpFixture} from '../scripts/ftp-fixture.mjs';
 const {createOfficialPluginStore}=await load('server/official-plugins');
 const {createLanWorkspaces}=await load('server/lan-workspaces');

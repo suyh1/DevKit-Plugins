@@ -45,6 +45,10 @@ jobs:
         run: npm run test:services
         env:
           DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
+      - name: Check signed services, recovery and cross-session isolation
+        run: npm run test:integration
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
       - name: Run signed packages on an isolated desktop
         shell: bash
         working-directory: .devkit-host

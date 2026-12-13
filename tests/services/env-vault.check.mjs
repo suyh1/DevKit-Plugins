@@ -1,5 +1,4 @@
-import { fromHost } from './host.mjs';
-const { fixture: serviceFixture, serviceTest, createOpsHub }=await fromHost("scripts/service-fixture.mjs");
+import { fixture as serviceFixture, serviceTest, createOpsHub } from './service-fixture.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';

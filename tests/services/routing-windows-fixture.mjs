@@ -1,5 +1,4 @@
-import { fromHost } from './host.mjs';
-const { fixture }=await fromHost("scripts/service-fixture.mjs");
+import { fixture } from './service-fixture.mjs';
 // Native NetTCPIP integration on a disposable Windows CI runner; never run against a workstation.
 import assert from 'node:assert/strict';
 const { block, discoverGateway, overlaps, gatewayOperation, gatewayFiles, discoverRouting, applyRouting, routingManagementSession } = await fixture('relay');

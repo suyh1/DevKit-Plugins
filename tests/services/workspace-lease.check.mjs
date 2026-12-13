@@ -1,5 +1,5 @@
 import { fromHost } from './host.mjs';
-const { fixture: serviceFixture, serviceTest }=await fromHost("scripts/service-fixture.mjs");
+import { fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
 const { createRdpSessions, createVncSockets } = await serviceFixture('remote-desktop');
 const { createRelay } = await serviceFixture('relay');
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 import { fromHost, hostDependency } from './host.mjs';
-const { fixtureSharing, fixture: serviceFixture, serviceTest }=await fromHost("scripts/service-fixture.mjs");
+import { fixtureSharing, fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
 import assert from 'node:assert/strict';
 const { createRelay, tcp, discoverRouting, applyRouting, verifyRouting, block, discoverGateway, overlaps, gatewayFiles, gatewayArchive } = await serviceFixture('relay');
 import net from 'node:net';

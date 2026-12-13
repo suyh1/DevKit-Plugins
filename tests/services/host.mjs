@@ -11,3 +11,4 @@ process.env.DEVKIT_PLUGINS_REPO=root;
 process.env.DEVKIT_TEST_PLUGINS='1';
 export const fromHost=source=>import(pathToFileURL(path.resolve(host,source)));
 export const hostDependency=createRequire(path.join(host,'package.json'));
+export const hostDirectory=folder=>path.resolve(host,folder);
