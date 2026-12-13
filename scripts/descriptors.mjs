@@ -75,24 +75,29 @@ export function validateContributions(specs) {
   return resolved;
 }
 
-export async function descriptors() {
+export async function descriptors(rootDirectory = root) {
   const vocabulary = {};
   for (const key of ['categories','domains','tags','entry-groups']) {
-    vocabulary[key] = await readJson(path.join(root,'registry',key+'.json'));
-    checkVocabulary(vocabulary[key],key === 'categories');
+    vocabulary[key] = await readJson(path.join(rootDirectory,'registry',key+'.json'));
+    checkVocabulary(vocabulary[key],key === 'categories',key);
   }
   const {categories} = vocabulary;
-  const pins = await readJson(path.join(root, 'registry/versions.json'));
-  const folders = await readdir(path.join(root, 'plugins'), {withFileTypes:true});
+  const pins = await readJson(path.join(rootDirectory, 'registry/versions.json'));
+  const folders = await readdir(path.join(rootDirectory, 'plugins'), {withFileTypes:true});
   const result = [];
   for (const id of folders.filter(d => d.isDirectory()).map(d => d.name).sort()) {
-    const spec = await readJson(path.join(root, 'plugins', id, 'plugin.json'));
-    if (spec.id !== id || !Object.hasOwn(categories, spec.category) || ![1,2,3,4].includes(spec.apiVersion))
+    const spec = await readJson(path.join(rootDirectory, 'plugins', id, 'plugin.json'));
+    if (!Object.hasOwn(categories, spec.category)) throw Error(id + ': category: unregistered ' + spec.category);
+    if (spec.id !== id || ![1,2,3,4].includes(spec.apiVersion))
       throw new Error('Invalid plugin descriptor: ' + id);
     validateGuide(spec);
     const {zh:categoryName,en:categoryEn} = categories[spec.category];
     const ids = spec.targets?.map(target => id + '-' + target) ?? [id];
-    if (new Set(ids).size !== ids.length || !ids.length) throw Error(id+': duplicate or missing target');
+    if (!ids.length) throw Error(id + ': targets: missing platform');
+    for (const [i,target] of (spec.targets ?? []).entries()) {
+      if (spec.targets.indexOf(target)!==i) throw Error(id + ': targets[' + i + ']: duplicate platform ' + target);
+      if (!Object.hasOwn(targets,target)) throw Error(id + ': targets[' + i + ']: unknown platform ' + target);
+    }
     const tags = new Set(ids.map(key => pins[key]?.release));
     if (tags.size !== 1 && ids.every(key => pins[key]?.version === spec.version))
       throw new Error('All targets must use one release: ' + id);

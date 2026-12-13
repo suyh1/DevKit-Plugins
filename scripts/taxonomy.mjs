@@ -1,6 +1,6 @@
 import { entries, validateDeclaration } from '../sdk/plugin-contract-v2.mjs';
 
-export function checkVocabulary(records, hierarchy=false) {
+export function checkVocabulary(records, hierarchy=false, section='vocabulary') {
   const visited = new Set(), active = new Set();
   function visit(key) {
     if (visited.has(key)) return;
@@ -8,7 +8,7 @@ export function checkVocabulary(records, hierarchy=false) {
     if (!Object.hasOwn(records,key) || row.id !== key || !['zh','en','definition','boundary'].every(k => row[k]?.trim()) ||
         !Number.isInteger(row.order) || !['active','deprecated'].includes(row.status))
       throw Error('Invalid vocabulary record: ' + key);
-    if (active.has(key)) throw Error('Cyclic replacement: ' + key);
+    if (active.has(key)) throw Error('Cyclic replacement: ' + section + '.' + [...active, key].join('.replacements -> '));
     active.add(key);
     if (hierarchy && (row.parent !== (key.includes('.') ? key.split('.')[0] : null) ||
         row.parent && !Object.hasOwn(records,row.parent))) throw Error('Invalid parent: '+key);
@@ -20,7 +20,12 @@ export function checkVocabulary(records, hierarchy=false) {
 }
 
 export function classify(spec, vocabulary) {
-  validateDeclaration(spec);
+  try { validateDeclaration(spec); }
+  catch (error) {
+    if (error.message.endsWith(': invalid primaryEntry'))
+      throw Error(spec.id + ': invalid primaryEntry: ' + String(spec.primaryEntry), {cause:error});
+    throw error;
+  }
   const translations = {};
   const requireId = (section,key) => {
     const table = vocabulary[section];

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {tmpdir} from 'node:os';
+import {readFile, mkdtemp, mkdir, rm, writeFile} from 'node:fs/promises';
 import {descriptors,targets} from '../scripts/descriptors.mjs';
 import {entries,filterCatalog,validateVariants} from '../sdk/plugin-contract-v2.mjs';
 import {classify,checkVocabulary} from '../scripts/taxonomy.mjs';
@@ -40,6 +42,35 @@ test('C06 invalid declarations report the offending field and plugin',()=>{
   copy.data.replacements=['code'];copy.code.replacements=['data'];
   assert.throws(()=>checkVocabulary(copy),/Cyclic/);
 });
+test('C06 descriptor build rejects invalid sources with actionable paths before producing packages',async t=>{
+  const dir=await mkdtemp(path.join(tmpdir(),'devkit-taxonomy-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const put=(file,obj)=>writeFile(path.join(dir,file),JSON.stringify(obj));
+  await mkdir(path.join(dir,'registry'));
+  await mkdir(path.join(dir,'plugins','mock-data'),{recursive:true});
+  for(const [name,table] of Object.entries(vocabulary)) await put('registry/'+name+'.json',table);
+  await put('registry/versions.json',{});
+  const filename='plugins/mock-data/plugin.json';
+  const original=JSON.parse(await readFile(new URL('../'+filename,import.meta.url)));
+  await put(filename,original);
+  assert.equal((await descriptors(dir))[0].id,original.id);
+  for (const [partial,diagnostic] of [
+    [{domains:['unknown']},/mock-data: .*domains[.]unknown/],
+    [{category:'task.unknown'},/mock-data: category: .*task[.]unknown/],
+    [{targets:['win32-x64','win32-x64']},/mock-data: targets.1.: duplicate platform win32-x64/],
+    [{primaryEntry:'tools/missing'},/mock-data: invalid primaryEntry: tools[/]missing/],
+    [{entryOverrides:{'tools/missing':{category:'task.lookup'}}},/mock-data: invalid entryOverrides[.]tools[/]missing/],
+  ]) {
+    await put(filename,{...original,...partial});
+    await assert.rejects(descriptors(dir),diagnostic);
+  }
+  const copy=structuredClone(vocabulary.domains);
+  copy.data.replacements=['code'];copy.code.replacements=['data'];
+  await put(filename,original);
+  await put('registry/domains.json',copy);
+  await assert.rejects(descriptors(dir),/Cyclic replacement: domains[.].*replacements.*(?:data|code)/);
+});
+
 test('C08 filters must match one visible entry, never different slots',()=>{
   const item={...mock,domains:['data'],entryOverrides:{'workspaces/mock':{category:'task.verify',domains:['api']}}};
   assert.deepEqual(filterCatalog([item],{domains:['api'],categories:['task.create']}),[]);
