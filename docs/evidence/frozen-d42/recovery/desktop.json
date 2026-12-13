@@ -1,0 +1,142 @@
+{
+  "before": {
+    "app.asar": "dbf8b56a0ece9aac26f131b7bbc2fe8552ee67bd0eac8af49a0f3c9e0e4d370e",
+    "DevKit_3.7.0_x64-setup.exe": "2d82e8911433c774906da1d9f89339a5db918bcd1d24865b34f4ff85c767abd5",
+    "DevKit.exe": "560baa4e683c517853abc1c7ebe8b6f7b8a0e1d696c4a8152c62e69400611600",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "9b2d3644343205743a065455c2dcc1055fafb1c8a9ff987cbb7019e9ab262439"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "mock-data",
+      "version": "1.2.0",
+      "sha256": "034c497fc6a7a97e030e38ec8ee93947e1300df302622c5659ab3f40e96d2aa9"
+    },
+    {
+      "install": "image-tools",
+      "version": "1.2.0",
+      "sha256": "4d849ef0e47b73ce62656fbb3fb9eddd84ea567ac1f38401ec20d110a8d94e25"
+    },
+    {
+      "install": "project-archive",
+      "version": "1.2.0",
+      "sha256": "bd2d4f7243b066dc3c21fd51a4a6a91de874fa762b6a7deac869f50839b86752"
+    },
+    {
+      "install": "theme-brutalist",
+      "version": "1.0.0",
+      "sha256": "2c4e126a12b5cb1fdf541b79d97a55e0e3f0a389bc7add8107b0f083f67579e6"
+    },
+    {
+      "install": "theme-cyber",
+      "version": "1.0.0",
+      "sha256": "db0ac2c4b5034c51f89b05be4dd7bc602c99ad7334b4d51ea783aabc2aad0cf7"
+    },
+    {
+      "install": "theme-editorial",
+      "version": "1.0.0",
+      "sha256": "fab7a532950afdec2d3497d894842a8146b9bf2deb2a0938e8df1ae1d206a07f"
+    },
+    {
+      "install": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f"
+    },
+    {
+      "install": "theme-gradient",
+      "version": "1.0.0",
+      "sha256": "d38ef9c156459504e80f23dd7311fb28a70db5c48b9a5880efb59b92c28536c1"
+    },
+    {
+      "install": "theme-minimal",
+      "version": "1.0.0",
+      "sha256": "2b22642215e317ea79476250beac0d3084d4c39aa492fad3f707aa2a5b2c2010"
+    },
+    {
+      "install": "theme-nord",
+      "version": "1.0.0",
+      "sha256": "fcca05e511576a9013f692ad7c850e9d2a85213a58fab9578763e120b7c70460"
+    },
+    {
+      "install": "theme-organic",
+      "version": "1.0.0",
+      "sha256": "f255f4eebcfdaaaf3821793ea2e2b6dc4d94aa6d72a249c5785844d16a3d4802"
+    },
+    {
+      "install": "theme-retro",
+      "version": "1.0.0",
+      "sha256": "ecdb691b68f02b0d054570f83ca18202ff7c43fcd0ae30f2a776a2107876ac23"
+    },
+    {
+      "install": "theme-soft",
+      "version": "1.0.0",
+      "sha256": "f3fa0447459263c5738177c9c98340e06d078e26e64170c968861a8a8e95c7ff"
+    },
+    {
+      "install": "theme-sunset",
+      "version": "1.0.0",
+      "sha256": "ce9391de3757389f241cbf5e0588a5e180e9d248db5479d7f2ebbf73215b8f08"
+    },
+    {
+      "install": "ui-accent-card",
+      "version": "1.0.0",
+      "sha256": "83dd3a7931ba831ff4b059d412ff08621b82b0c6bb7614514f041f48ec813885"
+    },
+    {
+      "install": "ui-favorites-widget",
+      "version": "1.0.0",
+      "sha256": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583"
+    },
+    {
+      "install": "ui-recent-widget",
+      "version": "1.0.0",
+      "sha256": "d2fd7cf362cbd07223d03a6d4d548472f7872fcaf62bb2280463198ea1761ffd"
+    },
+    {
+      "install": "ui-right-frame",
+      "version": "1.0.0",
+      "sha256": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f"
+    },
+    {
+      "install": "ui-roomy-navigation",
+      "version": "1.0.0",
+      "sha256": "5aef0d24c1cb8262c0eb85080ffa92ec774090f89fb8b41a38849516addd491b"
+    },
+    {
+      "install": "ui-side-navigation",
+      "version": "1.0.0",
+      "sha256": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0"
+    },
+    {
+      "install": "ui-stack-overview",
+      "version": "1.0.0",
+      "sha256": "4e5ed45af5ead2260eb5dfaeb89e4886b8e119621f38fe37acc6ac3d2f0b0858"
+    },
+    {
+      "install": "ui-tab-counter",
+      "version": "1.0.0",
+      "sha256": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e"
+    },
+    {
+      "blockedFramesMs": 5081,
+      "theme": "brutalist"
+    },
+    {
+      "draft": true,
+      "retry": true
+    },
+    {
+      "simulatedInterruptedStarts": 2,
+      "disabled": true,
+      "baseAfterReload": true
+    }
+  ],
+  "after": {
+    "app.asar": "dbf8b56a0ece9aac26f131b7bbc2fe8552ee67bd0eac8af49a0f3c9e0e4d370e",
+    "DevKit_3.7.0_x64-setup.exe": "2d82e8911433c774906da1d9f89339a5db918bcd1d24865b34f4ff85c767abd5",
+    "DevKit.exe": "560baa4e683c517853abc1c7ebe8b6f7b8a0e1d696c4a8152c62e69400611600",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "9b2d3644343205743a065455c2dcc1055fafb1c8a9ff987cbb7019e9ab262439"
+  }
+}
