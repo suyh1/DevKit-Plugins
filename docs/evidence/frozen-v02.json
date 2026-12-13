@@ -1,0 +1,83 @@
+{
+  "before": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "c02355076c26f84b2dfe7e60a3a3131299a50778b06086cb5f65a938f5900a5f"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "2114113fb51d14e5a197ab5ef930dbefa771a162ed50058d1e64464f65088ca8"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "ad9c2f615b52f9be06262d6afe4792d82ecbbc5198dac7fd54027a9e6bfe97da"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "bfbf0538bffd7b19290df8717b9a08d22d2a06e45c07228019cb70731f59debb"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "9e443dd0abce453f11c6d64239270a17adfff066a74c993978627c45453054df"
+    }
+  ],
+  "installs": [
+    {
+      "id": "proof-afd10881ac9346ea9560b93d979efb06",
+      "version": "1.0.0",
+      "sha256": "4ff94685eb4fdace669f718a1f2346e9eafe5fa165fd468b34d7c6a3a0d45139"
+    },
+    {
+      "id": "mock-data",
+      "version": "1.2.0",
+      "sha256": "84d87c25f85ac92a725415ac984323523a027c276ea8e0fbfadae7828999b626"
+    },
+    {
+      "id": "mock-data",
+      "version": "9.0.0",
+      "sha256": "ad4d4c30def25647d3e44191db4e34f960fa7bf6f230f618088974669b5b1580"
+    },
+    {
+      "id": "project-archive",
+      "version": "1.2.0",
+      "sha256": "4bab772f11ab994185bd3c04996a08600cea657d8d00d7e3960710eaac11ed30"
+    },
+    {
+      "id": "project-archive",
+      "version": "9.0.0",
+      "sha256": "190de96d316d7d6beaebfc406fd2ebb406d1fccbd23b86fb19fe134b8e869e95"
+    }
+  ],
+  "audit": [
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "success",
+    "denied-or-failed"
+  ],
+  "after": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "c02355076c26f84b2dfe7e60a3a3131299a50778b06086cb5f65a938f5900a5f"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "2114113fb51d14e5a197ab5ef930dbefa771a162ed50058d1e64464f65088ca8"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "ad9c2f615b52f9be06262d6afe4792d82ecbbc5198dac7fd54027a9e6bfe97da"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "bfbf0538bffd7b19290df8717b9a08d22d2a06e45c07228019cb70731f59debb"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "9e443dd0abce453f11c6d64239270a17adfff066a74c993978627c45453054df"
+    }
+  ]
+}

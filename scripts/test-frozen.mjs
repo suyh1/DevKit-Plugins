@@ -1,4 +1,5 @@
 // Use an extracted, read-only standalone service built from the same commit as the desktop.
+import { upgradeFixtures, exerciseArchive, exerciseMock } from './upgrade-fixtures.mjs';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync, sign, randomUUID} from 'node:crypto';
 import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
@@ -42,6 +43,9 @@ try {
   assert.equal(store.snapshot().registry.tools[id],id);
   const tool=await import(pathToFileURL(store.publicFile(id,'tool.js')));
   assert.equal(tool.default('hi',2),'hihi');
+  const out=await upgradeFixtures(temp);
+  const upgrades=JSON.parse(await readFile(path.join(out,'dev-plugins.json')));
+  let audit;
   const data=JSON.parse(await readFile('dist/official-plugins.json'));
   for (const key of ['mock-data','project-archive']) {
     const item=data.plugins.find(p=>p.id===key);
@@ -53,12 +57,14 @@ try {
     for (const [name,file] of Object.entries(zip.files)) if (name!=='plugin.json') files[name]=await file.async('nodebuffer');
     await install(manifest,files);
     const original=store.current(key);
-    const changed=structuredClone(manifest);
-    changed.version='9.0.0';
-    changed.description+='（隔离升级）';
-    changed.desktop[0].commands=[...(changed.desktop[0].commands??[]),'检查独立升级'];
-    await install(changed,files);
-    assert.ok(store.snapshot().desktop.find(e=>e.provider===key).commands.includes('检查独立升级'));
+    const upgrade=upgrades.plugins.find(item=>item.id===key);
+    const candidate=await JSZip.loadAsync(await readFile(path.join(out,upgrade.filename)),{checkCRC32:true});
+    const next=JSON.parse(await candidate.file('plugin.json').async('string'));
+    const assets={};
+    for(const [name,entry] of Object.entries(candidate.files)) if(name!=='plugin.json') assets[name]=await entry.async('nodebuffer');
+    await install(next,assets);
+    if(key==='mock-data') await exerciseMock(store);
+    else audit=await exerciseArchive(store,temp);
     assert.equal(store.current(id).version,'1.0.0');
     await store.change(key,'disable');
     assert.equal(store.current(key),undefined);
@@ -73,5 +79,5 @@ try {
   assert.deepEqual(store.list(),[]);
   const after=await hashes();
   assert.deepEqual(after,before);
-  console.log(JSON.stringify({before,installs,after},null,2));
+  console.log(JSON.stringify({before,installs,audit,after},null,2));
 } finally { await rm(temp,{recursive:true,force:true}); }
