@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {once}=require('node:events');
 const {setTimeout:delay}=require('node:timers/promises');
-const {origin,cookie,transfer,profile,output,themes}=JSON.parse(process.env.DEVKIT_WEB_CASE);
+const {origin,cookie,transfer,profile,output,themes,live}=JSON.parse(process.env.DEVKIT_WEB_CASE);
 delete process.env.DEVKIT_WEB_CASE;
 app.setPath('userData',profile);
 app.setPath('sessionData',profile);
@@ -72,9 +72,22 @@ app.whenReady().then(async()=>{
         }
       }
     }
-    checks.push(async()=>{
+    checks.push(async phase=>{
       win.webContents.sendInputEvent({type:'mouseMove',x:5,y:5});
       await js('window.dispatchEvent(new Event("focus"))');
+      if(phase==='original'||phase==='upgraded'){
+        await wait(select+'?.options.length===12','shared themes '+phase);
+        if(!await js(q(menu)+'.open'))await click(menu+' summary');
+        await click('.web-theme button[value="light"]');
+        for(const {id} of themes){
+          await choose(id);
+          await click('.web-theme-actions button:last-child');
+          const radius=await js('getComputedStyle(document.documentElement).getPropertyValue("--panel-radius").trim()');
+          if(phase==='upgraded')assert.equal(radius,'17px',target+' '+id);
+          else assert.notEqual(radius,'17px',target+' '+id);
+        }
+        return;
+      }
       await wait(select+'?.options.length===1 && document.documentElement.dataset.themeStyle==="default"','revocation');
     });
   }
@@ -82,5 +95,15 @@ app.whenReady().then(async()=>{
   process.send({cases,themes:themes.length,surfaces:['portal','transfer'],widths:[1360,390]});
   assert.equal((await response)[0],'revoked');
   await Promise.all(checks.map(check=>check()));
+  if(live){
+    let previous='revoked';
+    for(const phase of ['original','reauthorize','upgraded','removed','done']){
+      const message=once(process,'message');
+      process.send(previous);
+      assert.equal((await message)[0],phase);
+      if(phase!=='done')await Promise.all(checks.map(check=>check(phase)));
+      previous=phase;
+    }
+  }
   app.exit(0);
 }).catch(error=>{console.error(error.stack);app.exit(1)});

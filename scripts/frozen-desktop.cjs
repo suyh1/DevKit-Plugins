@@ -247,6 +247,49 @@ async function check(w) {
       events.push({install:item.id,version:item.version,sha256:item.sha256});
       console.log(item.id,item.version);
     }
+    if(process.argv.includes('--theme-updates')){
+      const directory=path.join(fixtures,'theme-update');
+      const updates=JSON.parse(fs.readFileSync(path.join(directory,'official-plugins.json'))).plugins;
+      const themes=(await snapshot()).extensions.filter(e=>e.tokensVersion);
+      assert.equal(themes.length,11);
+      assert.equal(updates.length,themes.length);
+      const q=selector=>'document.querySelector('+JSON.stringify(selector)+')';
+      const click=selector=>js(q(selector)+'.click()');
+      const radius='getComputedStyle(document.querySelector(".settings-section")).borderRadius';
+      await click('.sidebar button[title="设置"]');
+      await wait(q('.extension-options')+'?.checkVisibility()', 'settings');
+      await click('.settings-page [aria-label="明暗模式"] button[value="light"]');
+      await wait('document.documentElement.dataset.theme==="light"','light');
+      for(const ext of themes){
+        const update=updates.find(item=>item.id===ext.provider);
+        const option='input[name=theme-style][value="'+ext.id+'"]';
+        const applied='document.documentElement.dataset.themeStyle===';
+        if(!await js(q('.setting-theme-library [popover]')+'?.matches(":popover-open")'))
+          await click('.setting-theme-library summary');
+        await wait(q(option),'original '+ext.id);
+        await click(option);
+        await wait(q('.theme-picker .primary-button'),'apply '+ext.id);
+        await click('.theme-picker .primary-button');
+        await wait(applied+JSON.stringify(ext.id),'active '+ext.id);
+        const original=await js(radius);
+        assert.notEqual(original,'17px');
+        dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(directory,update.filename)]});
+        const preview=await request('preview-import');
+        assert.equal(await request('import',{...preview,confirmSchedule:true}),ext.provider);
+        assert.equal((await snapshot()).revisions[ext.provider],update.sha256);
+        await wait(applied+JSON.stringify(ext.id)+' && '+radius+'==="17px"','upgrade '+ext.id);
+        if(ext===themes[0])await capture('theme-updated');
+        const current=(await request('list')).find(p=>p.id===ext.provider);
+        await request('rollback',current);
+        await wait(applied+JSON.stringify(ext.id)+' && '+radius+'==='+JSON.stringify(original),'rollback '+ext.id);
+        await request('uninstall',ext.provider);
+        await wait(applied+'"default" && !'+q(option),'remove '+ext.id);
+        assert.ok(!(await snapshot()).revisions[ext.provider]);
+        events.push({theme:ext.id,original,updated:'17px',sha256:update.sha256,rollback:true,removed:true});
+        console.log('Theme upgrade '+ext.id);
+      }
+      return;
+    }
     if(process.argv.includes('--recovery'))return require('./frozen-recovery.cjs')({w,js,wait,snapshot,events,capture});
     if(process.argv.includes('--layout-review'))return require('./frozen-layout-review.cjs')({w,js,wait,snapshot,request,events,capture,appearance});
     if(prompts){

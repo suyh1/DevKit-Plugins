@@ -87,26 +87,39 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
 if (process.argv.includes('--matrix')) {
   const target = process.platform + '-' + process.arch;
   const baseline = [], candidates = [];
+  const themeDir=path.join(destination,'theme-update');
+  const themes=[];
+  await mkdir(themeDir);
   const originalDir = path.join(destination,'original');
   const patchDir = path.join(destination,'patch');
   await mkdir(originalDir);
   await mkdir(patchDir);
   for (const item of (await read('dist/official-plugins.json')).plugins) {
-    if (['theme','ui'].includes(item.kind) ||
+    if (item.kind==='ui' ||
         (!item.platforms.includes('all') && !item.platforms.includes(target))) continue;
     const bytes = await readFile(path.join('dist',item.filename));
     if (digest(bytes) !== item.sha256) throw Error('Invalid baseline ' + item.id);
-    await writeFile(path.join(originalDir,item.filename),bytes);
-    baseline.push(item);
+    if(item.kind!=='theme'){
+      await writeFile(path.join(originalDir,item.filename),bytes);
+      baseline.push(item);
+    }
     const zip = await JSZip.loadAsync(bytes,{checkCRC32:true});
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     const files = {};
     for (const [name,entry] of Object.entries(zip.files))
       if (!entry.dir && name !== 'plugin.json') files[name] = await entry.async('nodebuffer');
     const version = '9.1.0';
+    if(item.kind==='theme'){
+      const file=manifest.contributes.themes[0].light;
+      files[file]=JSON.stringify({...JSON.parse(files[file]),'panel-radius':'17px'});
+      const archive=await pack(themeDir,{...manifest,version},files);
+      themes.push({...item,version,...archive,url:item.url.replace(item.filename,archive.filename)});
+      continue;
+    }
     const archive = await pack(patchDir,{...manifest,version},files);
     candidates.push({...item,version,...archive,url:item.url.replace(item.filename,archive.filename)});
   }
   await save('original/official-plugins.json',seal({schema:2,plugins:baseline}));
   await save('patch/official-plugins.json',seal({schema:2,plugins:candidates}));
+  await save('theme-update/official-plugins.json',seal({schema:2,plugins:themes}));
 }

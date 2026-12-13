@@ -1,5 +1,7 @@
 # 分类验收复核
 
+**[D41 复核](frozen-d41/README.md)**　D38 的未知接口版本提示问题在 3b99405 修正。D40 和 D41 已验证 v99 提示。下文保留原轮次结论。
+
 2026-12-13 · Windows x64 · Node 24.14.1 · Electron 45
 
 主程序 [017661b](https://github.com/suyh1/DevKit/commit/017661b7ce3ca8ef7acf1c54e1ae3ae7d865558d) 的 [D38 冻结构建](frozen-d38/README.md)。“通过”仅指附录 B 对应断言，未覆盖的交付条件单独列明。复跑 [分类测试](../../tests/taxonomy.test.mjs) 共 10 项，全部通过，无跳过。其中 C06 两项，C10 另由冻结服务实测。

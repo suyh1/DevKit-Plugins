@@ -106,6 +106,7 @@ try {
   let browserThemes;
   if(process.argv.includes('--appearance')) {
     const packages=data.plugins.filter(p=>['theme','ui'].includes(p.kind));
+    const webUpdates=new Map();
     for(const item of packages) {
       const bytes=await readFile(path.join('dist',item.filename));
       assert.equal(digest(bytes),item.sha256);
@@ -127,6 +128,12 @@ try {
       assert.deepEqual(registered(),ext);
       if(ext.tokensVersion) updated['panel-radius']='17px';
       else if(updated.component==='toolLinks')updated.limit=2;
+      if(ext.tokensVersion) {
+        webUpdates.set(key,{
+          upgrade:()=>install(next,{...files,[file]:JSON.stringify(updated)}),
+          restore:()=>install(manifest,files)
+        });
+      }
       await install(next,{...files,[file]:JSON.stringify(updated)});
       assert.equal(registered().description,next.description);
       if(ext.tokensVersion)assert.equal(registered().light['panel-radius'],'17px');
@@ -144,7 +151,7 @@ try {
     assert.equal(store.snapshot().extensions.length,visual.length);
     if(process.env.DEVKIT_PORTAL_EVIDENCE) {
       const {webAppearance}=await import('./web-appearance.mjs');
-      browserThemes=await webAppearance(runtime,store,temp);
+      browserThemes=await webAppearance(runtime,store,temp,webUpdates);
     }
     for(const {id} of visual) {
       await store.change(id,'uninstall');

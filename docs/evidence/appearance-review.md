@@ -1,5 +1,7 @@
 # 外观与草稿复核
 
+**[D41 复核](frozen-d41/README.md)**　D41 追加渲染超时与两次异常启动记录模拟，验证基础界面、保留草稿、重试与永久停用。另补验共享网页和快传页实际升级与卸载。下文保留原轮次结论。
+
 2026-12-13，Windows x64，Electron 45。复用 [同一冻结主程序](frozen-d38/README.md) 和同一批开发签名包。通过固定 Electron 运行 `scripts/frozen-desktop.cjs`，依次传入 packages、app.asar、安装程序、DevKit.exe、ZIP、新的输出目录和 `--layout-review`。没有重打包，安装程序仅验摘要。新增[事件与四个构建摘要](frozen-d38/layout-review.json)和[组合界面](frozen-d38/layout-review.png)。
 
 - T01 至 T11 均经过桌面试用、取消、应用和浅色、深色及系统跟随。33 组逐项读取实际 CSS 的图表、终端背景及正文、焦点、禁用、代码、错误及选中色。未声明的可选语法色须与实时基础主题一致。另见[桌面提示窗 37 次](frozen-d38/prompts/desktop.json)、[网页和快传](frozen-d38/service.json)及[四平台联调](https://github.com/suyh1/DevKit-Plugins/actions/runs/49121993137)。四平台指自动化运行，Windows 外未实测同一冻结产物。

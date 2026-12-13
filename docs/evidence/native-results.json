@@ -1,0 +1,92 @@
+{
+  "serial": [
+    {
+      "job": "151118210521",
+      "id": "serial-driver-linux-arm64",
+      "sha256": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f",
+      "cycle": 1,
+      "bytes": 23,
+      "discovery": "fixture",
+      "peer": "Linux PTY",
+      "driver": "native",
+      "closed": true
+    },
+    {
+      "job": "151118210521",
+      "id": "serial-driver-linux-arm64",
+      "sha256": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f",
+      "cycle": 2,
+      "bytes": 23,
+      "discovery": "fixture",
+      "peer": "Linux PTY",
+      "driver": "native",
+      "closed": true
+    },
+    {
+      "job": "151118210544",
+      "id": "serial-driver-linux-x64",
+      "sha256": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9",
+      "cycle": 1,
+      "bytes": 23,
+      "discovery": "fixture",
+      "peer": "Linux PTY",
+      "driver": "native",
+      "closed": true
+    },
+    {
+      "job": "151118210544",
+      "id": "serial-driver-linux-x64",
+      "sha256": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9",
+      "cycle": 2,
+      "bytes": 23,
+      "discovery": "fixture",
+      "peer": "Linux PTY",
+      "driver": "native",
+      "closed": true
+    }
+  ],
+  "ssh": [
+    {
+      "job": "151118210521",
+      "target": "linux-arm64",
+      "package": "09368e77d1c040f3f3f2cb716bd9eaaa736fbcab470baba150c3b1607d8ab80d",
+      "binary": "8f9c2a55879e9705cb285b6cdd649d95df642c6720f052cb30f300d2677da99f",
+      "loopback": {
+        "platform": "linux",
+        "arch": "arm64",
+        "version": "v24.22.3"
+      },
+      "reuse": true,
+      "disabled": true,
+      "reenabled": true
+    },
+    {
+      "job": "151118210544",
+      "target": "linux-x64",
+      "package": "acef0463e4ca6b7b83d812dc04b3ae53f27671e2a12ec9fe6e18d8cf9f365015",
+      "binary": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+      "loopback": {
+        "platform": "linux",
+        "arch": "x64",
+        "version": "v24.22.3"
+      },
+      "reuse": true,
+      "disabled": true,
+      "reenabled": true
+    },
+    {
+      "job": "151118210237",
+      "target": "win32-x64",
+      "package": "0ecd63c5dc06797fd8b4890a42499e619f35d411bf40e961890280ff1e836b05",
+      "binary": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",
+      "loopback": {
+        "platform": "win32",
+        "arch": "x64",
+        "version": "v24.22.3"
+      },
+      "reuse": true,
+      "disabled": true,
+      "reenabled": true
+    }
+  ]
+}

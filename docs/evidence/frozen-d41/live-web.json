@@ -1,0 +1,182 @@
+{
+  "before": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "0412af80a63cb56b100306d7f2465f80736e18a6f2f317c6c9b6ae4410f03b3d"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "2f8158191235f6507eb60ffdd96c50c1063eabd5069bf5530c512773589c34a3"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "834025c8ed2075254c22f5c987f716bc077a06e0560b98d7ad2f5dcdb5087989"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "136cceb44b9ce5b183f23ca3cf0c8e2412ecdfea18520fc049c9e30d653932cb"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "ee31c2f170f415c5e479cfc259643962e0ca6420be29c254622460f28b94a9e8"
+    }
+  ],
+  "browserThemes": {
+    "cases": 144,
+    "themes": 11,
+    "surfaces": [
+      "portal",
+      "transfer"
+    ],
+    "widths": [
+      1360,
+      390
+    ],
+    "live": [
+      {
+        "id": "brutalist",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "2px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "cyber",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "8px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "editorial",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "4px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "glass",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "16px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "gradient",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "18px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "minimal",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "6px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "nord",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "12px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "organic",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "24px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "retro",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "8px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "soft",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "22px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "sunset",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "16px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      }
+    ],
+    "revoked": true
+  },
+  "after": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "0412af80a63cb56b100306d7f2465f80736e18a6f2f317c6c9b6ae4410f03b3d"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "2f8158191235f6507eb60ffdd96c50c1063eabd5069bf5530c512773589c34a3"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "834025c8ed2075254c22f5c987f716bc077a06e0560b98d7ad2f5dcdb5087989"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "136cceb44b9ce5b183f23ca3cf0c8e2412ecdfea18520fc049c9e30d653932cb"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "ee31c2f170f415c5e479cfc259643962e0ca6420be29c254622460f28b94a9e8"
+    }
+  ]
+}

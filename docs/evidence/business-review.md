@@ -1,5 +1,7 @@
 # M07 · 38 个业务插件逐项核验
 
+**[D41 复核](frozen-d41/README.md)**　D41 重新核对 38 个插件双端生命周期。Git 首次配色失败、手册焦点失败修正后分别在 git40c.log 与 manual40b.log 复跑通过。Windows AVIF 提示已实测。驱动和运行时补测见[串口](serial-loopback.md)和[SSH](runtime-probe.md)。下文保留原轮次结论。
+
 2026-12-13，Windows x64、Node 24.14.1。以 [V3.1 附录 A](../architecture-v3.1.md) 为索引，核对[冻结主程序及哈希](frozen-d38/README.md)、[桌面记录](frozen-d38/desktop.json)、[独立服务记录](frozen-d38/service.json)与[分类映射](frozen-d38/catalog.json)。D38 采用主程序 017661b 和插件 2e26d8a。后续联调脚本额外覆盖权限与布局，不能计作冻结测试。
 
 ## 逐项判定方法

@@ -16,7 +16,7 @@ async function port() {
   await new Promise(resolve=>listener.close(resolve));
   return value;
 }
-export async function webAppearance(runtime,plugins,temp) {
+export async function webAppearance(runtime,plugins,temp,updates) {
   const output=process.env.DEVKIT_PORTAL_EVIDENCE;
   assert.ok(output && process.env.DEVKIT_TEST_ELECTRON);
   await mkdir(output,{recursive:true});
@@ -65,7 +65,7 @@ export async function webAppearance(runtime,plugins,temp) {
       assert.equal(item.provider,'');
     }
     const profile=await mkdtemp(path.join(temp,'web-profile-'));
-    const env={...process.env, DEVKIT_WEB_CASE:JSON.stringify({origin,cookie,transfer,profile,output,themes:list.map(e=>({id:e.id,bg:[e.light.bg,e.dark.bg]}))})};
+    const env={...process.env, DEVKIT_WEB_CASE:JSON.stringify({origin,cookie,transfer,profile,output,live:Boolean(updates),themes:list.map(e=>({id:e.id,bg:[e.light.bg,e.dark.bg]}))})};
     delete env.ELECTRON_RUN_AS_NODE;
     child=spawn(process.env.DEVKIT_TEST_ELECTRON,[path.join(import.meta.dirname,'web-appearance.cjs')],{env,windowsHide:true,stdio:['ignore','ignore','inherit','ipc'],timeout:180000});
     const exit=once(child,'exit');
@@ -73,7 +73,32 @@ export async function webAppearance(runtime,plugins,temp) {
     assert.equal(report.cases,144);
     await access('none');
     assert.deepEqual(await guest(),[]);
-    child.send('revoked');
+    const stage=async command=>{
+      const received=once(child,'message');
+      child.send(command);
+      const [ack]=await Promise.race([received,exit.then(([code])=>{throw Error('Web phase '+command+' exited '+code)})]);
+      assert.equal(ack,command);
+    };
+    if(updates){
+      await stage('revoked');
+      await access('both');
+      await stage('original');
+      for(const {provider} of list){
+        await updates.get(provider).upgrade();
+        assert.equal(plugins.current(provider).version,'9.0.0');
+      }
+      assert.deepEqual(await guest(),[]);
+      await stage('reauthorize');
+      await access('both');
+      await stage('upgraded');
+      for(const {provider} of list) await plugins.change(provider,'uninstall');
+      assert.deepEqual(await guest(),[]);
+      await stage('removed');
+      report.live=list.map(e=>({id:e.id,surfaces:['portal','transfer'],original:e.light['panel-radius'],
+        upgraded:'17px',newConsent:true,uninstalled:true}));
+      for(const {provider} of list)await updates.get(provider).restore();
+      child.send('done');
+    }else child.send('revoked');
     assert.equal((await exit)[0],0);
     return {...report,revoked:true};
   } finally {
