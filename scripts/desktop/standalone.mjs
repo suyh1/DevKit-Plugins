@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+export const packages = ['project-todos', 'code-format', 'task-search'];
+export const environment = { DEVKIT_SHARE_PROJECT_TODOS: 'true', DEVKIT_PROJECT_TODOS_EDIT: 'true' };
+export async function signedServices(host, configurePlugin, { catalog, testPackage }) {
+    const asset = '/official-plugins/assets/project-todos/ui.js';
+    assert.equal((await host.authenticated(asset)).status, 404);
+    assert.equal((await host.authenticated('/api/project-todos/get', 'POST')).status, 404);
+    const plugin = catalog.find(item => item.id === 'project-todos');
+    const formatter = '/official-plugins/assets/code-format/tool.js';
+    configurePlugin('import', await testPackage('code-format'));
+    assert.equal((await fetch(host.base + formatter)).status, 401);
+    assert.equal((await host.authenticated(formatter)).status, 404);
+    const guestPlugins = await (await host.authenticated('/api/official-plugins')).json();
+    assert.ok(!guestPlugins.installed.includes('code-format'));
+    assert.ok(!Object.hasOwn(guestPlugins.revisions, 'code-format'));
+    configurePlugin('uninstall', 'code-format');
+    const search = '/official-plugins/assets/task-search/';
+    assert.equal((await host.authenticated(search + 'worker.js')).status, 404);
+    configurePlugin('import', await testPackage('task-search'));
+    assert.equal((await fetch(host.base + search + 'worker.js')).status, 401);
+    assert.equal((await (await host.authenticated('/api/official-plugins')).json()).searchId, 'task-search');
+    const worker = await host.authenticated(search + 'worker.js');
+    assert.equal(worker.status, 200);
+    assert.match(worker.headers.get('content-security-policy'), /wasm-unsafe-eval/);
+    assert.equal((await host.authenticated(search + 'ort.wasm')).headers.get('content-type'), 'application/wasm');
+    assert.equal((await host.authenticated(search + 'bge-small-zh-v1.5/onnx/model_quantized.onnx')).status, 200);
+    assert.equal((await host.authenticated(search + 'plugin.json')).status, 404);
+    configurePlugin('disable', 'task-search');
+    assert.equal((await host.authenticated(search + 'worker.js')).status, 404);
+    configurePlugin('uninstall', 'task-search');
+    const archive = await testPackage(plugin.id);
+    configurePlugin('folder', path.dirname(archive));
+    assert.ok(JSON.parse(configurePlugin('offline', '--json')).packages.some(p => p.plugin?.id === plugin.id));
+    configurePlugin('install', plugin.id, '--offline');
+    configurePlugin('folder', '--clear');
+    assert.equal(JSON.parse(configurePlugin('offline', '--json')).folder, '');
+    assert.equal((await fetch(host.base + asset)).status, 401);
+    assert.equal((await host.authenticated(asset)).status, 200);
+    assert.equal((await host.authenticated('/official-plugins/assets/project-todos/server/todo-lists.mjs')).status, 404);
+    assert.equal((await host.authenticated('/api/official-plugins', 'POST')).status, 405);
+    const todo = await host.workspace('project-todos', 'create', { name: '独立服务清单', body: '☐ 保存安装前后的数据' });
+    configurePlugin('uninstall', 'project-todos');
+    assert.equal((await host.authenticated('/api/project-todos/get', 'POST')).status, 404);
+    configurePlugin('import', archive);
+    assert.equal((await host.workspace('project-todos', 'get')).documents[0].id, todo.selectedId);
+}
+export function restored(report, clean) {
+  assert.match(clean,/project-todos.*未收录/);
+  assert.match(report,/project-todos.*尚未安装/);
+}
