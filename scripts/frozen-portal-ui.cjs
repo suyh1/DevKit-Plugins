@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {setTimeout:delay}=require('node:timers/promises');
-const {origin,cookie,mode,output,profile}=JSON.parse(process.env.DEVKIT_PORTAL_CASE);
+const {origin,cookie,mode,output,profile,panel}=JSON.parse(process.env.DEVKIT_PORTAL_CASE);
 delete process.env.DEVKIT_PORTAL_CASE;
 assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
 app.setPath('userData',profile);
@@ -27,7 +27,7 @@ app.whenReady().then(async()=>{
   await wait('document.querySelector(".ar-results button[aria-expanded]")','missing result action');
   await js('document.querySelector(".ar-results button[aria-expanded=false]")?.click()');
   await wait(product+'?.querySelector("a[download]")','missing product');
-  assert.equal(await js('Boolean('+remove+')'),mode==='granted');
+  assert.equal(await js('Boolean('+remove+')'),mode!=='denied');
   wc.debugger.attach();
   for(const width of [1360,390]){
     win.setContentSize(width,860);
@@ -51,6 +51,41 @@ app.whenReady().then(async()=>{
     await js('document.querySelector(".confirm-dialog[open] .confirm-cancel").click()');
     await wait('!document.querySelector(".confirm-dialog[open]")','cancel failed');
     assert.ok(await js('Boolean('+product+')'));
+  }
+  const frame=async name=>{
+    for(const width of [391,390]){
+      await wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride',{width,height:860,deviceScaleFactor:1,mobile:false});
+      await wait('innerWidth==='+width,'frame width');
+      await delay(550);
+      await wc.capturePage();
+    }
+    await delay(240);
+    fs.writeFileSync(path.join(output,name+'.png'),(await wc.capturePage()).toPNG());
+  };
+  if(mode==='confirm'){
+    await js(remove+'.click()');
+    const confirm='[...document.querySelectorAll(".confirm-dialog[open] button")].find(b=>b.textContent.trim()==="删除")';
+    await wait(confirm,'missing delete confirmation');
+    await frame('confirm-dialog');
+    await js(confirm+'.click()');
+    await wait('!document.querySelector(".confirm-dialog[open]")&&!'+product,'product still exists');
+  }
+  if(panel && mode!=='confirm'){
+    await win.loadURL(origin+'/#'+panel);
+    const root='document.querySelector("[data-test-repeat]")';
+    await wait(root+'?.checkVisibility({opacityProperty:true})','missing visible probe workspace');
+    await js(root+'.scrollIntoView({block:"center"})');
+    assert.ok(await js(root+'.textContent.includes("输入文字，点击复写可将原文连续输出两次。")'));
+    const button=root+'.querySelector("button")';
+    assert.equal(await js('Boolean('+button+')'),mode==='granted');
+    if(mode==='granted'){
+      await js(button+'.click()');
+      await wait(root+'.querySelector("output").textContent==="hellohello"','probe output');
+    }
+    assert.ok(await js(root+'.scrollWidth<='+root+'.clientWidth+1'));
+    await wait('document.body.innerText.includes("复写工作区") && '+root+'.getBoundingClientRect().top>=0','probe not in viewport');
+    await frame('probe-'+mode);
+    assert.ok(!fs.readFileSync(path.join(output,'probe-'+mode+'.png')).equals(fs.readFileSync(path.join(output,mode+'-390.png'))),'stale capture');
   }
   app.exit(0);
 }).catch(error=>{console.error(error.message);app.exit(1)});

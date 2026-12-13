@@ -84,7 +84,7 @@ export async function upgradeFixtures(temp) {
     ["if (type === 'download') {",`if(type==='remove-output') {
               void act(async()=>{
                 if (!await confirm({title:'删除自己的打包成品？',detail:'主机临时成品目录中的 '+name+' 将被删除。已另存的副本不受影响。',confirm:'删除',cancel:'取消'})) return;
-                await request(type,{id,name});
+                await remoteRequest('project-archive',type,{id,name});
                 await refresh();
               });
               return;

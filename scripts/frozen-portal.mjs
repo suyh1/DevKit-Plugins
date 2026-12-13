@@ -8,7 +8,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-export async function exercisePortal(runtime, plugins, temp) {
+export async function exercisePortal(runtime, plugins, temp, probe) {
   const load = name => import(pathToFileURL(path.resolve(runtime, 'server', name + '.mjs')));
   const { createProjectHost } = await load('project-host');
   const { createPluginServices } = await load('plugin-services');
@@ -30,7 +30,8 @@ export async function exercisePortal(runtime, plugins, temp) {
   const origin = 'http://127.0.0.1:' + port;
   const password = randomUUID();
   const section = 'project-archive';
-  const rights = allowed => ({...host.status().services,[section]:{enabled:true,create:true,download:true,'delete-own':allowed}});
+  const panel=probe && probe.id+'-panel';
+  const rights = allowed => ({...host.status().services,...(panel && {[panel]:{enabled:true,repeat:allowed}}),[section]:{enabled:true,create:true,download:true,'delete-own':allowed}});
   const publish = allowed => host.start({host:'127.0.0.1',port,allowDefault:false,services:rights(true),
     visitors:['alice','bob'].map(name=>({name,password:host.status().running ? undefined : password,services:rights(name==='bob'||allowed)}))});
   const report=[];
@@ -40,7 +41,7 @@ export async function exercisePortal(runtime, plugins, temp) {
     const profile=path.join(temp,'browser-'+mode);
     await mkdir(profile);
     await mkdir(output,{recursive:true});
-    const env={...process.env,DEVKIT_PORTAL_CASE:JSON.stringify({origin,cookie,mode,output,profile})};
+    const env={...process.env,DEVKIT_PORTAL_CASE:JSON.stringify({origin,cookie,mode,output,profile,panel})};
     delete env.ELECTRON_RUN_AS_NODE;
     const child=spawn(process.env.DEVKIT_TEST_ELECTRON,[path.join(import.meta.dirname,'frozen-portal-ui.cjs')],{
       env,windowsHide:true,stdio:['ignore','ignore','inherit'],timeout:60000
@@ -60,6 +61,15 @@ export async function exercisePortal(runtime, plugins, temp) {
     const row=snapshot.registry.sharing[section];
     for(const items of [row.permissions,row.guide.permissions])
       assert.equal(items.some(p=>p.key==='delete-own'),expected);
+    if(panel){
+      const entry=snapshot.registry.sharing[panel];
+      assert.equal(entry.guide.summary,'将原文连续输出两次。');
+      assert.equal(entry.permissions.some(p=>p.key==='repeat'),expected);
+      const result=await post(panel+'/repeat',{text:'sample'},cookie);
+      assert.equal(result.status,expected?200:403);
+      if(expected)assert.deepEqual(await result.json(),{output:'samplesample'});
+      report.push([panel,expected?'granted':'denied',result.status]);
+    }
     return cookie;
   }
   async function request(cookie,action,body,status=200) {
@@ -71,6 +81,10 @@ export async function exercisePortal(runtime, plugins, temp) {
   }
   try {
     const {data:root} = await pluginServices.desktop(section,'add-root',{path:source},{});
+    if(panel){
+      assert.deepEqual(await pluginServices.command(panel,['abc']),{output:'abcabc'});
+      report.push([panel,'command','abcabc']);
+    }
     await publish(false);
     let alice=await login('alice',false);
     const bob=await login('bob',true);
@@ -96,10 +110,25 @@ export async function exercisePortal(runtime, plugins, temp) {
     await request(alice,'remove-output',{...product,path:original},403);
     await publish(false);
     await request(alice,'remove-output',product,401);
+    if(panel)assert.equal((await post(panel+'/repeat',{text:'abc'},alice)).status,401);
     await request(await login('alice',false),'remove-output',product,403);
     await publish(true);
     alice=await login('alice',true);
     assert.deepEqual(await request(alice,'remove-output',product),{removed:true});
+    if(process.env.DEVKIT_PORTAL_EVIDENCE){
+      const second=await request(alice,'start',{rootId:root.id,mode:'current',excludes:[],format:'zip',requestId:randomUUID()});
+      let ready;
+      for(let i=0;i<100;i++) {
+        ready=await request(alice,'status',{id:second.id});
+        if(ready.status==='完成')break;
+        await delay(50);
+      }
+      assert.equal(ready.status,'完成');
+      await render(alice,'confirm');
+      const unavailable=await post(section+'/download',{id:second.id,name:ready.products[0].name},alice);
+      assert.ok([403,404].includes(unavailable.status),'removed product '+unavailable.status);
+      report.push(['confirmed-delete',unavailable.status]);
+    }
     assert.equal(await readFile(original,'utf8'),'original');
     return report;
   } finally { await host.stop(); }

@@ -228,9 +228,16 @@ async function check(w) {
     else {
       await run('mock-data',7,37);
       const newId=plugins.find(p=>p.id.startsWith('probe-')).id;
+      const installed=await snapshot();
+      const probeTool=installed.desktop.find(item=>item.id===newId && item.group==='tools');
+      assert.ok(probeTool.commands.includes('复写样本'));
+      assert.equal(probeTool.action,'复写输入');
+      assert.equal(installed.registry.sharing[newId+'-panel'].guide.summary,'将原文连续输出两次。');
+      events.push({probe:newId,action:probeTool.action,command:probeTool.commands[0],guide:installed.registry.sharing[newId+'-panel'].guide.summary});
       await run(newId);
       await request('disable',newId);
       await wait('!'+card(newId),'disabled card');
+      assert.ok(!(await snapshot()).registry.sharing?.[newId+'-panel']);
       await request('enable',newId);
       await wait(card(newId),'enabled card');
       await request('uninstall',newId);

@@ -44,6 +44,23 @@ try {
   assert.equal(store.snapshot().registry.tools[id],id);
   const tool=await import(pathToFileURL(store.publicFile(id,'tool.js')));
   assert.equal(tool.default('hi',2),'hihi');
+  // The desktop verifies its prebuilt trust root. Re-sign the same archive hash for this isolated store.
+  let probe;
+  if(process.env.DEVKIT_PROBE_PACKAGES){
+    const dir=process.env.DEVKIT_PROBE_PACKAGES;
+    const source=JSON.parse(await readFile(path.join(dir,'official-plugins.json')));
+    probe=source.plugins.find(item=>item.id.startsWith('probe-'));
+    const bytes=await readFile(path.join(dir,probe.filename));
+    assert.equal(digest(bytes),probe.sha256);
+    const attempt=await mkdtemp(path.join(temp,'probe-'));
+    const data={schema:2,plugins:[probe]};
+    await writeFile(path.join(attempt,'official-plugins.json'),JSON.stringify({...data,
+      signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')}));
+    await writeFile(path.join(attempt,probe.filename),bytes);
+    await store.importFile(path.join(attempt,probe.filename));
+    assert.equal(store.current(probe.id).sha256,probe.sha256);
+    installs.push({id:probe.id,version:probe.version,sha256:probe.sha256});
+  }
   const out=await upgradeFixtures(temp);
   const upgrades=JSON.parse(await readFile(path.join(out,'dev-plugins.json')));
   let audit,portal;
@@ -67,7 +84,7 @@ try {
     if(key==='mock-data') await exerciseMock(store);
     else {
       audit=await exerciseArchive(store,temp);
-      if(process.argv.includes('--portal')) portal=await (await import('./frozen-portal.mjs')).exercisePortal(runtime,store,temp);
+      if(process.argv.includes('--portal')) portal=await (await import('./frozen-portal.mjs')).exercisePortal(runtime,store,temp,probe);
     }
     assert.equal(store.current(id).version,'1.0.0');
     await store.change(key,'disable');
@@ -122,6 +139,14 @@ try {
       assert.equal(store.current(id),undefined);
       assert.ok(!store.snapshot().extensions?.some(e=>e.provider===id));
     }
+  }
+  if(probe) {
+    await store.change(probe.id,'disable');
+    assert.ok(!store.snapshot().registry.workspaces[probe.id+'-panel']);
+    await store.change(probe.id,'enable');
+    assert.equal(store.snapshot().registry.workspaces[probe.id+'-panel'],probe.id);
+    await store.change(probe.id,'uninstall');
+    assert.ok(!store.snapshot().registry.tools[probe.id]);
   }
   await store.change(id,'uninstall');
   assert.deepEqual(store.list(),[]);
