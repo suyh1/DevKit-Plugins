@@ -49,6 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           npm rebuild electron --no-audit
+          node -p "require('electron')"
           node -p 'process.platform + " " + process.arch'
           git rev-parse HEAD
           args=(npm run dev:plugins -- --smoke project-archive mock-data image-tools mermaid code-format task-search)
