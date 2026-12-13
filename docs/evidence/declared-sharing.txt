@@ -1,0 +1,82 @@
+临时宿主已启用 mock-data@1.2.0  SHA-256 9ac8b7f914ed2e1be816d36decca78499b8bc971f1d412be2f0b21ea4785c411
+临时宿主已启用 project-archive@1.2.0  SHA-256 8219b977bf1bf9b390bf6efbd01f670a617f1355f8ae5cd79c531747ec3d2592
+临时宿主已启用 incident-blackbox@1.2.0  SHA-256 c713e5a1138b9c5ded2dd2f3ed645cb6bdbc8a0dc9975b82e3d18dd10ad13d0d
+临时宿主已启用 fleet-radar@1.2.0  SHA-256 28ff239b8d171daed218ee9d11373d25b7579a5abc2f25470fe6f614d7c7d827
+临时宿主已启用 protocol-lab@1.2.0  SHA-256 048a47aecb3ae8ce10a93c5bc8e1d9211cba388b175bf9ad97b5da5e6134b22d
+临时宿主已启用 traffic-proxy@1.2.0  SHA-256 0464e00d9c78639833f90dbe3a94b0fe0355894c47cdb5ee60b941db4a086c2f
+临时宿主已启用 relay@1.2.0  SHA-256 d506fb88708354ce16917a6ae83dfaa8c9a3d92fdf3bbaeafc96be5c244718ab
+临时宿主已启用 audit-release@1.2.0  SHA-256 d60c220623ad5c87081f3347d600dbaaa0e8fe828e7c81f8e1767a9e5427f71f
+临时宿主已启用 db-workbench@1.2.0  SHA-256 5a380f64cb5f509a975f9ae7c8899348cdac8d858456e7bdfdd07d47a2619153
+临时宿主已启用 documents@1.2.0  SHA-256 4d3c7492c8cbdc23d2ace8272b23232d0a5edc071b6de03c886d0c1e36930a7b
+临时宿主已启用 git@1.2.0  SHA-256 5a83d17c06e6c56bde339bc4b38b4e57b5789749a8de98db4b0e0082167ff2e6
+临时宿主已启用 project-todos@1.2.0  SHA-256 e913986cd581870bc42b0f09f76817c039c8b30857e0c7b8a3c8b49d16ccfade
+临时宿主已启用 whiteboard@1.2.0  SHA-256 190adc4cb0c9b29ae61a279e56cdc12fdd36754857e97834be1548d620fcb0c8
+临时宿主已启用 containers@1.2.0  SHA-256 180bdada087eaa5299af8345f62fad3959cde35c6852871edc9f4938f2201c79
+临时宿主已启用 cron-jobs@1.2.0  SHA-256 1d0b64773c11860dce52f20f2e8abf36f739b4a7171ab8011f98d62cc5f3b911
+临时宿主已启用 runbooks@1.2.0  SHA-256 c67053d65ee15c453a6a46b10eca4d531fd7932c69e39f169eb1707dff4f6451
+临时宿主已启用 env-vault@1.2.0  SHA-256 0157af96ea5d9550288d6ab0468c1340f228157a8f753cce531a34d251b80fe1
+临时宿主已启用 mock-data@1.2.0  SHA-256 9ac8b7f914ed2e1be816d36decca78499b8bc971f1d412be2f0b21ea4785c411
+临时宿主已启用 project-archive@1.2.0  SHA-256 8219b977bf1bf9b390bf6efbd01f670a617f1355f8ae5cd79c531747ec3d2592
+临时宿主已启用 incident-blackbox@1.2.0  SHA-256 c713e5a1138b9c5ded2dd2f3ed645cb6bdbc8a0dc9975b82e3d18dd10ad13d0d
+临时宿主已启用 fleet-radar@1.2.0  SHA-256 28ff239b8d171daed218ee9d11373d25b7579a5abc2f25470fe6f614d7c7d827
+临时宿主已启用 protocol-lab@1.2.0  SHA-256 048a47aecb3ae8ce10a93c5bc8e1d9211cba388b175bf9ad97b5da5e6134b22d
+临时宿主已启用 traffic-proxy@1.2.0  SHA-256 0464e00d9c78639833f90dbe3a94b0fe0355894c47cdb5ee60b941db4a086c2f
+临时宿主已启用 relay@1.2.0  SHA-256 d506fb88708354ce16917a6ae83dfaa8c9a3d92fdf3bbaeafc96be5c244718ab
+临时宿主已启用 audit-release@1.2.0  SHA-256 d60c220623ad5c87081f3347d600dbaaa0e8fe828e7c81f8e1767a9e5427f71f
+临时宿主已启用 db-workbench@1.2.0  SHA-256 5a380f64cb5f509a975f9ae7c8899348cdac8d858456e7bdfdd07d47a2619153
+临时宿主已启用 documents@1.2.0  SHA-256 4d3c7492c8cbdc23d2ace8272b23232d0a5edc071b6de03c886d0c1e36930a7b
+临时宿主已启用 git@1.2.0  SHA-256 5a83d17c06e6c56bde339bc4b38b4e57b5789749a8de98db4b0e0082167ff2e6
+临时宿主已启用 project-todos@1.2.0  SHA-256 e913986cd581870bc42b0f09f76817c039c8b30857e0c7b8a3c8b49d16ccfade
+临时宿主已启用 whiteboard@1.2.0  SHA-256 190adc4cb0c9b29ae61a279e56cdc12fdd36754857e97834be1548d620fcb0c8
+临时宿主已启用 containers@1.2.0  SHA-256 180bdada087eaa5299af8345f62fad3959cde35c6852871edc9f4938f2201c79
+临时宿主已启用 cron-jobs@1.2.0  SHA-256 1d0b64773c11860dce52f20f2e8abf36f739b4a7171ab8011f98d62cc5f3b911
+临时宿主已启用 runbooks@1.2.0  SHA-256 c67053d65ee15c453a6a46b10eca4d531fd7932c69e39f169eb1707dff4f6451
+临时宿主已启用 env-vault@1.2.0  SHA-256 0157af96ea5d9550288d6ab0468c1340f228157a8f753cce531a34d251b80fe1
+mock-data · 已打开栏目「接口模拟服务」
+mock · 390px 和 1360px 下均可见且无横向溢出
+project-archive · 已打开栏目「代码项目打包」
+project-archive · 390px 和 1360px 下均可见且无横向溢出
+incident-blackbox · 已打开栏目「故障快照与复盘」
+incident-blackbox · 390px 和 1360px 下均可见且无横向溢出
+fleet-radar · 已打开栏目「多机环境基线比对」
+fleet-radar · 390px 和 1360px 下均可见且无横向溢出
+protocol-lab · 已打开栏目「网络协议调试」
+protocol-lab · 390px 和 1360px 下均可见且无横向溢出
+traffic-proxy · 已打开栏目「HTTP 代理与故障注入」
+traffic-proxy · 390px 和 1360px 下均可见且无横向溢出
+relay · 已打开栏目「跨网路由与隧道」
+relay · 390px 和 1360px 下均可见且无横向溢出
+audit-release · 已打开栏目「发布单与操作审计中心」
+audit-release · 390px 和 1360px 下均可见且无横向溢出
+db-workbench · 已打开栏目「数据库与缓存工作台」
+db-workbench · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「团队知识库」
+knowledge · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「开发文档管理」
+dev-docs · 390px 和 1360px 下均可见且无横向溢出
+git · 已打开栏目「Git 仓库管理」
+git · 390px 和 1360px 下均可见且无横向溢出
+project-todos · 已打开栏目「待办清单」
+project-todos · 390px 和 1360px 下均可见且无横向溢出
+whiteboard · 已打开栏目「截图协作白板」
+whiteboard · 390px 和 1360px 下均可见且无横向溢出
+containers · 已打开栏目「容器与 Compose 管理」
+containers · 390px 和 1360px 下均可见且无横向溢出
+cron-jobs · 已打开栏目「定时任务调度中心」
+cron-jobs · 390px 和 1360px 下均可见且无横向溢出
+runbooks · 已打开栏目「运维脚本库与参数化手册」
+runbooks · 390px 和 1360px 下均可见且无横向溢出
+env-vault · 已打开栏目「团队环境配置与密钥中心」
+env-vault · 390px 和 1360px 下均可见且无横向溢出
+mock-data · 已运行「批量 Mock 数据」示例
+mock-data · 390px 和 1360px 下均可见且无横向溢出
+Global sharing settings, file downloads, Todo shortcuts, nested subtasks, syntax and desktop/browser import, export and deletion passed.
+Desktop, portal and independent quick-link transfers, Mock response, shared canvas drawing and mobile layout passed.
+临时宿主已启用 image-tools@1.2.0  SHA-256 630955c2a27912e792290c07ea6f2b8d29b08c571691ed49d162a5f71ecc8607
+临时宿主已启用 image-tools@1.2.0  SHA-256 630955c2a27912e792290c07ea6f2b8d29b08c571691ed49d162a5f71ecc8607
+image-compress · 已运行「图片压缩对照」示例
+image-compress · 390px 和 1360px 下均可见且无横向溢出
+pixel-diff · 已运行「截图像素对比」示例
+pixel-diff · 390px 和 1360px 下均可见且无横向溢出
+favicon-kit · 已运行「站点图标包」示例
+favicon-kit · 390px 和 1360px 下均可见且无横向溢出

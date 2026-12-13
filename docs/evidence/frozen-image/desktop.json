@@ -1,0 +1,121 @@
+{
+  "before": {
+    "app.asar": "7473f0b82a7dcab883857945574c8148edb45001ba1ffa7d1ddb71d1c7c2e985",
+    "DevKit_3.7.0_x64-setup.exe": "9771530e84da11cddc78b6b242a05f4558ab3293f4592e245904cef521154743",
+    "DevKit.exe": "822f75016413011f4feb529feb4da592e0bfe1bfbc30a03c579fcb9f0660a0f6",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "c9efd8794414907ef2bdf185b07c51a2c8fa1cb2f210c1d50666c16f9377bb3a"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "mock-data",
+      "version": "1.2.0",
+      "sha256": "9ac8b7f914ed2e1be816d36decca78499b8bc971f1d412be2f0b21ea4785c411"
+    },
+    {
+      "install": "image-tools",
+      "version": "1.2.0",
+      "sha256": "630955c2a27912e792290c07ea6f2b8d29b08c571691ed49d162a5f71ecc8607"
+    },
+    {
+      "install": "project-archive",
+      "version": "1.2.0",
+      "sha256": "8219b977bf1bf9b390bf6efbd01f670a617f1355f8ae5cd79c531747ec3d2592"
+    },
+    {
+      "install": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f"
+    },
+    {
+      "install": "ui-recent-widget",
+      "version": "1.0.0",
+      "sha256": "7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55"
+    },
+    {
+      "install": "ui-side-navigation",
+      "version": "1.0.0",
+      "sha256": "9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9"
+    },
+    {
+      "run": "image-compress",
+      "suggested": "quality-80.webp",
+      "magic": "57454250",
+      "bytes": 1458,
+      "help": "对照 WebP 或 JPEG 编码质量与文件大小，选择版本后下载。JPEG 使用白色背景。"
+    },
+    {
+      "run": "mock-data",
+      "count": 10,
+      "max": 1000,
+      "result": "success"
+    },
+    {
+      "install": "mock-data",
+      "version": "9.0.0",
+      "sha256": "58ec9487402505f499ba03f2432dec7a3549226d622bdf52214df03c03ea36ff"
+    },
+    {
+      "install": "image-tools",
+      "version": "9.0.0",
+      "sha256": "1cd8016881df68cbf1d0a0bb0717b8660c86df942cee5e549db382e876f6e79e"
+    },
+    {
+      "install": "project-archive",
+      "version": "9.0.0",
+      "sha256": "4006890ed51438ecf48230df173869107bcbdc9b815818b1f53798a369daaedb"
+    },
+    {
+      "install": "probe-214f6db0d92e4bf89229aca13a5288df",
+      "version": "1.0.0",
+      "sha256": "eb99af57ecb309c2db2250155936472d06a288c3b1d205a4e60a082951aa50b9"
+    },
+    {
+      "run": "image-compress",
+      "suggested": "lossless.png",
+      "magic": "89504e470d0a1a0a",
+      "bytes": 4289,
+      "help": "PNG 无损导出单个版本，WebP、JPEG 和 AVIF 对照目标质量。部分平台不支持 AVIF。"
+    },
+    {
+      "run": "image-compress",
+      "unsupported": "当前平台不支持导出 AVIF，请选择其他格式。"
+    },
+    {
+      "run": "mock-data",
+      "count": 7,
+      "max": 37,
+      "result": "success"
+    },
+    {
+      "run": "probe-214f6db0d92e4bf89229aca13a5288df",
+      "result": "success"
+    },
+    {
+      "lifecycle": "probe-214f6db0d92e4bf89229aca13a5288df"
+    },
+    {
+      "lifecycle": "mock-data",
+      "rollback": "1.2.0"
+    },
+    {
+      "lifecycle": "project-archive",
+      "rollback": "1.2.0"
+    },
+    {
+      "lifecycle": "image-tools",
+      "rollback": "1.2.0"
+    },
+    {
+      "end": "empty"
+    }
+  ],
+  "after": {
+    "app.asar": "7473f0b82a7dcab883857945574c8148edb45001ba1ffa7d1ddb71d1c7c2e985",
+    "DevKit_3.7.0_x64-setup.exe": "9771530e84da11cddc78b6b242a05f4558ab3293f4592e245904cef521154743",
+    "DevKit.exe": "822f75016413011f4feb529feb4da592e0bfe1bfbc30a03c579fcb9f0660a0f6",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "c9efd8794414907ef2bdf185b07c51a2c8fa1cb2f210c1d50666c16f9377bb3a"
+  }
+}
