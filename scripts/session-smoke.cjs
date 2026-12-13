@@ -340,6 +340,24 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
         await click('.lan-host-form', '保存并连接');
         await wait('document.querySelector(".lan-terminal-tabs [aria-selected=true]")?.textContent.includes("fixture-' + mode + '")');
         if (mode === 'telnet') await wait('document.querySelector(".xterm-rows")?.textContent.includes("Telnet session ready")');
+        if (mode === 'telnet') {
+          const field='document.querySelector(\".lan-terminal-message input[aria-label=查找终端输出]\")';
+          await wait(field);
+          const fill=query=>js('(()=>{const el='+field+'; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,'+JSON.stringify(query)+'); el.dispatchEvent(new Event("input",{bubbles:true}))})()');
+          await fill('SESSION READY');
+          await click('.lan-terminal-message','下一行');
+          await wait('document.querySelector(".lan-terminal-message [role=status]").textContent.includes("已定位到第")');
+          await fill('missing value');
+          await click('.lan-terminal-message','上一行');
+          await wait('document.querySelector(".lan-terminal-message [role=status]").textContent.includes("没有匹配")');
+          await js('window.devkitPlugins.request("disable","terminal-tools")');
+          await wait('!'+field);
+          assert.ok(await js('document.querySelector(".xterm-rows").textContent.includes("Telnet session ready")'));
+          await js('window.devkitPlugins.request("enable","terminal-tools")');
+          await wait(field);
+          await wait(field+'.value===""');
+          console.log('Terminal lookup, live removal and clean remount passed.');
+        }
         if (mode === 'ftp') await wait('document.querySelector(".lan-file-session")?.textContent.includes("readme.txt")');
         if (mode === 'serial') await wait('document.querySelector("[role=tabpanel]:not([hidden]) [role=status]")?.textContent.includes("串口")');
       }

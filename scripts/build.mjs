@@ -38,6 +38,9 @@ async function buildPackages(directory) {
       name, nameEn, description, descriptionEn, tools, contributes: spec.contributes, ...(spec.desktop && { desktop: spec.desktop }), platforms: ['all'], ...extra };
     const { entry, entryEn, input, inputEn, output, outputEn } = spec;
     if (spec.collaboration) metadata.collaboration = true;
+    for(const view of spec.featureViews ?? []) {
+      if(!spec.components?.includes(view.component))throw Error(spec.id+' featureViews.component '+view.component);
+    }
     if (spec.components && spec.kind === 'tool') {
       files = { ...files, ...await buildWorkspace(spec) };
       metadata.panels = true;

@@ -43,5 +43,12 @@
       ],
       "routes": []
     }
+  ],
+  "featureViews": [
+    {
+      "mount": "terminal.toolbar",
+      "slot": "terminal-tools",
+      "component": "TerminalTools"
+    }
   ]
 }

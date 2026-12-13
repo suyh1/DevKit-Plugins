@@ -54,12 +54,15 @@ test('guest revisions use the installed digest, active status and the intersecti
   publisher.git.enabled = false;
   publisher['lan-hosts'].terminal = publisher['lan-hosts'].files = publisher['lan-hosts'].rdp = true;
   visitor['lan-hosts'].files = true;
-  const visible = () => sharedPluginSnapshot(plugins, visitorServices(publisher, visitor)).revisions;
+  const guest = () => sharedPluginSnapshot(plugins, visitorServices(publisher, visitor));
+  const visible = () => guest().revisions;
+  assert.deepEqual(guest().registry.featureViews,[]);
   assert.deepEqual(sharedPluginSnapshot(undefined, publisher).revisions, {});
   assert.deepEqual(visible(), { documents: 'installed-documents' });
   visitor['lan-hosts'].rdp = true;
   assert.deepEqual(visible(), { documents: 'installed-documents', 'remote-desktop': 'installed-remote-desktop' });
   visitor['lan-hosts'].terminal = true;
+  assert.deepEqual(guest().registry.featureViews,[{mount:'terminal.toolbar',slot:'terminal-tools',provider:'terminal-tools',component:'TerminalTools'}]);
   visitor['lan-hosts'].rdp = false;
   for (const key of ['dev-docs', 'project-todos', 'project-archive', 'mock']) publisher[key].enabled = visitor[key].enabled = true;
   assert.deepEqual(Object.keys(visible()).sort(), [
