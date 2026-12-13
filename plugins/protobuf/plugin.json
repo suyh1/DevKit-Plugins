@@ -7,7 +7,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "tools": [
     "proto-diff"
   ],

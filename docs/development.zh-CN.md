@@ -100,7 +100,7 @@ Windows 请将第二条命令中的路径替换为 `"$env:TEMP\devkit-review-02"
 1. 修改对应的 `plugins/<名称>/plugin.json` 版本。修复增加修订号，向后兼容的功能增加次版本，破坏兼容性时增加主版本并先协调宿主支持。操作前确认旧版仍可打开既有数据。
 2. 运行 `npm run release:prepare` 完整构建。核对 [registry/versions.json](../registry/versions.json) 的版本、SHA-256 和批次标签以及生成的文档。相同内容沿用下载链接，同版内容变化会报错。日期取自准备发布的电脑，批次标识取自本次新增包文件名和摘要，格式为 `plugins-YYYYMMDD-12位摘要`。同一插件的各平台共用一个版本和批次。
 3. 运行 `npm test`、`npm run build`、`npm run verify`。在 PR 中说明变更、测试输入、权限和数据迁移。PR 只检查和构建。
-4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，按批次发布新增的包。校验所有引用的下载文件后，再刷新[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)和签名清单。仅改文档不会创建新批次。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.1.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
+4. 合入 DevKit-Plugins 仓库的 main 或在该分支手动运行 [插件工作流](../.github/workflows/plugins.yml)。工作流为构建产物生成来源证明，按批次发布新增的包。校验所有引用的下载文件后，再刷新[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)和签名清单。仅改文档不会创建新批次。同名不同内容会导致发布失败。可在下载目录执行 `gh attestation verify mermaid-1.2.0.devkit-plugin --repo suyh1/DevKit-Plugins` 核对来源。
 
 ## 独立更新
 

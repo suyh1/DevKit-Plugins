@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "在授权的调试会话中查看收发记录，串口调试另需串口驱动。",
   "descriptionEn": "Review messages in authorized test sessions. Serial connections also require the serial driver.",
   "entry": "网络协议调试",

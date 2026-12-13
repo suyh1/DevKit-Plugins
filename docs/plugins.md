@@ -30,7 +30,7 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 
 ## Intelligence
 
-### Offline smart search · v1.1.0
+### Offline smart search · v1.2.0
 
 Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 
@@ -38,13 +38,13 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
 - **Result** Suggested tools or shared actions
 - **Compatibility** Plugin API 2 · All desktop platforms
-- `devkit plugin install task-search` · [task-search-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/task-search-1.1.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/task-search-1.2.0.devkit-plugin)
 
 <a name="category-development"></a>
 
 ## Development
 
-### Front-end code formatter · v1.1.0
+### Front-end code formatter · v1.2.0
 
 Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
 
@@ -52,9 +52,9 @@ Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettie
 - **Input** Up to 200,000 characters of source code. Choose the language, two or four spaces and the JavaScript quote style.
 - **Result** Formatted source ready to copy or export. Scripts and styles embedded in HTML are left unformatted.
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install code-format` · [code-format-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/code-format-1.1.0.devkit-plugin)
+- `devkit plugin install code-format` · [code-format-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/code-format-1.2.0.devkit-plugin)
 
-### Front-end performance analysis · v1.1.0
+### Front-end performance analysis · v1.2.0
 
 Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
 
@@ -62,9 +62,9 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 - **Input** Use a local source map and a stack trace, a V8 CPU profile or two webpack stats or esbuild metafiles. Large-file analysis accepts up to 128 MiB per file.
 - **Result** Review source locations and excerpts, call stacks and timings, or byte changes by package or asset. Preview 500 rows for large files and export the full CSV.
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install frontend-performance` · [frontend-performance-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/frontend-performance-1.1.0.devkit-plugin)
+- `devkit plugin install frontend-performance` · [frontend-performance-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/frontend-performance-1.2.0.devkit-plugin)
 
-### Git workbench · v1.1.0
+### Git workbench · v1.2.0
 
 Inspect history and diffs, review changes and manage repositories with the granted access.
 
@@ -72,9 +72,9 @@ Inspect history and diffs, review changes and manage repositories with the grant
 - **Input** Authorized repositories, branches and commits
 - **Result** Commit graph, diff previews and operation results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install git` · [git-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/git-1.1.0.devkit-plugin)
+- `devkit plugin install git` · [git-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/git-1.2.0.devkit-plugin)
 
-### Java and JVM diagnostics · v1.1.0
+### Java and JVM diagnostics · v1.2.0
 
 Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
 
@@ -82,9 +82,9 @@ Inspect thread contention and GC pauses, trace Maven dependencies and read manif
 - **Input** Paste a thread dump, GC log or Maven dependency tree, or select a JAR, WAR or ZIP file up to 128 MiB.
 - **Result** Review grouped stacks and lock owners, pause percentiles, dependency paths, manifests and duplicate resource names. Export CSV without starting a JVM.
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install java-diagnostics` · [java-diagnostics-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/java-diagnostics-1.1.0.devkit-plugin)
+- `devkit plugin install java-diagnostics` · [java-diagnostics-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/java-diagnostics-1.2.0.devkit-plugin)
 
-### Source project archives · v1.1.0
+### Source project archives · v1.2.0
 
 Preview files in approved folders, apply exclusions and package projects together or separately.
 
@@ -92,9 +92,9 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Input** Authorized local or remote directories, projects, exclusions, archive format and destination
 - **Result** A file and size preview, plus ZIP or tar.gz archives for saving or authorized download
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install project-archive` · [project-archive-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/project-archive-1.1.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-archive-1.2.0.devkit-plugin)
 
-### Protobuf · v1.1.0
+### Protobuf · v1.2.0
 
 Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
 
@@ -102,13 +102,13 @@ Compare Protobuf fields between schema versions or use a local message definitio
 - **Input** Compare two .proto definitions. For encoding or decoding use a self-contained .proto or a Base64 FileDescriptorSet with dependencies, a full message name and JSON or Base64 data.
 - **Result** Review field numbers, type changes and reserved ranges, or copy the Base64 payload or decoded JSON.
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install protobuf` · [protobuf-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/protobuf-1.1.0.devkit-plugin)
+- `devkit plugin install protobuf` · [protobuf-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protobuf-1.2.0.devkit-plugin)
 
 <a name="category-data"></a>
 
 ## Data processing
 
-### Excel workbook inspector · v1.1.0
+### Excel workbook inspector · v1.2.0
 
 Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas.
 
@@ -116,9 +116,9 @@ Inspect sheets, hidden tabs, merged cells, formulas and saved values without rec
 - **Input** XLSX workbook
 - **Result** Formula list and CSV data for the selected sheet
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install excel` · [excel-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/excel-1.1.0.devkit-plugin)
+- `devkit plugin install excel` · [excel-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/excel-1.2.0.devkit-plugin)
 
-### Geography and coordinates · v1.1.0
+### Geography and coordinates · v1.2.0
 
 Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
 
@@ -126,9 +126,9 @@ Extract coordinates, convert DMS and coordinate systems, calculate offsets, dist
 - **Input** Coordinates, WKT, Polyline or GeoJSON
 - **Result** Coordinate tables, converted geometry, maps and measurements
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install geography` · [geography-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/geography-1.1.0.devkit-plugin)
+- `devkit plugin install geography` · [geography-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/geography-1.2.0.devkit-plugin)
 
-### Mock data and APIs · v1.1.0
+### Mock data and APIs · v1.2.0
 
 Generate test records from examples or schemas and simulate HTTP APIs with response scenarios and datasets in the shared workspace.
 
@@ -136,9 +136,9 @@ Generate test records from examples or schemas and simulate HTTP APIs with respo
 - **Input** A JSON sample or schema, field rules, seed and count (1–1,000). API routes accept request conditions, delays, response templates or datasets.
 - **Result** Reproducible Chinese test data as JSON or CSV. APIs use the host’s shared port and permissions, serve matching responses and log calls. Disabling pauses published URLs and keeps routes and datasets.
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install mock-data` · [mock-data-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/mock-data-1.1.0.devkit-plugin)
+- `devkit plugin install mock-data` · [mock-data-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mock-data-1.2.0.devkit-plugin)
 
-### Parquet viewer · v1.1.0
+### Parquet viewer · v1.2.0
 
 Inspect schema and null counts for a selected range of rows and columns.
 
@@ -146,13 +146,13 @@ Inspect schema and null counts for a selected range of rows and columns.
 - **Input** Parquet or PQ file
 - **Result** Column statistics and CSV for the selected range
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install parquet` · [parquet-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/parquet-1.1.0.devkit-plugin)
+- `devkit plugin install parquet` · [parquet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/parquet-1.2.0.devkit-plugin)
 
 <a name="category-databases"></a>
 
 ## Databases
 
-### Databases and caches · v1.1.0
+### Databases and caches · v1.2.0
 
 Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
 
@@ -160,9 +160,9 @@ Browse schemas, query data and inspect caches. Writes require a separate grant a
 - **Input** Connection settings, queries or cache keys
 - **Result** Paged query results and exports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install db-workbench` · [db-workbench-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/db-workbench-1.1.0.devkit-plugin)
+- `devkit plugin install db-workbench` · [db-workbench-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/db-workbench-1.2.0.devkit-plugin)
 
-### Advanced SQL analysis · v1.1.0
+### Advanced SQL analysis · v1.2.0
 
 Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.
 
@@ -170,9 +170,9 @@ Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and 
 - **Input** Paste MyBatis logs, EXPLAIN JSON or SQL. Include the original table definition for a more specific DDL review.
 - **Result** Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use.
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install sql-analysis` · [sql-analysis-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/sql-analysis-1.1.0.devkit-plugin)
+- `devkit plugin install sql-analysis` · [sql-analysis-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sql-analysis-1.2.0.devkit-plugin)
 
-### Offline SQLite viewer · v1.1.0
+### Offline SQLite viewer · v1.2.0
 
 Browse tables, indexes and DDL in a local database and filter rows by keyword. No connection or writes are required.
 
@@ -180,13 +180,13 @@ Browse tables, indexes and DDL in a local database and filter rows by keyword. N
 - **Input** SQLite 3 database file
 - **Result** Schema report, paged rows and CSV
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/sqlite-viewer-1.1.0.devkit-plugin)
+- `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sqlite-viewer-1.2.0.devkit-plugin)
 
 <a name="category-graphics"></a>
 
 ## Graphics and design
 
-### Font inspector · v1.1.0
+### Font inspector · v1.2.0
 
 Preview typefaces and inspect weights and glyph coverage. WOFF2 provides container details and preview. Use TTF, OTF or WOFF for full coverage.
 
@@ -194,9 +194,9 @@ Preview typefaces and inspect weights and glyph coverage. WOFF2 provides contain
 - **Input** TTF, OTF, TTC, WOFF or WOFF2
 - **Result** Multi-size preview and metadata table
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install font-inspector` · [font-inspector-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/font-inspector-1.1.0.devkit-plugin)
+- `devkit plugin install font-inspector` · [font-inspector-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/font-inspector-1.2.0.devkit-plugin)
 
-### Image toolkit · v1.1.0
+### Image toolkit · v1.2.0
 
 Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.
 
@@ -204,9 +204,9 @@ Compare compression levels, highlight changed pixels in screenshots or generate 
 - **Input** One image or two equal-size screenshots
 - **Result** Compressed images, a heatmap or a ZIP containing PNGs, ICO, a manifest and sample links
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install image-tools` · [image-tools-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/image-tools-1.1.0.devkit-plugin)
+- `devkit plugin install image-tools` · [image-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/image-tools-1.2.0.devkit-plugin)
 
-### Mermaid diagrams · v1.1.0
+### Mermaid diagrams · v1.2.0
 
 Render flowcharts, sequence, state and entity relationship diagrams locally.
 
@@ -214,9 +214,9 @@ Render flowcharts, sequence, state and entity relationship diagrams locally.
 - **Input** Mermaid source or an .mmd file
 - **Result** Diagram preview and SVG
 - **Compatibility** Plugin API 1 · All desktop platforms
-- `devkit plugin install mermaid` · [mermaid-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/mermaid-1.1.0.devkit-plugin)
+- `devkit plugin install mermaid` · [mermaid-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mermaid-1.2.0.devkit-plugin)
 
-### SVG optimizer · v1.1.0
+### SVG optimizer · v1.2.0
 
 Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
 
@@ -224,13 +224,13 @@ Remove comments, simplify paths and colors, and retain titles, IDs and the viewB
 - **Input** SVG source
 - **Result** Before and after previews and optimized SVG
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install svg-optimizer` · [svg-optimizer-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/svg-optimizer-1.1.0.devkit-plugin)
+- `devkit plugin install svg-optimizer` · [svg-optimizer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/svg-optimizer-1.2.0.devkit-plugin)
 
 <a name="category-collaboration"></a>
 
 ## Documents and collaboration
 
-### Knowledge base and developer docs · v1.1.1
+### Knowledge base and developer docs · v1.2.0
 
 Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 
@@ -238,9 +238,9 @@ Write, search and restore pages in two separate libraries and optionally mount t
 - **Input** Markdown, attachments, project links or revisions
 - **Result** Articles, folders and revision history shared by permission
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install documents` · [documents-1.1.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-214ebb4404f5/documents-1.1.1.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/documents-1.2.0.devkit-plugin)
 
-### Linux command reference · v1.1.0
+### Linux command reference · v1.2.0
 
 Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own copy of a chapter.
 
@@ -248,9 +248,9 @@ Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own
 - **Input** A command, a usage example or a Chinese keyword
 - **Result** Read-only chapters open at the matching passage. Disabling the plugin keeps user documents and copies.
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install linux-manual` · [linux-manual-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/linux-manual-1.1.0.devkit-plugin)
+- `devkit plugin install linux-manual` · [linux-manual-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/linux-manual-1.2.0.devkit-plugin)
 
-### Todo lists · v1.1.0
+### Todo lists · v1.2.0
 
 Organize tasks, subtasks and recurring work and share lists with authorized browser users.
 
@@ -258,9 +258,9 @@ Organize tasks, subtasks and recurring work and share lists with authorized brow
 - **Input** Task text, list files and completion status
 - **Result** Editable lists with archiving and export
 - **Compatibility** Plugin API 1 · All desktop platforms
-- `devkit plugin install project-todos` · [project-todos-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/project-todos-1.1.0.devkit-plugin)
+- `devkit plugin install project-todos` · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)
 
-### Whiteboard · v1.1.0
+### Whiteboard · v1.2.0
 
 Annotate screenshots together and save or export the canvas.
 
@@ -268,13 +268,13 @@ Annotate screenshots together and save or export the canvas.
 - **Input** Screenshots, text and marks
 - **Result** Shared canvas and exported image
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install whiteboard` · [whiteboard-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/whiteboard-1.1.0.devkit-plugin)
+- `devkit plugin install whiteboard` · [whiteboard-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/whiteboard-1.2.0.devkit-plugin)
 
 <a name="category-network"></a>
 
 ## Networking
 
-### FTP and FTPS · v1.1.0
+### FTP and FTPS · v1.2.0
 
 Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
 
@@ -282,9 +282,9 @@ Manage FTP and FTPS transfers in the file panel. SFTP remains available separate
 - **Input** Host, certificate settings and files
 - **Result** Directory listings and transfer results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install file-transfer` · [file-transfer-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/file-transfer-1.1.0.devkit-plugin)
+- `devkit plugin install file-transfer` · [file-transfer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/file-transfer-1.2.0.devkit-plugin)
 
-### Protocol lab · v1.1.0
+### Protocol lab · v1.2.0
 
 Review messages in authorized test sessions. Serial connections also require the serial driver.
 
@@ -292,9 +292,9 @@ Review messages in authorized test sessions. Serial connections also require the
 - **Input** Connection settings and test messages
 - **Result** Connection status and message history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install protocol-lab` · [protocol-lab-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/protocol-lab-1.1.0.devkit-plugin)
+- `devkit plugin install protocol-lab` · [protocol-lab-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protocol-lab-1.2.0.devkit-plugin)
 
-### Network relays · v1.1.0
+### Network relays · v1.2.0
 
 Review and manage authorized forwarding jobs and gateway status.
 
@@ -302,9 +302,9 @@ Review and manage authorized forwarding jobs and gateway status.
 - **Input** Authorized hosts and forwarding settings
 - **Result** Job status, connection history and stop results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install relay` · [relay-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/relay-1.1.0.devkit-plugin)
+- `devkit plugin install relay` · [relay-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/relay-1.2.0.devkit-plugin)
 
-### VNC and RDP remote desktop · v1.1.0
+### VNC and RDP remote desktop · v1.2.0
 
 Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
 
@@ -312,9 +312,9 @@ Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the sy
 - **Input** A VNC or RDP connection from the host list
 - **Result** Separate sessions and connection status
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install remote-desktop` · [remote-desktop-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/remote-desktop-1.1.0.devkit-plugin)
+- `devkit plugin install remote-desktop` · [remote-desktop-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/remote-desktop-1.2.0.devkit-plugin)
 
-### Telnet terminal · v1.1.0
+### Telnet terminal · v1.2.0
 
 Open a separate Telnet terminal from the host list and release it on disconnect.
 
@@ -322,9 +322,9 @@ Open a separate Telnet terminal from the host list and release it on disconnect.
 - **Input** A saved Telnet connection
 - **Result** Terminal output and connection state
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install telnet` · [telnet-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/telnet-1.1.0.devkit-plugin)
+- `devkit plugin install telnet` · [telnet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/telnet-1.2.0.devkit-plugin)
 
-### HTTP proxy and fault simulation · v1.1.0
+### HTTP proxy and fault simulation · v1.2.0
 
 Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.
 
@@ -332,13 +332,13 @@ Manage authorized local proxies, review traffic and rules, and save responses to
 - **Input** Proxy settings and test rules
 - **Result** Session history, rule status and HAR exports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install traffic-proxy` · [traffic-proxy-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/traffic-proxy-1.1.0.devkit-plugin)
+- `devkit plugin install traffic-proxy` · [traffic-proxy-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/traffic-proxy-1.2.0.devkit-plugin)
 
 <a name="category-operations"></a>
 
 ## Operations and deployment
 
-### Release requests · v1.1.0
+### Release requests · v1.2.0
 
 Record release requests, approvals, execution status and rollback details.
 
@@ -346,9 +346,9 @@ Record release requests, approvals, execution status and rollback details.
 - **Input** Release details and rollback plan
 - **Result** Release record and approval history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install audit-release` · [audit-release-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/audit-release-1.1.0.devkit-plugin)
+- `devkit plugin install audit-release` · [audit-release-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/audit-release-1.2.0.devkit-plugin)
 
-### Containers and Compose · v1.1.0
+### Containers and Compose · v1.2.0
 
 Inspect container status, logs and Compose projects on authorized hosts.
 
@@ -356,9 +356,9 @@ Inspect container status, logs and Compose projects on authorized hosts.
 - **Input** Host, container or Compose file
 - **Result** Runtime state, logs and control results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install containers` · [containers-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/containers-1.1.0.devkit-plugin)
+- `devkit plugin install containers` · [containers-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/containers-1.2.0.devkit-plugin)
 
-### Scheduled jobs · v1.1.0
+### Scheduled jobs · v1.2.0
 
 Manage schedules and run history. Disabling the plugin pauses scheduling. Enabling it resumes at the next scheduled time.
 
@@ -366,9 +366,9 @@ Manage schedules and run history. Disabling the plugin pauses scheduling. Enabli
 - **Input** Job, time zone and schedule
 - **Result** Next run and job logs
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install cron-jobs` · [cron-jobs-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/cron-jobs-1.1.0.devkit-plugin)
+- `devkit plugin install cron-jobs` · [cron-jobs-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/cron-jobs-1.2.0.devkit-plugin)
 
-### Incident review · v1.1.0
+### Incident review · v1.2.0
 
 Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
 
@@ -376,9 +376,9 @@ Organize events, logs and snapshots, export incident reports or save them to an 
 - **Input** Incident time and related logs
 - **Result** Event timeline and report
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install incident-blackbox` · [incident-blackbox-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/incident-blackbox-1.1.0.devkit-plugin)
+- `devkit plugin install incident-blackbox` · [incident-blackbox-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/incident-blackbox-1.2.0.devkit-plugin)
 
-### Runbooks · v1.1.0
+### Runbooks · v1.2.0
 
 Edit scripts and parameters and review authorized runs and audit history.
 
@@ -386,9 +386,9 @@ Edit scripts and parameters and review authorized runs and audit history.
 - **Input** Script, parameters and target host
 - **Result** Run output, cancellation status and history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install runbooks` · [runbooks-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/runbooks-1.1.0.devkit-plugin)
+- `devkit plugin install runbooks` · [runbooks-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/runbooks-1.2.0.devkit-plugin)
 
-### Advanced terminal · v1.1.0
+### Advanced terminal · v1.2.0
 
 Find previous output, jump to matching lines or save the current terminal buffer.
 
@@ -396,13 +396,13 @@ Find previous output, jump to matching lines or save the current terminal buffer
 - **Input** Current terminal scrollback and search text
 - **Result** Located lines and text ready to save
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install terminal-tools` · [terminal-tools-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/terminal-tools-1.1.0.devkit-plugin)
+- `devkit plugin install terminal-tools` · [terminal-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/terminal-tools-1.2.0.devkit-plugin)
 
 <a name="category-security"></a>
 
 ## Security and auditing
 
-### Environment secrets · v1.1.0
+### Environment secrets · v1.2.0
 
 Manage environment variables and versions. The host retains secret protection and reveal permissions.
 
@@ -410,9 +410,9 @@ Manage environment variables and versions. The host retains secret protection an
 - **Input** Environment, variables and version
 - **Result** Masked lists and details subject to access rights
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install env-vault` · [env-vault-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/env-vault-1.1.0.devkit-plugin)
+- `devkit plugin install env-vault` · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)
 
-### Fleet baselines · v1.1.0
+### Fleet baselines · v1.2.0
 
 Compare snapshots and baseline changes for authorized hosts.
 
@@ -420,13 +420,13 @@ Compare snapshots and baseline changes for authorized hosts.
 - **Input** Host list and baseline snapshots
 - **Result** Changes and exported reports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install fleet-radar` · [fleet-radar-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/fleet-radar-1.1.0.devkit-plugin)
+- `devkit plugin install fleet-radar` · [fleet-radar-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/fleet-radar-1.2.0.devkit-plugin)
 
 <a name="category-runtime"></a>
 
 ## Runtimes and drivers
 
-### Serial driver · v1.1.0
+### Serial driver · v1.2.0
 
 Enable local serial ports in the terminal and protocol lab. Match the host platform.
 
@@ -434,12 +434,12 @@ Enable local serial ports in the terminal and protocol lab. Match the host platf
 - **Input** Serial device and port settings
 - **Result** Device list, serial sessions and message history
 - **Compatibility** Plugin API 4 · Match the local host
-- Windows x64 · `devkit plugin install serial-driver-win32-x64` · [serial-driver-win32-x64-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/serial-driver-win32-x64-1.1.0.devkit-plugin)
-- Linux x64 · `devkit plugin install serial-driver-linux-x64` · [serial-driver-linux-x64-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/serial-driver-linux-x64-1.1.0.devkit-plugin)
-- Linux ARM64 · `devkit plugin install serial-driver-linux-arm64` · [serial-driver-linux-arm64-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/serial-driver-linux-arm64-1.1.0.devkit-plugin)
-- macOS Apple Silicon · `devkit plugin install serial-driver-darwin-arm64` · [serial-driver-darwin-arm64-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/serial-driver-darwin-arm64-1.1.0.devkit-plugin)
+- Windows x64 · `devkit plugin install serial-driver-win32-x64` · [serial-driver-win32-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-win32-x64-1.2.0.devkit-plugin)
+- Linux x64 · `devkit plugin install serial-driver-linux-x64` · [serial-driver-linux-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-linux-x64-1.2.0.devkit-plugin)
+- Linux ARM64 · `devkit plugin install serial-driver-linux-arm64` · [serial-driver-linux-arm64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-linux-arm64-1.2.0.devkit-plugin)
+- macOS Apple Silicon · `devkit plugin install serial-driver-darwin-arm64` · [serial-driver-darwin-arm64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-darwin-arm64-1.2.0.devkit-plugin)
 
-### Remote Node.js runtime · v1.1.0
+### Remote Node.js runtime · v1.2.0
 
 Supply a portable runtime when the SSH target lacks compatible Node.js. Choose the target platform. Skip this if Node.js is already available.
 
@@ -447,6 +447,6 @@ Supply a portable runtime when the SSH target lacks compatible Node.js. Choose t
 - **Input** SSH target and hosting settings
 - **Result** Node.js 24 runtime for the managed service
 - **Compatibility** Plugin API 1 · Match the remote target
-- Windows x64 · `devkit plugin install ssh-node-win32-x64` · [ssh-node-win32-x64-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/ssh-node-win32-x64-1.1.0.devkit-plugin)
-- Linux x64 · `devkit plugin install ssh-node-linux-x64` · [ssh-node-linux-x64-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/ssh-node-linux-x64-1.1.0.devkit-plugin)
-- Linux ARM64 · `devkit plugin install ssh-node-linux-arm64` · [ssh-node-linux-arm64-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-3368e7f38957/ssh-node-linux-arm64-1.1.0.devkit-plugin)
+- Windows x64 · `devkit plugin install ssh-node-win32-x64` · [ssh-node-win32-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/ssh-node-win32-x64-1.2.0.devkit-plugin)
+- Linux x64 · `devkit plugin install ssh-node-linux-x64` · [ssh-node-linux-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/ssh-node-linux-x64-1.2.0.devkit-plugin)
+- Linux ARM64 · `devkit plugin install ssh-node-linux-arm64` · [ssh-node-linux-arm64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/ssh-node-linux-arm64-1.2.0.devkit-plugin)

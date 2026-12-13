@@ -7,7 +7,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。",
   "descriptionEn": "Manage environment variables and versions. The host retains secret protection and reveal permissions.",
   "entry": "环境密钥",
