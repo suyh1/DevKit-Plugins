@@ -58,7 +58,11 @@
       "commands": [
         "MyBatis 日志还原 SQL",
         "MyBatis SQL"
-      ]
+      ],
+      "icon": "Database",
+      "analysis": {
+        "ext": "sql"
+      }
     },
     {
       "group": "tools",
@@ -79,7 +83,11 @@
       "commands": [
         "PostgreSQL 执行计划",
         "PostgreSQL EXPLAIN"
-      ]
+      ],
+      "icon": "ListTree",
+      "analysis": {
+        "ext": "csv"
+      }
     },
     {
       "group": "tools",
@@ -175,7 +183,11 @@
       "commands": [
         "多数据库 SQL 方言转换",
         "SQL Dialect Converter"
-      ]
+      ],
+      "icon": "GitCompareArrows",
+      "analysis": {
+        "ext": "sql"
+      }
     },
     {
       "group": "tools",
@@ -257,7 +269,13 @@
       "commands": [
         "DDL 变更风险与锁表评估",
         "DDL Migration Impact Analyzer"
-      ]
+      ],
+      "icon": "Database",
+      "analysis": {
+        "ext": "csv",
+        "second": "旧表结构 DDL（可选，用于精确检测缩窄与生成回滚）",
+        "sampleTarget": "CREATE TABLE orders (\n  id BIGINT PRIMARY KEY,\n  amount VARCHAR(64),\n  user_id BIGINT\n);"
+      }
     }
   ]
 }

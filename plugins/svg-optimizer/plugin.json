@@ -50,7 +50,11 @@
       "commands": [
         "SVG 图像优化",
         "SVG Optimizer"
-      ]
+      ],
+      "icon": "Paintbrush",
+      "analysis": {
+        "ext": "svg"
+      }
     }
   ]
 }

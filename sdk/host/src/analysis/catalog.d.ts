@@ -27,12 +27,6 @@ export declare const analysisTools: ((AnalysisSpec & {
 }) | (AnalysisSpec & {
     id: "pseudonym";
 }) | (AnalysisSpec & {
-    id: "mybatis-sql";
-}) | (AnalysisSpec & {
-    id: "pg-plan";
-}) | (AnalysisSpec & {
-    id: "maven-path";
-}) | (AnalysisSpec & {
     id: "invisible";
 }) | (AnalysisSpec & {
     id: "intervals";
@@ -44,8 +38,6 @@ export declare const analysisTools: ((AnalysisSpec & {
     id: "changelog";
 }) | (AnalysisSpec & {
     id: "sbom-diff";
-}) | (AnalysisSpec & {
-    id: "proto-diff";
 }) | (AnalysisSpec & {
     id: "rrule";
 }) | (AnalysisSpec & {
@@ -59,55 +51,23 @@ export declare const analysisTools: ((AnalysisSpec & {
 }) | (AnalysisSpec & {
     id: "spring-config";
 }) | (AnalysisSpec & {
-    id: "thread-dump";
-}) | (AnalysisSpec & {
-    id: "gc-pauses";
-}) | (AnalysisSpec & {
-    id: "source-map";
-}) | (AnalysisSpec & {
     id: "har-waterfall";
 }) | (AnalysisSpec & {
     id: "openapi-diff";
-}) | (AnalysisSpec & {
-    id: "cpu-profile";
-}) | (AnalysisSpec & {
-    id: "bundle-size";
 }) | (AnalysisSpec & {
     id: "http-cache";
 }) | (AnalysisSpec & {
     id: "cookie-context";
 }) | (AnalysisSpec & {
-    id: "geojson-map";
-}) | (AnalysisSpec & {
-    id: "svg-optimize";
-}) | (AnalysisSpec & {
     id: "css-grid";
-}) | (AnalysisSpec & {
-    id: "mermaid-diagram";
 }) | (AnalysisSpec & {
     id: "encoding-repair";
 }) | (AnalysisSpec & {
-    id: "pixel-diff";
-}) | (AnalysisSpec & {
-    id: "excel-inspect";
-}) | (AnalysisSpec & {
-    id: "parquet-view";
-}) | (AnalysisSpec & {
-    id: "jar-inspect";
-}) | (AnalysisSpec & {
     id: "cert-inspect";
-}) | (AnalysisSpec & {
-    id: "image-compress";
-}) | (AnalysisSpec & {
-    id: "favicon-kit";
 }) | (AnalysisSpec & {
     id: "file-signature";
 }) | (AnalysisSpec & {
     id: "zip-inventory";
-}) | (AnalysisSpec & {
-    id: "sqlite-inspect";
-}) | (AnalysisSpec & {
-    id: "sql-dialect";
 }) | (AnalysisSpec & {
     id: "http-raw";
 }) | (AnalysisSpec & {
@@ -119,19 +79,13 @@ export declare const analysisTools: ((AnalysisSpec & {
 }) | (AnalysisSpec & {
     id: "secret-scan";
 }) | (AnalysisSpec & {
-    id: "coord-convert";
-}) | (AnalysisSpec & {
     id: "snowflake";
 }) | (AnalysisSpec & {
     id: "cors-csp";
 }) | (AnalysisSpec & {
     id: "otp-debug";
 }) | (AnalysisSpec & {
-    id: "font-inspect";
-}) | (AnalysisSpec & {
     id: "binary-struct";
-}) | (AnalysisSpec & {
-    id: "ddl-impact";
 }) | (AnalysisSpec & {
     id: "repro-anonymize";
 }) | (AnalysisSpec & {

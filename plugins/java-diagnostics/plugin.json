@@ -61,7 +61,11 @@
       "commands": [
         "Java 线程栈分析",
         "Java Thread Dump"
-      ]
+      ],
+      "icon": "ListTree",
+      "analysis": {
+        "ext": "csv"
+      }
     },
     {
       "group": "tools",
@@ -82,7 +86,11 @@
       "commands": [
         "GC 停顿时间线",
         "JVM GC Pauses"
-      ]
+      ],
+      "icon": "Activity",
+      "analysis": {
+        "ext": "csv"
+      }
     },
     {
       "group": "tools",
@@ -103,7 +111,11 @@
       "commands": [
         "JAR 内容检查",
         "Java Archive"
-      ]
+      ],
+      "icon": "FileArchive",
+      "analysis": {
+        "ext": "file"
+      }
     },
     {
       "group": "tools",
@@ -130,7 +142,11 @@
       "commands": [
         "Maven 依赖来源",
         "Maven Dependency Tree"
-      ]
+      ],
+      "icon": "Network",
+      "analysis": {
+        "ext": "csv"
+      }
     }
   ]
 }

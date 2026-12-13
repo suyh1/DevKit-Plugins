@@ -56,7 +56,13 @@
       "commands": [
         "Source Map 堆栈定位",
         "Source Map Stacktrace"
-      ]
+      ],
+      "icon": "MapPin",
+      "analysis": {
+        "ext": "csv",
+        "second": "异常堆栈",
+        "sampleTarget": "at main (app.js:1:1)\nat other (lib.js:2:4)"
+      }
     },
     {
       "group": "tools",
@@ -93,7 +99,11 @@
       "commands": [
         "CPU 采样火焰图",
         "V8 CPU Profile"
-      ]
+      ],
+      "icon": "Activity",
+      "analysis": {
+        "ext": "csv"
+      }
     },
     {
       "group": "tools",
@@ -132,7 +142,13 @@
       "commands": [
         "构建体积归因",
         "Webpack esbuild Stats"
-      ]
+      ],
+      "icon": "ChartNoAxesColumn",
+      "analysis": {
+        "ext": "csv",
+        "second": "新版构建统计",
+        "sampleTarget": "{\"outputs\":{\"app.js\":{\"bytes\":120,\"inputs\":{\"src/app.ts\":{\"bytesInOutput\":120}}}}}"
+      }
     }
   ]
 }

@@ -58,7 +58,11 @@
       "commands": [
         "SQLite 数据库离线查看器",
         "SQLite Browser"
-      ]
+      ],
+      "icon": "Database",
+      "analysis": {
+        "ext": "file"
+      }
     }
   ]
 }

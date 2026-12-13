@@ -50,7 +50,11 @@
       "commands": [
         "Excel 工作簿检查",
         "Excel Workbook"
-      ]
+      ],
+      "icon": "FileSpreadsheet",
+      "analysis": {
+        "ext": "file"
+      }
     }
   ]
 }

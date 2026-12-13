@@ -52,7 +52,11 @@
       "commands": [
         "Parquet 数据查看",
         "Apache Parquet"
-      ]
+      ],
+      "icon": "Table2",
+      "analysis": {
+        "ext": "file"
+      }
     }
   ]
 }

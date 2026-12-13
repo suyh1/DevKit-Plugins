@@ -192,7 +192,11 @@
       "commands": [
         "多坐标系离线转换",
         "WGS84 GCJ02 BD09 WKT Polyline"
-      ]
+      ],
+      "icon": "Compass",
+      "analysis": {
+        "ext": "auto"
+      }
     },
     {
       "group": "tools",
@@ -213,7 +217,11 @@
       "commands": [
         "GeoJSON 离线地图",
         "GeoJSON Viewer"
-      ]
+      ],
+      "icon": "MapPinned",
+      "analysis": {
+        "ext": "csv"
+      }
     }
   ]
 }

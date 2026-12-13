@@ -57,7 +57,11 @@
       "commands": [
         "字体文件检查器",
         "Font TTF OTF WOFF2 Inspector"
-      ]
+      ],
+      "icon": "Type",
+      "analysis": {
+        "ext": "file"
+      }
     }
   ]
 }

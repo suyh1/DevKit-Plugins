@@ -94,7 +94,13 @@
       "commands": [
         "Protobuf 字段兼容性",
         "Protobuf Wire Compatibility"
-      ]
+      ],
+      "icon": "FileDiff",
+      "analysis": {
+        "ext": "csv",
+        "second": "新版 .proto",
+        "sampleTarget": "syntax=\"proto3\"; message User { bytes nickname=1; reserved 2; }"
+      }
     }
   ]
 }

@@ -85,7 +85,11 @@
         "图片压缩对照",
         "Image Compression"
       ],
-      "fileView": "compare-image"
+      "fileView": "compare-image",
+      "icon": "Images",
+      "analysis": {
+        "ext": "file"
+      }
     },
     {
       "group": "tools",
@@ -106,7 +110,11 @@
       "commands": [
         "截图像素对比",
         "Screenshot Pixel Diff"
-      ]
+      ],
+      "icon": "Images",
+      "analysis": {
+        "ext": "file"
+      }
     },
     {
       "group": "tools",
@@ -127,7 +135,11 @@
       "commands": [
         "站点图标包",
         "Favicon ICO PWA"
-      ]
+      ],
+      "icon": "AppWindowMac",
+      "analysis": {
+        "ext": "file"
+      }
     }
   ]
 }
