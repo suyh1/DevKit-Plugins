@@ -241,6 +241,10 @@ async function check(w) {
       assert.equal(installed.registry.sharing[newId+'-panel'].guide.summary,'将原文连续输出两次。');
       events.push({probe:newId,action:probeTool.action,command:probeTool.commands[0],guide:installed.registry.sharing[newId+'-panel'].guide.summary});
       await run(newId);
+      if(fs.existsSync(path.join(fixtures,'split'))) {
+        const catalog=await require('./frozen-catalog.cjs')({w,js,wait,card,request,snapshot,fixtures,output,id:newId});
+        events.push({catalog});
+      }
       await request('disable',newId);
       await wait('!'+card(newId),'disabled card');
       assert.ok(!(await snapshot()).registry.sharing?.[newId+'-panel']);

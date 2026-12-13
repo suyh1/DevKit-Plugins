@@ -66,7 +66,18 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
       actions:[{id:'repeat',permission:'repeat',scope:'own',write:false,entry:'workspaces/'+section,surfaces:['portal','cli'],maxBytes:1024}],
       desktop:[{group:'workspaces',id:section,name:'复写工作区',description:guide.summary,guide,component:'RepeatPanel',readLabel:'查看使用说明'},
         {group:'tools',id,name:'复写样本',description:'把输入复写两次',sample:'hello',commands:['复写样本'],action:'复写输入'}]};
+    manifest.translations={categories:{'trial.repeat':['复写','Repeat']},domains:{text:['文本','Text']},
+      'entry-groups':{tools:['工具','Tools'],workspaces:['工作区','Workspaces']}};
     const archive=await pack(out,manifest,files);
+    const splitDir=path.join(destination,'split');
+    await mkdir(splitDir);
+    const split={...manifest,version:'1.1.0',category:'trial.write',categoryName:'写入',categoryEn:'Write',
+      entryOverrides:{['workspaces/'+section]:{category:'trial.review',domains:['text'],outcome:'检查复写结果'}},
+      translations:{...manifest.translations,categories:{'trial.write':['写入','Write'],'trial.review':['检查','Review']},
+        categoryAliases:{'trial.write':['trial.repeat'],'trial.review':['trial.repeat']}}};
+    const change=await pack(splitDir,split,files);
+    await save('split/official-plugins.json',seal({schema:2,plugins:[{...split,...change,
+      url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+change.filename}]}));
     plugins.push({...manifest,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename});
   }
   await save(dir+'/official-plugins.json',seal({schema:2,plugins}));

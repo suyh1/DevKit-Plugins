@@ -60,7 +60,12 @@ jobs:
           node -p "require('electron')"
           node -p 'process.platform + " " + process.arch'
           git rev-parse HEAD
-          args=(npm run dev:plugins -- --smoke project-archive mock-data image-tools mermaid code-format task-search)
+          visual=()
+          while IFS= read -r pkg; do
+            visual+=("$pkg")
+          done < <(node -e 'for (const p of require("../dist/official-plugins.json").plugins) if (["theme","ui"].includes(p.kind)) console.log(p.id)')
+          test "${#visual[@]}" -ge 19
+          args=(npm run dev:plugins -- --smoke project-archive mock-data image-tools mermaid code-format task-search "${visual[@]}")
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends fonts-noto-cjk xvfb xauth
