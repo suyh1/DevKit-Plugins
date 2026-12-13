@@ -1,0 +1,2 @@
+.diagram-scroll { overflow:auto; max-height:60dvh; border:1px solid var(--line); border-radius:8px; }
+.diagram-scroll img { display:block; width:100%; max-height:none; object-fit:contain; }

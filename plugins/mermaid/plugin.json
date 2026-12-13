@@ -58,5 +58,7 @@
   ],
   "webAssets": [
     "mermaid.min.js"
-  ]
+  ],
+  "client": true,
+  "styles": true
 }

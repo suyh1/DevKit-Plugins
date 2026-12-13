@@ -1,3 +1,4 @@
+import {setTimeout as pause} from 'node:timers/promises';
 import JSZip from 'jszip';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -17,7 +18,14 @@ export async function writeOutput(destination, bytes) {
   const temporary = destination + '.' + randomUUID() + '.tmp';
   try {
     await writeFile(temporary, bytes, { flag: 'wx' });
-    await rename(temporary, destination);
+    // A Windows file scanner may briefly hold either archive after it is closed.
+    for (let attempt=0;;attempt++) {
+      try { await rename(temporary,destination); break; }
+      catch(error) {
+        if (process.platform!=='win32' || !['EBUSY','EPERM','EACCES'].includes(error.code) || attempt>=6) throw error;
+        await pause(20*(2**attempt));
+      }
+    }
   } finally { await rm(temporary, { force: true }); }
 }
 

@@ -130,7 +130,11 @@
         ]
       },
       "commands": [
-        "Git 仓库管理",
+        "Git 仓库管理"
+      ],
+      "sharingDescription": "审阅已发布仓库的工作区、代码差异和历史",
+      "portalDescription": "仓库与上游凭据位于共享主机。",
+      "aliases": [
         "git",
         "暂存",
         "hunk",
@@ -139,8 +143,10 @@
         "合并",
         "stash"
       ],
-      "sharingDescription": "审阅已发布仓库的工作区、代码差异和历史",
-      "portalDescription": "仓库与上游凭据位于共享主机。"
+      "icon": "GitBranch",
+      "hint": "审阅改动、提交历史与分支",
+      "english": "Stage files or hunks, inspect history and preview pushes",
+      "badge": "共享"
     }
   ],
   "permissions": [

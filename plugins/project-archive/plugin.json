@@ -105,7 +105,13 @@
         ]
       },
       "collaborationPreset": true,
-      "section": "collab"
+      "section": "collab",
+      "description": "把代码项目压缩成 ZIP 或 tar.gz。可选择授权文件夹，设置排除规则和保存目录，将多个项目合并或分别打包。",
+      "icon": "FileArchive",
+      "hint": "打包主机上的代码项目",
+      "english": "Package selected project directories as ZIP or tar.gz",
+      "badge": "共享",
+      "name": "代码项目打包"
     }
   ],
   "kind": "workspace",

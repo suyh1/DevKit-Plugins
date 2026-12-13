@@ -133,7 +133,11 @@
         ]
       },
       "commands": [
-        "定时任务调度中心",
+        "定时任务调度中心"
+      ],
+      "sharingDescription": "跨平台定时脚本调度、历史记录与系统定时片段",
+      "portalDescription": "定时任务由共享主机调度执行并留存历史输出。",
+      "aliases": [
         "cron",
         "定时任务",
         "调度",
@@ -142,8 +146,10 @@
         "launchd",
         "systemd"
       ],
-      "sharingDescription": "跨平台定时脚本调度、历史记录与系统定时片段",
-      "portalDescription": "定时任务由共享主机调度执行并留存历史输出。"
+      "icon": "CalendarClock",
+      "hint": "定时脚本调度、历史与四平台导出",
+      "english": "Schedule scripts and inspect their execution history",
+      "badge": "共享"
     }
   ],
   "permissions": [

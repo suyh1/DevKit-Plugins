@@ -131,7 +131,11 @@
         ]
       },
       "commands": [
-        "数据库与缓存工作台",
+        "数据库与缓存工作台"
+      ],
+      "sharingDescription": "Redis / SQLite / MySQL / PostgreSQL 连接档案、结构浏览与查询",
+      "portalDescription": "数据库连接凭据仅留在共享主机，只读查询受连接与权限双重保护。",
+      "aliases": [
         "数据库",
         "redis",
         "sqlite",
@@ -141,8 +145,10 @@
         "查库",
         "缓存"
       ],
-      "sharingDescription": "Redis / SQLite / MySQL / PostgreSQL 连接档案、结构浏览与查询",
-      "portalDescription": "数据库连接凭据仅留在共享主机，只读查询受连接与权限双重保护。"
+      "icon": "Database",
+      "hint": "Redis / SQLite / MySQL / PG 浏览与查询",
+      "english": "Browse and query Redis, SQLite, MySQL and PostgreSQL",
+      "badge": "共享"
     }
   ],
   "permissions": [

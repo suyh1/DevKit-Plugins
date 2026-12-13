@@ -1,7 +1,8 @@
 import pixelmatch from 'pixelmatch';
 import JSZip from 'jszip';
 import { register, type Opt } from '../../sdk/tool';
-export const faviconSizes = [16, 32, 48, 180, 192, 512] as const;
+import {faviconSizes} from './sizes';
+export {faviconSizes};
 export type ImageReport = { selected?: number; summary: string; files: { name: string; blob: Blob }[]; text?: string };
 function processingCanvas(w: number, h: number) {
   if (!w || !h || w * h > 24_000_000) throw Error('单幅图片上限为 2400 万像素');

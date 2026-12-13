@@ -19,7 +19,7 @@ import { syncDesktopEntries } from '@host/src/desktop-entries';
 const installed = catalog.plugins.flatMap(p=>(p.desktop??[]).filter(e=>e.group==='tools').map(e=>({...e,provider:p.id,declared:true})));
 const registered=createPluginRegistry(catalog.plugins);
 syncDesktopEntries(installed,registered,catalog.plugins);
-const clients=await Promise.all(catalog.plugins.filter(p=>p.kind==='tool'&&p.client).map(async p=>{
+const clients=await Promise.all(catalog.plugins.filter(p=>['tool','renderer'].includes(p.kind)&&p.client).map(async p=>{
   const zip=await JSZip.loadAsync(await readFile(new URL('../dist/'+p.filename,import.meta.url)),{checkCRC32:true});
   const module=await import(/* @vite-ignore */ 'data:text/javascript;base64,'+await zip.file('client.js')!.async('base64'));
   return [p.id,module.register(toolBindings)] as const;
@@ -132,4 +132,15 @@ it('accepts source language hints for formatter destinations and handles misspel
     expect(resultInputOptions('json-code', { language: 'ts' }, 'code-format', 'typescript')).toEqual({ language: 'typescript' });
   expect(searchTools('prettier')[0].id).toBe('code-format');
   expect(searchToolResults('pretier', [], [], null)[0].item.id).toBe('code-format');
+});
+
+it('ships offline diagram rendering, guards unsafe source before loading the renderer',async()=>{
+  const tool=toolClient('mermaid-diagram')!;
+  expect(tool.Report).toBeDefined();
+  expect(renderToStaticMarkup(<tool.Report text="<svg/>" source="A" options={{}}/>)).toContain('图表缩放');
+  const before=globalThis.document;
+  try {
+    globalThis.document={} as Document;
+    await expect(tool.runClient!({input:'<img src="file:///private">',options:{},assetUrl:()=>{throw Error('unexpected load')},signal:new AbortController().signal})).rejects.toThrow('不读取外部资源');
+  } finally {globalThis.document=before;}
 });

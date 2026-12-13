@@ -122,17 +122,30 @@
         ]
       },
       "commands": [
-        "故障快照与复盘",
+        "故障快照与复盘"
+      ],
+      "sharingDescription": "一键冻结跨模块脱敏现场快照与时钟校准复盘时间线",
+      "portalDescription": "故障快照保存在共享主机，日志已自动脱敏且绝不采集明文密钥。",
+      "aliases": [
         "故障",
         "快照",
         "复盘",
         "黑匣子",
         "时间线",
         "incident",
-        "postmortem"
+        "postmortem",
+        "现场快照",
+        "故障复盘"
       ],
-      "sharingDescription": "一键冻结跨模块脱敏现场快照与时钟校准复盘时间线",
-      "portalDescription": "故障快照保存在共享主机，日志已自动脱敏且绝不采集明文密钥。"
+      "icon": "ShieldAlert",
+      "hint": "一键冻结故障现场快照与时间线复盘",
+      "english": "Capture diagnostic snapshots and write incident reviews",
+      "badge": "共享",
+      "relatedFrom": [
+        "monitor",
+        "logs",
+        "net-diag"
+      ]
     }
   ],
   "permissions": [

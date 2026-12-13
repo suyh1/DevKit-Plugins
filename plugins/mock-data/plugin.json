@@ -216,7 +216,14 @@
         ]
       },
       "collaborationPreset": true,
-      "section": "api-data"
+      "section": "api-data",
+      "icon": "Workflow",
+      "hint": "多场景响应与调用记录",
+      "english": "Serve mock APIs with scenarios and shared datasets",
+      "badge": "共享",
+      "relatedFrom": [
+        "http"
+      ]
     }
   ],
   "client": true

@@ -4,7 +4,7 @@ import { hexColor, parseColor } from 'devkit:colors';
 import { parseCsv } from 'devkit:practical';
 import { timestampDate } from 'devkit:time-conversion';
 import { ipv4 } from 'devkit:extended';
-import { sessionSeed } from 'devkit:lan-protocols';
+import { sessionSeed } from './session-seed';
 import { parseWorkspaceLink } from 'devkit:workspace-link-format';
 import { desktopCommand, findTaskAction, normalizeActionQuery } from './task-discovery';
 import { frontendLanguage, requestedText } from './task-language';

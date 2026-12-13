@@ -64,5 +64,6 @@
         "ext": "file"
       }
     }
-  ]
+  ],
+  "client": true
 }

@@ -1,7 +1,18 @@
 import type {Opt} from '../../../sdk/tool';
 
+function frontendLanguage(name: string) {
+  if (/^(?:[cm]?js|jsx|javascript)$/i.test(name)) return 'babel';
+  if (/^(?:[cm]?ts|tsx|typescript)$/i.test(name)) return 'typescript';
+  if (/^html?$/i.test(name)) return 'html';
+  if (/^s?css$/i.test(name)) return name.toLowerCase();
+}
+
 export const tools={'code-format':{
   formatSettings:true,
+  fileOptions(fileName:string) {
+    const language=frontendLanguage(fileName.match(/\.([a-z]+)$/i)?.[1]??'');
+    if(language) return {language};
+  },
   receive({source,language,options}:{source:string;language:string;options:Opt}) {
     if (language === 'html' || source === 'html' && options.mode === 'decode') return { language: 'html' };
     if (language === 'css') return { language: options.language === 'scss' ? 'scss' : 'css' };

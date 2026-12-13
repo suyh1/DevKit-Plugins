@@ -8,6 +8,12 @@ import contract from './workspace-exports.json' with { type: 'json' };
 import { root } from './descriptors.mjs';
 
 const host = path.resolve(process.env.DEVKIT_HOST_REPO || path.join(root, '../DevKit'));
+const schemaFile = 'plugin-contract-v2.mjs';
+const schema = (await readFile(path.join(host,'shared',schemaFile),'utf8')).replaceAll('\r\n','\n');
+const local = path.join(root,'sdk',schemaFile);
+if(process.argv.includes('--check')){
+  assert.equal((await readFile(local,'utf8')).replaceAll('\r\n','\n'),schema,'Stale contract, run npm run sdk:update');
+} else await writeFile(local,schema);
 const config = ts.readConfigFile(path.join(host, 'tsconfig.json'), ts.sys.readFile);
 if (config.error) throw Error(config.error.messageText);
 const { fileNames, options } = ts.parseJsonConfigFileContent(config.config, ts.sys, host);

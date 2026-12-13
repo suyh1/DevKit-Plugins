@@ -111,7 +111,11 @@
         ]
       },
       "commands": [
-        "截图协作白板",
+        "截图协作白板"
+      ],
+      "sharingDescription": "截图与多人标注",
+      "portalDescription": "从共享主机查看白板、截图和全部标注。",
+      "aliases": [
         "白板",
         "截图",
         "标注",
@@ -119,8 +123,13 @@
         "协作",
         "png"
       ],
-      "sharingDescription": "截图与多人标注",
-      "portalDescription": "从共享主机查看白板、截图和全部标注。"
+      "icon": "Presentation",
+      "hint": "截图与多人标注",
+      "english": "Annotate screenshots together and export a PNG",
+      "badge": "共享",
+      "relatedFrom": [
+        "transfer"
+      ]
     }
   ],
   "permissions": [

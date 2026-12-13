@@ -1,0 +1,6 @@
+.thread-inspector { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.thread-inspector label { display: grid; gap: 6px; }
+.thread-inspector select { min-width: 0; width: 100%; }
+.thread-inspector dd { margin-inline-start: 0; }
+.thread-inspector pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }
+@media (max-width: 760px) { .thread-inspector { grid-template-columns: minmax(0, 1fr); } }

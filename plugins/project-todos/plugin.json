@@ -116,7 +116,11 @@
         ]
       },
       "commands": [
-        "待办清单",
+        "待办清单"
+      ],
+      "sharingDescription": "查看已发布的纯文本待办清单",
+      "portalDescription": "清单保存在共享主机。",
+      "aliases": [
         "待办",
         "todo",
         "清单",
@@ -124,8 +128,10 @@
         "验收",
         "续做点"
       ],
-      "sharingDescription": "查看已发布的纯文本待办清单",
-      "portalDescription": "清单保存在共享主机。"
+      "icon": "ClipboardList",
+      "hint": "纯文本任务与标签",
+      "english": "Edit, archive and share plain-text task lists",
+      "badge": "共享"
     }
   ],
   "permissions": [

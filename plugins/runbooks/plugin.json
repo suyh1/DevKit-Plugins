@@ -122,7 +122,11 @@
         ]
       },
       "commands": [
-        "运维脚本库与参数化手册",
+        "运维脚本库与参数化手册"
+      ],
+      "sharingDescription": "团队排障脚本模板与参数表单渲染",
+      "portalDescription": "运维脚本模板保存在共享主机，授权后可直接执行并记录结果。",
+      "aliases": [
         "运维脚本",
         "runbook",
         "参数化",
@@ -130,8 +134,10 @@
         "命令模板",
         "排障"
       ],
-      "sharingDescription": "团队排障脚本模板与参数表单渲染",
-      "portalDescription": "运维脚本模板保存在共享主机，授权后可直接执行并记录结果。"
+      "icon": "TerminalSquare",
+      "hint": "参数化运维脚本与排障手册",
+      "english": "Build parameterized runbooks and record their results",
+      "badge": "共享"
     }
   ],
   "permissions": [

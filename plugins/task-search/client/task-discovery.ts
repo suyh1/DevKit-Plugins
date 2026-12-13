@@ -331,7 +331,7 @@ export function desktopCommand(input: string): Suggestion | undefined {
   if (!text || text.length > 4224 || /[\r\n]/.test(text)) return;
   for (const entry of declared) {
     const command = entry.commands?.find(prefix => text.startsWith(prefix + ' ') || text.startsWith(prefix + '\t'));
-    if (!command && !entry.examples?.includes(text)) continue;
+    if (!command && !entry.aliases?.includes(text) && !entry.examples?.includes(text)) continue;
     const reason = command || entry.name;
     return entry.group === 'tools'
       ? { kind: 'tool', id: entry.id as ToolId, name: entry.name, reason, input: command ? text.slice(command.length).trim() : undefined }

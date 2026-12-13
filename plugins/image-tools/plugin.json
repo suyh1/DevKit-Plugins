@@ -141,5 +141,7 @@
         "ext": "file"
       }
     }
-  ]
+  ],
+  "client": true,
+  "styles": true
 }

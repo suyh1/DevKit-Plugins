@@ -56,5 +56,6 @@
         "ext": "file"
       }
     }
-  ]
+  ],
+  "client": true
 }

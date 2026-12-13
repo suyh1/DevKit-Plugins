@@ -179,7 +179,11 @@
         ]
       },
       "commands": [
-        "HTTP 代理与故障注入",
+        "HTTP 代理与故障注入"
+      ],
+      "sharingDescription": "局域网共享的本地反向调试代理与混沌故障注入台",
+      "portalDescription": "流量代理运行在共享主机，局域网设备接入同一代理端口即可实时共享抓包瀑布。",
+      "aliases": [
         "代理",
         "抓包",
         "混沌",
@@ -190,10 +194,17 @@
         "vite",
         "webpack",
         "反向代理",
-        "流量时光机"
+        "流量时光机",
+        "联调代理"
       ],
-      "sharingDescription": "局域网共享的本地反向调试代理与混沌故障注入台",
-      "portalDescription": "流量代理运行在共享主机，局域网设备接入同一代理端口即可实时共享抓包瀑布。"
+      "icon": "Radio",
+      "hint": "联调抓包、混沌故障注入与 HAR/Mock 固化",
+      "english": "Inspect reverse proxy traffic and simulate HTTP failures",
+      "badge": "共享",
+      "relatedFrom": [
+        "http",
+        "net-diag"
+      ]
     }
   ],
   "permissions": [

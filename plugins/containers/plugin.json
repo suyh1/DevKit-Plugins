@@ -121,15 +121,21 @@
         ]
       },
       "commands": [
-        "容器与 Compose 管理",
+        "容器与 Compose 管理"
+      ],
+      "sharingDescription": "Docker / Podman 容器状态、Compose 编排编辑与限量日志",
+      "portalDescription": "容器与 Compose 编排操作在共享主机执行，保存前自动备份。",
+      "aliases": [
         "docker",
         "podman",
         "compose",
         "容器",
         "yaml"
       ],
-      "sharingDescription": "Docker / Podman 容器状态、Compose 编排编辑与限量日志",
-      "portalDescription": "容器与 Compose 编排操作在共享主机执行，保存前自动备份。"
+      "icon": "Container",
+      "hint": "Docker / Podman 容器与 Compose 编排",
+      "english": "Manage Docker or Podman Compose projects",
+      "badge": "共享"
     }
   ],
   "permissions": [

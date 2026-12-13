@@ -121,7 +121,11 @@
         ]
       },
       "commands": [
-        "团队知识库",
+        "团队知识库"
+      ],
+      "sharingDescription": "查看共享主机上的全部手册与版本历史",
+      "portalDescription": "文档和历史版本保存在共享主机。",
+      "aliases": [
         "知识库",
         "文档",
         "复盘",
@@ -129,8 +133,11 @@
         "交接",
         "markdown"
       ],
-      "sharingDescription": "查看共享主机上的全部手册与版本历史",
-      "portalDescription": "文档和历史版本保存在共享主机。"
+      "icon": "BookOpen",
+      "hint": "部署手册、排查与交接",
+      "english": "Write and share team knowledge in Markdown",
+      "badge": "共享",
+      "statusText": "知识库文档保存到知识库，写作草稿保存在本机"
     },
     {
       "group": "workspaces",
@@ -211,12 +218,7 @@
         ]
       },
       "commands": [
-        "开发文档管理",
-        "文档",
-        "linux",
-        "命令大全",
-        "手册",
-        "markdown"
+        "开发文档管理"
       ],
       "sharingDescription": "查阅共享主机上的开发文档",
       "portalDescription": "开发文档保存在共享主机。",
@@ -224,7 +226,18 @@
         "id": "linux-manual",
         "sharingDescription": "查阅 Linux 命令大全和主机上的开发文档",
         "portalDescription": "Linux 手册和自建开发文档保存在共享主机。"
-      }
+      },
+      "aliases": [
+        "文档",
+        "linux",
+        "命令大全",
+        "手册",
+        "markdown"
+      ],
+      "icon": "BookOpen",
+      "hint": "Linux 命令大全与开发手册",
+      "english": "Write, organize and search developer documentation",
+      "badge": "共享"
     }
   ],
   "permissions": [

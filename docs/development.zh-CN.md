@@ -196,3 +196,9 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 在 desktop 工具入口声明 analysis.ext、second 和 sampleTarget，提供导出后缀、第二个编辑区标题及其示例。analysis.largeFile 允许大文件模式。analysis.table 的 label、columns、details 分别设置表格名称、可见列数和明细列数。字段 area 选择 input、output 或 toolbar，hideWhen 根据同一入口的选项控制可见性。
 
 在 client/index.ts 的 tools 中按入口导出 Report 组件和 reportOptions(options)。组件收到 text、source、options。changeOption(previous,key,value,result) 返回含新模式草稿的选项。跨工具传递用 destinations 声明目标，由接收方 receive 选择参数。开发联调还应验证目标停用、模式往返、窄屏和示例导出。
+
+### 文件、绘图和共享栏目
+
+文件工具通过 tools 下的 file 声明 accept、table、image、second、Fields、ResultFields、Preview、Header、onPick 和 exportSuffix。文件本身保留在临时会话，工作区导出不包含原始文件。文本文件的 fileOptions(fileName) 可在没有智能搜索时返回初始参数。渲染器的 runClient 接收 input、options、assetUrl 与 signal，资源需列入 webAssets。停用时通过 dispose 释放缓存。配套样式放在 client/ui.css 并启用 styles。
+
+共享栏目的 desktop 声明用 section、icon、hint、badge 和 relatedFrom 设置分组、图标、短提示、标记和相关帮助入口。aliases 仅用于匹配完整别名，commands 还可接收空格后的参数。不要把通用关键词当成参数命令。更新[总览内容匹配清单](overview-matching.md)和 tests 下的跨仓用例，构建后执行 npm run test:host。需要完整工具交互回归时在主程序运行 node scripts/dev-regression.mjs tool-plugins。

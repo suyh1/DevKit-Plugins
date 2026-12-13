@@ -1,0 +1,12 @@
+.analysis-plan {
+  overflow-x: auto;
+}
+.analysis-plan > div {
+  border-inline-start: 2px solid var(--line);
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.analysis-node-readout { position:sticky; top:0; padding:.5rem; background:var(--surface); }
+.workbench-disclosure .analysis-plan > div { flex-wrap:wrap; }

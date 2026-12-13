@@ -1,0 +1,41 @@
+.analysis-heatmap {
+  max-width: 100%;
+  max-height: 55vh;
+  object-fit: contain;
+}
+.favicon-package h3 { display: flex; align-items: center; gap: 8px; }
+.favicon-package h3 > svg { color: var(--accent); flex: none; }
+.favicon-stage {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(72px, 1fr); align-items: end;
+  gap: 20px; padding: 24px clamp(12px, 2cqw, 28px) 14px; border-radius: 9px; border: 1px solid var(--line);
+  background-color: var(--soft);
+  --preview-grid: color-mix(in srgb, var(--line) 60%, transparent);
+  background-image: linear-gradient(var(--preview-grid) 1px, transparent 1px), linear-gradient(90deg, var(--preview-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.favicon-stage figure { margin: 0; min-width: 0; text-align: center; }
+.favicon-stage figcaption { display: table; margin: 10px auto 0; padding: 0 5px; background: var(--soft); font: 12px/1.5 var(--font-ui); color: var(--muted); }
+.favicon-window { max-width: 260px; margin: auto; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: 0 3px 0 var(--line); }
+.favicon-window-bar { display: flex; gap: 4px; padding: 8px 10px 6px; background: var(--soft); }
+.favicon-window-bar i { width: 5px; height: 5px; border-radius: 50%; background: var(--subtle); opacity: .65; }
+.favicon-tab { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-block: 1px solid var(--line); font-size: 12px; }
+.favicon-tab > img, .favicon-tab > svg:first-child { width: 16px; height: 16px; object-fit: contain; flex: none; }
+.favicon-tab span, .favicon-app > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.favicon-tab > svg:last-child { margin-inline-start: auto; color: var(--muted); flex: none; }
+.favicon-page { display: grid; gap: 5px; padding: 10px; }
+.favicon-page i { height: 3px; width: 58%; background: var(--line); }
+.favicon-page i + i { width: 36%; }
+.favicon-app-icon { margin: auto; width: 56px; height: 56px; display: grid; place-items: center; overflow: hidden; background: var(--surface); border-radius: 12px; box-shadow: 0 3px 0 var(--line); }
+.favicon-app-icon img { width: 100%; height: 100%; object-fit: contain; }
+.favicon-app > span { display: block; margin: 5px auto 0; max-width: 100%; font-size: 12px; }
+.favicon-package h3 { margin: 0; font-size: 13px; }
+.favicon-package ul { list-style: none; margin: 8px 0 0 7px; padding: 0 0 0 16px; border-inline-start: 1px solid var(--line); display: grid; gap: 6px; }
+.favicon-package li { position: relative; display: flex; align-items: center; gap: 8px; }
+.favicon-package li::before { content: ''; position: absolute; left: -16px; width: 11px; border-top: 1px solid var(--line); }
+.favicon-package li svg { flex: none; width: 15px; height: 15px; color: var(--muted); }
+.favicon-package li div { flex: 1; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; font: 12px/1.7 var(--font-mono); }
+.favicon-package li small { font: 12px/1.6 var(--font-ui); color: var(--muted); }
+
+[data-file-tool="pixel-diff"] .file-source .file-drop-target { width:100%; min-height:44px; justify-content:flex-start; }
+[data-file-tool="pixel-diff"] .file-input-panel > small { color:var(--muted); }
+[data-file-tool="pixel-diff"] .file-selected, [data-file-tool="pixel-diff"] .file-meta { min-width:0; }

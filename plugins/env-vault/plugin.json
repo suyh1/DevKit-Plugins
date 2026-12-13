@@ -132,7 +132,11 @@
         ]
       },
       "commands": [
-        "团队环境配置与密钥中心",
+        "团队环境配置与密钥中心"
+      ],
+      "sharingDescription": "按项目与环境维护变量、密钥掩码与环境差异对比",
+      "portalDescription": "环境变量与密钥保存在共享主机，明文查看与导出记录审计。",
+      "aliases": [
         "env",
         "环境变量",
         "密钥",
@@ -140,8 +144,13 @@
         "配置中心",
         "回滚"
       ],
-      "sharingDescription": "按项目与环境维护变量、密钥掩码与环境差异对比",
-      "portalDescription": "环境变量与密钥保存在共享主机，明文查看与导出记录审计。"
+      "icon": "KeySquare",
+      "hint": "项目环境变量与加密密钥管理",
+      "english": "Manage secrets and compare environment variables by project",
+      "badge": "共享",
+      "relatedFrom": [
+        "projects"
+      ]
     }
   ],
   "permissions": [

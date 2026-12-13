@@ -128,7 +128,11 @@
         ]
       },
       "commands": [
-        "网络与串口协议调试",
+        "网络与串口协议调试"
+      ],
+      "sharingDescription": "实时非 HTTP 协议连接、二进制帧解码与自动应答 Mock",
+      "portalDescription": "实时协议连接由共享主机发起，访客可实时围观收发帧与位域解码。",
+      "aliases": [
         "websocket",
         "ws",
         "sse",
@@ -139,8 +143,10 @@
         "hex",
         "协议工坊"
       ],
-      "sharingDescription": "实时非 HTTP 协议连接、二进制帧解码与自动应答 Mock",
-      "portalDescription": "实时协议连接由共享主机发起，访客可实时围观收发帧与位域解码。"
+      "icon": "Cable",
+      "hint": "WS / SSE / TCP / UDP / 串口实时帧与自动应答",
+      "english": "Test WebSocket, SSE, TCP, UDP and serial connections",
+      "badge": "共享"
     }
   ],
   "permissions": [

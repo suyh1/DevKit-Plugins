@@ -172,3 +172,9 @@ Run `node --test tests/workspace-draft.test.mjs tests/env-vault.test.mjs` to che
 Set analysis.ext, second and sampleTarget on a desktop tool to specify the export extension, second editor label and second sample. Enable large files with analysis.largeFile. The label, columns and details in analysis.table configure the table caption, visible columns and detail columns. Set field area to input, output or toolbar and use hideWhen to respond to another field in the same entry.
 
 Export a Report component and reportOptions(options) from the entry in client/index.ts tools. Report receives text, source and options. Return the new mode's draft options from changeOption(previous,key,value,result). Declare destinations for tool handoffs and map incoming parameters with receive on the recipient. Exercise disabled destinations, mode round trips, narrow views and sample exports.
+
+### Files, renderers and shared workspaces
+
+Use the file descriptor under tools to set accept, table, image, second, Fields, ResultFields, Preview, Header, onPick and exportSuffix. Source files stay in the session and are excluded from workspace exports. A text tool can return initial parameters from fileOptions(fileName) without smart search. Renderer runClient receives input, options, assetUrl and signal. List browser resources in webAssets, release caches in dispose and enable styles to ship client/ui.css.
+
+Set section, icon, hint, badge and relatedFrom on workspace desktop entries. Use aliases for literal keywords and reserve commands for phrases accepting parameters. Update the [matching checklist](overview-matching.md) and cross-repository cases in tests. Build first, then run npm run test:host. Run node scripts/dev-regression.mjs tool-plugins in DevKit for the full tool interaction suite.

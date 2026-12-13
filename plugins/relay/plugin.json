@@ -127,17 +127,27 @@
         ]
       },
       "commands": [
-        "跨网路由与隧道",
+        "跨网路由与隧道"
+      ],
+      "sharingDescription": "查看 A 可达的网段、主机路由与服务转发规则",
+      "portalDescription": "检测和转发由安装 DevKit 的设备执行。",
+      "aliases": [
         "跨网",
         "路由",
         "wireguard",
         "隧道",
         "跳板机",
         "端口转发",
-        "跨网互联"
+        "跨网互联",
+        "网段接入"
       ],
-      "sharingDescription": "查看 A 可达的网段、主机路由与服务转发规则",
-      "portalDescription": "检测和转发由安装 DevKit 的设备执行。"
+      "icon": "Network",
+      "hint": "服务转发与能力检测",
+      "english": "Connect network segments using routes or WireGuard",
+      "badge": "共享",
+      "relatedFrom": [
+        "lan-hosts"
+      ]
     }
   ],
   "permissions": [
