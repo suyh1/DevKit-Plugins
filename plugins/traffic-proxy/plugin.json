@@ -220,5 +220,15 @@
       "detail": "允许启动/停止主机代理端口或清空实时流量缓冲。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "traffic-proxy",
+      "title": "HTTP 代理与故障注入",
+      "files": {
+        "state.json": "反向代理监听设置与混沌故障注入规则。"
+      },
+      "restoreNotice": "启动代理后会按恢复的规则转发流量，请先核对监听地址和目标服务。"
+    }
   ]
 }

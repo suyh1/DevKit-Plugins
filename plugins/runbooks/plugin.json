@@ -153,5 +153,14 @@
       "detail": "允许将渲染后的命令直接发送到共享主机执行并留痕。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "ops-hub",
+      "title": "运维手册",
+      "files": {
+        "runbooks.json": "运维手册与执行步骤。"
+      }
+    }
   ]
 }

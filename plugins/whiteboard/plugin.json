@@ -139,5 +139,15 @@
       "detail": "可上传截图、添加与移除标注，以及重命名或删除画板。",
       "risk": "write"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "collaboration",
+      "title": "白板",
+      "files": {
+        "whiteboard.json": "白板条目及截图索引。",
+        "board-*.png": "白板保存的截图。"
+      }
+    }
   ]
 }

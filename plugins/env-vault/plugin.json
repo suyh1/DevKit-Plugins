@@ -166,5 +166,14 @@
       "detail": "允许解除敏感项掩码并导出明文，每次操作均记录审计日志。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "ops-hub",
+      "title": "环境变量",
+      "files": {
+        "env-vault.json": "环境变量集和敏感变量。"
+      }
+    }
   ]
 }

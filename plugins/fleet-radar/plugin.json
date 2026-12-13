@@ -162,5 +162,14 @@
       "detail": "允许触发本机/SSH 主机只读基线采集并生成漂移矩阵。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "fleet-radar",
+      "title": "多机环境基线比对",
+      "files": {
+        "state.json": "多机巡检方案与历史漂移矩阵快照。"
+      }
+    }
   ]
 }

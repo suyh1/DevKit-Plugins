@@ -261,5 +261,15 @@
       "detail": "可创建、编辑、恢复历史版本和删除文档。",
       "risk": "write"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "planning",
+      "title": "知识库与开发文档",
+      "files": {
+        "knowledge.json": "知识库的目录、文档和历史版本。",
+        "dev-docs.json": "开发文档的目录、正文和历史版本。"
+      }
+    }
   ]
 }

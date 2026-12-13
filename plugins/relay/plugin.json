@@ -173,5 +173,14 @@
       "detail": "从本机检测指定服务、建立和停止转发。使用 SSH 档案还需远程主机与终端授权。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "collaboration",
+      "title": "转发",
+      "files": {
+        "relay.json": "已登记的转发规则。"
+      }
+    }
   ]
 }

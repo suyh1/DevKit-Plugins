@@ -93,7 +93,7 @@ test('history retry writes the one completed result without rerunning the comman
   const [job] = (await manager.request('upsert', task)).jobs;
   const restore = await blockReplace();
   const result = await manager.request('run-now', job);
-  assert.equal(result.record.status, 'success');
+  assert.equal(result.record.status, 'success', result.record.output);
   assert.match(result.historyWarning, /历史尚未保存/);
   assert.deepEqual(result.history, [result.record]);
   await assert.rejects(manager.request('retry-history', {}, { control: false }), { status: 403 });

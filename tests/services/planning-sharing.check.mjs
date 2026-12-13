@@ -212,3 +212,31 @@ serviceTest('knowledge upgrades historical categories to tags and persists empty
   const reopened=await createKnowledgeBase(root);
   assert.deepEqual((await reopened.request('library')).folders.sort(),['基础知识/其他','基础知识/网络'].sort());
 }));
+
+serviceTest('flat planning files stay private to their providers and collisions preserve both copies',async () => fixture(async root=>{
+  const { organizeConfigs } = await import('../../plugins/project-todos/server/config-layout.mjs');
+  const group = path.join(root, 'planning');
+  await mkdir(group);
+  const names = ['todo-lists.json','knowledge.json','project-todos.json'];
+  for(const name of names) await writeFile(path.join(root,name),name);
+  await writeFile(path.join(root,'notes.txt'),'local');
+  for (const name of ['project-todos.json','knowledge.json']) await writeFile(path.join(group,name),'newer');
+  await assert.rejects(organizeConfigs(root),/新旧配置同名/);
+  await assert.rejects(createKnowledgeBase(root),/新旧配置同名/);
+  for(const name of names) assert.equal(await readFile(path.join(root,name),'utf8'),name);
+  for(const name of ['project-todos.json','knowledge.json']){
+    assert.equal(await readFile(path.join(group,name),'utf8'),'newer');
+    await rm(path.join(group,name));
+  }
+  await organizeConfigs(root);
+  await organizeConfigs(root);
+  assert.equal(await readFile(path.join(root,'knowledge.json'),'utf8'),'knowledge.json');
+  const data = JSON.stringify({version:1,pages:[]});
+  await writeFile(path.join(root,'knowledge.json'), data);
+  await createKnowledgeBase(root);
+  for(const name of names){
+    assert.equal(await readFile(path.join(group,name),'utf8'),name==='knowledge.json'?data:name);
+    await assert.rejects(readFile(path.join(root,name)),{code:'ENOENT'});
+  }
+  assert.equal(await readFile(path.join(root,'notes.txt'),'utf8'),'local');
+}));

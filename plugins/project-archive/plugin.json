@@ -138,5 +138,15 @@
       "detail": "下载所属任务生成的归档或分卷。",
       "risk": "read"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "sharing",
+      "title": "项目打包",
+      "files": {
+        "project-archive.json": "授权目录和打包规则。",
+        "archive-products/": "已生成的打包成品。"
+      }
+    }
   ]
 }

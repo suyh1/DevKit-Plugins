@@ -502,7 +502,26 @@ module.exports = async function collaborationSmoke(window, output) {
     await click(web, current, 'JSON 模板');
     await web('const preset = document.querySelector(".mock-generation select"); preset.value = "用户列表"; preset.dispatchEvent(new Event("change", {bubbles:true}))');
     await fill(web, current + '.mock-generation input', '3');
-    await click(web, current, '保存接口');
+    // Hold the real response so the import action cannot silently drop a click
+    // while the save holds the operation lock.
+    await web(`(() => {
+      const original = window.fetch;
+      window.fetch = async (...args) => {
+        const result = await original(...args);
+        if (String(args[0]).endsWith('/api/mock/save')) {
+          await new Promise(resolve => { window.releaseSave = resolve; });
+        }
+        return result;
+      };
+      window.finishSave = () => { window.fetch = original; window.releaseSave?.(); };
+    })()`);
+    try {
+      await click(web, current, '保存接口');
+      await wait(web, '!!window.releaseSave');
+      assert.equal(await web('document.querySelector(".mock-library-tools .floating-details-body button").disabled'), true);
+    } finally {
+      await web('window.finishSave()');
+    }
     await wait(web, '!!document.querySelector(".mock-calls .collab-url")');
     const users = (await (await fetch(url)).json()).items;
     assert.deepEqual(users.map(user => user.id), [1, 2, 3]);
@@ -524,8 +543,19 @@ module.exports = async function collaborationSmoke(window, output) {
     const seeded = await library('save-library',{revision:original.revision,data:{...original,projects:[...original.projects,fixture]}});
     try {
       await web('document.querySelector(".mock-library-tools summary").click()');
+      await wait(web,'document.querySelector(".mock-library-tools .floating-details-panel")?.matches(":popover-open")');
       await click(web,current,'从 HTTP 工作台导入');
-      await click(web,current,'商城回归 / 订单详情');
+      try {
+        await click(web,current,'商城回归 / 订单详情');
+      } catch (error) {
+        const state = await web(`({
+          notice:document.querySelector('.mock-notice')?.textContent,
+          access:document.querySelector('.workspace-access-bubble')?.textContent,
+          requests:performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/api/http/get-library')).map(e=>e.responseStatus),
+          buttons:[...document.querySelectorAll('.mock-library-tools button')].map(b=>[b.textContent,b.disabled])
+        })`);
+        throw new Error('Import state '+JSON.stringify(state),{cause:error});
+      }
       await wait(web,'document.querySelector(".mock-response-bar button[value=schema]").getAttribute("aria-pressed")==="true"');
       await web('document.querySelector(".mock-fields-help summary").click()');
       await fill(web,current+'.mock-fields-help input','id');

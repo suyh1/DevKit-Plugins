@@ -1,4 +1,4 @@
-import { configGroup } from './config-layout.mjs';
+import { configGroup, organizeConfigs } from './config-layout.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -97,6 +97,7 @@ async function load(directory, filename) {
 }
 
 export async function createTodoLists(directory) {
+  await organizeConfigs(directory);
   const filename = path.join(await configGroup(directory, 'planning'), 'todo-lists.json');
   let documents = await load(path.dirname(filename), filename);
   let queue = Promise.resolve();

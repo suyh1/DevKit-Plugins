@@ -161,5 +161,15 @@
       "detail": "追加复盘批注、校准时钟偏移、删除快照或推送到知识库。",
       "risk": "write"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "incident-blackbox",
+      "title": "故障快照与复盘",
+      "files": {
+        "index.json": "故障快照索引。",
+        "snapshot-*.json": "按次采集的脱敏现场快照、时间线与协作批注。"
+      }
+    }
   ]
 }

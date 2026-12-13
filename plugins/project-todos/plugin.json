@@ -149,5 +149,15 @@
       "detail": "允许在网页创建共享清单，以及编辑和删除已共享的清单。",
       "risk": "write"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "planning",
+      "title": "项目待办",
+      "files": {
+        "todo-lists.json": "待办清单及其发布状态。",
+        "project-todos.json": "旧版项目待办，供升级迁移。"
+      }
+    }
   ]
 }

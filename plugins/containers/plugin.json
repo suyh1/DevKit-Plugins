@@ -151,5 +151,15 @@
       "detail": "允许启停/重启容器及执行 compose up / down / pull / config。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "containers",
+      "title": "容器项目",
+      "files": {
+        "projects.json": "已登记的 Compose 项目与路径。",
+        "*.bak.yml": "编辑 Compose 配置前的备份。"
+      }
+    }
   ]
 }

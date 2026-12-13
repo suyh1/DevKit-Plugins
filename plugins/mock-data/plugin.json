@@ -234,5 +234,14 @@
       ]
     }
   ],
-  "client": true
+  "client": true,
+  "configGuide": [
+    {
+      "folder": "collaboration",
+      "title": "模拟服务",
+      "files": {
+        "mock.json": "模拟服务的规则与数据集。"
+      }
+    }
+  ]
 }

@@ -170,5 +170,14 @@
       "detail": "仅对关闭“只读保护”的连接放行写入命令与非只读 SQL。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "db-workbench",
+      "title": "数据库工作台",
+      "files": {
+        "state.json": "数据库连接与已保存的查询。"
+      }
+    }
   ]
 }

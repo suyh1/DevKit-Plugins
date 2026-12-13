@@ -135,5 +135,14 @@
       "detail": "创建、编辑发布单，勾选核查清单及更新发布/回滚状态。",
       "risk": "write"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "ops-hub",
+      "title": "发布与审计",
+      "files": {
+        "releases.json": "发布记录。"
+      }
+    }
   ]
 }

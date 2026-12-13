@@ -165,5 +165,14 @@
       "detail": "允许启用/暂停定时调度以及手动立即触发执行脚本。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "cron-jobs",
+      "title": "定时任务",
+      "files": {
+        "state.json": "任务定义、执行状态和运行历史。"
+      }
+    }
   ]
 }

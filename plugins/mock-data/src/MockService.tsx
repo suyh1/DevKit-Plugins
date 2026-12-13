@@ -277,6 +277,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
           <FloatingDetails className="mock-library-tools">
             <summary>导入与数据集</summary>
             <button
+              disabled={op.busy}
               onClick={() =>
                 guard('http') &&
                 void op.run(async () => {

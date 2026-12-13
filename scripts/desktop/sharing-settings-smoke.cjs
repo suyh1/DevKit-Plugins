@@ -226,6 +226,44 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         true,
         `Sharing entry overflow at ${width}`,
       );
+      if (process.env.DEVKIT_DEV_CATALOG) {
+        await js('document.querySelector(".config-storage-trigger").click()');
+        await wait('document.querySelector(".config-directory-list")?.textContent.includes("todo-lists.json")');
+        await js(`(async () => {
+          const dialog=document.querySelector('.config-storage-dialog');
+          await Promise.all(dialog.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity)
+            .map(a=>a.finished.catch(()=>{})));
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          return true;
+        })()`);
+        const details = await js(`(() => {
+          const dialog=document.querySelector('.config-storage-dialog');
+          const entries=[...dialog.querySelectorAll('details')];
+          const guide=entries.find(el=>el.textContent.includes('todo-lists.json'));
+          guide.open=true;
+          const summary=guide.querySelector('summary');
+          summary.focus();
+          summary.scrollIntoView({block:'center'});
+          const controls=[...dialog.querySelectorAll('.pc-path button,footer button')];
+          const visible=el=>el.getBoundingClientRect().left>=-1 && el.getBoundingClientRect().right<=innerWidth+1;
+          return {focus:document.activeElement===summary,fit:dialog.scrollWidth<=dialog.clientWidth+1 &&
+            [guide,summary,...guide.querySelectorAll('dd,dt'),...controls].every(visible),
+            actions:controls.length, count:entries.length};
+        })()`);
+        assert.ok(details.focus && details.fit && details.actions>=5 && details.count>12,JSON.stringify({width,...details}));
+        await wait(`(() => {
+          const dialog=document.querySelector('.config-storage-dialog');
+          const button=dialog.querySelector('footer button').getBoundingClientRect();
+          const summary=dialog.querySelector('details[open] summary').getBoundingClientRect();
+          return getComputedStyle(dialog).opacity==='1' && button.top>=0 && button.bottom<=innerHeight+1 &&
+            summary.top>=0 && summary.bottom<=button.top;
+        })()`);
+        await new Promise(resolve=>setTimeout(resolve,300));
+        await fs.writeFile(path.join(output,'storage-'+width+'.png'), (await window.webContents.capturePage()).toPNG());
+        await js('document.querySelector(".config-storage-dialog footer button").click()');
+        await wait('!document.querySelector(".config-storage-dialog")');
+        console.log('Installed configuration guide, focus and controls',width,details.count);
+      }
       assert.equal(
         await js(
           '(()=>{const r=document.querySelector(".global-sharing-button").getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})()',

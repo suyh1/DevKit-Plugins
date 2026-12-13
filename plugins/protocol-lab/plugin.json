@@ -162,5 +162,14 @@
       "detail": "允许发起实时连接、启动 TCP 模拟服务端或发送数据帧。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "protocol-lab",
+      "title": "网络与串口协议调试",
+      "files": {
+        "state.json": "WS/SSE/TCP/UDP/串口端点档案、二进制帧模板与自动应答规则。"
+      }
+    }
   ]
 }

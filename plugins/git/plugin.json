@@ -162,5 +162,14 @@
       "detail": "使用主机凭据获取、快进拉取和推送至已配置的上游。",
       "risk": "destructive"
     }
+  ],
+  "configGuide": [
+    {
+      "folder": "sharing",
+      "title": "Git 仓库",
+      "files": {
+        "git-repositories.json": "登记的 Git 仓库及其路径。"
+      }
+    }
   ]
 }

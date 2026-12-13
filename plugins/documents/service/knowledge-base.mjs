@@ -1,6 +1,6 @@
 import { configGroup } from 'devkit:service';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, lstat, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { atomicFile } from 'devkit:service';
 import { officialPlugins } from 'devkit:service';
@@ -42,7 +42,16 @@ function content(input) {
 export async function createKnowledgeBase(directory, section = 'knowledge', plugins = officialPlugins) {
   const readManual = section === 'dev-docs' && createManualReader(plugins);
   let manualIds = readManual ? null : undefined;
-  const file = path.join(await configGroup(directory, 'planning'), section === 'dev-docs' ? 'dev-docs.json' : 'knowledge.json');
+  const name = section === 'dev-docs' ? 'dev-docs.json' : 'knowledge.json';
+  const file = path.join(await configGroup(directory, 'planning'), name);
+  const previous = path.join(directory, name);
+  const stat = path => lstat(path).catch(error => { if (error.code !== 'ENOENT') throw error; });
+  const legacy = await stat(previous);
+  if (legacy) {
+    if (!legacy.isFile()) throw new Error('旧配置必须是普通文件：' + name);
+    if (await stat(file)) throw new Error('新旧配置同名，请核对并保留所需版本：' + file);
+    await rename(previous, file);
+  }
   let pages = [],
     folders = [];
   try {
