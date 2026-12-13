@@ -1,0 +1,15 @@
+# 2026-12-13 · 冻结验证和样式归属
+
+- 冻结源码 [DevKit 911765b](https://github.com/suyh1/DevKit/commit/911765bfb7f8b40c16d5e06aadd628f454bdfa72)，插件 [43c78e6](https://github.com/suyh1/DevKit-Plugins/commit/43c78e6c0c7eed0bc44ceb5be60545bc118c6c09)。Windows x64，Node 24.14.1。独立解包、临时签名及构建方式和[前一轮](../frozen-d8/README.md)一致。隔离主程序目录改为 freeze-d9，插件目录为 solo9p。原始日志在本机回退根目录。构建 DevKit 3.7.0 后未替换或修改冻结文件，没有启动安装向导，使用 Electron 45 加载冻结的 app.asar。
+- 主程序 npm test 699 通过，docs:update、docs:check、test:docs 8 通过，build 成功，node --test server/plugin-contract-v2.check.mjs 6 通过。独立目录 npm test 305 通过、394 跳过，无搜索插件时 --core 字面名称检查通过，无相邻仓库 posttest 跳过。生产源码 [Windows 构建及检查](https://github.com/suyh1/DevKit/actions/runs/49097073645)、[四平台专项](https://github.com/suyh1/DevKit/actions/runs/49097073562)、[增量扫描](https://github.com/suyh1/DevKit/actions/runs/49097073587) 成功。Linux amd64、Linux ARM64、macOS ARM64 只有 CI 和声明校验，无实机 GUI 验收。
+- 插件独立 npm run build 和 npm run verify -- --development 共 56 个包，npm test 134 通过、2 跳过及 103 通过，无宿主 posttest 跳过。两仓环境 npm run test:host 53 个 SDK 声明和四平台 56 个包，插件 test:docs 4 通过。dev:plugins -- --smoke --changed 实际启用 mock-data、project-archive、task-search，另显式 geography、image-tools、code-format。桌面 390 和 1360 像素检查通过。
+- [桌面](desktop.json) 20 次安装或升级，从空目录启动，11 套主题分别取消、应用、切换明暗和系统，授权两个界面扩展、[组合](combined.png)和恢复。实际安装并运行[全新工具](new-tool.png)，[Mock 10 条](mock-10.png)升级为[7 条](mock-7.png)，图片 [WebP](image-webp.png) 扩展到 [PNG](image-png.png) 且隐藏无意义的质量选项。JPEG 切回后控件恢复。校验下载内容、后缀及平台不支持的 AVIF 提示。含停用、再启用、回退和卸载。
+- [初次服务](service.json)和[样式修复后的服务](service-after-styles.json)各记录 31 次安装或升级，与同一套冻结桌面共享构建。两个记录 before、after 各含安装包、DevKit.exe、app.asar、独立服务 ZIP 及解压的 server/official-plugins.mjs 五个 SHA-256，逐一相等。通过真实访客会话加载共享网页，未授权时可下载，无删除按钮。授权后有删除按钮，主题确认可取消。HTTP 验证越权拒绝、撤权失效、真实下载、仅删除本人临时文件及源文件保留。[未授权 390](denied-390.png)、[授权 390](granted-390.png)、[未授权 1360](denied-1360.png)、[授权 1360](granted-1360.png)。删除动作在 HTTP 完成，界面只验证到取消。复跑附加环境变量 DEVKIT_TEST_ELECTRON 指向 Electron 可执行文件，DEVKIT_PORTAL_EVIDENCE 指向新的截图目录。
+- [搜索](search.json) 62 条查询，--core 48 命中、12 不推荐、2 可选，真实本地模型 50 命中、12 不推荐。真实检查包含桌面与门户资源访问。曾发生静态目录移除后测试未注册、MapPin 缺失、SDK 过期、Parquet 重复索引、旧版搜索夹具无签名文件清单。修复后复验通过。访客首次未点开折叠结果，随后系统窗口大小不符，实际打开结果并设置准确渲染尺寸后复验。查阅 h9f.log、p9f.log、d9s2.log、d9s3.log、d9smoke.log（首段失败后在 d9s2 重测）、ev9.log、freeze-d9.log、solo9p.log、uiD9.log、portal10b.json。
+- 主程序后续协作样式移除不在本冻结构建内。未验证正式发布、全部协议设备、访客其他插件组合和全部界面失效回退。不得将增量扫描通过计为严格检查通过。
+
+## 后续增量
+
+[DevKit f8f0308](https://github.com/suyh1/DevKit/commit/f8f0308e17cf88bcf36aaaf59037c7ec1ebbd69d) 与 [插件 e466682](https://github.com/suyh1/DevKit-Plugins/commit/e4666826f8b9dcae965b3f780b4b3593962a71ac)。Mock、白板和中继分别接收 89、64、102 个选择器。通用协作样式保留 167 个。中继改用已有背景变量。打包页在窄屏将配置切换与操作放入同一吸顶区域、成品操作独立一行。上面的授权截图是调整后在冻结服务上的实测。
+
+主程序 699 通过、文档 8 通过。插件 135 通过 2 跳过、103 通过、文档 4 通过、构建及开发校验 56 包、53 个 SDK 声明通过。两边 posttest 以及显式 --smoke --changed 实际启用 mock-data、project-archive、relay、whiteboard，390/1360 通过。node scripts/dev-regression.mjs sharing-settings 通过。初次构建中继背景资源引用失败，原白板和中继两个测试仍断言没有 CSS，打包插件的局部类型缺少 disabled。均修复后复跑，补充三个包样式内容的断言。日志 s10hb.log、s10pc.log、s10pd.log、s10dd.log、s10share.log。严格审计 168 文件 1257 行待判定，增量为零。未运行后续样式版主程序完整冻结。

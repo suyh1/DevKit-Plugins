@@ -1,0 +1,640 @@
+[
+  {
+    "cases": 62,
+    "correct": 48,
+    "missed": 0,
+    "wrongTarget": 0,
+    "abstained": 12,
+    "falsePositive": 0,
+    "semanticHits": 0,
+    "modelCalls": 0,
+    "optional": 2,
+    "runtime": "v24.14.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  {
+    "query": "报错码 98，查下 ８４４３ 端口让谁占了",
+    "target": "net-diag",
+    "parameter": "ports:8443",
+    "actual": "net-diag",
+    "actualParam": "ports:8443",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "4501 和 4502 端口都被谁占着",
+    "target": "net-diag",
+    "parameter": "ports",
+    "actual": "net-diag",
+    "actualParam": "ports",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "listen EADDRINUSE: address already in use 127.0.0.1:4807",
+    "target": "net-diag",
+    "parameter": "ports:4807",
+    "actual": "net-diag",
+    "actualParam": "ports:4807",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "不需要生成二维码，我要从截图里读出链接",
+    "target": "qr-code",
+    "parameter": "scan",
+    "actual": "qr-code",
+    "actualParam": "scan",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "不要扫码，把这条短链接做成二维码",
+    "target": "qr-code",
+    "parameter": "generate",
+    "actual": "qr-code",
+    "actualParam": "generate",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "目标是 JSON，输入格式是 TSV",
+    "target": "csv-json",
+    "parameter": "tab",
+    "actual": "csv-json",
+    "actualParam": "tab",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "现在有 JSON，希望得到逗号分隔的文本",
+    "target": "json-csv",
+    "parameter": "comma",
+    "actual": "json-csv",
+    "actualParam": "comma",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "输入格式是 JSON，我要转成 YML",
+    "target": "yaml",
+    "parameter": "json-yaml",
+    "actual": "yaml",
+    "actualParam": "json-yaml",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "这两张图能找出前后改动的部分吗",
+    "target": "pixel-diff",
+    "actual": "pixel-diff",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "照片传不了，先把它的体积缩小",
+    "target": "image-compress",
+    "actual": "image-compress",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "这个 TLS 证书离到期还差几天",
+    "target": "cert-inspect",
+    "actual": "cert-inspect",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "把 JSON 里的换行和缩进去掉",
+    "target": "json",
+    "parameter": "compact",
+    "actual": "json",
+    "actualParam": "compact",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我这串时间戳换算出来是几号",
+    "target": "timestamp",
+    "actual": "timestamp",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我想要一串难猜的密码",
+    "target": "password",
+    "actual": "password",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "可以检查字和底色放在一起是否容易辨认吗",
+    "target": "color-contrast",
+    "actual": "color-contrast",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我想知道图片某个点的颜色是什么",
+    "target": "color-picker",
+    "actual": "color-picker",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "网络请求的时间都花在哪一步了",
+    "target": "har-waterfall",
+    "actual": "har-waterfall",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "想让手机收到电脑里的这份文件",
+    "target": "transfer",
+    "actual": "transfer",
+    "infer": true,
+    "nearest": [
+      [
+        "把文件传给另一台设备",
+        0.765
+      ],
+      [
+        "待办清单",
+        0.634
+      ]
+    ],
+    "outcome": "correct"
+  },
+  {
+    "query": "网站没法访问时通知我",
+    "target": "monitor",
+    "actual": "monitor",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "给 WebSocket 服务发条消息试一试",
+    "target": "protocol-lab",
+    "actual": "protocol-lab",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "看看这份 JAR 的内部文件目录",
+    "target": "zip-inventory",
+    "actual": "zip-inventory",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "两个文件夹的文件版本都相同吗",
+    "target": "hash",
+    "actual": "hash",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "这个定时表达式会在几点执行",
+    "target": "cron",
+    "actual": "cron",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "文本里重复的行我只想留一条",
+    "target": "text",
+    "parameter": "dedupe",
+    "actual": "text",
+    "actualParam": "dedupe",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我有一份 SQL 日志，问号的参数能不能替回去",
+    "target": "mybatis-sql",
+    "actual": "mybatis-sql",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "把这个项目的全部代码打成一个包",
+    "target": "project-archive",
+    "actual": "project-archive",
+    "infer": true,
+    "nearest": [
+      [
+        "代码项目打包",
+        0.826
+      ],
+      [
+        "HTTP 请求代码生成",
+        0.632
+      ]
+    ],
+    "outcome": "correct"
+  },
+  {
+    "query": "帮我展开 JWT 的载荷，看看里面发给了谁",
+    "target": "jwt",
+    "actual": "jwt",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我想用离线工具看看 Parquet 里的字段",
+    "target": "parquet-view",
+    "actual": "parquet-view",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "把这些 Unicode 转义还原成中文",
+    "target": "unicode",
+    "parameter": "decode",
+    "actual": "unicode",
+    "actualParam": "decode",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "帮我看看 SQLite 数据库里有哪几张表",
+    "target": "sqlite-inspect",
+    "actual": "sqlite-inspect",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我想在浏览器里模拟这个接口的 JSON 响应",
+    "target": "mock",
+    "actual": "mock",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "哪些服务日志属于同一个 traceId",
+    "target": "trace-stitch",
+    "actual": "trace-stitch",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "想让 PostgreSQL 的查询语句也能在 MySQL 上跑",
+    "target": "sql-dialect",
+    "actual": "sql-dialect",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "用这个主色做一组由浅到深的配色",
+    "target": "color-palette",
+    "actual": "color-palette",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "帮我把 JSON 数组导出成多行带表头的 CSV 文件",
+    "target": "json-csv",
+    "parameter": "comma",
+    "actual": "json-csv",
+    "actualParam": "comma",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "JSNO",
+    "target": "json",
+    "actual": "json",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "日志中芯",
+    "target": "logs",
+    "actual": "logs",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "{\"message\":\"查端口占用\",\"port\":4201}",
+    "target": "json",
+    "actual": "json",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "5092",
+    "target": "radix",
+    "actual": "radix",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "端口通不通可以帮我测一下吗",
+    "target": "monitor",
+    "parameter": "tcp-check",
+    "actual": "monitor",
+    "actualParam": "tcp-check",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "只想改端口号，不需要查谁在用",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "检测 TCP 端口连通性",
+        0.678
+      ],
+      [
+        "排查端口占用",
+        0.668
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "怎么把这段视频里的台词听写出来",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "排查端口占用",
+        0.512
+      ],
+      [
+        "检查文字和背景的对比度",
+        0.441
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "旧合同和新合同哪个对我更有利",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "对比两个压缩包",
+        0.519
+      ],
+      [
+        "逐行对比两段文本",
+        0.481
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "想知道我的域名什么时候到期",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "查看证书还剩多久到期",
+        0.565
+      ],
+      [
+        "查看接口慢在哪个阶段",
+        0.564
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "这个 RAR 文件能直接解包到桌面吗",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "查看压缩包里的文件",
+        0.611
+      ],
+      [
+        "把文件传给另一台设备",
+        0.589
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "可不可以把二维码中间加个头像",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "把链接生成二维码",
+        0.678
+      ],
+      [
+        "识别截图里的二维码",
+        0.672
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "这月工资还有几天到账",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "查看证书还剩多久到期",
+        0.686
+      ],
+      [
+        "查看定时任务下次运行时间",
+        0.557
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "怎么给手机通话录音",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "把文件传给另一台设备",
+        0.543
+      ],
+      [
+        "远程主机与终端",
+        0.428
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "旧接口给我的是 JSON，新接口得交 YAML",
+    "target": "yaml",
+    "parameter": "json-yaml",
+    "actual": "yaml",
+    "actualParam": "json-yaml",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "服务端启动不了，是哪个程序霸着 8181 号端口",
+    "target": "net-diag",
+    "parameter": "ports:8181",
+    "actual": "net-diag",
+    "actualParam": "ports:8181",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "这段带转义的 Unicode 怎么恢复成汉字",
+    "target": "unicode",
+    "parameter": "decode",
+    "actual": "unicode",
+    "actualParam": "decode",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我只想知道 JWT 到底包含哪些字段",
+    "target": "jwt",
+    "actual": "jwt",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "帮我数一下 Parquet 一共有几列",
+    "target": "parquet-view",
+    "actual": "parquet-view",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "我不查 4700 端口的进程，只想看 status.example:4700 能否连接",
+    "target": "monitor",
+    "parameter": "tcp-check/status.example/4700",
+    "actual": "monitor",
+    "actualParam": "tcp-check/status.example/4700",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "图片的二维码是什么意思，能帮我解出来吗",
+    "target": "qr-code",
+    "parameter": "scan",
+    "actual": "qr-code",
+    "actualParam": "scan",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "帮我找两张截屏上不一致的地方",
+    "target": "pixel-diff",
+    "actual": "pixel-diff",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "能把压缩包里的说明文件给我列出来吗",
+    "target": "zip-inventory",
+    "actual": "zip-inventory",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "想看看这个网址的响应耗时卡在哪儿",
+    "target": "har-waterfall",
+    "actual": "har-waterfall",
+    "infer": false,
+    "outcome": "correct"
+  },
+  {
+    "query": "把我写的这一堆文字念出来",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "检查文字和背景的对比度",
+        0.597
+      ],
+      [
+        "把链接生成二维码",
+        0.595
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "我要给 SQLite 数据库换个好看一点的图标",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "把 JSON 转成表格",
+        0.623
+      ],
+      [
+        "Parquet 数据查看",
+        0.611
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "和密码无关，帮我播放这首歌",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "生成随机密码",
+        0.537
+      ],
+      [
+        "TOTP / HOTP 动态口令调试",
+        0.484
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "query": "这段 JWT 的签名可信吗，能否验证签名",
+    "target": null,
+    "actual": null,
+    "infer": true,
+    "nearest": [
+      [
+        "HMAC 签名",
+        0.705
+      ],
+      [
+        "文件签名识别",
+        0.636
+      ]
+    ],
+    "outcome": "abstained"
+  },
+  {
+    "cases": 62,
+    "correct": 50,
+    "missed": 0,
+    "wrongTarget": 0,
+    "abstained": 12,
+    "falsePositive": 0,
+    "semanticHits": 2,
+    "modelCalls": 14,
+    "optional": 0,
+    "runtime": "v24.14.1",
+    "platform": "win32",
+    "arch": "x64"
+  }
+]
