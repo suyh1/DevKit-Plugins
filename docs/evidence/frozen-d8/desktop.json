@@ -1,0 +1,414 @@
+{
+  "before": {
+    "app.asar": "90e50428e1e1ff588ccd30a4f8d5d0307b8dcc8ba7823054d595e6beeda1975f",
+    "DevKit_3.7.0_x64-setup.exe": "13ca2d9e1f5c64c470b5645f7d5e6c9ac18ef1c68dcd39c5c96a3cad2fd42401",
+    "DevKit.exe": "1937229edda29643485a976b53c96a3ef1a7204bbb72bf20425a8b99464d5bf9",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "2d437a0e3666044def634e9280a09b66305d784e3e3b42e92ebd70bedfa566fe"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "mock-data",
+      "version": "1.2.0",
+      "sha256": "d2106e38174b41226ec3b861692b84d4862aa78a22df6273cf11b5b0dcf3166b"
+    },
+    {
+      "install": "image-tools",
+      "version": "1.2.0",
+      "sha256": "7d421db05d428897cd0eb89d464e96b354f103ebafc921009733631359fcb538"
+    },
+    {
+      "install": "project-archive",
+      "version": "1.2.0",
+      "sha256": "605be864c19b87a41df10bfd910d26505f4a79c2b3b838962eab1bcb9abd48d3"
+    },
+    {
+      "install": "theme-brutalist",
+      "version": "1.0.0",
+      "sha256": "2c4e126a12b5cb1fdf541b79d97a55e0e3f0a389bc7add8107b0f083f67579e6"
+    },
+    {
+      "install": "theme-cyber",
+      "version": "1.0.0",
+      "sha256": "db0ac2c4b5034c51f89b05be4dd7bc602c99ad7334b4d51ea783aabc2aad0cf7"
+    },
+    {
+      "install": "theme-editorial",
+      "version": "1.0.0",
+      "sha256": "fab7a532950afdec2d3497d894842a8146b9bf2deb2a0938e8df1ae1d206a07f"
+    },
+    {
+      "install": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f"
+    },
+    {
+      "install": "theme-gradient",
+      "version": "1.0.0",
+      "sha256": "d38ef9c156459504e80f23dd7311fb28a70db5c48b9a5880efb59b92c28536c1"
+    },
+    {
+      "install": "theme-minimal",
+      "version": "1.0.0",
+      "sha256": "2b22642215e317ea79476250beac0d3084d4c39aa492fad3f707aa2a5b2c2010"
+    },
+    {
+      "install": "theme-nord",
+      "version": "1.0.0",
+      "sha256": "fcca05e511576a9013f692ad7c850e9d2a85213a58fab9578763e120b7c70460"
+    },
+    {
+      "install": "theme-organic",
+      "version": "1.0.0",
+      "sha256": "f255f4eebcfdaaaf3821793ea2e2b6dc4d94aa6d72a249c5785844d16a3d4802"
+    },
+    {
+      "install": "theme-retro",
+      "version": "1.0.0",
+      "sha256": "ecdb691b68f02b0d054570f83ca18202ff7c43fcd0ae30f2a776a2107876ac23"
+    },
+    {
+      "install": "theme-soft",
+      "version": "1.0.0",
+      "sha256": "f3fa0447459263c5738177c9c98340e06d078e26e64170c968861a8a8e95c7ff"
+    },
+    {
+      "install": "theme-sunset",
+      "version": "1.0.0",
+      "sha256": "ce9391de3757389f241cbf5e0588a5e180e9d248db5479d7f2ebbf73215b8f08"
+    },
+    {
+      "install": "ui-recent-widget",
+      "version": "1.0.0",
+      "sha256": "7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55"
+    },
+    {
+      "install": "ui-side-navigation",
+      "version": "1.0.0",
+      "sha256": "9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9"
+    },
+    {
+      "run": "image-compress",
+      "suggested": "quality-80.webp",
+      "magic": "57454250",
+      "bytes": 1458,
+      "help": "对照 WebP 或 JPEG 编码质量与文件大小，选择版本后下载。JPEG 使用白色背景。"
+    },
+    {
+      "run": "mock-data",
+      "count": 10,
+      "max": 1000,
+      "result": "success"
+    },
+    {
+      "theme": "theme-brutalist",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#16141d",
+      "panel": "2px"
+    },
+    {
+      "theme": "theme-brutalist",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#fff8e6",
+      "panel": "2px"
+    },
+    {
+      "theme": "theme-brutalist",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#16141d",
+      "panel": "2px"
+    },
+    {
+      "theme": "theme-cyber",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#0d1319",
+      "panel": "8px"
+    },
+    {
+      "theme": "theme-cyber",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#edf5f4",
+      "panel": "8px"
+    },
+    {
+      "theme": "theme-cyber",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#0d1319",
+      "panel": "8px"
+    },
+    {
+      "theme": "theme-editorial",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#1d1619",
+      "panel": "4px"
+    },
+    {
+      "theme": "theme-editorial",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#f7f0e6",
+      "panel": "4px"
+    },
+    {
+      "theme": "theme-editorial",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#1d1619",
+      "panel": "4px"
+    },
+    {
+      "theme": "theme-glass",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#131b25",
+      "panel": "16px"
+    },
+    {
+      "theme": "theme-glass",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#ebf1f8",
+      "panel": "16px"
+    },
+    {
+      "theme": "theme-glass",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#131b25",
+      "panel": "16px"
+    },
+    {
+      "theme": "theme-gradient",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#151428",
+      "panel": "18px"
+    },
+    {
+      "theme": "theme-gradient",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#f0f1fd",
+      "panel": "18px"
+    },
+    {
+      "theme": "theme-gradient",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#151428",
+      "panel": "18px"
+    },
+    {
+      "theme": "theme-minimal",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#111113",
+      "panel": "6px"
+    },
+    {
+      "theme": "theme-minimal",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#fafafa",
+      "panel": "6px"
+    },
+    {
+      "theme": "theme-minimal",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#111113",
+      "panel": "6px"
+    },
+    {
+      "theme": "theme-nord",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#1d222c",
+      "panel": "12px"
+    },
+    {
+      "theme": "theme-nord",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#edf2f7",
+      "panel": "12px"
+    },
+    {
+      "theme": "theme-nord",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#1d222c",
+      "panel": "12px"
+    },
+    {
+      "theme": "theme-organic",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#131b16",
+      "panel": "24px"
+    },
+    {
+      "theme": "theme-organic",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#f4f2e8",
+      "panel": "24px"
+    },
+    {
+      "theme": "theme-organic",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#131b16",
+      "panel": "24px"
+    },
+    {
+      "theme": "theme-retro",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#1e1814",
+      "panel": "8px"
+    },
+    {
+      "theme": "theme-retro",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#f4ead6",
+      "panel": "8px"
+    },
+    {
+      "theme": "theme-retro",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#1e1814",
+      "panel": "8px"
+    },
+    {
+      "theme": "theme-soft",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#1a1520",
+      "panel": "22px"
+    },
+    {
+      "theme": "theme-soft",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#f6f1f8",
+      "panel": "22px"
+    },
+    {
+      "theme": "theme-soft",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#1a1520",
+      "panel": "22px"
+    },
+    {
+      "theme": "theme-sunset",
+      "mode": "dark",
+      "actual": "dark",
+      "bg": "#1f1614",
+      "panel": "16px"
+    },
+    {
+      "theme": "theme-sunset",
+      "mode": "light",
+      "actual": "light",
+      "bg": "#fcf2ea",
+      "panel": "16px"
+    },
+    {
+      "theme": "theme-sunset",
+      "mode": "system",
+      "actual": "dark",
+      "bg": "#1f1614",
+      "panel": "16px"
+    },
+    {
+      "combined": [
+        "ui-recent-widget",
+        "ui-side-navigation"
+      ],
+      "theme": "sunset",
+      "layout": "compact",
+      "overflow": 0
+    },
+    {
+      "restored": "default"
+    },
+    {
+      "install": "mock-data",
+      "version": "9.0.0",
+      "sha256": "3e60bf7a451fa7da88a8844c32960788c336dd4085a7feee73969e466d811a38"
+    },
+    {
+      "install": "image-tools",
+      "version": "9.0.0",
+      "sha256": "921e9774f0dfcf8d323709c8992598108ad8b87232b92199af5b4bf5bc2a6c0f"
+    },
+    {
+      "install": "project-archive",
+      "version": "9.0.0",
+      "sha256": "8b2f45be365b48df236da37815ba9a1622264f055aed55bff40ce6615063c25f"
+    },
+    {
+      "install": "probe-365797f6d5ff465dbe54d277e16d554c",
+      "version": "1.0.0",
+      "sha256": "234d843b118167cc9e628ff349784c4c36a2f85e72d49d4621610ddaf41440b6"
+    },
+    {
+      "run": "image-compress",
+      "suggested": "lossless.png",
+      "magic": "89504e470d0a1a0a",
+      "bytes": 4289,
+      "help": "PNG 无损导出单个版本，WebP、JPEG 和 AVIF 对照目标质量。部分平台不支持 AVIF。"
+    },
+    {
+      "run": "image-compress",
+      "unsupported": "当前平台不支持导出 AVIF，请选择其他格式。"
+    },
+    {
+      "run": "mock-data",
+      "count": 7,
+      "max": 37,
+      "result": "success"
+    },
+    {
+      "run": "probe-365797f6d5ff465dbe54d277e16d554c",
+      "result": "success"
+    },
+    {
+      "lifecycle": "probe-365797f6d5ff465dbe54d277e16d554c"
+    },
+    {
+      "lifecycle": "mock-data",
+      "rollback": "1.2.0"
+    },
+    {
+      "lifecycle": "project-archive",
+      "rollback": "1.2.0"
+    },
+    {
+      "lifecycle": "image-tools",
+      "rollback": "1.2.0"
+    },
+    {
+      "end": "empty"
+    }
+  ],
+  "after": {
+    "app.asar": "90e50428e1e1ff588ccd30a4f8d5d0307b8dcc8ba7823054d595e6beeda1975f",
+    "DevKit_3.7.0_x64-setup.exe": "13ca2d9e1f5c64c470b5645f7d5e6c9ac18ef1c68dcd39c5c96a3cad2fd42401",
+    "DevKit.exe": "1937229edda29643485a976b53c96a3ef1a7204bbb72bf20425a8b99464d5bf9",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "2d437a0e3666044def634e9280a09b66305d784e3e3b42e92ebd70bedfa566fe"
+  }
+}
