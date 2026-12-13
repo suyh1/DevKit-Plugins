@@ -52,6 +52,9 @@ async function buildPackages(directory) {
       files = { ...files, 'server/service.mjs': source };
       metadata.service = { version: 1, digest, ...spec.service };
     }
+    if (!['theme','ui'].includes(spec.kind)) {
+      metadata.assets = {files:Object.keys(files).sort(), web:spec.webAssets ?? []};
+    }
     const item = await pack(directory, { ...metadata, entry, entryEn, input, inputEn, output, outputEn }, files);
     plugins.push({ ...item, ...metadata, url: packageUrl(spec.release, item.filename) });
     if (!development) console.log(path.join(directory, item.filename), item.sha256);

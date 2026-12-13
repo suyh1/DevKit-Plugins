@@ -23,5 +23,15 @@
   "input": "想做的事情，例如“想让手机收到电脑里的这份文件”",
   "inputEn": "A request in Chinese, such as “想让手机收到电脑里的这份文件”",
   "output": "匹配的工具或共享操作",
-  "outputEn": "Suggested tools or shared actions"
+  "outputEn": "Suggested tools or shared actions",
+  "webAssets": [
+    "worker.js",
+    "ort.mjs",
+    "ort.wasm",
+    "action-vectors.json",
+    "bge-small-zh-v1.5/config.json",
+    "bge-small-zh-v1.5/tokenizer_config.json",
+    "bge-small-zh-v1.5/tokenizer.json",
+    "bge-small-zh-v1.5/onnx/model_quantized.onnx"
+  ]
 }

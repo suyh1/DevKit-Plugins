@@ -57,6 +57,11 @@ export async function verify({ development = false } = {}) {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     validateGuide(manifest);
+    if (!['theme','ui'].includes(item.kind)) {
+      const actual = Object.keys(zip.files).filter(name=>name!=='plugin.json').sort();
+      if (!isDeepStrictEqual(item.assets,{files:actual,web:declarations.get(id).webAssets ?? []}))
+        throw Error('Incorrect signed asset inventory: ' + id);
+    }
     if (!declarations.has(id) || !isDeepStrictEqual(item.contributes, declarations.get(id).contributes) ||
         !isDeepStrictEqual(item.desktop, declarations.get(id).desktop) || !isDeepStrictEqual(manifest.desktop, item.desktop) ||
         !isDeepStrictEqual(manifest.contributes, item.contributes))
