@@ -9,7 +9,7 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 
 ## Downloads by category
 
-[Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect) · [Interaction](#category-experience.interaction) · [Runtimes and drivers](#category-support.runtime)
+[Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect) · [Themes](#category-experience.theme) · [Interface and layout](#category-experience.layout) · [Interaction](#category-experience.interaction) · [Runtimes and drivers](#category-support.runtime)
 
 - **Choose individual plugins** from a category and save the packages with the latest [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json) in one folder.
 - **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the signed catalog.
@@ -129,6 +129,24 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 - **Environment secrets** · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)<br>
   Manage environment variables and versions. The host retains secret protection and reveal permissions.
+
+<a name="category-experience.theme"></a>
+
+### Themes
+
+- **Frosted glass** · In development · not yet published<br>
+  Apply the Frosted glass palette in light and dark modes.
+- **Nord** · In development · not yet published<br>
+  Apply the Nord palette in light and dark modes.
+
+<a name="category-experience.layout"></a>
+
+### Interface and layout
+
+- **Recent tools** · In development · not yet published<br>
+  Show up to four available recent tools with your permission.
+- **Side navigation** · In development · not yet published<br>
+  Use a compact collapsible sidebar.
 
 <a name="category-experience.interaction"></a>
 

@@ -1,0 +1,42 @@
+{
+  "id": "theme-glass",
+  "logicalId": "theme-glass",
+  "version": "1.0.0",
+  "name": "macOS 毛玻璃",
+  "nameEn": "Frosted glass",
+  "description": "冰川冷灰、通透毛玻璃与高光折边",
+  "descriptionEn": "Apply the Frosted glass palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/glass",
+  "outcome": "冰川冷灰、通透毛玻璃与高光折边",
+  "contributes": {
+    "themes": [
+      {
+        "id": "glass",
+        "name": "macOS 毛玻璃",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「macOS 毛玻璃」。",
+  "inputEn": "Install and select macOS 毛玻璃 on this device.",
+  "output": "冰川冷灰、通透毛玻璃与高光折边",
+  "outputEn": "Apply the Frosted glass palette in light and dark modes."
+}

@@ -96,7 +96,7 @@ export async function descriptors() {
     const tags = new Set(ids.map(key => pins[key]?.release));
     if (tags.size !== 1 && ids.every(key => pins[key]?.version === spec.version))
       throw new Error('All targets must use one release: ' + id);
-    result.push({ ...spec, format:2, publisher:'suyh1', categoryName, categoryEn, release: pins[ids[0]]?.release });
+    result.push({ ...spec, format:2, publisher:'suyh1', categoryName, categoryEn, published: ids.every(key => pins[key]?.version === spec.version), release: pins[ids[0]]?.release });
   }
   const declarations = validateContributions(result);
   for (const spec of result) {

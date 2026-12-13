@@ -9,7 +9,7 @@
 
 ## 按分类下载插件
 
-[查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect) · [交互与辅助](#category-experience.interaction) · [运行时与驱动](#category-support.runtime)
+[查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect) · [外观主题](#category-experience.theme) · [界面与布局](#category-experience.layout) · [交互与辅助](#category-experience.interaction) · [运行时与驱动](#category-support.runtime)
 
 - **手动下载**时，按分类选择插件包，将它们和最新的[签名清单](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json)保存在同一文件夹。
 - **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和签名清单。
@@ -129,6 +129,24 @@
 
 - **环境密钥** · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)<br>
   按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。
+
+<a name="category-experience.theme"></a>
+
+### 外观主题
+
+- **macOS 毛玻璃** · 开发中 · 尚未发布<br>
+  冰川冷灰、通透毛玻璃与高光折边
+- **北欧极光** · 开发中 · 尚未发布<br>
+  极地雪灰与峡湾青蓝，冷静护眼层次
+
+<a name="category-experience.layout"></a>
+
+### 界面与布局
+
+- **最近使用** · 开发中 · 尚未发布<br>
+  授权后在总览显示最近使用的四个可用工具。
+- **左侧导航** · 开发中 · 尚未发布<br>
+  在左侧显示紧凑、可折叠的工作台导航。
 
 <a name="category-experience.interaction"></a>
 

@@ -8,7 +8,7 @@
 
 ## 按分类查看插件
 
-[查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect) · [交互与辅助](#category-experience.interaction) · [运行时与驱动](#category-support.runtime)
+[查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect) · [外观主题](#category-experience.theme) · [界面与布局](#category-experience.layout) · [交互与辅助](#category-experience.interaction) · [运行时与驱动](#category-support.runtime)
 
 ## 从文件夹离线安装
 
@@ -401,6 +401,54 @@
 - **结果** 脱敏列表和授权后的详情
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install env-vault` · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)
+
+<a name="category-experience.theme"></a>
+
+## 外观主题
+
+### macOS 毛玻璃 · v1.0.0
+
+冰川冷灰、通透毛玻璃与高光折边
+
+- **入口** 偏好设置 → 外观
+- **输入** 安装后在本机选择「macOS 毛玻璃」。
+- **结果** 冰川冷灰、通透毛玻璃与高光折边
+- **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
+### 北欧极光 · v1.0.0
+
+极地雪灰与峡湾青蓝，冷静护眼层次
+
+- **入口** 偏好设置 → 外观
+- **输入** 安装后在本机选择「北欧极光」。
+- **结果** 极地雪灰与峡湾青蓝，冷静护眼层次
+- **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
+<a name="category-experience.layout"></a>
+
+## 界面与布局
+
+### 最近使用 · v1.0.0
+
+授权后在总览显示最近使用的四个可用工具。
+
+- **入口** 偏好设置 → 外观
+- **输入** 安装后在本机选择「最近使用」。
+- **结果** 授权后在总览显示最近使用的四个可用工具。
+- **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
+### 左侧导航 · v1.0.0
+
+在左侧显示紧凑、可折叠的工作台导航。
+
+- **入口** 偏好设置 → 外观
+- **输入** 安装后在本机选择「左侧导航」。
+- **结果** 在左侧显示紧凑、可折叠的工作台导航。
+- **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
 
 <a name="category-experience.interaction"></a>
 

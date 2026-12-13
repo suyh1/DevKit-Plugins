@@ -1,0 +1,41 @@
+{
+  "id": "ui-recent-widget",
+  "logicalId": "ui-recent-widget",
+  "version": "1.0.0",
+  "name": "最近使用",
+  "nameEn": "Recent tools",
+  "description": "授权后在总览显示最近使用的四个可用工具。",
+  "descriptionEn": "Show up to four available recent tools with your permission.",
+  "apiVersion": 1,
+  "kind": "ui",
+  "capability": "ui-v1",
+  "category": "experience.layout",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "ui/recent",
+  "outcome": "授权后在总览显示最近使用的四个可用工具。",
+  "contributes": {
+    "ui": [
+      {
+        "id": "recent",
+        "name": "最近使用",
+        "slot": "overview.widgets",
+        "mode": "append",
+        "surfaces": [
+          "desktop"
+        ],
+        "layoutVersion": 1,
+        "layout": "layouts/recent.json"
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「最近使用」。",
+  "inputEn": "Install and select 最近使用 on this device.",
+  "output": "授权后在总览显示最近使用的四个可用工具。",
+  "outputEn": "Show up to four available recent tools with your permission."
+}

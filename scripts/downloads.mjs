@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { catalogUrl, descriptors, packageUrl, releaseUrl, targets } from './descriptors.mjs';
 
+const unpublished = english => english ? 'In development · not yet published' : '开发中 · 尚未发布';
 const source = 'https://github.com/suyh1/DevKit-Plugins/blob/main/';
 const byCategory = plugins => Object.values(Object.groupBy(plugins, item => item.category));
 const categoryName = (item, english) => english ? item.categoryEn : item.categoryName;
@@ -34,7 +35,7 @@ export function downloads(plugins, english) {
     lines.push('', anchor(group[0]), '', '### ' + categoryName(group[0], english), '');
     for (const p of group) {
       const summary = english ? p.descriptionEn : p.description;
-      lines.push('- **' + packageName(p, english) + '** · [' + p.filename + '](' + p.url + ')<br>', '  ' + summary);
+      lines.push('- **' + packageName(p, english) + '** · ' + (p.published === false ? unpublished(english) : '[' + p.filename + '](' + p.url + ')') + '<br>', '  ' + summary);
     }
   }
   return lines.join('\n');
@@ -103,7 +104,8 @@ export function guide(specs, english) {
         (english ? '- **Result** ' : '- **结果** ') + text('output'),
         (english ? '- **Compatibility** Plugin API ' : '- **兼容性** 插件接口 ') + p.apiVersion +
           (p.kind === 'driver' ? (english ? ' · Match the local host' : ' · 按运行主机选择') : p.targets ? (english ? ' · Match the remote target' : ' · 按远程目标机选择') : (english ? ' · All desktop platforms' : ' · 通用包，适用于全部桌面平台')));
-      for (const item of packages([p])) lines.push('- ' + (item.targetName ? item.targetName + ' · ' : '') + '`devkit plugin install ' + item.id + '` · [' + item.filename + '](' + item.url + ')');
+      if (p.published === false) lines.push('- ' + unpublished(english));
+      else for (const item of packages([p])) lines.push('- ' + (item.targetName ? item.targetName + ' · ' : '') + '`devkit plugin install ' + item.id + '` · [' + item.filename + '](' + item.url + ')');
     }
   }
   return lines.join('\n') + '\n';

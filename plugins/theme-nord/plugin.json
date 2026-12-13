@@ -1,0 +1,42 @@
+{
+  "id": "theme-nord",
+  "logicalId": "theme-nord",
+  "version": "1.0.0",
+  "name": "北欧极光",
+  "nameEn": "Nord",
+  "description": "极地雪灰与峡湾青蓝，冷静护眼层次",
+  "descriptionEn": "Apply the Nord palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/nord",
+  "outcome": "极地雪灰与峡湾青蓝，冷静护眼层次",
+  "contributes": {
+    "themes": [
+      {
+        "id": "nord",
+        "name": "北欧极光",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「北欧极光」。",
+  "inputEn": "Install and select 北欧极光 on this device.",
+  "output": "极地雪灰与峡湾青蓝，冷静护眼层次",
+  "outputEn": "Apply the Nord palette in light and dark modes."
+}

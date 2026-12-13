@@ -1,5 +1,5 @@
 import { declaration } from './taxonomy.mjs';
-import { validateVariants } from '../sdk/plugin-contract-v2.mjs';
+import { validateVariants, validateTokens, validateLayout } from '../sdk/plugin-contract-v2.mjs';
 import { buildClient } from './build-client.mjs';
 import { buildService } from './build-service.mjs';
 import { buildWorkspace } from './build-workspace.mjs';
@@ -64,6 +64,8 @@ async function buildPackages(directory) {
       const files = {};
       const assets = spec.kind === 'theme' ? spec.contributes.themes.flatMap(v=>[v.light,v.dark]) : spec.contributes.ui.map(v=>v.layout);
       for (const file of assets) files[file] = json(await readJson(path.join(root,'plugins',id,file)));
+      for(const v of spec.contributes.themes ?? []) for(const mode of ['light','dark']) validateTokens(JSON.parse(files[v[mode]]));
+      for(const v of spec.contributes.ui ?? []) validateLayout(v,JSON.parse(files[v.layout]));
       await add(spec,id,version,name,files);
     } else if (spec.capability === 'workspace-ui-v1') {
       await add(spec, id, version, name, await buildWorkspace(spec));

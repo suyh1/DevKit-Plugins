@@ -97,6 +97,14 @@ test('every plugin has a bilingual guide, current platform downloads and command
         assert.throws(() => validateGuide({...spec, [field]:''}), /guide field/);
       }
       for (const p of packages([spec])) {
+        if (!p.published) {
+          assert.ok(!doc.includes('devkit plugin install ' + p.id));
+          for (const text of [doc,page]) {
+            assert.ok(!text.includes(p.filename));
+            assert.ok(text.includes(english ? 'not yet published' : '尚未发布'));
+          }
+          continue;
+        }
         assert.ok(doc.includes('devkit plugin install ' + p.id));
         for (const text of [doc, page]) assert.ok(text.includes('[' + p.filename + '](' + p.url + ')'));
       }

@@ -1,0 +1,23 @@
+
+> devkit@3.7.0 dev:plugins
+> node scripts/dev-plugins.mjs --smoke --changed
+
+正在从 D:\myself-project\DevKit-Plugins 构建 theme-glass、theme-nord、ui-recent-widget、ui-side-navigation。结束时会清理临时包和预览配置。
+临时宿主已启用 theme-glass@1.0.0  SHA-256 345504895d1ba3f1cdf42f2a86a8be876ec071b72d4fc1c473ecf5bb3004b683
+临时宿主已启用 theme-nord@1.0.0  SHA-256 e448b77d66868b268e1acc8a38d3603d77976f111323998d57d9883c6b1c2a3a
+临时宿主已启用 ui-recent-widget@1.0.0  SHA-256 7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55
+临时宿主已启用 ui-side-navigation@1.0.0  SHA-256 9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9
+正在用本次清单构建独立的桌面工作台…
+
+theme-glass · themes/glass 已注册，未执行该扩展的功能测试。
+theme-glass · 已导入并核对 SHA-256 345504895d1ba3f1cdf42f2a86a8be876ec071b72d4fc1c473ecf5bb3004b683
+theme-nord · themes/nord 已注册，未执行该扩展的功能测试。
+theme-nord · 已导入并核对 SHA-256 e448b77d66868b268e1acc8a38d3603d77976f111323998d57d9883c6b1c2a3a
+ui-recent-widget · ui/recent 已注册，未执行该扩展的功能测试。
+ui-recent-widget · 已导入并核对 SHA-256 7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55
+ui-side-navigation · ui/side-navigation 已注册，未执行该扩展的功能测试。
+ui-side-navigation · 已导入并核对 SHA-256 9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9
+theme-glass · 已验证主题试用、取消、应用及三种明暗模式
+theme-nord · 已验证主题试用、取消、应用及三种明暗模式
+总览组件 · 390px 和 1360px 下均可见且无横向溢出
+外观 · 已核对组合与恢复默认界面

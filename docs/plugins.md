@@ -8,7 +8,7 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 
 ## Browse by category
 
-[Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect) · [Interaction](#category-experience.interaction) · [Runtimes and drivers](#category-support.runtime)
+[Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect) · [Themes](#category-experience.theme) · [Interface and layout](#category-experience.layout) · [Interaction](#category-experience.interaction) · [Runtimes and drivers](#category-support.runtime)
 
 ## Install offline from a folder
 
@@ -401,6 +401,54 @@ Manage environment variables and versions. The host retains secret protection an
 - **Result** Masked lists and details subject to access rights
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install env-vault` · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)
+
+<a name="category-experience.theme"></a>
+
+## Themes
+
+### Frosted glass · v1.0.0
+
+Apply the Frosted glass palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select macOS 毛玻璃 on this device.
+- **Result** Apply the Frosted glass palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Nord · v1.0.0
+
+Apply the Nord palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 北欧极光 on this device.
+- **Result** Apply the Nord palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+<a name="category-experience.layout"></a>
+
+## Interface and layout
+
+### Recent tools · v1.0.0
+
+Show up to four available recent tools with your permission.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 最近使用 on this device.
+- **Result** Show up to four available recent tools with your permission.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Side navigation · v1.0.0
+
+Use a compact collapsible sidebar.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 左侧导航 on this device.
+- **Result** Use a compact collapsible sidebar.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
 
 <a name="category-experience.interaction"></a>
 
