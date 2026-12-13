@@ -36,7 +36,7 @@
       "name": "截图协作白板",
       "description": "在共享截图或空白画布上同步绘制、圈选、连箭头和文字标注，可导出 PNG。",
       "section": "collab",
-      "readLabel": "截图与多人标注",
+      "readLabel": "白板、截图和全部标注",
       "grants": [
         {
           "key": "edit",
@@ -118,7 +118,9 @@
         "画布",
         "协作",
         "png"
-      ]
+      ],
+      "sharingDescription": "截图与多人标注",
+      "portalDescription": "从共享主机查看白板、截图和全部标注。"
     }
   ],
   "permissions": [

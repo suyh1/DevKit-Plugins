@@ -200,7 +200,8 @@
           "数据集",
           "联调"
         ]
-      }
+      },
+      "collaborationPreset": true
     }
   ],
   "client": true

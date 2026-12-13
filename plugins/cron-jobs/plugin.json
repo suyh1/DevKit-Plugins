@@ -141,7 +141,9 @@
         "schtasks",
         "launchd",
         "systemd"
-      ]
+      ],
+      "sharingDescription": "跨平台定时脚本调度、历史记录与系统定时片段",
+      "portalDescription": "定时任务由共享主机调度执行并留存历史输出。"
     }
   ],
   "permissions": [

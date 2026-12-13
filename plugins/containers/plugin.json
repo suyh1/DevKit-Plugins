@@ -127,7 +127,9 @@
         "compose",
         "容器",
         "yaml"
-      ]
+      ],
+      "sharingDescription": "Docker / Podman 容器状态、Compose 编排编辑与限量日志",
+      "portalDescription": "容器与 Compose 编排操作在共享主机执行，保存前自动备份。"
     }
   ],
   "permissions": [

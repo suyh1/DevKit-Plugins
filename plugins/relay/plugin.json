@@ -37,7 +37,7 @@
       "name": "跨网路由与隧道",
       "description": "填写跳板机 A 的 IPv4，一键为访问设备配置网段路由或 WireGuard 隧道，用原 IP 访问局域网服务。可取消部署并恢复网络设置。也支持双主机路由和指定服务转发。",
       "section": "ops",
-      "readLabel": "查看 A 可达的网段、主机路由与服务转发规则",
+      "readLabel": "服务入口、转发规则和运行状态",
       "grants": [
         {
           "key": "edit",
@@ -135,7 +135,9 @@
         "跳板机",
         "端口转发",
         "跨网互联"
-      ]
+      ],
+      "sharingDescription": "查看 A 可达的网段、主机路由与服务转发规则",
+      "portalDescription": "检测和转发由安装 DevKit 的设备执行。"
     }
   ],
   "permissions": [

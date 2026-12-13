@@ -130,7 +130,9 @@
         "时间线",
         "incident",
         "postmortem"
-      ]
+      ],
+      "sharingDescription": "一键冻结跨模块脱敏现场快照与时钟校准复盘时间线",
+      "portalDescription": "故障快照保存在共享主机，日志已自动脱敏且绝不采集明文密钥。"
     }
   ],
   "permissions": [

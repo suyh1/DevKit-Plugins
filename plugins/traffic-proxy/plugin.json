@@ -191,7 +191,9 @@
         "webpack",
         "反向代理",
         "流量时光机"
-      ]
+      ],
+      "sharingDescription": "局域网共享的本地反向调试代理与混沌故障注入台",
+      "portalDescription": "流量代理运行在共享主机，局域网设备接入同一代理端口即可实时共享抓包瀑布。"
     }
   ],
   "permissions": [

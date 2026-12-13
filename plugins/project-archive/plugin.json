@@ -103,7 +103,8 @@
           "分卷",
           "加密 ZIP"
         ]
-      }
+      },
+      "collaborationPreset": true
     }
   ],
   "kind": "workspace",

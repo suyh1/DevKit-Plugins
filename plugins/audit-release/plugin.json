@@ -117,7 +117,9 @@
         "核查清单",
         "回滚预案",
         "audit"
-      ]
+      ],
+      "sharingDescription": "跨模块共享与运维操作审计时间线及发版核查清单",
+      "portalDescription": "发布单保存在共享主机，审计时间线汇总近期跨模块操作。"
     }
   ],
   "permissions": [

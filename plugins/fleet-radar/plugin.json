@@ -133,7 +133,9 @@
         "巡检",
         "时钟偏移",
         "漂移雷达"
-      ]
+      ],
+      "sharingDescription": "本机、SSH 主机与离线基线横向漂移矩阵对比",
+      "portalDescription": "基线巡检在共享主机与受控 SSH 目标上执行，环境变量仅对比哈希指纹。"
     }
   ],
   "permissions": [

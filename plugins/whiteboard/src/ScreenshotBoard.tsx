@@ -240,7 +240,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     [color, setColor] = useState('#dc384b'),
     [width, setWidth] = useState(4),
     [text, setText] = useState('');
-  const [preview, setPreview] = useState<Brush>(),
+  const [preview, setPreview] = useState<Brush & { committedId?: string }>(),
     [history, setHistory] = useState<string[]>([]),
     [zoom, setZoom] = useState(false);
   const [selectedMark, setSelectedMark] = useState('');
@@ -279,12 +279,13 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     if (image) ctx.drawImage(image, 0, 0);
     for (const mark of board.marks) drawMark(ctx, mark);
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Keep antialiasing stable across comparison, pixel reads and export.
     const ctx = canvas.current?.getContext('2d', {willReadFrequently:true});
     if (!ctx || !board) return;
     drawBoard(ctx, board, image);
-    if (preview) drawMark(ctx, preview);
+    // A live update may arrive before the sidebar refresh completes. Paint each stroke once.
+    if (preview && !board.marks.some(mark => mark.id === preview.committedId)) drawMark(ctx, preview);
     if (compare && image) {
       const edge = Math.round(board.width * split / 100);
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, edge, board.height); ctx.clip();
@@ -352,6 +353,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     void op.run(async () => {
       try {
         const result = await collab<{ markId: string }>('whiteboard', 'mark', { id, mark });
+        setPreview({ ...mark, committedId: result.markId });
         setHistory((h) => [...h, result.markId]);
         await Promise.all([live.refresh(), refreshList()]);
       } finally {

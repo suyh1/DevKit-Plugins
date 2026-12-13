@@ -43,7 +43,7 @@
       "name": "团队知识库",
       "description": "按目录、项目和标签组织团队知识，在独立 Markdown 写作页编辑、恢复草稿，批量引用文档与实例，搜索正文并分享章节链接。",
       "section": "collab",
-      "readLabel": "查看共享主机上的全部手册与版本历史",
+      "readLabel": "全部团队文档及历史版本",
       "grants": [
         {
           "key": "edit",
@@ -128,7 +128,9 @@
         "部署手册",
         "交接",
         "markdown"
-      ]
+      ],
+      "sharingDescription": "查看共享主机上的全部手册与版本历史",
+      "portalDescription": "文档和历史版本保存在共享主机。"
     },
     {
       "group": "workspaces",
@@ -136,7 +138,7 @@
       "name": "开发文档管理",
       "description": "按文件夹收藏与编写开发文档，全文检索说明、命令和用法示例，查看历史版本。",
       "section": "collab",
-      "readLabel": "查阅共享主机上的开发文档",
+      "readLabel": "全部开发文档及历史版本",
       "grants": [
         {
           "key": "edit",
@@ -215,7 +217,14 @@
         "命令大全",
         "手册",
         "markdown"
-      ]
+      ],
+      "sharingDescription": "查阅共享主机上的开发文档",
+      "portalDescription": "开发文档保存在共享主机。",
+      "whenFeature": {
+        "id": "linux-manual",
+        "sharingDescription": "查阅 Linux 命令大全和主机上的开发文档",
+        "portalDescription": "Linux 手册和自建开发文档保存在共享主机。"
+      }
     }
   ],
   "permissions": [

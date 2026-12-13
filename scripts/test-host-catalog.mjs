@@ -14,6 +14,12 @@ const { supportedPlugin, supportedPluginFor, validateCatalog } = await import(
 );
 const { schema, plugins } = await readJson(process.argv[2] || path.join(root, 'dist/official-plugins.json'));
 const {createPluginRegistry}=await import(pathToFileURL(path.join(host,'shared/workspace-plugins.mjs')));
+const plain=createPluginRegistry(plugins.filter(p=>!p.contributes.features?.includes('linux-manual')));
+const full=createPluginRegistry(plugins);
+assert.ok(!plain.sharing['dev-docs'].description.includes('Linux'));
+assert.ok(full.sharing['dev-docs'].description.includes('Linux'));
+assert.equal(Object.keys(full.sharing).length,18);
+for(const row of Object.values(full.sharing)) assert.ok(row.readLabel && row.description && row.guide,row.id);
 const ids=new Set([...Object.keys(createPluginRegistry([]).workspaces),...plugins.flatMap(p=>p.contributes.workspaces??[])]);
 for(const p of plugins)for(const e of p.desktop??[])for(const ref of e.guide?.related??[])
   assert.ok(ids.has(ref) && ref!==e.id,'Broken related workspace: '+e.id+' -> '+ref);

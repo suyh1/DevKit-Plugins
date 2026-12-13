@@ -33,7 +33,7 @@
       "name": "待办清单",
       "description": "像编辑文本文件一样管理待办，支持分组、标签、快捷键、归档、清单导入导出及局域网共享。",
       "section": "dev",
-      "readLabel": "查看已发布的纯文本待办清单",
+      "readLabel": "已发布的待办清单",
       "grants": [
         {
           "key": "edit",
@@ -123,7 +123,9 @@
         "任务",
         "验收",
         "续做点"
-      ]
+      ],
+      "sharingDescription": "查看已发布的纯文本待办清单",
+      "portalDescription": "清单保存在共享主机。"
     }
   ],
   "permissions": [

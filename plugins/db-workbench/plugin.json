@@ -140,7 +140,9 @@
         "sql",
         "查库",
         "缓存"
-      ]
+      ],
+      "sharingDescription": "Redis / SQLite / MySQL / PostgreSQL 连接档案、结构浏览与查询",
+      "portalDescription": "数据库连接凭据仅留在共享主机，只读查询受连接与权限双重保护。"
     }
   ],
   "permissions": [

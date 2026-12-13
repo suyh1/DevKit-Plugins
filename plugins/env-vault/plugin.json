@@ -139,7 +139,9 @@
         "secret",
         "配置中心",
         "回滚"
-      ]
+      ],
+      "sharingDescription": "按项目与环境维护变量、密钥掩码与环境差异对比",
+      "portalDescription": "环境变量与密钥保存在共享主机，明文查看与导出记录审计。"
     }
   ],
   "permissions": [

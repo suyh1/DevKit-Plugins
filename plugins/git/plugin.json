@@ -37,7 +37,7 @@
       "name": "Git 仓库管理",
       "description": "选择文件批量暂存或按差异块暂存，提交并预览推送，在提交图查看分叉、合并、分支与标签。支持克隆、冲突处理和逐仓库授权。",
       "section": "dev",
-      "readLabel": "审阅已发布仓库的工作区、代码差异和历史",
+      "readLabel": "已发布仓库的代码差异、分支、标签与提交历史",
       "grants": [
         {
           "key": "edit",
@@ -138,7 +138,9 @@
         "分支",
         "合并",
         "stash"
-      ]
+      ],
+      "sharingDescription": "审阅已发布仓库的工作区、代码差异和历史",
+      "portalDescription": "仓库与上游凭据位于共享主机。"
     }
   ],
   "permissions": [
