@@ -1,0 +1,57 @@
+{
+  "before": {
+    "app.asar": "63c0b6c19feac31662ca37c7959b6f62909b4dd1d9fed50ed8938fbfb74ee64d",
+    "DevKit_3.7.0_x64-setup.exe": "c07f259cfc1661fcc64e5b663135d185346fefc65b0bb66de3e3a94bf329e43a",
+    "DevKit.exe": "7aeb9df539255346b6062219f2c351e7ce545de8b5f73a4d107f2c93ebe571ec",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "d2886b99930a8d712a9a0cce453e68f020100b684230abc1a713853339253b72"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "project-archive",
+      "sha256": "bd2d4f7243b066dc3c21fd51a4a6a91de874fa762b6a7deac869f50839b86752"
+    },
+    {
+      "install": "task-search",
+      "sha256": "2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32"
+    },
+    {
+      "width": 1360,
+      "ports": [
+        9020,
+        9031,
+        9017
+      ],
+      "hostname": "localhost",
+      "name": true,
+      "alias": true,
+      "disabledTarget": true,
+      "uninstalledProvider": true
+    },
+    {
+      "install": "task-search",
+      "sha256": "2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32"
+    },
+    {
+      "width": 390,
+      "ports": [
+        9020,
+        9031,
+        9017
+      ],
+      "hostname": "localhost",
+      "name": true,
+      "alias": true,
+      "disabledTarget": true,
+      "uninstalledProvider": true
+    }
+  ],
+  "after": {
+    "app.asar": "63c0b6c19feac31662ca37c7959b6f62909b4dd1d9fed50ed8938fbfb74ee64d",
+    "DevKit_3.7.0_x64-setup.exe": "c07f259cfc1661fcc64e5b663135d185346fefc65b0bb66de3e3a94bf329e43a",
+    "DevKit.exe": "7aeb9df539255346b6062219f2c351e7ce545de8b5f73a4d107f2c93ebe571ec",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "d2886b99930a8d712a9a0cce453e68f020100b684230abc1a713853339253b72"
+  }
+}

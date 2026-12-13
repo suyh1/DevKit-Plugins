@@ -51,7 +51,7 @@ async function check(w) {
     await delay(400);
     fs.writeFileSync(path.join(output,name+'.png'),(await w.webContents.capturePage()).resize({width:1150}).toPNG());
   }
-  async function appearance() {
+  async function appearance(keep=false) {
     const {extensions}=await snapshot();
     assert.equal(extensions.filter(e=>e.tokensVersion).length,11);
     assert.equal(extensions.filter(e=>e.layout).length,8);
@@ -92,6 +92,14 @@ async function check(w) {
           if(tokens.finish==='translucent') assert.match(await js('getComputedStyle(document.querySelector(".settings-section")).backdropFilter'),/blur\(24px\)/);
           if(tokens.finish==='blend') assert.match(await js('getComputedStyle(document.querySelector(".home-launch .smart-open")).backgroundImage'),/linear-gradient/);
           if(tokens.finish==='double') assert.equal(await js('getComputedStyle(document.querySelector(".home-launch .smart-open")).borderTopStyle'),'double');
+          if(keep){
+            const fields=['chart','terminal-bg','terminal-text','focus','disabled','syntax-key','error','selection'];
+            const values=await js('Object.fromEntries('+JSON.stringify(fields)+'.map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue("--"+k).trim()]))');
+            const base=await js('(()=>{const el=document.documentElement, previous=el.dataset.themeStyle;try{el.dataset.themeStyle="default";return getComputedStyle(el).getPropertyValue("--syntax-key").trim()}finally{el.dataset.themeStyle=previous}})()');
+            assert.ok(base);
+            for(const key of fields)assert.equal(values[key],key==='syntax-key'&&!Object.hasOwn(tokens,key)?base:tokens[key],key+' / '+ext.id);
+            events.push({colors:ext.id,mode,values});
+          }
           events.push({theme:ext.provider,mode,actual,bg:tokens.bg,panel});
         }
         console.log(ext.provider+' · 已验证主题试用、取消、应用及三种明暗模式');
@@ -105,6 +113,12 @@ async function check(w) {
       await wait(query('.confirm-dialog[open] .confirm-cancel'),'缺少授权确认');
       await click('.confirm-cancel');
       assert.equal(await js(query(selector)+'.checked'),false);
+      if(keep&&ext.read){
+        const labels=await js('[...document.querySelectorAll(".recent-extension")].map(el=>el.getAttribute("aria-label"))');
+        assert.ok(!labels.includes(ext.name));
+        assert.ok(!await js('(localStorage.getItem("devkit:layout:1")||"").includes('+JSON.stringify(ext.provider+'/'+ext.id)+')'));
+        events.push({denied:ext.provider,notMounted:true,notSaved:true});
+      }
       await click(selector);
       await wait(query('.confirm-dialog[open] .confirm-discard'),'缺少再次授权入口');
       await click('.confirm-discard');
@@ -124,6 +138,7 @@ async function check(w) {
     assert.ok(state.overflow<=1);
     events.push({combined:layouts.map(e=>e.provider),...state});
     await capture("combined");
+    if(keep)return;
     await click(settings);
     await click('.extension-options > button');
     await wait('document.documentElement.dataset.themeStyle==="default" && !document.querySelector(".recent-extension,.app[data-navigation],.app[data-card],.app[data-frame],.app[data-overview],.extension-status")','恢复失败');
@@ -218,6 +233,7 @@ async function check(w) {
   await wait('document.querySelector(".smart-open textarea")','empty host');
   assert.deepEqual((await snapshot()).revisions,{});
   events.push({start:'empty'});
+  if(process.argv.includes('--search'))return require('./frozen-search.cjs')({w,js,wait,request,snapshot,events,fixtures});
   const prompts=process.argv.includes('--prompts');
   for(const phase of ['before','after']){
     const root=path.join(fixtures,phase);
@@ -231,6 +247,7 @@ async function check(w) {
       events.push({install:item.id,version:item.version,sha256:item.sha256});
       console.log(item.id,item.version);
     }
+    if(process.argv.includes('--layout-review'))return require('./frozen-layout-review.cjs')({w,js,wait,snapshot,request,events,capture,appearance});
     if(prompts){
       await require('./frozen-prompts.cjs')({js,snapshot,request,output,events});
       return;
