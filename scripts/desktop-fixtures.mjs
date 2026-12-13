@@ -22,7 +22,7 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
   await mkdir(out);
   const plugins=[];
   for(const item of (await read(path.join(source,catalog))).plugins) {
-    if(!['mock-data','project-archive','image-tools','theme-glass','ui-side-navigation','ui-recent-widget'].includes(item.id))continue;
+    if(!item.contributes?.themes && !['mock-data','project-archive','image-tools','ui-side-navigation','ui-recent-widget'].includes(item.id))continue;
     await copyFile(path.join(source,item.filename),path.join(out,item.filename));
     plugins.push({...item,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+item.filename});
   }

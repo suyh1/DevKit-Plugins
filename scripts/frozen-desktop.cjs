@@ -51,6 +51,79 @@ async function check(w) {
     await delay(400);
     fs.writeFileSync(path.join(output,name+'.png'),(await w.webContents.capturePage()).resize({width:1150}).toPNG());
   }
+  async function appearance() {
+    const {extensions}=await snapshot();
+    assert.equal(extensions.filter(e=>e.tokensVersion).length,11);
+    assert.equal(extensions.filter(e=>e.layout).length,2);
+    const query=selector=>'document.querySelector('+JSON.stringify(selector)+')';
+    const click = selector => js(query(selector)+'.click()');
+    const settings = '.sidebar button[title="设置"]';
+    await click(settings);
+    await wait(query('.extension-options')+'?.checkVisibility()', '设置未打开');
+    const themes=extensions.filter(e=>e.tokensVersion);
+    const layouts=extensions.filter(e=>e.layout);
+    if (themes.length) {
+      await click('.setting-theme-library summary');
+      await wait(query('.setting-theme-library [popover]')+'?.matches(":popover-open")','风格选择器未打开');
+      for(const ext of themes) {
+        const option='input[name=theme-style][value="'+ext.id+'"]';
+        const saved='JSON.parse(localStorage.getItem("devkit:preferences")).themeStyle';
+        const applied='document.documentElement.dataset.themeStyle';
+        const before=await js(saved);
+        await wait(query(option),'缺少已安装的主题');
+        await click(option);
+        await wait(applied+'==='+JSON.stringify(ext.id),'试用未生效');
+        assert.equal(await js(saved),before);
+        await click('.theme-picker .secondary-button');
+        await wait(applied+'==='+JSON.stringify(before),'取消试用未恢复');
+        await click(option);
+        await wait(query('.theme-picker .primary-button'),'未提供应用操作');
+        await click('.theme-picker .primary-button');
+        await wait(saved+'==='+JSON.stringify(ext.id),'主题未保存');
+        for (const mode of ['dark','light','system']) {
+          await click('.settings-page [aria-label="明暗模式"] button[value="'+mode+'"]');
+          await wait('JSON.parse(localStorage.getItem("devkit:preferences")).theme==='+JSON.stringify(mode),'明暗未更新');
+          const actual=mode==='system'?await js('matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"'):mode;
+          await wait('document.documentElement.dataset.theme==='+JSON.stringify(actual),'明暗模式未正确渲染');
+          const tokens=ext[actual];
+          assert.equal(await js('getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()'),tokens.bg);
+          const panel=await js('getComputedStyle(document.querySelector(".settings-section")).borderRadius');
+          if(tokens['panel-radius'])assert.equal(panel,tokens['panel-radius']);
+          if(tokens.finish==='translucent') assert.match(await js('getComputedStyle(document.querySelector(".settings-section")).backdropFilter'),/blur\(24px\)/);
+          if(tokens.finish==='blend') assert.match(await js('getComputedStyle(document.querySelector(".home-launch .smart-open")).backgroundImage'),/linear-gradient/);
+          if(tokens.finish==='double') assert.equal(await js('getComputedStyle(document.querySelector(".home-launch .smart-open")).borderTopStyle'),'double');
+          events.push({theme:ext.provider,mode,actual,bg:tokens.bg,panel});
+        }
+        console.log(ext.provider+' · 已验证主题试用、取消、应用及三种明暗模式');
+      }
+      if(await js(query('.setting-theme-library')+'.open'))await click('.setting-theme-library summary');
+    }
+    for(const ext of layouts) {
+      const selector='.extension-options input[data-extension="'+ext.provider+'/'+ext.id+'"]';
+      await wait(query(selector),'缺少布局选项');
+      await click(selector);
+      await wait(query('.confirm-dialog[open] .confirm-cancel'),'缺少授权确认');
+      await click('.confirm-cancel');
+      assert.equal(await js(query(selector)+'.checked'),false);
+      await click(selector);
+      await wait(query('.confirm-dialog[open] .confirm-discard'),'缺少再次授权入口');
+      await click('.confirm-discard');
+      await wait(query(selector)+'.checked','授权后未启用');
+      if(ext.mode==='replace')await wait(query('.app[data-navigation]'),'导航未切换');
+    }
+    await click('.sidebar .brand');
+    await wait(query('.app[data-navigation] .recent-extension')+'?.checkVisibility()', '组合未生效');
+    const state=await js('({theme:document.documentElement.dataset.themeStyle,layout:document.querySelector(".app").dataset.navigation,overflow:document.documentElement.scrollWidth-innerWidth})');
+    assert.equal(state.theme,themes.at(-1).id);
+    assert.ok(state.overflow<=1);
+    events.push({combined:layouts.map(e=>e.provider),...state});
+    await capture("combined");
+    await click(settings);
+    await click('.extension-options > button');
+    await wait('document.documentElement.dataset.themeStyle==="default" && !document.querySelector(".recent-extension,.app[data-navigation]")','恢复失败');
+    await click('.sidebar .brand');
+    events.push({restored:'default'});
+  }
   async function runImage(upgraded) {
     const id='image-compress';
     await wait(card(id),'missing image tool');
@@ -145,7 +218,7 @@ async function check(w) {
       console.log(item.id,item.version);
     }
     if(plugins.some(p=>p.id==='image-tools'))await runImage(phase==='after');
-    if(phase==='before')await run('mock-data',10,1000);
+    if(phase==='before'){await run('mock-data',10,1000);await appearance();}
     else {
       await run('mock-data',7,37);
       const newId=plugins.find(p=>p.id.startsWith('probe-')).id;
