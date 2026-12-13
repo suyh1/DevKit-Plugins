@@ -97,6 +97,7 @@ try {
     assert.equal(store.current(key),undefined);
   }
   const visual=[];
+  let browserThemes;
   if(process.argv.includes('--appearance')) {
     const packages=data.plugins.filter(p=>['theme','ui'].includes(p.kind));
     for(const item of packages) {
@@ -135,6 +136,10 @@ try {
     }
     assert.equal(visual.length,19);
     assert.equal(store.snapshot().extensions.length,visual.length);
+    if(process.env.DEVKIT_PORTAL_EVIDENCE) {
+      const {webAppearance}=await import('./web-appearance.mjs');
+      browserThemes=await webAppearance(runtime,store,temp);
+    }
     for(const {id} of visual) {
       await store.change(id,'uninstall');
       assert.equal(store.current(id),undefined);
@@ -212,5 +217,5 @@ try {
   const taxonomy={classifications,outcomes,disabledOnRefresh:true,rollback:initial.sha256};
   const after=await hashes();
   assert.deepEqual(after,before);
-  console.log(JSON.stringify({before,installs,audit,portal,visual,taxonomy,after},null,2));
+  console.log(JSON.stringify({before,installs,audit,portal,visual,browserThemes,taxonomy,after},null,2));
 } finally { await rm(temp,{recursive:true,force:true}); }
