@@ -29,8 +29,8 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 进行中 | 65d7e13 / a5b5011 | Windows x64 · Node 24.14.1 | 26 工具及 18 工作区声明，28 包联调，695 项宿主测试通过 | [日志](evidence/m05.txt) | 仍需迁出旧结果页、图标和搜索分支 |
 | M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | 84c88f2 / e01865c | Windows x64 · Node 24.14.1 | 按已签名权限配置访客，HTTP 请求实时复核，31 次安装 | [HTTP 及哈希](evidence/frozen-m06.json) | 协议、计划任务、旧权限字段和后台适配待继续迁移 |
-| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 84c88f2 / e01865c | Windows x64 · Node 24.14.1 | 独立构建、空仓测试和冻结升级基线 | [HTTP 及哈希](evidence/frozen-m06.json) | 静态清单和构建依赖尚在，继续迁移 |
-| P01 | 附录 A task-search | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 0748c51 / 805560c / 9322453 | Windows x64 · Node 24.14.1 | 不再打包目录，两仓隔离构建及真实 ZIP 服务验证通过 | [首轮独立验证](evidence/frozen-m07-first.json) | 尚有业务分支、历史样本测试和部分依赖待迁出 |
+| P01 | 附录 A task-search | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | 本地模型匹配动态入口 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
 | P02 | 附录 A code-format | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P03 | 附录 A frontend-performance | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P04 | 附录 A git | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
@@ -49,25 +49,25 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | P17 | 附录 A mermaid | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P18 | 附录 A svg-optimizer | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P19 | 附录 A documents | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
-| P20 | 附录 A linux-manual | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| P20 | 附录 A linux-manual | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | 手册扩展已注册，未走完整阅读路径 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
 | P21 | 附录 A project-todos | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P22 | 附录 A whiteboard | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
-| P23 | 附录 A file-transfer | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| P23 | 附录 A file-transfer | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | FTP 入口注册，协议用例另计 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
 | P24 | 附录 A protocol-lab | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P25 | 附录 A relay | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
-| P26 | 附录 A remote-desktop | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| P27 | 附录 A telnet | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| P26 | 附录 A remote-desktop | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | VNC 与 RDP 入口注册，未连真实远程环境 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
+| P27 | 附录 A telnet | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | Telnet 入口注册，协议用例另计 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
 | P28 | 附录 A traffic-proxy | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P29 | 附录 A audit-release | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P30 | 附录 A containers | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P31 | 附录 A cron-jobs | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P32 | 附录 A incident-blackbox | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P33 | 附录 A runbooks | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
-| P34 | 附录 A terminal-tools | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| P34 | 附录 A terminal-tools | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | 终端扩展注册，未完整验收 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
 | P35 | 附录 A env-vault | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P36 | 附录 A fleet-radar | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
-| P37 | 附录 A serial-driver | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| P38 | 附录 A ssh-node | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| P37 | 附录 A serial-driver | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | Windows 驱动注册，未连接串口实机 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
+| P38 | 附录 A ssh-node | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | 三个目标包注册，Windows SSH 回环部署及 JAR 断连重跑通过 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
 | T01 | 六 极简扁平 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/minimal-light.png) [深色](evidence/themes/minimal-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
 | T02 | 六 自然有机 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/organic-light.png) [深色](evidence/themes/organic-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
 | T03 | 六 编辑杂志 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/editorial-light.png) [深色](evidence/themes/editorial-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
@@ -133,3 +133,9 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 主程序 84c88f288c2a9b8ed5b16fbb2c560d2a76d788f2，插件 e01865cda67983deaec3cad11f9847ad481ca449。已核对远端。用 git archive 隔离宿主，npm ci、build、Windows x64 NSIS、独立服务 ZIP 通过，独立 npm test 301 通过 394 跳过，posttest 无邻仓。插件在解压服务中执行 test-frozen.mjs --appearance --portal，31 次安装，五个 SHA-256 前后一致。流程验证接口及真实 HTTP，未运行安装器。一次 Node 文件句柄回收警告待定位。
 
 跨仓宿主 695 通过，HTTP 61 通过 3 跳过（Linux 两项、TLS），项目 39 通过 1 跳过，后台 33 通过 1 跳过，文档 8、发行 16、开发联调 14 通过，新增权限契约单测单跑通过。插件 131 通过 2 跳过，文档 4 通过，SDK 重建后 56 包四平台接口通过。Mock、文档和打包 Electron 宽窄屏通过。首次共享回归停用后丢失草稿提示，修复会话范围后完整重跑通过。仍需移除宿主静态业务引用、单独验证权限 UI 和平台，不作为 M07 最终证据。
+
+## M07 · 首轮独立构建
+
+主程序 0748c51e276fdc37dcc37a1d7f126058ff07fefe，插件 805560c1fc955205e1830dda9fe64b9b1b265e09 及 9322453 已核对。测试用旧签名清单移至 test/fixtures，未进入 ASAR 和 ZIP，测试用例仍需继续迁移。两仓分别 git archive、npm ci、build。主程序 301 通过 394 跳过，插件 131 通过 2 跳过及 103 通过，两个 posttest 缺少邻仓。新 ZIP 的 check-project-server、31 次安装与 5 个文件哈希对比通过，另有 FileHandle 警告。主程序远端 [构建](https://github.com/suyh1/DevKit/actions/runs/49091488437) 和 [四平台接口](https://github.com/suyh1/DevKit/actions/runs/49091488498) 成功，不代表四平台桌面实测。
+
+跨仓 695 单测、8 文档、16 发行检查通过。首轮协议依赖旧目录，改用显式签名样本复测。全量协议测试发现 Java 进程身份核验失败，单跑 SSH 与 JAR 断连两项通过。访客未启用栏目返回 200 而非 404，后续修订守卫后 8 项通过。待办跳转时序修订后通过，随后协作回归在 Mock 从 HTTP 导入超时，正在复测。以上仅按各轮所用代码记录，不构成最终交付。

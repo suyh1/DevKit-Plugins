@@ -1,0 +1,120 @@
+临时宿主已启用 mock-data@1.2.0  SHA-256 15a49f9d5af842e2bfde35b086ad3e44d38b11df5596a3224750c53289f03e69
+临时宿主已启用 project-archive@1.2.0  SHA-256 e38e28178d9d777c673ed22737bfbbcf06bc9b47550d99f6f206ef1f79d1037c
+临时宿主已启用 documents@1.2.0  SHA-256 69b29241957e2c25423ecb6d639bd5e5418abfb86e33b22f650eb67a0e56869a
+临时宿主已启用 project-todos@1.2.0  SHA-256 1616614dfdee1776bb43e4a029af93e4752d0f112416b8df5a7ffc28c2ed5eab
+mock-data · 已导入并核对 SHA-256 15a49f9d5af842e2bfde35b086ad3e44d38b11df5596a3224750c53289f03e69
+project-archive · 已导入并核对 SHA-256 e38e28178d9d777c673ed22737bfbbcf06bc9b47550d99f6f206ef1f79d1037c
+documents · 已导入并核对 SHA-256 69b29241957e2c25423ecb6d639bd5e5418abfb86e33b22f650eb67a0e56869a
+project-todos · 已导入并核对 SHA-256 1616614dfdee1776bb43e4a029af93e4752d0f112416b8df5a7ffc28c2ed5eab
+mock-data · 已打开栏目「接口模拟服务」
+mock · 390px 和 1360px 下均可见且无横向溢出
+project-archive · 已打开栏目「代码项目打包」
+project-archive · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「团队知识库」
+knowledge · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「开发文档管理」
+dev-docs · 390px 和 1360px 下均可见且无横向溢出
+project-todos · 已打开栏目「待办清单」
+project-todos · 390px 和 1360px 下均可见且无横向溢出
+mock-data · 已运行「批量 Mock 数据」示例
+mock-data · 390px 和 1360px 下均可见且无横向溢出
+草稿 · 未保存 · 仅本机
+  ✔ 打包 @id(build)
+继续做 · 1
+继续做 · 验证只读下载和文件名
+前置已完成 · build
+临时宿主已启用 excel@1.2.0  SHA-256 f65db1a092275f4c96636336632498464c767c968b2f6f00d284c71508160159
+临时宿主已启用 font-inspector@1.2.0  SHA-256 3546619108cc573e37df14668298a3c38f1ae818ece0222d652af30455cf16b5
+临时宿主已启用 linux-manual@1.2.0  SHA-256 49160bc8b2c49c5a30c08ddcbca32168e3bde1c12bb0761587956f726caa2432
+临时宿主已启用 parquet@1.2.0  SHA-256 2927e74b431c076fa814785993306e6ea10a7b7a75d77257088ac4aa6fee8cac
+临时宿主已启用 sqlite-viewer@1.2.0  SHA-256 424de66c5968bac7dbffd68839d6c2046bf5bcc5c3a7c385a355bdf520ea57c1
+临时宿主已启用 image-tools@1.2.0  SHA-256 85b78d83666ff0e791ab81d83f58a8bc4812be4368f0846f726e614ca8b53e7f
+临时宿主已启用 java-diagnostics@1.2.0  SHA-256 89b806d36d5045698d43a6031871eca8b59b3ded0d846c599b7f8fa917cad039
+临时宿主已启用 file-transfer@1.2.0  SHA-256 ee981ae410ede3e9286a7200f6f73ff9b52d0becc1235c91e263faaf3ca1e781
+临时宿主已启用 remote-desktop@1.2.0  SHA-256 b513efeeda6de07a0d8acb9a793d109f6543d93fe7315c44ff2e29d77ad5a69f
+临时宿主已启用 telnet@1.2.0  SHA-256 38ebc13ca06cfe982b165fdd82bd4a4d293429226b2589a272ece80cd2e80c99
+临时宿主已启用 task-search@1.2.0  SHA-256 ababd7efad8996d0bd19e5452f3c6c7a4f287b249f7cbbf47d4e41a714f423e2
+临时宿主已启用 terminal-tools@1.2.0  SHA-256 3a7a1a815b0c05ca0ddf053326e4e7cf37a9162095f118e7af72be74283a7dc5
+临时宿主已启用 serial-driver-win32-x64@1.2.0  SHA-256 abbe796a517f57ef4a2a59ffc27be1c29cb8d916f9c0300298c3f75472e3d49d
+临时宿主已启用 ssh-node-win32-x64@1.2.0  SHA-256 99ff9c3afd4bb55a5c77c8e2b6ba5eba1478090a2c17f04a8471714c0f2a6572
+临时宿主已启用 ssh-node-linux-x64@1.2.0  SHA-256 3085d8822d00961eaade2c79551e47118279c89fd12ad7dcc27ca8dcdc0b40b7
+临时宿主已启用 ssh-node-linux-arm64@1.2.0  SHA-256 b016fe09557f9a6396d63fc2132da861258830b23b530711d5cd255b8f24bbe7
+excel · 已导入并核对 SHA-256 f65db1a092275f4c96636336632498464c767c968b2f6f00d284c71508160159
+font-inspector · 已导入并核对 SHA-256 3546619108cc573e37df14668298a3c38f1ae818ece0222d652af30455cf16b5
+linux-manual · features/linux-manual 已注册，未执行该扩展的功能测试。
+linux-manual · 已导入并核对 SHA-256 49160bc8b2c49c5a30c08ddcbca32168e3bde1c12bb0761587956f726caa2432
+parquet · 已导入并核对 SHA-256 2927e74b431c076fa814785993306e6ea10a7b7a75d77257088ac4aa6fee8cac
+sqlite-viewer · 已导入并核对 SHA-256 424de66c5968bac7dbffd68839d6c2046bf5bcc5c3a7c385a355bdf520ea57c1
+image-tools · 已导入并核对 SHA-256 85b78d83666ff0e791ab81d83f58a8bc4812be4368f0846f726e614ca8b53e7f
+java-diagnostics · 已导入并核对 SHA-256 89b806d36d5045698d43a6031871eca8b59b3ded0d846c599b7f8fa917cad039
+file-transfer · protocols/ftp 已注册，未执行该扩展的功能测试。
+file-transfer · 已导入并核对 SHA-256 ee981ae410ede3e9286a7200f6f73ff9b52d0becc1235c91e263faaf3ca1e781
+remote-desktop · protocols/vnc 已注册，未执行该扩展的功能测试。
+remote-desktop · protocols/rdp 已注册，未执行该扩展的功能测试。
+remote-desktop · 已导入并核对 SHA-256 b513efeeda6de07a0d8acb9a793d109f6543d93fe7315c44ff2e29d77ad5a69f
+telnet · protocols/telnet 已注册，未执行该扩展的功能测试。
+telnet · 已导入并核对 SHA-256 38ebc13ca06cfe982b165fdd82bd4a4d293429226b2589a272ece80cd2e80c99
+task-search · 已导入并核对 SHA-256 ababd7efad8996d0bd19e5452f3c6c7a4f287b249f7cbbf47d4e41a714f423e2
+terminal-tools · features/terminal-tools 已注册，未执行该扩展的功能测试。
+terminal-tools · 已导入并核对 SHA-256 3a7a1a815b0c05ca0ddf053326e4e7cf37a9162095f118e7af72be74283a7dc5
+serial-driver-win32-x64 · protocols/serial 已注册，未执行该扩展的功能测试。
+serial-driver-win32-x64 · 已导入并核对 SHA-256 abbe796a517f57ef4a2a59ffc27be1c29cb8d916f9c0300298c3f75472e3d49d
+ssh-node-win32-x64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-win32-x64 · 已导入并核对 SHA-256 99ff9c3afd4bb55a5c77c8e2b6ba5eba1478090a2c17f04a8471714c0f2a6572
+ssh-node-linux-x64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-linux-x64 · 已导入并核对 SHA-256 3085d8822d00961eaade2c79551e47118279c89fd12ad7dcc27ca8dcdc0b40b7
+ssh-node-linux-arm64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-linux-arm64 · 已导入并核对 SHA-256 b016fe09557f9a6396d63fc2132da861258830b23b530711d5cd255b8f24bbe7
+task-search · 已用本地模型匹配新入口
+excel-inspect · 已运行「Excel 工作簿检查」示例
+excel-inspect · 390px 和 1360px 下均可见且无横向溢出
+font-inspect · 已运行「字体文件检查器」示例
+font-inspect · 390px 和 1360px 下均可见且无横向溢出
+parquet-view · 已运行「Parquet 数据查看」示例
+parquet-view · 390px 和 1360px 下均可见且无横向溢出
+sqlite-inspect · 已运行「SQLite 数据库离线查看器」示例
+sqlite-inspect · 390px 和 1360px 下均可见且无横向溢出
+image-compress · 已运行「图片压缩对照」示例
+image-compress · 390px 和 1360px 下均可见且无横向溢出
+pixel-diff · 已运行「截图像素对比」示例
+pixel-diff · 390px 和 1360px 下均可见且无横向溢出
+favicon-kit · 已运行「站点图标包」示例
+favicon-kit · 390px 和 1360px 下均可见且无横向溢出
+thread-dump · 已运行「Java 线程栈分析」示例
+thread-dump · 390px 和 1360px 下均可见且无横向溢出
+gc-pauses · 已运行「GC 停顿时间线」示例
+gc-pauses · 390px 和 1360px 下均可见且无横向溢出
+jar-inspect · 已运行「JAR 内容检查」示例
+jar-inspect · 390px 和 1360px 下均可见且无横向溢出
+maven-path · 已运行「Maven 依赖来源」示例
+maven-path · 390px 和 1360px 下均可见且无横向溢出
+✔ workspace routes keep base SSH and local tools separate from optional workspaces (2.916ms)
+✔ guest revisions use the installed digest, active status and the intersection of service and visitor grants (1.7238ms)
+✔ a running portal serves only signed and authorized resources, preserves independent document access and stays offline (1981.2896ms)
+✔ standalone service exposes opt-in workspaces without installed npm dependencies (5133.4926ms)
+✔ LAN workspaces: opt-in, roles, shared files, conflicts, origin checks and per-session HTTP cancellation (921.2953ms)
+✔ a broken plugin configuration does not block other modules using the same operations hub (166.2673ms)
+✔ optional workspaces retry after failure, share in-flight creation and retain the healthy manager (0.5361ms)
+✔ standalone cold starts isolate damaged scheduler data and leave unused collaboration storage untouched (5299.173ms)
+  ✔ the JAR and its portable-Node supervisor survive an SSH disconnection (37945.4438ms)
+✔ SSH verifies host identity, runs a PTY, and deploys portable Node through SFTP and SSH exec (120068.4989ms)
+{
+  "version": "3.7.0",
+  "zip": "DevKit_ProjectCenter_3.7.0_node24.zip",
+  "sha256": "c27325a0e3a421bedfd535b9bc7e8374cb007e8e07ea2d34dc6b2d89dd123fd3",
+  "actualExtractedNodeServer": true,
+  "defaultConfigsBesideServer": true,
+  "workingDirectoryIndependent": true,
+  "copiedConfigsReadable": true,
+  "snapshotsTransferred": true,
+  "storedPasswordReused": true,
+  "allPortalAssets": true,
+  "allQuickTransferAssets": true,
+  "isolatedBrowserEntries": true,
+  "schemaWorkerAsset": true,
+  "httpWorkspaceSavedAndTransferred": true,
+  "remoteNginxCreatedOnHost": true,
+  "desktopEntryBlocked": true,
+  "network": "127.0.0.1 only"
+}
+
