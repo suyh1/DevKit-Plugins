@@ -1,3 +1,4 @@
+import './display.css';
 import SegmentedControl from './SegmentedControl';
 import { DockButton, DockTools, SessionDock, SessionToolGroup } from './SessionDock';
 import SessionClipboard from './SessionClipboard';
@@ -94,7 +95,7 @@ export default function RemoteDesktop({ host, close, direct }: { host: LanHost; 
       {!vnc && phase === 'connected' && <SessionClipboard protocol="web-rdp" remote={remote} send={text => session.current?.paste(text)} />}
       </DockTools>
       </SessionDock>
-      <div className="lan-rdp-viewport" ref={viewport} />
+      <div data-session-focus className="lan-rdp-viewport" ref={viewport} />
     </section>
   </Modal>;
 }

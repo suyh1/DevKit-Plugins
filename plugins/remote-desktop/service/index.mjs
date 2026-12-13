@@ -5,6 +5,12 @@ import { createRdpSessions } from './lan-rdp.mjs';
 import { createVncSockets } from './lan-vnc.mjs';
 export { createRdpSessions, createVncSockets };
 
+export function clientEndpoint(lan,id) {
+  const {address,port,protocol}=lan.displayTarget(id,'rdp');
+  if(protocol && protocol!=='rdp') throw Error('请选择支持本机客户端的连接。');
+  return (address.includes(':') ? '['+address+']' : address)+':'+port;
+}
+
 export async function open({ managers, plugins }) {
   const lan = managers.lan();
   const rdpSessions = createRdpSessions(process.env, plugins);
@@ -19,7 +25,7 @@ export async function open({ managers, plugins }) {
         const linux = process.platform === 'linux';
         const mac = process.platform === 'darwin';
         if (!linux && !mac && process.platform !== 'win32') throw new Error('当前平台不支持打开系统 RDP 客户端。');
-        const endpoint = await lan.hostRequest('rdp-target', value);
+        const endpoint = clientEndpoint(lan,value?.id);
         const executable = linux ? 'remmina' : mac ? 'open' : path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'mstsc.exe');
         const args = linux ? ['-c', `rdp://${endpoint}`] : mac ? [`rdp://full%20address=s:${endpoint}`] : [`/v:${endpoint}`, '/f'];
         await new Promise((resolve, reject) => {
@@ -43,12 +49,12 @@ export async function open({ managers, plugins }) {
       if (action === 'rdp-close') return rdpSessions.disconnect(payload, token);
       if (action === 'rdp-open' || action === 'vnc-open') {
         if (!sessionStream) fail(400, '缺少远程桌面显示通道。');
-        const target = coordinator.rdpTarget(payload?.id);
+        const target = coordinator.displayTarget(payload?.id,action==='vnc-open'?'vnc':'rdp');
         const hostId = payload.id;
         return manage(token, session => rdpSessions.open(target, payload, { token, stream: sessionStream, direct: action === 'vnc-open', allowFiles: access.files && access.terminal, verify() {
           if (session.closed) fail(401, '请先登录共享工作台。');
           ensureCurrentSession();
-          const current = coordinator.rdpTarget(hostId);
+          const current = coordinator.displayTarget(hostId,action==='vnc-open'?'vnc':'rdp');
           if (target.address !== current.address || target.port !== current.port || target.protocol !== current.protocol) fail(409, '远程桌面目标已更新，请重新连接。');
         } }));
       }

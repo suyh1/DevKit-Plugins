@@ -40,7 +40,7 @@ export type HostDraft = {
     mac?: string;
     keyPath?: string;
     jumpHostId?: string;
-    rdpPort?: number;
+    displayPort?: number;
 };
 export type LanHost = HostDraft & {
     id: string;
@@ -50,7 +50,7 @@ export type LanHost = HostDraft & {
     hasStoredKey?: boolean;
     explicitKeyOnly?: boolean;
     canWake?: boolean;
-    canRdp?: boolean;
+    canDisplay?: boolean;
     hasLogs?: boolean;
 };
 export type SharedLanHost = Partial<LanHost> & Pick<LanHost, 'id' | 'mode' | 'name' | 'address'>;

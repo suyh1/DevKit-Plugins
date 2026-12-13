@@ -61,11 +61,9 @@ function bindings() {
     './ToastStack': { ToastStack: empty },
     './related-workspaces': { RelatedLink: children, useWorkspaceGuard: () => () => true, workspaceRestriction: noop },
     './SessionDock': { DockButton: empty, DockTools: children, SessionDock: children, SessionToolGroup: children, SessionTools: children },
-    './SessionClipboard': { default: empty },
     './collab-api': { collab: unavailable, useCollabList: () => list, useLive: () => list, useOperation: () => ({ run: noop, clear: noop }) },
     './workspace-remote': { remoteAccess: noop, remoteRequest: unavailable, remoteResponse: unavailable },
     './lan-api': { lanRequest: unavailable },
-    './remote-clipboard': { bindRemoteClipboard: () => ({ dispose: noop, reset: noop }) },
   };
 }
 

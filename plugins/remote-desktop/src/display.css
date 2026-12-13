@@ -1,0 +1,34 @@
+.pc-dialog.lan-rdp-dialog { width: min(480px, calc(100vw - 24px)); }
+.pc-dialog.lan-rdp-active { width: min(1360px, calc(100vw - 24px)); }
+.lan-rdp-form:not([hidden]) { display: grid; gap: 12px; }
+.lan-rdp-trust, .lan-rdp-toolbar { display: flex; align-items: center; gap: 8px; }
+.lan-rdp-toolbar { justify-content: space-between; flex-wrap: wrap; padding-bottom: 8px; }
+.lan-rdp-active .lan-rdp-toolbar { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.lan-rdp-toolbar > [role=status] { min-width: 0; overflow-wrap: anywhere; }
+.lan-rdp-toolbar > div:not(.lan-tool-group) { display: flex; flex-wrap: wrap; gap: 6px; }
+.lan-rdp-viewport { display: grid; place-items: center; height: min(72dvh, 920px); min-height: 180px; overflow: hidden; background: #101720; border-radius: 8px; touch-action: none; }
+.lan-rdp-viewport > div:focus { outline: none; }
+.lan-rdp-viewport > div:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.lan-vnc-screen { height: clamp(230px, 58dvh, 850px); overflow: auto; background: #202428; }
+.lan-vnc-login { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px 14px; }
+.lan-vnc-login code { overflow-wrap: anywhere; }
+.lan-vnc-session .lan-terminal-message { flex-wrap: wrap; }
+.lan-vnc-session .lan-terminal-message label { display: inline-flex; align-items: center; gap: 5px; }
+:is(.lan-layout-expanded .lan-terminal-area, .lan-terminal-area:fullscreen) .lan-vnc-session {
+  display: flex; flex: 1; flex-direction: column; min-height: 0;
+}
+:is(.lan-layout-expanded, .lan-terminal-area:fullscreen) .lan-vnc-screen { flex: 1; min-height: 0; }
+.lan-session-clipboard { font-size: 12px; padding: 4px 14px; }
+.lan-session-clipboard summary { width: fit-content; cursor: pointer; }
+.lan-session-clipboard > div { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; max-height: 28dvh; overflow: auto; padding-block: 5px; }
+.lan-session-clipboard label { display: grid; flex: 1 1 145px; gap: 3px; }
+.lan-session-clipboard textarea { min-width: 0; width: 100%; resize: vertical; }
+.lan-rdp-view:fullscreen, .lan-rdp-view.lan-rdp-maximized { padding: 0; display: flex; flex-direction: column; background: var(--surface); }
+.lan-rdp-view.lan-rdp-maximized { position: fixed; inset: 0; z-index: 2; }
+.lan-rdp-view:is(:fullscreen,.lan-rdp-maximized) .lan-rdp-viewport { flex: 1; min-height: 0; border-radius: 0; }
+.pc-dialog.lan-rdp-active:has(.lan-rdp-maximized) { inset: 0; margin: 0; padding: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; transform: none; border-radius: 0; }
+.pc-dialog:has(.lan-rdp-maximized) > header { display: none; }
+.lan-dock-tools .lan-gateway-tools { display: grid; gap: 0; padding: 0; justify-content: stretch; }
+.lan-rdp-active .lan-gateway-tools { position: static; }
+.lan-inline-tools .lan-gateway-tools { justify-content: flex-start; }
+.lan-gateway-name { overflow-wrap: anywhere; }

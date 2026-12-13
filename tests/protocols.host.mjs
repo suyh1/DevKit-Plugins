@@ -23,12 +23,14 @@ const {schema,plugins:items}=JSON.parse(await readFile(path.join(repo,'dist/offi
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
 const catalog=JSON.stringify({schema,plugins:items,signature:sign(null,Buffer.from(JSON.stringify({schema,plugins:items})),privateKey).toString('base64')});
 
+const {sharingDeclarations}=await load('shared/sharing');
 const {createPluginRegistry}=await load('shared/workspace-plugins');
 const display=items.find(item=>item.id==='remote-desktop');
 async function displayFixture(t, lan) {
   const driver = await (await fixture('remote-desktop')).open({ managers: { lan: () => lan } });
   const runtime = {
     registry:()=>createPluginRegistry([display]),
+    declarations:()=>sharingDeclarations(createPluginRegistry([display])),
     protocol: (_name, method, ...args) => driver[method](...args),
     signalProtocol: event => driver[event](),
     release: token => driver.release(token),
@@ -203,6 +205,8 @@ test('passive FTP sessions save login, start directory and transfer files throug
 
 test('host import previews duplicates and invalid rows, stores metadata and uses the configured RDP endpoint', async t => {
   const {lan}=await setup(t);
+  await displayFixture(t,lan);
+  const {clientEndpoint}=await fixture('remote-desktop');
   const ssh = { mode: 'ssh', address: '192.0.2.5', user: 'ops', port: 22, platform: 'win32', name: 'Test host', group: 'Test', tags: ['api', 'api'], pinned: true, mac: '02-AB-34-56-78-90' };
   const rows = [ssh, { ...ssh, name: 'Duplicate' }, { ...ssh, port: 65536 }];
   const preview = await lan.hostRequest('import-preview', rows);
@@ -210,16 +214,16 @@ test('host import previews duplicates and invalid rows, stores metadata and uses
   assert.deepEqual(await lan.hostRequest('list'), []);
   const [host] = await lan.hostRequest('import-connections', rows);
   assert.deepEqual([host.group, host.tags, host.pinned, host.mac], ['Test', ['api'], true, '02:ab:34:56:78:90']);
-  assert.equal(await lan.hostRequest('rdp-target', { id: host.id }), '192.0.2.5:3389');
-  await lan.hostRequest('save', { ...host, rdpPort: 33899 });
-  assert.equal(await lan.hostRequest('rdp-target', { id: host.id }), '192.0.2.5:33899');
+  assert.equal(clientEndpoint(lan,host.id), '192.0.2.5:3389');
+  await lan.hostRequest('save', { ...host, displayPort: 33899 });
+  assert.equal(clientEndpoint(lan,host.id), '192.0.2.5:33899');
   await assert.rejects(lan.hostRequest('save', { ...host, mac: 'ff:ff:ff:ff:ff:ff' }), /MAC/);
   const [restored] = await lan.hostRequest('list');
   assert.equal(restored.mac, host.mac);
   const remote = { name: 'Desktop', address: '[::1]', mode: 'rdp', port: 3391, modules: { jar: true } };
   const desktop = (await lan.hostRequest('save', remote)).at(-1);
   assert.deepEqual(desktop.modules, { jar: false, nginx: false });
-  assert.equal(await lan.hostRequest('rdp-target', { id: desktop.id }), '[::1]:3391');
+  assert.equal(clientEndpoint(lan,desktop.id), '[::1]:3391');
   assert.equal(lan.monitorTargets().at(-1).port, 3391);
   assert.equal((await lan.hostRequest('import-preview', [{ ...remote, mode: 'vnc', port: 5900 }]))[0].error, undefined);
 });
@@ -248,7 +252,7 @@ serviceTest('browser RDP selects only saved targets, relays display and input, a
   await writeFile(path.join(folder, 'portal.html'), 'portal');
   const host = await createProjectHost(store, folder, { lan: () => lan, pluginServices: await displayFixture(t, lan) });
   cleanup.push(() => host.stop());
-  const [target] = await lan.hostRequest('save', { mode: 'ssh', name: 'RDP fixture', address: '192.0.2.32', platform: 'win32', user: 'ssh-placeholder', port: 22, rdpPort: 3390 });
+  const [target] = await lan.hostRequest('save', { mode: 'ssh', name: 'RDP fixture', address: '192.0.2.32', platform: 'win32', user: 'ssh-placeholder', port: 22, displayPort: 3390 });
   const services = emptySharingServices(), permitted = emptySharingServices(), unprivileged = emptySharingServices();
   for (const value of [services, permitted, unprivileged]) value['lan-hosts'].enabled = true;
   services['lan-hosts'].rdp = permitted['lan-hosts'].rdp = true;

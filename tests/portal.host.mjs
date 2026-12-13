@@ -141,7 +141,7 @@ test('a running portal serves only signed and authorized resources, preserves in
     assert.equal(registry.workspaces['dev-docs'], expected.includes('documents') && cookie !== reader ? 'documents' : undefined);
     assert.equal(registry.features['linux-manual'], expected.includes('linux-manual') ? 'linux-manual' : undefined);
     assert.equal(registry.protocols.ftp, expected.includes('file-transfer') ? 'file-transfer' : undefined);
-    assert.deepEqual(styles.sort(), expected.filter(id => id === 'documents' || id === 'project-archive' || id === 'mock-data').sort());
+    assert.deepEqual(styles.sort(), expected.filter(id => id === 'documents' || id === 'project-archive' || id === 'mock-data' || id === 'remote-desktop').sort());
     assert.deepEqual(installed.sort(), [...expected].sort());
     assert.deepEqual(revisions, Object.fromEntries(expected.map(id => [id, plugins.current(id).sha256])));
   }
@@ -154,6 +154,12 @@ test('a running portal serves only signed and authorized resources, preserves in
   assert.equal((await get(assets + 'documents/ui.js')).status, 401);
   assert.equal((await post('official-plugins', owner)).status, 405);
   await expectPlugins(owner, ids);
+  const stylePath=assets+'remote-desktop/ui.css';
+  assert.equal((await get(stylePath,reader)).status,404);
+  assert.equal((await get(stylePath,editor)).status,404);
+  const displayStyle=await get(stylePath,owner);
+  assert.equal(displayStyle.status,200);
+  assert.match(await displayStyle.text(),/\.lan-vnc-screen/);
   await expectPlugins(reader, ['documents']);
   await expectPlugins(editor, ['documents', 'linux-manual', 'terminal-tools', 'telnet']);
   for (const name of ['ui.js', 'ui.css']) {

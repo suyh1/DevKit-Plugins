@@ -181,6 +181,6 @@ export default function VncSession({ id, portal = false, onHostsChanged }: { id:
       <button className="run-button">登录</button>
     </form>}
     {running && fingerprint && <div className="lan-vnc-login"><code>{fingerprint}</code><button className="secondary-button" onClick={() => { resumeDeadline.current(); client.current?.approveServer(); setFingerprint(''); setMessage('正在验证…'); }}>信任本次连接</button></div>}
-    <div ref={viewport} className="lan-vnc-screen" hidden={!running || !connected} />
+    <div ref={viewport} data-session-focus className="lan-vnc-screen" hidden={!running || !connected} />
   </div>;
 }

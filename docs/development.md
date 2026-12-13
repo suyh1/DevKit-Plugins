@@ -188,3 +188,9 @@ Use shortcuts with from, action and label on the target workspace. A create acti
 Session drivers expose sessionKind (terminal, device or files) and openSession(host, options). A device driver supplies listDevices and stays local. A file driver supplies transferFile. Open sessions hold their plugin lease until pending transfers settle. Run node scripts/dev-regression.mjs sessions from the host for desktop verification.
 
 The signed sessionProfiles array binds each form to a contributed protocol slot. Declare its kind, name, port, labels and bounded fields. CSV headers use field keys. Only the declared options reach the driver. Identity fields reset saved credentials when they change. The device kind is desktop-only. Display providers declare their local actions and their tab or dialog components. See tests/protocols.host.mjs for real signed driver, import and revocation scenarios.
+
+## Session permissions and help
+
+Use sessionProfiles.tips for instructions. Display providers can set secondary.platform to use the declared port on matching hosts. A custom port is saved as displayPort. Resolve saved targets with displayTarget(id, slot). Stored credentials belong to the original provider.
+
+Bind protocol slots to lan-hosts through portalAccess. Declare additional grants used by the session or its operations in permissions with a label, detail and risk. The host binds each grant to one publisher and logical plugin. See the [connection guide in Chinese](connections.zh-CN.md).

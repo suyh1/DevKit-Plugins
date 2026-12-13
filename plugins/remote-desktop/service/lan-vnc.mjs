@@ -81,7 +81,7 @@ export function createVncSockets(find, store, plugins) {
     if (action === 'vnc-close') { await close(id); return; }
     if (entry?.expiry && action === 'vnc-password-save' && value.password === '') {
       close(id);
-      return store.setVncPassword(entry.host, '');
+      return store.setDisplayPassword(entry.host, '');
     }
     if (!entry?.reader) throw new Error('VNC 会话已关闭。');
     if (action === 'vnc-password-read') {
@@ -91,7 +91,7 @@ export function createVncSockets(find, store, plugins) {
       entry.usedSavedPassword = !!password;
       return password;
     }
-    if (action === 'vnc-password-save') return store.setVncPassword(entry.host, value.password);
+    if (action === 'vnc-password-save') return store.setDisplayPassword(entry.host, value.password);
     if (action === 'vnc-read') {
       if (entry.reading) throw new Error('显示通道正在读取。');
       entry.reading = true;

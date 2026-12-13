@@ -12,7 +12,10 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
     assert.equal(spec.kind, 'workspace');
     assert.equal(spec.apiVersion, 4);
     const files = await buildWorkspace(spec);
-    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents','relay','whiteboard'].includes(spec.id));
+    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents','relay','whiteboard','remote-desktop'].includes(spec.id));
+    if(spec.id==='remote-desktop'){
+      for(const selector of ['.lan-rdp-viewport','.lan-vnc-screen','.lan-session-clipboard'])assert.ok(files['ui.css'].includes(selector),selector);
+    }
     const module = await import('data:text/javascript;base64,' + Buffer.from(files['ui.js']).toString('base64'));
     for (const key of module.bindings) assert.ok(allowed.has(key), key);
     assert.ok(module.bindings.includes('react/jsx-runtime'));

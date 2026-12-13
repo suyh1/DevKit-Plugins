@@ -124,6 +124,10 @@
         "vnc-close",
         "vnc-password-read",
         "vnc-password-save"
+      ],
+      "tips": [
+        "桌面与网页 VNC 均支持双向复制粘贴文字（及支持 DIB 的截图）；操作远端 Linux 终端时可勾选「终端复制粘贴」自动把 Ctrl+C/V 映射为终端快捷键。",
+        "在总览粘贴 vnc://host:1，可自动带入新建表单。"
       ]
     },
     {
@@ -138,7 +142,22 @@
       "fields": [],
       "localRoutes": [
         "open-rdp"
+      ],
+      "secondary": {
+        "platform": "win32"
+      },
+      "tips": [
+        "桌面 RDP 使用系统客户端。Windows 使用 mstsc，Linux 使用 Remmina，macOS 使用 Windows App。",
+        "共享网页连接 RDP 或经网关连接 VNC 需部署 Apache Guacamole `guacd`（或 VNC 直连共享主机模式）。"
       ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "rdp",
+      "label": "远程桌面连接",
+      "detail": "从共享主机直连已登记的 VNC 桌面，或通过 guacd 网关连接 RDP、VNC。",
+      "risk": "write"
     }
   ]
 }
