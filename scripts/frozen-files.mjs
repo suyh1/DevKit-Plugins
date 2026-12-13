@@ -27,8 +27,13 @@ for(const name of ['source/artifacts','source/dist','extracted','packages/trust.
 await record(path.dirname(electron),'electron');
 await record(process.execPath,'node');
 assert.ok(files['electron/'+path.basename(electron)]);
-for(const name of ['/DevKit.exe','/app.asar','-setup.exe','_node24.zip'])
-  assert.ok(Object.keys(files).some(key=>key.startsWith('source/artifacts/')&&key.endsWith(name)),name);
+// Keep the on-disk spelling for the exact before/after comparison. Windows
+// packagers may derive the executable from the lowercase package name.
+const desktop='source/artifacts/desktop-runtime/DevKit-win32-x64/';
+assert.equal(Object.keys(files).filter(key=>key===desktop+'devkit.exe'||key===desktop+'DevKit.exe').length,1);
+assert.ok(files[desktop+'resources/app.asar']);
+for(const name of ['-setup.exe','_node24.zip'])
+  assert.equal(Object.keys(files).filter(key=>key.startsWith('source/artifacts/')&&key.endsWith(name)).length,1,name);
 await writeFile(output,JSON.stringify(files,null,2)+'\n',{flag:'wx'});
 console.log(Object.keys(files).length,'files',await digest(output));
 if(baseline) {
