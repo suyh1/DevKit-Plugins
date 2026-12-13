@@ -104,7 +104,8 @@
           "加密 ZIP"
         ]
       },
-      "collaborationPreset": true
+      "collaborationPreset": true,
+      "section": "collab"
     }
   ],
   "kind": "workspace",

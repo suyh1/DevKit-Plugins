@@ -31,6 +31,7 @@ export async function upgradeFixtures(temp) {
     p.version='9.0.0';
     if(key==='image-tools') {
       p.desktop[0].fields[0].entries.push(['png','PNG'],['avif','AVIF']);
+      p.desktop[0].fields[1].hideWhen={key:'format',value:'png'};
       p.desktop[0].description='PNG 无损导出单个版本，WebP、JPEG 和 AVIF 对照目标质量。部分平台不支持 AVIF。';
       p.output='WebP、JPEG、PNG 或 AVIF 图片';
       p.outputEn='WebP, JPEG, PNG or AVIF image';

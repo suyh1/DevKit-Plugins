@@ -5,6 +5,6 @@ import type { ColorToolId } from './colors';
 import type { PracticalToolId } from './practical';
 import type { DeveloperToolId } from './developer';
 import type { ExtendedToolId } from './extended';
-export type ToolId = 'json-lines' | 'markdown-table' | 'qr-code' | 'semver' | 'css-flex' | 'css-motion-shadow' | 'mock-data' | 'geo-coordinates' | 'json' | 'json-code' | 'type-json' | 'json-csv' | 'base64' | 'url' | 'html' | 'timestamp' | 'hash' | 'uuid' | 'regex' | 'jwt' | 'radix' | 'text' | ColorToolId | PracticalToolId | DeveloperToolId | ExtendedToolId | AnalysisId;
+export type ToolId = 'json-lines' | 'markdown-table' | 'qr-code' | 'semver' | 'css-flex' | 'css-motion-shadow' | (string & {}) | 'json' | 'json-code' | 'type-json' | 'json-csv' | 'base64' | 'url' | 'html' | 'timestamp' | 'hash' | 'uuid' | 'regex' | 'jwt' | 'radix' | 'text' | ColorToolId | PracticalToolId | DeveloperToolId | ExtendedToolId | AnalysisId;
 export type LegacyToolId = 'json-java' | 'json-ts';
 export type Options = Record<string, string>;

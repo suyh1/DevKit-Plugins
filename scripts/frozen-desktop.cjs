@@ -136,7 +136,13 @@ async function check(w) {
     };
     const help=await js(find('.file-description')+'.textContent');
     assert.equal(help.includes('PNG'),upgraded);
-    if(upgraded)await format('png');
+    if(upgraded){
+      await format('png');
+      await wait('!'+find('.file-options input[type=range]'),'lossless format still shows quality');
+      await format('jpeg');
+      await wait(find('.file-options input[type=range]'),'lossy format missing quality');
+      await format('png');
+    }
     else assert.equal(await js(find('.file-format')+'.innerText.includes("JPEG")'),true);
     await js(`(async()=>{
       const canvas=document.createElement("canvas");

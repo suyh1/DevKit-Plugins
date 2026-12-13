@@ -191,7 +191,7 @@ function catalogOptions(id: ToolId, input: string): Options | undefined {
 
 const authoredTools = new Set(authoredActions.filter(action => action.destination.kind === 'tool').map(action => action.destination.id));
 const authoredWorkspaces = new Set(authoredActions.filter(action => action.destination.kind === 'workspace').map(action => action.destination.id));
-const catalogActions: TaskAction[] = [
+function currentCatalog(): TaskAction[] { return [
   ...tools.filter(entry => !authoredTools.has(entry.id))
     .map(entry => ({
       ...tool(entry.id, entry.name, catalogExamples(entry.description, entry.english)),
@@ -199,7 +199,8 @@ const catalogActions: TaskAction[] = [
     })),
   ...workspaceModules.filter(entry => !authoredWorkspaces.has(entry.id))
     .map(entry => workspace(entry.id, entry.name, catalogExamples(entry.description))),
-];
+]; }
+let catalogActions = currentCatalog();
 export let taskActions: readonly TaskAction[] = [...authoredActions, ...catalogActions];
 
 function catalogTerms(text: string) {
@@ -298,12 +299,15 @@ export function setDesktopActions(entries: DesktopEntry[]) {
   workspaceNames.clear();
   for (const item of tools) toolNames.set(item.id, item.name);
   for (const item of workspaceModules) workspaceNames.set(item.id, item.name);
+  // A plugin can already be in the catalog when search loads, or arrive later.
+  // Rebuild from the live registry once per change so one subject has one vote.
+  catalogActions = currentCatalog();
   const extra: TaskAction[] = [];
   for (const entry of entries) {
     const kind = entry.group === 'tools' ? 'tool' : 'workspace';
     const existing = [...authoredActions, ...catalogActions].find(a =>
       a.destination.kind === kind && a.destination.id === entry.id);
-    if (existing && !entry.declared) continue;
+    if (existing) continue;
     const examples = entry.examples ?? [entry.description];
     extra.push(kind === 'tool' ? tool(entry.id as ToolId, entry.name, examples)
       : workspace(entry.id as WorkspaceModuleId, entry.name, examples));

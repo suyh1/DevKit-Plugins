@@ -124,7 +124,21 @@
       "commands": [
         "生成 Mock 数据",
         "生成模拟数据"
-      ]
+      ],
+      "section": "data",
+      "english": "Mock Data Generator",
+      "aliases": [
+        "mock",
+        "测试",
+        "数据",
+        "随机",
+        "中文",
+        "批量",
+        "faker",
+        "seed",
+        "schema"
+      ],
+      "hint": "从示例或 Schema 常用子集生成中文数据；同一种子及参数可复现。字段规则使用点分路径，数组元素用 []，例如 {\"id\":\"sequence\",\"name\":\"name\",\"age\":{\"kind\":\"integer\",\"min\":18,\"max\":65}}。规则优先，示例数组取首项作为模板。"
     },
     {
       "group": "workspaces",
@@ -201,7 +215,8 @@
           "联调"
         ]
       },
-      "collaborationPreset": true
+      "collaborationPreset": true,
+      "section": "api-data"
     }
   ],
   "client": true
