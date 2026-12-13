@@ -75,6 +75,13 @@ serviceTest('protocol sessions reject overlapping connects, release on peer EOF 
   await busy();
   const [client] = (await lab.request('save-profile', { name: '本地', protocol: 'tcp-client', port })).profiles;
   await lab.request('connect', client);
+  // A completed TCP handshake can precede accept(). Closing the listener then
+  // resets a pending connection on macOS. Exercise EOF on an accepted socket.
+  await t.waitFor(async () => {
+    const server = (await lab.request('frames', profile)).profile;
+    assert.equal(server.status, 'connected');
+    assert.equal(server.peers, 1);
+  });
   await lab.request('disconnect', profile);
   await t.waitFor(async () => {
     assert.equal((await lab.request('frames', client)).profile.status, 'disconnected');
