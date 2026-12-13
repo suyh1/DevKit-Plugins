@@ -29,4 +29,5 @@ export type SharingServices = {
   'protocol-lab': { enabled: boolean; edit: boolean; connect: boolean };
   'fleet-radar': { enabled: boolean; edit: boolean; scan: boolean };
 };
+type Declarations = ReadonlyArray<{id:string;permissions:ReadonlyArray<{key:string}>}> | NonNullable<import('./workspace-plugins.mjs').PluginRegistry['sharing']>;
 export function visitorServices(serviceGrants: SharingServices, visitor: SharingServices): SharingServices;

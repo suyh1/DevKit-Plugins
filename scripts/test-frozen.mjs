@@ -9,16 +9,16 @@ import {pathToFileURL} from 'node:url';
 import JSZip from 'jszip';
 import {digest,pack} from '../sdk/package.mjs';
 
-const [runtime,...artifacts] = process.argv.slice(2).filter(arg=>arg!=='--appearance');
+const [runtime,...artifacts] = process.argv.slice(2).filter(arg=>!['--appearance','--portal'].includes(arg));
 if (!runtime || artifacts.length < 3) throw Error('Expected extracted service, setup, app.asar and service ZIP');
 const server = path.resolve(runtime,'server/official-plugins.mjs');
 const hashes = async () => Promise.all([...artifacts,server].map(async f=>({name:path.basename(f),sha256:digest(await readFile(f))})));
 const before = await hashes();
-const {createOfficialPluginStore} = await import(pathToFileURL(server));
+const {configureOfficialPlugins} = await import(pathToFileURL(server));
 const temp = await mkdtemp(path.join(os.tmpdir(),'devkit-independent-'));
 try {
   const {publicKey,privateKey}=generateKeyPairSync('ed25519');
-  const store = createOfficialPluginStore({directory:path.join(temp,'profile'),publicKey,
+  const store = configureOfficialPlugins(path.join(temp,'profile'),{catalogFile:undefined,publicKey,
     fetchPackage:()=>assert.fail('No network allowed')});
   assert.deepEqual(store.list(),[]);
   const id = 'proof-'+randomUUID().replaceAll('-','');
@@ -45,7 +45,7 @@ try {
   assert.equal(tool.default('hi',2),'hihi');
   const out=await upgradeFixtures(temp);
   const upgrades=JSON.parse(await readFile(path.join(out,'dev-plugins.json')));
-  let audit;
+  let audit,portal;
   const data=JSON.parse(await readFile('dist/official-plugins.json'));
   for (const key of ['mock-data','project-archive']) {
     const item=data.plugins.find(p=>p.id===key);
@@ -64,7 +64,10 @@ try {
     for(const [name,entry] of Object.entries(candidate.files)) if(name!=='plugin.json') assets[name]=await entry.async('nodebuffer');
     await install(next,assets);
     if(key==='mock-data') await exerciseMock(store);
-    else audit=await exerciseArchive(store,temp);
+    else {
+      audit=await exerciseArchive(store,temp);
+      if(process.argv.includes('--portal')) portal=await (await import('./frozen-portal.mjs')).exercisePortal(runtime,store,temp);
+    }
     assert.equal(store.current(id).version,'1.0.0');
     await store.change(key,'disable');
     assert.equal(store.current(key),undefined);
@@ -123,5 +126,5 @@ try {
   assert.deepEqual(store.list(),[]);
   const after=await hashes();
   assert.deepEqual(after,before);
-  console.log(JSON.stringify({before,installs,audit,visual,after},null,2));
+  console.log(JSON.stringify({before,installs,audit,portal,visual,after},null,2));
 } finally { await rm(temp,{recursive:true,force:true}); }
