@@ -3,6 +3,7 @@ import {generateKeyPairSync,sign,randomUUID} from 'node:crypto';
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import path from 'node:path';
 import {upgradeFixtures} from './upgrade-fixtures.mjs';
+import JSZip from 'jszip';
 import {pack,digest} from '../sdk/package.mjs';
 
 const [destination]=process.argv.slice(2);
@@ -69,4 +70,32 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
     plugins.push({...manifest,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename});
   }
   await save(dir+'/official-plugins.json',seal({schema:2,plugins}));
+}
+
+// Test-only patch versions. No source version or release registry is modified.
+if (process.argv.includes('--matrix')) {
+  const target = process.platform + '-' + process.arch;
+  const baseline = [], candidates = [];
+  const originalDir = path.join(destination,'original');
+  const patchDir = path.join(destination,'patch');
+  await mkdir(originalDir);
+  await mkdir(patchDir);
+  for (const item of (await read('dist/official-plugins.json')).plugins) {
+    if (['theme','ui'].includes(item.kind) ||
+        (!item.platforms.includes('all') && !item.platforms.includes(target))) continue;
+    const bytes = await readFile(path.join('dist',item.filename));
+    if (digest(bytes) !== item.sha256) throw Error('Invalid baseline ' + item.id);
+    await writeFile(path.join(originalDir,item.filename),bytes);
+    baseline.push(item);
+    const zip = await JSZip.loadAsync(bytes,{checkCRC32:true});
+    const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
+    const files = {};
+    for (const [name,entry] of Object.entries(zip.files))
+      if (!entry.dir && name !== 'plugin.json') files[name] = await entry.async('nodebuffer');
+    const version = '9.1.0';
+    const archive = await pack(patchDir,{...manifest,version},files);
+    candidates.push({...item,version,...archive,url:item.url.replace(item.filename,archive.filename)});
+  }
+  await save('original/official-plugins.json',seal({schema:2,plugins:baseline}));
+  await save('patch/official-plugins.json',seal({schema:2,plugins:candidates}));
 }

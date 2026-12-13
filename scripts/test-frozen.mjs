@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import JSZip from 'jszip';
+import lifecycle from './frozen-lifecycle.cjs';
 import {digest,pack} from '../sdk/package.mjs';
 
 const [runtime,...artifacts] = process.argv.slice(2).filter(arg=>!['--appearance','--portal'].includes(arg));
@@ -220,7 +221,20 @@ try {
   await preview.change(id,'uninstall');
   assert.deepEqual(preview.snapshot().revisions,{});
   const taxonomy={classifications,outcomes,disabledOnRefresh:true,rollback:initial.sha256};
+  const matrix=[];
+  if (process.env.DEVKIT_MATRIX_PACKAGES) {
+    const root=process.env.DEVKIT_MATRIX_PACKAGES;
+    const {key}=JSON.parse(await readFile(path.join(root,'trust.json')));
+    const {createOfficialPluginStore}=await import(pathToFileURL(server));
+    const isolated=createOfficialPluginStore({directory:path.join(temp,'matrix'),publicKey:key,
+      fetchPackage:()=>assert.fail('No network allowed')});
+    await lifecycle(root,{
+      snapshot:isolated.snapshot,
+      install:file=>isolated.importFile(file),
+      change:(action,item)=>isolated.change(item.id??item,action,typeof item==='string'?undefined:item),
+    },result=>matrix.push(result));
+  }
   const after=await hashes();
   assert.deepEqual(after,before);
-  console.log(JSON.stringify({before,installs,audit,portal,visual,browserThemes,taxonomy,after},null,2));
+  console.log(JSON.stringify({before,installs,audit,portal,visual,browserThemes,taxonomy,matrix,after},null,2));
 } finally { await rm(temp,{recursive:true,force:true}); }

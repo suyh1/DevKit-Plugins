@@ -25,7 +25,7 @@ const report=(code,error)=>{
   if(error)console.error(error.message);
   app.exit(code);
 };
-setTimeout(()=>report(1,Error('Timed out')),180000);
+setTimeout(()=>report(1,Error('Timed out')),fs.existsSync(path.join(fixtures,'original'))?720000:180000);
 app.once('browser-window-created',(_e,w)=>{
   w.show=()=>{};
   w.webContents.setBackgroundThrottling(false);
@@ -264,6 +264,18 @@ async function check(w) {
       await wait('!'+card('mock-data'),'stale mock');
       events.push({end:'empty'});
     }
+  }
+  if (fs.existsSync(path.join(fixtures,'original'))) {
+    await require('./frozen-lifecycle.cjs')(fixtures, {
+      snapshot,
+      change: request,
+      async install(file,id) {
+        dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});
+        const preview=await request('preview-import');
+        assert.equal(await request('import',{...preview,confirmSchedule:true}),id);
+      },
+    }, result=>{events.push({matrix:result});console.log('Lifecycle',result.id);});
+    events.push({end:'empty'});
   }
 }
 require(path.join(asar,'main.cjs'));
