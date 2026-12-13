@@ -1,0 +1,89 @@
+{
+  "before": {
+    "app.asar": "ddb35e42d14cd138ffc190758eded90e29484a2698a2cb8fc2b556ff19a85805",
+    "DevKit_3.7.0_x64-setup.exe": "7660e5da006eec621453c965054deec5bf21a54caaa30561570e02e8f8b0ccd8",
+    "DevKit.exe": "40c8435028076b4d81557d56b6a13ba4b3f79e3517296edf81e287ee473554c6",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "b69619f8afd237ac15cfce142c58bace0d2c504e5e78d331c1541e6f0b4e4c1f"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "mock-data",
+      "version": "1.2.0",
+      "sha256": "15a49f9d5af842e2bfde35b086ad3e44d38b11df5596a3224750c53289f03e69"
+    },
+    {
+      "install": "project-archive",
+      "version": "1.2.0",
+      "sha256": "e38e28178d9d777c673ed22737bfbbcf06bc9b47550d99f6f206ef1f79d1037c"
+    },
+    {
+      "install": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f"
+    },
+    {
+      "install": "ui-recent-widget",
+      "version": "1.0.0",
+      "sha256": "7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55"
+    },
+    {
+      "install": "ui-side-navigation",
+      "version": "1.0.0",
+      "sha256": "9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9"
+    },
+    {
+      "run": "mock-data",
+      "count": 10,
+      "max": 1000,
+      "result": "success"
+    },
+    {
+      "install": "mock-data",
+      "version": "9.0.0",
+      "sha256": "fbb27418337436aaac23f8912313d8c28fd677b24b9867df1336d0e7ac83e8a3"
+    },
+    {
+      "install": "project-archive",
+      "version": "9.0.0",
+      "sha256": "ffa0e2c592e96f6359b612b4dc5dbc178399ccf024159951924f41efabb71869"
+    },
+    {
+      "install": "probe-7077b53e3fa8407c8c6d1383a79e710f",
+      "version": "1.0.0",
+      "sha256": "eaa6668c642674805a8eea9a14574a943332d2c9b414675087c05e17b5dbbe90"
+    },
+    {
+      "run": "mock-data",
+      "count": 7,
+      "max": 37,
+      "result": "success"
+    },
+    {
+      "run": "probe-7077b53e3fa8407c8c6d1383a79e710f",
+      "result": "success"
+    },
+    {
+      "lifecycle": "probe-7077b53e3fa8407c8c6d1383a79e710f"
+    },
+    {
+      "lifecycle": "mock-data",
+      "rollback": "1.2.0"
+    },
+    {
+      "lifecycle": "project-archive",
+      "rollback": "1.2.0"
+    },
+    {
+      "end": "empty"
+    }
+  ],
+  "after": {
+    "app.asar": "ddb35e42d14cd138ffc190758eded90e29484a2698a2cb8fc2b556ff19a85805",
+    "DevKit_3.7.0_x64-setup.exe": "7660e5da006eec621453c965054deec5bf21a54caaa30561570e02e8f8b0ccd8",
+    "DevKit.exe": "40c8435028076b4d81557d56b6a13ba4b3f79e3517296edf81e287ee473554c6",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "b69619f8afd237ac15cfce142c58bace0d2c504e5e78d331c1541e6f0b4e4c1f"
+  }
+}
