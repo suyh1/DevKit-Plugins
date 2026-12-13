@@ -218,16 +218,22 @@ async function check(w) {
   await wait('document.querySelector(".smart-open textarea")','empty host');
   assert.deepEqual((await snapshot()).revisions,{});
   events.push({start:'empty'});
+  const prompts=process.argv.includes('--prompts');
   for(const phase of ['before','after']){
     const root=path.join(fixtures,phase);
     const {plugins}=JSON.parse(fs.readFileSync(path.join(root,'official-plugins.json')));
     for(const item of plugins){
+      if(prompts&&item.kind!=='theme')continue;
       dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(root,item.filename)]});
       const preview=await request('preview-import');
       assert.equal(await request('import',{...preview,confirmSchedule:true}),item.id);
       assert.equal((await snapshot()).revisions[item.id],item.sha256);
       events.push({install:item.id,version:item.version,sha256:item.sha256});
       console.log(item.id,item.version);
+    }
+    if(prompts){
+      await require('./frozen-prompts.cjs')({js,snapshot,request,output,events});
+      return;
     }
     if(plugins.some(p=>p.id==='image-tools'))await runImage(phase==='after');
     if(phase==='before'){await run('mock-data',10,1000);await appearance();}

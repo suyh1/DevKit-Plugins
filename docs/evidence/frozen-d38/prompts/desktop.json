@@ -1,0 +1,518 @@
+{
+  "before": {
+    "app.asar": "63c0b6c19feac31662ca37c7959b6f62909b4dd1d9fed50ed8938fbfb74ee64d",
+    "DevKit_3.7.0_x64-setup.exe": "c07f259cfc1661fcc64e5b663135d185346fefc65b0bb66de3e3a94bf329e43a",
+    "DevKit.exe": "7aeb9df539255346b6062219f2c351e7ce545de8b5f73a4d107f2c93ebe571ec",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "d2886b99930a8d712a9a0cce453e68f020100b684230abc1a713853339253b72"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "theme-brutalist",
+      "version": "1.0.0",
+      "sha256": "2c4e126a12b5cb1fdf541b79d97a55e0e3f0a389bc7add8107b0f083f67579e6"
+    },
+    {
+      "install": "theme-cyber",
+      "version": "1.0.0",
+      "sha256": "db0ac2c4b5034c51f89b05be4dd7bc602c99ad7334b4d51ea783aabc2aad0cf7"
+    },
+    {
+      "install": "theme-editorial",
+      "version": "1.0.0",
+      "sha256": "fab7a532950afdec2d3497d894842a8146b9bf2deb2a0938e8df1ae1d206a07f"
+    },
+    {
+      "install": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f"
+    },
+    {
+      "install": "theme-gradient",
+      "version": "1.0.0",
+      "sha256": "d38ef9c156459504e80f23dd7311fb28a70db5c48b9a5880efb59b92c28536c1"
+    },
+    {
+      "install": "theme-minimal",
+      "version": "1.0.0",
+      "sha256": "2b22642215e317ea79476250beac0d3084d4c39aa492fad3f707aa2a5b2c2010"
+    },
+    {
+      "install": "theme-nord",
+      "version": "1.0.0",
+      "sha256": "fcca05e511576a9013f692ad7c850e9d2a85213a58fab9578763e120b7c70460"
+    },
+    {
+      "install": "theme-organic",
+      "version": "1.0.0",
+      "sha256": "f255f4eebcfdaaaf3821793ea2e2b6dc4d94aa6d72a249c5785844d16a3d4802"
+    },
+    {
+      "install": "theme-retro",
+      "version": "1.0.0",
+      "sha256": "ecdb691b68f02b0d054570f83ca18202ff7c43fcd0ae30f2a776a2107876ac23"
+    },
+    {
+      "install": "theme-soft",
+      "version": "1.0.0",
+      "sha256": "f3fa0447459263c5738177c9c98340e06d078e26e64170c968861a8a8e95c7ff"
+    },
+    {
+      "install": "theme-sunset",
+      "version": "1.0.0",
+      "sha256": "ce9391de3757389f241cbf5e0588a5e180e9d248db5479d7f2ebbf73215b8f08"
+    },
+    {
+      "prompt": "default",
+      "requested": "light",
+      "fallback": false,
+      "style": "default",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#f3f5f7",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "default",
+      "requested": "dark",
+      "fallback": false,
+      "style": "default",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#161c24",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "default",
+      "requested": "system",
+      "fallback": false,
+      "style": "default",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#161c24",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "brutalist",
+      "requested": "light",
+      "fallback": false,
+      "style": "brutalist",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#fff8e6",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "brutalist",
+      "requested": "dark",
+      "fallback": false,
+      "style": "brutalist",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#16141d",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "brutalist",
+      "requested": "system",
+      "fallback": false,
+      "style": "brutalist",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#16141d",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "cyber",
+      "requested": "light",
+      "fallback": false,
+      "style": "cyber",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#edf5f4",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "cyber",
+      "requested": "dark",
+      "fallback": false,
+      "style": "cyber",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#0d1319",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "cyber",
+      "requested": "system",
+      "fallback": false,
+      "style": "cyber",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#0d1319",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "editorial",
+      "requested": "light",
+      "fallback": false,
+      "style": "editorial",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#f7f0e6",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "editorial",
+      "requested": "dark",
+      "fallback": false,
+      "style": "editorial",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1d1619",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "editorial",
+      "requested": "system",
+      "fallback": false,
+      "style": "editorial",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1d1619",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "glass",
+      "requested": "light",
+      "fallback": false,
+      "style": "glass",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#ebf1f8",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "glass",
+      "requested": "dark",
+      "fallback": false,
+      "style": "glass",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#131b25",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "glass",
+      "requested": "system",
+      "fallback": false,
+      "style": "glass",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#131b25",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "gradient",
+      "requested": "light",
+      "fallback": false,
+      "style": "gradient",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#f0f1fd",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "gradient",
+      "requested": "dark",
+      "fallback": false,
+      "style": "gradient",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#151428",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "gradient",
+      "requested": "system",
+      "fallback": false,
+      "style": "gradient",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#151428",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "minimal",
+      "requested": "light",
+      "fallback": false,
+      "style": "minimal",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#fafafa",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "minimal",
+      "requested": "dark",
+      "fallback": false,
+      "style": "minimal",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#111113",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "minimal",
+      "requested": "system",
+      "fallback": false,
+      "style": "minimal",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#111113",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "nord",
+      "requested": "light",
+      "fallback": false,
+      "style": "nord",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#edf2f7",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "nord",
+      "requested": "dark",
+      "fallback": false,
+      "style": "nord",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1d222c",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "nord",
+      "requested": "system",
+      "fallback": false,
+      "style": "nord",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1d222c",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "organic",
+      "requested": "light",
+      "fallback": false,
+      "style": "organic",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#f4f2e8",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "organic",
+      "requested": "dark",
+      "fallback": false,
+      "style": "organic",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#131b16",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "organic",
+      "requested": "system",
+      "fallback": false,
+      "style": "organic",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#131b16",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "retro",
+      "requested": "light",
+      "fallback": false,
+      "style": "retro",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#f4ead6",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "retro",
+      "requested": "dark",
+      "fallback": false,
+      "style": "retro",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1e1814",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "retro",
+      "requested": "system",
+      "fallback": false,
+      "style": "retro",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1e1814",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "soft",
+      "requested": "light",
+      "fallback": false,
+      "style": "soft",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#f6f1f8",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "soft",
+      "requested": "dark",
+      "fallback": false,
+      "style": "soft",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1a1520",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "soft",
+      "requested": "system",
+      "fallback": false,
+      "style": "soft",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1a1520",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "sunset",
+      "requested": "light",
+      "fallback": false,
+      "style": "sunset",
+      "mode": "light",
+      "system": "dark",
+      "bg": "#fcf2ea",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "sunset",
+      "requested": "dark",
+      "fallback": false,
+      "style": "sunset",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1f1614",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "sunset",
+      "requested": "system",
+      "fallback": false,
+      "style": "sunset",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#1f1614",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    },
+    {
+      "prompt": "brutalist",
+      "requested": "system",
+      "fallback": true,
+      "style": "default",
+      "mode": "dark",
+      "system": "dark",
+      "bg": "#161c24",
+      "isolated": true,
+      "actions": true,
+      "draft": true
+    }
+  ],
+  "after": {
+    "app.asar": "63c0b6c19feac31662ca37c7959b6f62909b4dd1d9fed50ed8938fbfb74ee64d",
+    "DevKit_3.7.0_x64-setup.exe": "c07f259cfc1661fcc64e5b663135d185346fefc65b0bb66de3e3a94bf329e43a",
+    "DevKit.exe": "7aeb9df539255346b6062219f2c351e7ce545de8b5f73a4d107f2c93ebe571ec",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "d2886b99930a8d712a9a0cce453e68f020100b684230abc1a713853339253b72"
+  }
+}
