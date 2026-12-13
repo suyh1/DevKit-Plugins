@@ -1,0 +1,118 @@
+name: Shared workspace live services
+on:
+  workflow_dispatch:
+    inputs:
+      host_ref:
+        description: Full DevKit commit SHA for the isolated host
+        required: true
+        type: string
+env:
+  DEVKIT_PLUGINS_REPO: ${{ github.workspace }}
+  DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
+permissions:
+  contents: read
+jobs:
+  connections:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: devkit
+          POSTGRES_PASSWORD: devkit-ci-local
+          POSTGRES_DB: devkit
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 30
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_USER: devkit
+          MYSQL_PASSWORD: devkit-ci-local
+          MYSQL_DATABASE: devkit
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1" --health-interval 3s --health-timeout 3s --health-retries 45
+    steps:
+      - name: Require an immutable host revision
+        shell: bash
+        env:
+          HOST_REF: ${{ inputs.host_ref }}
+        run: '[[ "$HOST_REF" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run build
+      - run: npm run verify -- --development
+      - uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: ${{ inputs.host_ref }}
+          path: .devkit-host
+          persist-credentials: false
+      - run: git -C .devkit-host rev-parse HEAD
+      - run: npm ci --prefix .devkit-host --ignore-scripts --no-audit
+      - run: sudo apt-get update -qq && sudo apt-get install -y mysql-client postgresql-client
+      - run: docker pull nginx:stable-alpine
+      - run: npm run test:live
+        env:
+          DEVKIT_LIVE_SERVICES: '1'
+          DEVKIT_DB_TEST_PASSWORD: devkit-ci-local
+  workspaces:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-22.04, ubuntu-22.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - name: Require an immutable host revision
+        shell: bash
+        env:
+          HOST_REF: ${{ inputs.host_ref }}
+        run: '[[ "$HOST_REF" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run build
+      - run: npm run verify -- --development
+      - uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: ${{ inputs.host_ref }}
+          path: .devkit-host
+          persist-credentials: false
+      - run: git -C .devkit-host rev-parse HEAD
+      - run: npm ci --prefix .devkit-host --ignore-scripts --no-audit
+      - run: npm rebuild electron --prefix .devkit-host --no-audit
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y xvfb fonts-noto-cjk libgtk-3-0 libgbm1 libnss3 libasound2
+      - run: npm --prefix .devkit-host run build
+      - name: Test desktop and shared web workflows under Xvfb
+        working-directory: .devkit-host
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1720x1080x24" node scripts/dev-regression.mjs shared-flows
+      - name: Test desktop and shared web workflows
+        working-directory: .devkit-host
+        if: runner.os != 'Linux'
+        run: node scripts/dev-regression.mjs shared-flows
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-flows-${{ matrix.os }}
+          path: .devkit-host/artifacts/electron-smoke/run-*/shared-flows.json
+          if-no-files-found: error
+          include-hidden-files: true

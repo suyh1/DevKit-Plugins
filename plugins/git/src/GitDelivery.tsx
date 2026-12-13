@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal } from './project-components';
+import { Modal } from 'devkit:v1/forms';
 import { ArrowRight, ArrowUpFromLine, GitBranch, GitCommitHorizontal } from 'lucide-react';
 import { useGitRead, type GitState, type GitMutation } from './git-api';
 type Plan = {

@@ -14,7 +14,7 @@ function withHandbooks(manual:boolean):PluginRegistry {
     permissions:[{id:'edit',label:'编辑',risk:'write'}],
     desktop:workspaces.map(id=>({id,group:'workspaces',name:id,description:'手册',
       whenFeature:{id:'linux-manual',sharingDescription:'Linux 命令手册'}}))};
-  const registry=createPluginRegistry([pack,...catalog.plugins.filter(p=>['file-transfer','telnet','remote-desktop'].includes(p.id)),...(manual?[{id:'manual',contributes:{features:['linux-manual']}}]:[])]);
+  const registry=createPluginRegistry([pack,...catalog.plugins.filter(p=>['file-transfer','telnet','remote-desktop'].includes(p.id)),...(manual?[{id:'manual',publisher:'fixture',logicalId:'manual',format:2,contributes:{features:['linux-manual']}}]:[])]);
   return {
   ...core, sessions:registry.sessions,protocolGrants:registry.protocolGrants, sharing:registry.sharing,features:registry.features,
   workspaces: { ...core.workspaces, knowledge: 'handbooks', 'dev-docs': 'handbooks' },

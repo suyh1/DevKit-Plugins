@@ -1,20 +1,20 @@
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Download, Play, Plus, Radio, RefreshCw, Settings, Search, ShieldAlert, Square, Star, Trash2, Workflow } from 'lucide-react';
-import { useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
-import SegmentedControl from './SegmentedControl';
-import { MotionButton } from './Motion';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { MotionButton } from 'devkit:v1/Motion';
 import ProxySettings from './TrafficProxySettings';
-import { Modal, ModalCancel } from './project-components';
-import Skeleton from './Skeleton';
-import { copyText } from './motion-primitives';
-import { saveText } from './files';
-import { JsonViewer } from './JsonViewer';
-import { jsonTree } from './result-model';
-import { formatJson } from './tools';
-import { opsRequest } from './ops-api';
-import { localFileTimestamp } from '../shared/file-timestamp.mjs';
+import { Modal, ModalCancel } from 'devkit:v1/forms';
+import Skeleton from 'devkit:v1/Skeleton';
+import { copyText } from 'devkit:v1/clipboard';
+import { saveText } from 'devkit:v1/files';
+import { JsonViewer } from 'devkit:v1/JsonViewer';
+import { jsonTree } from 'devkit:v1/json';
+import { formatJson } from 'devkit:v1/tools';
+import { opsRequest } from 'devkit:v1/operations';
+import { localFileTimestamp } from 'devkit:v1/timestamp';
 import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type ProxyConfig = { listenHost: string; port: number; targetOrigin: string; stripPrefix: string };
@@ -125,7 +125,7 @@ function CaptureMessage({ capture }: { capture: CaptureEntry }) {
 export default function TrafficProxyWorkspace({ active, draftSession, canEdit = true, canControl = true, ...access }: WorkspaceAccess & {
   draftSession?: DraftSession; active: boolean; canEdit?: boolean; canControl?: boolean;
 }) {
-  const canSaveMock = canEdit && canWriteTo(access, 'mock');
+  const canSaveMock = canEdit && canWriteTo(access, 'suyh1/mock-data/workspaces/mock');
   const [tab, setTab] = useState<ProxyTab>('captures');
   const [state, setState] = useState<ProxyState | null>(null);
   const [managing, setManaging] = useState(false);

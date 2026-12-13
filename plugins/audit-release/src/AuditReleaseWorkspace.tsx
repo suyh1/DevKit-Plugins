@@ -1,16 +1,16 @@
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
-import { useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClipboardCheck, Plus, RefreshCw, Search, ShieldAlert, Trash2 } from 'lucide-react';
-import SegmentedControl from './SegmentedControl';
-import { MotionButton } from './Motion';
-import { Modal, ModalCancel } from './project-components';
-import { auditAction, auditOutcome } from './audit-labels';
-import { workspaceModules } from './catalog';
-import { RelatedLink } from './related-workspaces';
-import Skeleton from './Skeleton';
-import { opsRequest } from './ops-api';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { MotionButton } from 'devkit:v1/Motion';
+import { Modal, ModalCancel } from 'devkit:v1/forms';
+import { auditAction, auditOutcome } from 'devkit:v1/audit';
+import { workspaceModules } from 'devkit:v1/catalog';
+import { RelatedLink } from 'devkit:v1/related';
+import Skeleton from 'devkit:v1/Skeleton';
+import { opsRequest } from 'devkit:v1/operations';
 import { available, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type CheckItem = { id: string; label: string; module: string; done: boolean };

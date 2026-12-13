@@ -314,7 +314,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
           try {
             if (!info) throw new Error('远程 SSH 档案已移除，请更新巡检方案。');
             if (access.allowSsh === false) throw new Error('未授予远程主机诊断权限。');
-            const { client, platform } = await lan().routingSession(hostId);
+            const { client, platform } = await lan().openManagedSsh(hostId);
             try {
               const baseline = await readSshBaseline(client, platform, { envKeys: profile.envKeys, watchDir: profile.watchDir });
               validateBaseline(baseline);

@@ -13,6 +13,7 @@ export async function configGroup(root, name) {
 // Only this package owns the old flat files. Never migrate a sibling's data.
 // Preflight the entire batch so a conflict never silently selects an older copy.
 export async function organizeConfigs(root) {
+  await mkdir(root, { recursive: true, mode: 0o700 });
   const moves = [];
   for (const entry of await readdir(root, { withFileTypes: true })) {
     if (!legacy.has(entry.name)) continue;

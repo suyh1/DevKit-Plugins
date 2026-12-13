@@ -118,7 +118,7 @@ serviceTest('a profile removed while collection is pending cannot publish stale 
   const finish = Promise.withResolvers();
   const manager = await createFleetRadar(dir, { lan: () => ({
     sharedHosts: () => [{ id: 'absent', protocol: 'ssh', address: 'test.invalid' }],
-    async routingSession() {
+    async openManagedSsh() {
       joined.resolve();
       await finish.promise;
       throw Error('simulated offline host');

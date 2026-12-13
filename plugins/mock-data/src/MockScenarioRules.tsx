@@ -1,4 +1,4 @@
-import FloatingDetails from './FloatingDetails';
+import FloatingDetails from 'devkit:v1/FloatingDetails';
 import type { Rule } from '../mock-request.mjs';
 const labels = { query: '查询参数', path: '路径参数', header: '请求头', body: 'JSON 正文' };
 export default function MockScenarioRules({

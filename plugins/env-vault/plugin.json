@@ -35,6 +35,11 @@
       "name": "团队环境配置与密钥中心",
       "description": "按项目与环境集中维护变量与密钥，支持敏感值默认掩码、授权明文查看审计、版本历史、环境差异对照与 .env / JSON 导出。",
       "section": "dev",
+      "auditLabels": {
+        "reveal": "查看敏感值",
+        "export-secrets": "导出敏感值",
+        "restore-revision": "恢复历史版本"
+      },
       "readLabel": "环境配置与脱敏后的字段值",
       "grants": [
         {

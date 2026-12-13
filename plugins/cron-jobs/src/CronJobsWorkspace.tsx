@@ -1,15 +1,15 @@
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
-import { useConfirmation } from './Confirmation';
+import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, Code2, Copy, FolderOpen, Play, Plus, Power, RefreshCw, Square, Trash2 } from 'lucide-react';
-import SegmentedControl from './SegmentedControl';
-import { MotionButton } from './Motion';
-import { Modal } from './project-components';
-import { OpsEditor, EditorInput, EditorTextArea, EditorAction } from './OpsEditor';
-import Skeleton from './Skeleton';
-import { copyText } from './motion-primitives';
-import { isOpsDesktop, opsRequest } from './ops-api';
-import { useInputSeed, type InputSeed } from './useInputSeed';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { MotionButton } from 'devkit:v1/Motion';
+import { Modal } from 'devkit:v1/forms';
+import { OpsEditor, EditorInput, EditorTextArea, EditorAction } from 'devkit:v1/OpsEditor';
+import Skeleton from 'devkit:v1/Skeleton';
+import { copyText } from 'devkit:v1/clipboard';
+import { isOpsDesktop, opsRequest } from 'devkit:v1/operations';
+import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
 type CronJob = {
   id: string; name: string; schedule: string; timezone: string; command: string; cwd: string;

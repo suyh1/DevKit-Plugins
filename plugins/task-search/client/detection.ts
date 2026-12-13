@@ -4,7 +4,7 @@ import { hexColor, parseColor } from 'devkit:colors';
 import { parseCsv } from 'devkit:practical';
 import { timestampDate } from 'devkit:time-conversion';
 import { ipv4 } from 'devkit:extended';
-import { sessionSeed } from './session-seed';
+import { sessionSeed, type HostDraft } from './session-seed';
 import { parseWorkspaceLink } from 'devkit:workspace-link-format';
 import { desktopCommand, findTaskAction, normalizeActionQuery } from './task-discovery';
 import { frontendLanguage, requestedText } from './task-language';
@@ -15,7 +15,7 @@ export type ServiceDraft = { kind: 'jar' | 'npm' | 'program' | 'script'; jar?: s
 
 export type Suggestion = { taskAction?: true } & (
   | { kind: 'tool'; id: ToolId; name: string; reason: string; input?: string; options?: Options }
-  | { kind: 'workspace'; feature?: string; protocol?: string; id: WorkspaceModuleId; name: string; reason: string; service?: ServiceDraft; hostDraft?: Partial<import('./lan-api').HostDraft>; resourceId?: string; payload?: Record<string, unknown>; httpDraft?: HttpDraft; workspaceInput?: string; options?: never });
+  | { kind: 'workspace'; feature?: string; protocol?: string; id: WorkspaceModuleId; name: string; reason: string; service?: ServiceDraft; hostDraft?: Partial<HostDraft>; resourceId?: string; payload?: Record<string, unknown>; httpDraft?: HttpDraft; workspaceInput?: string; options?: never });
 export const DETECTION_LIMIT = 200_000;
 
 const workspaceNames = new Map(workspaceModules.map(w => [w.id, w.name]));

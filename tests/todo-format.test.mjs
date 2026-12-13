@@ -17,6 +17,14 @@ async function fixture(work) {
   }
 }
 
+test('first activation initializes a fresh configuration directory', async () => fixture(async root => {
+  const dir = path.join(root, 'configs');
+  await organizeConfigs(dir);
+  const manager = await createTodoLists(dir);
+  try { assert.deepEqual((await manager.request('get')).documents, []); }
+  finally { await manager.close(); }
+}));
+
 test('both legacy formats become text lists with their publication and unmodified originals', async () => fixture(async root => {
   for (const version of [1, 2]) {
     const dir = path.join(root, String(version));

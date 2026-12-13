@@ -2,9 +2,13 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import pako from 'pako';
-import { sshNodeCache, sshNodeRuntimes } from './runtimes.mjs';
+import { sshNodeCache, sshNodeRuntimes, sshNodeVersion } from './runtimes.mjs';
 export { sshNodeVersion } from './runtimes.mjs';
-export { stageSshNode } from './stage.mjs';
+export { stageSshNode, stageSshNode as prepare } from './stage.mjs';
+export { runtimeFiles as buildPlugin };
+export function runtimeInfo(target) {
+  return { nodeVersion: sshNodeVersion, nodeSha256: sshNodeRuntimes[target].sha256 };
+}
 
 export async function runtimeFiles(target) {
   if (!Object.hasOwn(sshNodeRuntimes, target)) throw new Error('Unsupported SSH target: ' + target);

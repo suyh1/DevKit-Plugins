@@ -75,7 +75,15 @@ jobs:
             visual+=("$pkg")
           done < <(node -e 'for (const p of require("../dist/official-plugins.json").plugins) if (["theme","ui"].includes(p.kind)) console.log(p.id)')
           test "${#visual[@]}" -ge 19
-          args=(npm run dev:plugins -- --smoke project-archive mock-data image-tools mermaid code-format task-search "${visual[@]}")
+          sources=()
+          while IFS= read -r pkg; do
+            sources+=("$pkg")
+          done < <(node -e 'for (const f of require("node:fs").readdirSync("../plugins", {withFileTypes:true})) if(f.isDirectory()) console.log(f.name)')
+          test "${#sources[@]}" -ge 57
+          for required in project-archive mock-data image-tools mermaid code-format task-search "${visual[@]}"; do
+            printf '%s\n' "${sources[@]}" | grep -Fx -- "$required"
+          done
+          args=(npm run dev:plugins -- --smoke "${sources[@]}")
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends fonts-noto-cjk xvfb xauth

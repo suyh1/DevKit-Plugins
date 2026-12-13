@@ -4,6 +4,19 @@ import { toolContractCases } from './tool-contract.mjs';
 import { available, canWriteTo } from '../sdk/contributions.ts';
 import { descriptors, validateContributions } from '../scripts/descriptors.mjs';
 import { packages } from '../scripts/downloads.mjs';
+import { validateDeclaration } from '../sdk/plugin-contract-v2.mjs';
+
+test('workspace audit labels are bounded and scoped to the declaring entry', async () => {
+  const workspace = (await descriptors()).find(p => p.id === 'traffic-proxy');
+  const sample = packages([workspace])[0];
+  const change = auditLabels => ({ ...sample, desktop:[{ ...sample.desktop[0], auditLabels }] });
+  assert.equal(sample.desktop[0].auditLabels['save-to-mock'],'转存为模拟接口');
+  assert.doesNotThrow(() => validateDeclaration(sample));
+  for (const invalid of [{}, [], {system:''}, {'session.login':'替换'}, {constructor:'覆盖'},
+    {run:'多行\n记录'}, {send:'x'.repeat(513)}]) {
+    assert.throws(() => validateDeclaration(change(invalid)),/auditLabels/);
+  }
+});
 
 test('desktop metadata belongs to the declared entry and contains bounded literal commands', () => {
   const validate = desktop => validateContributions([{ id: 'sample', kind: 'tool', tools: ['entry'], desktop }]);
@@ -47,8 +60,10 @@ test('invalid or conflicting declarations fail before building any packages', ()
   const workspace = { id:'team', kind:'workspace' };
   const worker = { id:'util', kind:'tool', tools:['format'] };
   assert.throws(() => validateContributions([add({})]), /Missing/);
-  assert.throws(() => validateContributions([workspace, add({workspaces:['team']})]), /Duplicate/);
-  assert.throws(() => validateContributions([worker, add({tools:['format']})]), /Duplicate/);
+  for (const [first,second] of [[workspace,add({workspaces:['team']})],[worker,add({tools:['format']})]]) {
+    assert.equal(validateContributions([first,second]).size,2);
+    assert.throws(()=>validateContributions([first,{...second,logicalId:first.id}]),/Duplicate/);
+  }
   assert.throws(() => validateContributions([{ ...worker, contributes:{ tools:['other'] } }]), /must match/);
   validateContributions([{ ...workspace, contributes:{ workspaces:[], protocols:['remote'] } }, worker, add({ workspaces:['team','format'] })]);
 });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { CircleDot, Layers, Minus, Plus, Undo2 } from 'lucide-react';
-import ResultPager from './ResultPager';
+import ResultPager from 'devkit:v1/ResultPager';
 import type { Change } from './git-api';
 
 const pageSize = 50;

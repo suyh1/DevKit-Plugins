@@ -1,0 +1,28 @@
+{
+  "id": "demo-wire",
+  "logicalId": "demo-wire",
+  "version": "1.0.0",
+  "kind": "protocol",
+  "apiVersion": 4,
+  "capability": "echo-terminal-v1",
+  "category": "task.connect",
+  "taxonomyVersion": "1.0",
+  "domains": ["devkit"],
+  "primaryEntry": "protocols/echo",
+  "outcome": "在本地验证终端读写",
+  "icon": "code",
+  "name": "回显终端示例",
+  "nameEn": "Echo terminal example",
+  "description": "在内存中回显输入，不连接真实主机。",
+  "descriptionEn": "Echo input in memory without a network connection.",
+  "entry": "主机清单 → 回显终端",
+  "entryEn": "Hosts → Echo terminal",
+  "input": "终端输入的字符",
+  "inputEn": "Characters typed in the terminal",
+  "output": "原样返回的字符",
+  "outputEn": "The same characters echoed back",
+  "contributes": { "protocols": ["echo"] },
+  "sessionProfiles": [
+    { "slot": "echo", "kind": "terminal", "name": "回显终端", "title": "测试回显", "detail": "仅在本地回显输入", "port": 7, "fields": [] }
+  ]
+}

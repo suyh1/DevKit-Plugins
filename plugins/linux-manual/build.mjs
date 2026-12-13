@@ -34,3 +34,5 @@ export async function buildPlugin() {
   })));
   return { 'manual.json': JSON.stringify({ updated: '2026-11-25T04:08:33.000Z', pages }) + '\n' };
 }
+
+export const requiredFiles = () => ['manual.json'];

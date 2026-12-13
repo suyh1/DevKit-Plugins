@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
-import { SessionToolGroup } from './SessionDock';
-import { saveText } from './files';
-import { TextInput } from './TextControl';
+import { SessionToolGroup } from 'devkit:v1/SessionDock';
+import { saveText } from 'devkit:v1/files';
+import { TextInput } from 'devkit:v1/TextControl';
 
 interface TerminalView {
   lines(): string[];

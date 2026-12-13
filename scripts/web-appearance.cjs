@@ -72,11 +72,45 @@ app.whenReady().then(async()=>{
         }
       }
     }
+    const range=q(menu+' select[aria-label$="应用范围"]');
+    const [a,b]=target==='portal'?themes.slice(0,2):themes.slice(2,4);
+    const applyTo=async (target,theme)=>{
+      await js('{const el='+range+';el.value='+JSON.stringify(target)+';el.dispatchEvent(new Event("change",{bubbles:true}));true}');
+      await choose(theme.id);
+      await click('.web-theme-actions button:last-child');
+    };
+    await applyTo('light',a);
+    await applyTo('dark',b);
+    const reload=once(wc,'did-finish-load');
+    wc.reload();
+    await reload;
+    await wait(select+'?.querySelectorAll("option:enabled").length===12','reloaded pair');
+    if(!await js(q(menu)+'.open'))await click(menu+' summary');
+    const checkPair=async dark=>{
+      for(const [mode,id] of [['light',a.id],['dark',dark]]){
+        await click('.web-theme button[value="'+mode+'"]');
+        await wait('document.documentElement.dataset.themeStyle==='+JSON.stringify(id),'saved pair '+mode+' '+id);
+      }
+    };
+    await checkPair(b.id);
+    await delay(650);
+    if(!await js(q(menu)+'.open'))await click(menu+' summary');
+    await wait(q('.web-theme')+'?.checkVisibility()','appearance panel');
+    await delay(350);
+    fs.writeFileSync(path.join(output,target+'-pair.png'),(await wc.capturePage()).resize({width:390}).toPNG());
     checks.push(async phase=>{
       win.webContents.sendInputEvent({type:'mouseMove',x:5,y:5});
       await js('window.dispatchEvent(new Event("focus"))');
+      const options=()=>js('Array.from('+select+'.options,e=>e.value).filter(Boolean)');
+      if(phase==='partial'){
+        await wait(select+'?.querySelectorAll("option:enabled").length===11','one withdrawal '+target);
+        assert.deepEqual((await options()).sort(),['default',...themes.map(e=>e.id).filter(id=>id!==b.id)].sort());
+        await checkPair('default');
+        return;
+      }
       if(phase==='original'||phase==='upgraded'){
-        await wait(select+'?.options.length===12','shared themes '+phase);
+        await wait(select+'?.querySelectorAll("option:enabled").length===12','shared themes '+phase);
+        assert.deepEqual((await options()).sort(),['default',...themes.map(e=>e.id)].sort());
         if(!await js(q(menu)+'.open'))await click(menu+' summary');
         await click('.web-theme button[value="light"]');
         for(const {id} of themes){
@@ -88,12 +122,17 @@ app.whenReady().then(async()=>{
         }
         return;
       }
-      await wait(select+'?.options.length===1 && document.documentElement.dataset.themeStyle==="default"','revocation');
+      await wait(select+'?.querySelectorAll("option:enabled").length===1 && document.documentElement.dataset.themeStyle==="default"','revocation');
+      assert.deepEqual(await options(),['default']);
     });
   }
   const response=once(process,'message');
   process.send({cases,themes:themes.length,surfaces:['portal','transfer'],widths:[1360,390]});
-  assert.equal((await response)[0],'revoked');
+  assert.equal((await response)[0],'partial');
+  await Promise.all(checks.map(check=>check('partial')));
+  const revoked=once(process,'message');
+  process.send('partial');
+  assert.equal((await revoked)[0],'revoked');
   await Promise.all(checks.map(check=>check()));
   if(live){
     let previous='revoked';

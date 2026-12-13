@@ -1,0 +1,71 @@
+name: Single-installation relay
+on:
+  workflow_dispatch:
+    inputs:
+      host_ref:
+        description: DevKit commit, tag or branch
+        required: true
+        default: main
+  push:
+    branches: [main]
+    paths: ['plugins/relay/**', 'tests/services/**', 'sdk/**', 'scripts/**', '.github/workflows/service-relay.yml']
+  pull_request:
+    paths: ['plugins/relay/**', 'tests/services/**', 'sdk/**', 'scripts/**', '.github/workflows/service-relay.yml']
+
+permissions:
+  contents: read
+
+env:
+  DEVKIT_HOST_REPO: ${{ github.workspace }}/platform
+  DEVKIT_PLUGINS_REPO: ${{ github.workspace }}
+
+jobs:
+  windows-route:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: ${{ inputs.host_ref || 'main' }}
+          path: platform
+          persist-credentials: false
+      - run: npm ci --prefix platform --ignore-scripts --no-audit
+      - run: npm ci --ignore-scripts --no-audit
+      - run: git -C platform rev-parse HEAD
+      - run: npm run build:dev -- "${{ runner.temp }}/relay-build" relay
+      - run: node tests/services/routing-windows-fixture.mjs
+      - run: npm run test:gateway
+  three-hosts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: ${{ inputs.host_ref || 'main' }}
+          path: platform
+          persist-credentials: false
+      - run: npm ci --prefix platform --ignore-scripts --no-audit
+      - run: npm ci --ignore-scripts --no-audit
+      - run: git -C platform rev-parse HEAD
+      - run: npm run build:dev -- "${{ runner.temp }}/relay-build" relay
+      - run: npm run test:network
+      - name: Install test SSH and FTP servers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends openssh-server python3-pyftpdlib wireguard-tools iptables
+      - name: Verify single-installation service relays and bidirectional IPv4 routing
+        run: sudo env DEVKIT_HOST_REPO="$DEVKIT_HOST_REPO" DEVKIT_PLUGINS_REPO="$DEVKIT_PLUGINS_REPO" unshare --mount --propagation private --net --pid --fork --mount-proc bash tests/services/check-service-relay.sh "$(command -v node)" "$(id -un)"

@@ -31,6 +31,7 @@
   "include": [
     "plugins/*/src",
     "plugins/*/*.ts",
+    "plugins/task-search/client/session-seed.ts",
     "sdk/**/*.ts"
   ],
   "exclude": [

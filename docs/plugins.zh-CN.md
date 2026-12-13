@@ -341,7 +341,7 @@
 - **入口** 待办清单，在提供共享服务的主机上安装
 - **输入** 任务文本、清单文件、完成状态
 - **结果** 可编辑、归档和导出的清单
-- **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-todos` · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)
 
 ### 白板 · v1.2.0

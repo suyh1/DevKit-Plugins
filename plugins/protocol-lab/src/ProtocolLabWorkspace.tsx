@@ -1,16 +1,16 @@
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { JsonValuePreview } from './JsonViewer';
+import { JsonValuePreview } from 'devkit:v1/JsonViewer';
 import { useCallback, useEffect, useState } from 'react';
 import { Cable, Play, Plus, RefreshCw, Send, Square, Trash2 } from 'lucide-react';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { available, type Providers } from '../../../sdk/contributions';
-import { useDirectoryDetail } from './useDirectoryDetail';
-import SegmentedControl from './SegmentedControl';
-import { MotionButton } from './Motion';
-import { Modal, ModalCancel } from './project-components';
-import Skeleton from './Skeleton';
-import { opsRequest } from './ops-api';
-import { useInputSeed, type InputSeed } from './useInputSeed';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { MotionButton } from 'devkit:v1/Motion';
+import { Modal, ModalCancel } from 'devkit:v1/forms';
+import Skeleton from 'devkit:v1/Skeleton';
+import { opsRequest } from 'devkit:v1/operations';
+import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
 type AutoReply = { id: string; enabled: boolean; matchMode: 'text' | 'hex'; match: string; replyMode: 'text' | 'hex'; reply: string; delayMs: number };
 type ProtocolProfile = {

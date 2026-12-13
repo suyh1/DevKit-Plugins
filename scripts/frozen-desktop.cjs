@@ -10,9 +10,18 @@ assert.ok([fixtures,asar,installer,runtime,zip,output].every(f=>path.isAbsolute(
 const hashes=()=>Object.fromEntries([asar,installer,runtime,zip].map(file=>[path.basename(file),
   createHash('sha256').update(require('original-fs').readFileSync(file)).digest('hex')]));
 const before=hashes();
-fs.mkdirSync(output);
 const profile=path.join(output,'profile');
-fs.mkdirSync(profile);
+const resumePair=process.argv.includes('--resume-theme-pair');
+if(resumePair){
+  const prior=JSON.parse(fs.readFileSync(path.join(output,'desktop.json')));
+  assert.ok(prior.events.at(-1)?.restartPending && !prior.error);
+  assert.deepEqual(prior.before,before);
+  assert.deepEqual(prior.after,before);
+  assert.ok(!fs.existsSync(path.join(output,'desktop-restart.json')));
+}else{
+  fs.mkdirSync(output);
+  fs.mkdirSync(profile);
+}
 app.setPath('userData',profile);
 app.setPath('sessionData',profile);
 process.env.DEVKIT_PREVIEW_PROFILE=profile;
@@ -20,7 +29,7 @@ process.env.DEVKIT_DEV_ROOT=output;
 const events=[];
 const report=(code,error)=>{
   const after=hashes();
-  fs.writeFileSync(path.join(output,'desktop.json'),JSON.stringify({before,events,after,error:error?.message},null,2));
+  fs.writeFileSync(path.join(output,resumePair?'desktop-restart.json':'desktop.json'),JSON.stringify({before,events,after,error:error?.message},null,2));
   assert.deepEqual(after,before);
   if(error)console.error(error.message);
   app.exit(code);
@@ -231,8 +240,13 @@ async function check(w) {
     await wait('document.querySelector(".overview-workspace:not([hidden])")','home');
   }
   await wait('document.querySelector(".smart-open textarea")','empty host');
+  if(resumePair)return require('./frozen-theme-pair.cjs')({w,js,wait,request,snapshot,events,fixtures,capture,resumePair});
   assert.deepEqual((await snapshot()).revisions,{});
   events.push({start:'empty'});
+  if(process.argv.includes('--namesakes'))return require('./frozen-entries.cjs')({js,wait,request,snapshot,events,fixtures,card,find,capture});
+  if(process.argv.includes('--theme-access'))return require('./frozen-theme-access.cjs')({w,js,wait,request,snapshot,events,fixtures,capture});
+  if(process.argv.includes('--theme-pair'))return require('./frozen-theme-pair.cjs')({w,js,wait,request,snapshot,events,fixtures,capture});
+  if(process.argv.includes('--layout-bundle'))return require('./frozen-layout-bundle.cjs')({w,js,wait,request,snapshot,events,fixtures,capture});
   if(process.argv.includes('--search'))return require('./frozen-search.cjs')({w,js,wait,request,snapshot,events,fixtures});
   const prompts=process.argv.includes('--prompts');
   for(const phase of ['before','after']){

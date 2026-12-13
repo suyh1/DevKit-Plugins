@@ -29,7 +29,7 @@ test('incident notes and root cause survive plugin replacement, save to the orig
     sections: { services: [], ports: [], logSnippets: [] },
   };
   const view = await mountWorkspace(t, 'incident-blackbox', { draftSession }, {
-    './ops-api': { async opsRequest(_, action, payload) {
+    'devkit:v1/operations': { async opsRequest(_, action, payload) {
       calls.push([action, payload]);
       if (action === 'update-meta') snapshot.rootCause = payload.rootCause;
       return { items: [{ id: 'original', title: 'review', severity: 'P2' }], snapshot: structuredClone(snapshot) };
@@ -59,7 +59,7 @@ test('Compose recovery keeps the previous file baseline and never overwrites a d
   const draftSession = session(), writes = [];
   const file = { path: 'a.yaml', content: 'disk', backupPath: '' };
   const view = await mountWorkspace(t, 'containers', { draftSession }, {
-    './ops-api': { async opsRequest(_, action, payload) {
+    'devkit:v1/operations': { async opsRequest(_, action, payload) {
       if (action === 'get') return { projects: [{ id: 'a', name: 'demo' }], containers: [] };
       if (action === 'save-compose') writes.push(payload);
       return { ...file };

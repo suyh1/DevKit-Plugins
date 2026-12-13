@@ -32,7 +32,7 @@ export function validateGuide(spec) {
 export function validateContributions(specs) {
   const claimed = new Map();
   const resolved = new Map();
-  for (const { id, kind, capability, tools, contributes, desktop } of specs) {
+  for (const { id, logicalId=id, publisher='suyh1', kind, capability, tools, contributes, desktop } of specs) {
     if (contributes !== undefined && (!contributes || typeof contributes !== 'object' || Array.isArray(contributes) ||
         Object.keys(contributes).some(key => !groups.includes(key))))
       throw new Error('Invalid contributes in ' + id);
@@ -48,7 +48,7 @@ export function validateContributions(specs) {
         const name = ['themes','ui'].includes(group) ? value?.id : value;
         if (typeof name !== 'string' || name.length > 64 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name))
           throw new Error('Invalid contributes.' + group + ' entry in ' + id);
-        const key = group + '.' + name;
+        const key = [publisher,logicalId,group,name].join('/');
         if (claimed.has(key)) throw new Error('Duplicate contribution ' + key + ' in ' + claimed.get(key) + ' and ' + id);
         claimed.set(key, id);
       }
@@ -57,7 +57,7 @@ export function validateContributions(specs) {
     if (kind === 'tool' && (!Array.isArray(tools) || tools.length !== declarations.tools.length || tools.some((tool, index) => tool !== declarations.tools[index])))
       throw new Error('Worker tools must match contributes.tools in ' + id);
     if (desktop !== undefined) {
-      if (!Array.isArray(desktop) || desktop.length > 128 || new Set(desktop.map(entry => entry?.id)).size !== desktop.length)
+      if (!Array.isArray(desktop) || desktop.length > 128 || new Set(desktop.map(entry => entry?.group+'/'+entry?.id)).size !== desktop.length)
         throw Error('Invalid desktop entries in ' + id);
       for (const entry of desktop) {
         if (!entry || !['tools','workspaces'].includes(entry.group) || !declarations[entry.group]?.includes(entry.id))

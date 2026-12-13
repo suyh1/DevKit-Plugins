@@ -35,9 +35,9 @@ module.exports = async function prompts({ js, snapshot, request, output, events 
     const page=code=>remote.webContents.executeJavaScript(code,true);
     await until(()=>page('!!document.querySelector("input")'),'editor');
     await page('document.querySelector("input").focus();document.querySelector("input").value="draft"');
-    async function verify(theme,mode,fallback=false) {
+    async function verify(theme,mode,fallback=false,pair) {
       const expected=fallback?'default':theme.id;
-      const prefs=JSON.stringify({theme:mode,themeStyle:theme.id});
+      const prefs=JSON.stringify(pair?{theme:mode,themePair:pair}:{theme:mode,themeStyle:theme.id});
       await js('localStorage.setItem("devkit:preferences",'+JSON.stringify(prefs)+')');
       remote.webContents.reload();
       const popup=await until(()=>windows().find(w=>w.getParentWindow()===remote&&w.webContents.getURL().endsWith('/desktop-message.html')),'message');
@@ -60,16 +60,21 @@ module.exports = async function prompts({ js, snapshot, request, output, events 
       assert.ok(info.isolated&&info.actions,JSON.stringify(info));
       if(mode!=='system'){
         await delay(140);
-        await fs.writeFile(path.join(output,expected+'-'+mode+'.png'),(await popup.webContents.capturePage()).toPNG());
+        await fs.writeFile(path.join(output,(pair?'pair-':'')+expected+'-'+mode+'.png'),(await popup.webContents.capturePage()).toPNG());
       }
       await run('Array.from(document.querySelectorAll("footer button")).find(e=>e.textContent.trim()==="继续编辑").click()').catch(e=>{if(!popup.isDestroyed())throw e});
       await until(()=>popup.isDestroyed(),'continue editing');
       assert.equal(await page('document.querySelector("input").value'),'draft');
-      events.push({prompt:theme.id,requested:mode,fallback,...info,draft:true});
+      events.push({prompt:theme.id,requested:mode,fallback,pair,...info,draft:true});
       console.log(theme.id,mode,info.style,info.bg);
     }
     for(const theme of [{id:'default'},...themes])for(const mode of ['light','dark','system'])await verify(theme,mode);
+    const pair={light:themes[0].key,dark:themes[1].key};
+    await verify(themes[0],'light',false,pair);
+    await verify(themes[1],'dark',false,pair);
     await request('disable',themes[0].provider);
+    await verify(themes[0],'light',true,pair);
+    await verify(themes[1],'dark',false,pair);
     await verify(themes[0],'system',true);
   } finally {
     app.off('browser-window-created',hide);

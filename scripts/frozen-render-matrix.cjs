@@ -1,5 +1,5 @@
 // Frozen app, real monitor and xterm, disposable local loopback peers only.
-const {app,dialog}=require('electron');
+const {app,dialog,ipcMain}=require('electron');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -10,6 +10,19 @@ const [fixtures,asar,installer,runtime,zip,output,host]=process.argv.slice(2);
 const hashes=()=>Object.fromEntries([asar,installer,runtime,zip].map(file=>[path.basename(file),createHash('sha256').update(require('original-fs').readFileSync(file)).digest('hex')]));
 app.disableHardwareAcceleration();
 const before=hashes(), events=[];
+// Observe the real handler. Never bypass origin checks or retain payloads.
+const terminal={reads:0,closed:0,pending:0,rejected:0,connections:0};
+const register=ipcMain.handle.bind(ipcMain);
+ipcMain.handle=(channel,handler)=>channel!=='devkit:lan-hosts'?register(channel,handler):register(channel,async(event,...args)=>{
+  terminal.pending++;
+  if(args[0]==='terminal-read')terminal.reads++;
+  try{
+    const result=await handler(event,...args);
+    if(args[0]==='terminal-close'&&!result?.error)terminal.closed++;
+    return result;
+  }catch(error){terminal.rejected++;throw error;}
+  finally{terminal.pending--;}
+});
 fs.mkdirSync(output);
 const profile=path.join(output,'profile');
 fs.mkdirSync(profile);
@@ -17,7 +30,7 @@ app.setPath('userData',profile);app.setPath('sessionData',profile);
 process.env.DEVKIT_PREVIEW_PROFILE=profile;process.env.DEVKIT_DEV_ROOT=output;
 function finish(error){
   const after=hashes();
-  fs.writeFileSync(path.join(output,'matrix.json'),JSON.stringify({before,events,after,error:error?.message},null,2));
+  fs.writeFileSync(path.join(output,'matrix.json'),JSON.stringify({before,events,terminal,after,error:error?.message},null,2));
   if(error)console.error(error.stack);
   assert.deepEqual(after,before);
   app.exit(error?1:0);
@@ -95,6 +108,8 @@ async function run(w){
   const {Server}=require(path.join(host,'node_modules/ssh2'));
   const password=randomUUID(),{privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs1',format:'pem'}});
   const ssh=new Server({hostKeys:[privateKey]},client=>{
+    terminal.connections++;
+    client.once('close',()=>terminal.connections--);
     client.on('error',()=>{});
     client.on('authentication',a=>a.method==='password'&&a.username==='theme'&&a.password===password?a.accept():a.reject(['password']));
     client.on('session',accept=>{
@@ -114,7 +129,15 @@ async function run(w){
   await js('document.querySelector(".confirm-dialog[open] .confirm-discard").click()');
   await wait('document.querySelector(".xterm-rows")?.textContent.includes("theme session ready")');
   await matrix('terminal');
-  ssh.close();target.close();
+  assert.ok(terminal.reads>0&&terminal.connections>0);
+  await js('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="断开连接").click()');
+  await wait('!document.querySelector(".xterm-rows")');
+  for(let n=0;n<150&&(terminal.pending||terminal.connections||!terminal.closed);n++)await delay(50);
+  const reads=terminal.reads;
+  await delay(250); // More than three idle polling intervals.
+  assert.deepEqual(terminal,{reads,closed:1,pending:0,rejected:0,connections:0});
+  await Promise.all([new Promise(done=>ssh.close(done)),new Promise(done=>target.close(done))]);
+  console.log('terminal disconnected',terminal);
 }
 require(path.join(asar,'main.cjs'));
 

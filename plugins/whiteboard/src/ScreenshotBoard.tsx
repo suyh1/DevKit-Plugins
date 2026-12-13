@@ -1,14 +1,14 @@
 import './workspace.css';
-import { useNarrowWorkspace } from './useNarrowWorkspace';
-import { OptionalPanel } from './project-components';
-import FloatingDetails from './FloatingDetails';
-import { TextInput } from './TextControl';
-import SegmentedControl from './SegmentedControl';
+import { useNarrowWorkspace } from 'devkit:v1/useNarrowWorkspace';
+import { OptionalPanel } from 'devkit:v1/forms';
+import FloatingDetails from 'devkit:v1/FloatingDetails';
+import { TextInput } from 'devkit:v1/TextControl';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
 import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type PointerEvent } from 'react';
-import { collab, useLive, useCollabList, useOperation, type PageProps } from './collab-api';
+import { collab, useLive, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
 import { drawMark, prepareScreenshot, type Board, type BoardInfo, type Brush, type Point } from './board-canvas';
-import { openWorkspaceLink, useWorkspaceResource } from './workspace-links';
-import { useConfirmation } from './Confirmation';
+import { openWorkspaceLink, useWorkspaceResource } from 'devkit:v1/navigation';
+import { useConfirmation } from 'devkit:v1/Confirmation';
 import {
   ArrowUpRight,
   Pencil,
@@ -26,7 +26,7 @@ import {
   Image as ImageIcon,
   Search,
 } from 'lucide-react';
-import { saveBlob } from './files';
+import { saveBlob } from 'devkit:v1/files';
 
 const brushIcons = { pen: Pencil, rect: Square, ellipse: Circle, arrow: ArrowUpRight, text: Type };
 const tools: Record<Brush['tool'], string> = {
@@ -579,3 +579,5 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     </section>
   );
 }
+
+export default ScreenshotBoard;

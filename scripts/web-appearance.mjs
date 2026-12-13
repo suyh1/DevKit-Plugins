@@ -71,14 +71,20 @@ export async function webAppearance(runtime,plugins,temp,updates) {
     const exit=once(child,'exit');
     const report=await Promise.race([once(child,'message').then(([msg])=>msg),exit.then(([code])=>{throw Error('Web test exited early '+code)})]);
     assert.equal(report.cases,144);
-    await access('none');
-    assert.deepEqual(await guest(),[]);
     const stage=async command=>{
       const received=once(child,'message');
       child.send(command);
       const [ack]=await Promise.race([received,exit.then(([code])=>{throw Error('Web phase '+command+' exited '+code)})]);
       assert.equal(ack,command);
     };
+    for (const [i,keep] of [[1,'transfer'],[3,'portal']]) {
+      const theme=list[i];
+      await plugins.shareTheme({id:theme.provider,entry:theme.localId??theme.id,revision:theme.revision,surfaces:[keep]});
+    }
+    await stage('partial');
+    report.pairs={portal:[list[0].id,list[1].id],transfer:[list[2].id,list[3].id],refresh:true,selectiveRevocation:true};
+    await access('none');
+    assert.deepEqual(await guest(),[]);
     if(updates){
       await stage('revoked');
       await access('both');

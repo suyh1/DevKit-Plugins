@@ -41,10 +41,9 @@ for (const spec of (await descriptors()).filter(p => p.kind === 'workspace')) {
       canRun: false, canScan: false, canConnect: false, canWrite: false, canQuery: false, canReveal: false,
       host: { name: 'Test host' }, key: 'first', recovery: {}, access: { create: false, download: false },
     }, {
-      './ops-api': { opsRequest: request },
-      legacy: { remoteRequest: request, todoRequest: (_portal, action) => request(spec.id, action) },
+      'devkit:v1/operations': { opsRequest: request },
       // Allow VNC to mount its viewport, but never connect to a real endpoint.
-      './workspace-remote': { remoteResponse: (_url, { signal }) => new Promise((_, reject) =>
+      'devkit:v1/remote': { remoteRequest: request, remoteResponse: (_url, { signal }) => new Promise((_, reject) =>
         signal.addEventListener('abort', () => reject(signal.reason), { once: true })) },
     }, name);
 
@@ -85,7 +84,7 @@ test('vault waits for the latest masked rows on reactivation and clears revealed
   const data = reveal => ({ sets: [{ id: 's', version: '1', name: 'Testing', project: '', env: 'dev', updatedAt: '',
     entries: [{ id: 'k', key: 'EXAMPLE', value: reveal ? 'sample-test' : '', note: '', secret: true, masked: !reveal }] }] });
   const { container, render } = await mountWorkspace(t, 'env-vault', { active: true, canReveal: true, canEdit: false }, {
-    './ops-api': { opsRequest: async (_, action, input) => {
+    'devkit:v1/operations': { opsRequest: async (_, action, input) => {
       reads.push(input?.reveal === true);
       if (reads.length === 2) return new Promise(resolve => { refresh = resolve; });
       return data(input?.reveal);

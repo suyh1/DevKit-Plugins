@@ -7,9 +7,9 @@ export async function open({ directory, section, managers, plugins, roots }) {
   return createGitWorkspace(directory);
 }
 
-export async function desktop(manager, action, value, { dialog, window, section }) {
+export async function desktop(manager, action, value, { dialog, section }) {
   if (action === 'choose' || action === 'choose-parent') {
-    const selection = await dialog.showOpenDialog(window, { title: action === 'choose-parent' ? '选择克隆目标父目录' : '选择 Git 工作目录', properties: ['openDirectory'] });
+    const selection = await dialog.showOpenDialog({ title: action === 'choose-parent' ? '选择克隆目标父目录' : '选择 Git 工作目录', properties: ['openDirectory'] });
     return { data: selection.filePaths[0] || '' };
   }
   return { data: await manager.request(action, value) };

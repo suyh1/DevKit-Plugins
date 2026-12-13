@@ -24,7 +24,7 @@ function localCommand(file, args, { input, timeout, maxBuffer = 65536 }) {
   });
 }
 export async function routingManagementSession(lan, id, { elevated = true, interactive = false, maxOutput } = {}) {
-  const remote = id ? await lan.routingSession(id) : null;
+  const remote = id ? await lan.openManagedSsh(id) : null;
   const platform = remote?.platform || process.platform;
   // Windows can spend the first query starting the NetTCPIP CIM provider.
   const defaultTimeout = platform === 'win32' ? 45000 : 15000;

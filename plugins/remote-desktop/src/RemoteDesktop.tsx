@@ -1,15 +1,15 @@
 import './display.css';
-import SegmentedControl from './SegmentedControl';
-import { DockButton, DockTools, SessionDock, SessionToolGroup } from './SessionDock';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { DockButton, DockTools, SessionDock, SessionToolGroup } from 'devkit:v1/SessionDock';
 import SessionClipboard from './SessionClipboard';
-import { TextInput } from './TextControl';
+import { TextInput } from 'devkit:v1/TextControl';
 import { useEffect, useRef, useState } from 'react';
 import { Monitor } from 'lucide-react';
-import { Field, Modal, ModalCancel } from './project-components';
+import { Field, Modal, ModalCancel } from 'devkit:v1/forms';
 import { openRemoteDesktop } from './rdp-client';
-import type { LanHost } from './lan-api';
+import type { ConnectionSummary } from 'devkit:v1/connections';
 
-export default function RemoteDesktop({ host, close, direct }: { host: LanHost; close: () => void; direct: () => void }) {
+export default function RemoteDesktop({ host, close, direct }: { host: ConnectionSummary; close: () => void; direct: () => void }) {
   const vnc = host.mode === 'vnc';
   const [route, setRoute] = useState<'direct' | 'gateway'>(vnc ? 'direct' : 'gateway');
   const terminal = useRef(false);

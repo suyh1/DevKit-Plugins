@@ -1,4 +1,4 @@
-import { routingProfiles } from 'devkit:service';
+import { routingProfiles } from '../shared/routing-profiles.mjs';
 import { networkInterfaces } from 'node:os';
 import { fail } from 'devkit:service';
 import { routingAddress } from './relay-routing.mjs';

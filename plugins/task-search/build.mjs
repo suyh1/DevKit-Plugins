@@ -7,6 +7,7 @@ const model = 'bge-small-zh-v1.5/';
 export const searchFiles = ['worker.js', 'ort.mjs', 'ort.wasm', 'action-vectors.json', 'task-search.txt',
   ...['config.json','tokenizer_config.json','tokenizer.json','onnx/model_quantized.onnx','LICENSE.txt'].map(file => model + file)];
 
+export { buildSearch as buildPlugin };
 export async function buildSearch() {
   const here = import.meta.dirname;
   const ort = path.resolve(here, '../../node_modules/onnxruntime-web/dist');
@@ -29,3 +30,5 @@ export async function buildSearch() {
     throw new Error('Unexpected search model');
   return files;
 }
+
+export const requiredFiles = () => searchFiles;

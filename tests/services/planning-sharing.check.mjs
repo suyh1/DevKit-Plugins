@@ -1,5 +1,5 @@
 import { fromHost } from './host.mjs';
-const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
+const {fixtureOptions,testPackage}=await fromHost("scripts/test-plugins.mjs");
 import { fixtureSharing, fixture as serviceFixture, serviceTest, guestFixtures } from './service-fixture.mjs';
 const { prepareProjectConfigs }=await fromHost("server/project-configs.mjs");
 import test from 'node:test';
@@ -65,11 +65,10 @@ serviceTest('portal enforces file, knowledge and TODO permissions and serializes
   const directory = path.join(root, 'plugins');
   const integration = process.env.DEVKIT_TEST_PLUGINS === '1';
   const plugins = integration
-    ? configureOfficialPlugins(directory,{catalogFile:integrationCatalog})
-    : createOfficialPluginStore({ directory, catalogFile: integrationCatalog });
+    ? configureOfficialPlugins(directory,await fixtureOptions(root))
+    : createOfficialPluginStore({ directory, ...await fixtureOptions(root) });
   let createTodoLists;
   if (integration) {
-    const { testPackage } = await fromHost("scripts/test-plugins.mjs");
     await plugins.importFile(await testPackage('documents'));
     await plugins.importFile(await testPackage('project-todos'));
     await plugins.importFile(await testPackage('linux-manual'));

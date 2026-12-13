@@ -1,20 +1,20 @@
 import './workspace.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
-import { JsonValuePreview } from './JsonViewer';
-import { useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
-import { Modal } from './project-components';
+import { JsonValuePreview } from 'devkit:v1/JsonViewer';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
+import { Modal } from 'devkit:v1/forms';
 import { Fragment, useLayoutEffect, useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Database, FolderOpen, Play, Plus, RefreshCw, Save, Search, Trash2, Zap } from 'lucide-react';
-import SegmentedControl from './SegmentedControl';
-import { MotionButton } from './Motion';
-import { OpsEditor, EditorInput, EditorAction } from './OpsEditor';
-import Skeleton from './Skeleton';
-import { copyText } from './motion-primitives';
-import { isOpsDesktop, opsRequest } from './ops-api';
-import { saveText } from './files';
-import { csv } from './analysis/tabular';
-import { useInputSeed, type InputSeed } from './useInputSeed';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { MotionButton } from 'devkit:v1/Motion';
+import { OpsEditor, EditorInput, EditorAction } from 'devkit:v1/OpsEditor';
+import Skeleton from 'devkit:v1/Skeleton';
+import { copyText } from 'devkit:v1/clipboard';
+import { isOpsDesktop, opsRequest } from 'devkit:v1/operations';
+import { saveText } from 'devkit:v1/files';
+import { csv } from 'devkit:v1/csv';
+import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
 type Connection = {
   id: string; name: string; engine: 'redis' | 'sqlite' | 'mysql' | 'postgresql';

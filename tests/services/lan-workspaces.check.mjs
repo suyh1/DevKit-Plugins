@@ -1,5 +1,5 @@
 import { fromHost, hostDependency } from './host.mjs';
-const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
+const {fixtureOptions,testPackage}=await fromHost("scripts/test-plugins.mjs");
 import { fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
@@ -176,9 +176,8 @@ serviceTest('shared host editing and SSH/SFTP use write-only credentials and pri
   await data('test', { id: filesHost.id, fingerprint: offered.fingerprint });
   assert.equal((await request('file-open', { id: filesHost.id }, guest)).status, 403);
   if (process.env.DEVKIT_TEST_PLUGINS === '1') {
-    const { testPackage } = await fromHost("scripts/test-plugins.mjs");
     const { createOfficialPluginStore } = await fromHost("server/official-plugins.mjs");
-    const plugins = createOfficialPluginStore({ directory: path.join(directory, 'plugins'), catalogFile: integrationCatalog });
+    const plugins = createOfficialPluginStore({ directory: path.join(directory, 'plugins'), ...await fixtureOptions(directory) });
     await plugins.importFile(await testPackage('project-archive'));
     const { createProjectArchive } = await serviceFixture('project-archive');
     const archive = await createProjectArchive(directory, lan, plugins);

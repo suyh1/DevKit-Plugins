@@ -23,8 +23,8 @@ async function fixture(t) {
     },
   };
   const host = {
-    './Confirmation': { useConfirmation: () => async () => true },
-    './ops-api': { async opsRequest(module, action, input) {
+    'devkit:v1/Confirmation': { useConfirmation: () => async () => true },
+    'devkit:v1/operations': { async opsRequest(module, action, input) {
       assert.equal(module, 'env-vault');
       state.operations.push([action, input]);
       if (action === 'revisions') return { version: state.set.version, revisions: state.set.revisions };

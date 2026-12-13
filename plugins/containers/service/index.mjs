@@ -5,9 +5,9 @@ export async function open({ directory, section, managers, plugins, roots }) {
   return createContainersManager(directory);
 }
 
-export async function desktop(manager, action, value, { dialog, window, section }) {
+export async function desktop(manager, action, value, { dialog, section }) {
   if (action === 'pick-directory') {
-    const result = await dialog.showOpenDialog(window, { title: '选择 Compose 项目目录', properties: ['openDirectory'] });
+    const result = await dialog.showOpenDialog({ title: '选择 Compose 项目目录', properties: ['openDirectory'] });
     return { data: result.canceled ? '' : result.filePaths[0] || '' };
   }
   return { data: await manager.request(action, value) };

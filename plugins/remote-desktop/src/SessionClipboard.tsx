@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { copyText } from './motion-primitives';
+import { copyText } from 'devkit:v1/clipboard';
 import { checkText, type ClipboardProtocol } from './clipboard-formats';
 import { readSessionClipboard } from './remote-clipboard';
 

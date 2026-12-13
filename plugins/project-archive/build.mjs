@@ -42,3 +42,5 @@ export async function buildPlugin() {
     'licenses/modern-tar.txt': (await readFile(license, 'utf8')).replaceAll('\r\n', '\n'),
   };
 }
+
+export const requiredFiles = () => ['ui.css','server/project-archive.mjs'];

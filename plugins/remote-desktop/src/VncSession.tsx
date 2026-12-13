@@ -1,15 +1,15 @@
-import { SessionTools, SessionToolGroup } from './SessionDock';
+import { SessionTools, SessionToolGroup } from 'devkit:v1/SessionDock';
 import { useEffect, useRef, useState } from 'react';
 import RFB from './vnc-rfb';
 import { dibToPng, pngToDib } from './vnc-bitmap';
-import type { LanHost } from './lan-api';
+import type { ConnectionSummary } from 'devkit:v1/connections';
 import { VncChannel } from './vnc-channel';
-import SegmentedControl from './SegmentedControl';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
 
 import { bindRemoteClipboard, copyScreen } from './remote-clipboard';
 
 const fieldLabels: Record<string, string> = { username: '用户名', password: 'VNC 密码', target: '目标' };
-export default function VncSession({ id, portal = false, onHostsChanged }: { id: string; portal?: boolean; onHostsChanged: (hosts: LanHost[]) => void }) {
+export default function VncSession({ id, portal = false, onHostsChanged }: { id: string; portal?: boolean; onHostsChanged: (hosts: ConnectionSummary[]) => void }) {
   const submitCredentials = useRef<(values: Record<string, string>, remember: boolean) => void>(() => {});
   const savedPassword = useRef('');
   const viewport = useRef<HTMLDivElement>(null), client = useRef<RFB | undefined>(undefined);

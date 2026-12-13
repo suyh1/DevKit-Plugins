@@ -1,12 +1,12 @@
-import { TextArea } from './TextControl';
+import { TextArea } from 'devkit:v1/TextControl';
 import { useEffect, useId, useState } from 'react';
 import { Braces, RefreshCw } from 'lucide-react';
-import { collab } from './collab-api';
+import { collab } from 'devkit:v1/collaboration';
 import { resolveSchemaObject } from '../schema-reference.mjs';
 import { validField, type FieldHint } from '../mock-request.mjs';
-import CodeEditor from './CodeEditor';
-import SegmentedControl from './SegmentedControl';
-import Skeleton from './Skeleton';
+import CodeEditor from 'devkit:v1/CodeEditor';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import Skeleton from 'devkit:v1/Skeleton';
 
 export type ResponseBody = {
   format: string;

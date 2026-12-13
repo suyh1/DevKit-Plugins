@@ -1,6 +1,5 @@
 import { declaration } from './taxonomy.mjs';
-import { validateVariants } from '../sdk/plugin-contract-v2.mjs';
-import { searchFiles } from '../plugins/task-search/build.mjs';
+import { entryKey, validateVariants, themePreview } from '../sdk/plugin-contract-v2.mjs';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -39,8 +38,8 @@ export async function verify({ development = false } = {}) {
       if (item.capability !== 'tool-worker-v1' || item.apiVersion !== 3 || !Array.isArray(item.tools) || !item.tools.length)
         throw new Error('Invalid tool contract: ' + item.id);
       for (const tool of item.tools) {
-        if (!/^[a-z][a-z0-9-]+$/.test(tool) || tools.has(tool)) throw new Error('Invalid or duplicate tool: ' + tool);
-        tools.add(tool);
+        if (!/^[a-z][a-z0-9-]+$/.test(tool) || tools.has(entryKey(item, 'tools', tool))) throw new Error('Invalid or duplicate tool: ' + tool);
+        tools.add(entryKey(item, 'tools', tool));
       }
     }
     if (!Object.hasOwn(categories, item.category) || categories[item.category].zh !== item.categoryName ||
@@ -79,16 +78,24 @@ export async function verify({ development = false } = {}) {
       throw new Error('Invalid service module in ' + filename);
     const required = item.kind === 'theme' ? item.contributes.themes.flatMap(v=>[v.light,v.dark])
       : item.kind === 'ui' ? item.contributes.ui.map(v=>v.layout)
-      : item.capability === 'workspace-ui-v1' ? ['ui.js', ...(['documents','git'].includes(id) ? ['ui.css'] : [])]
-      : id === 'mock-data' ? ['tool.js','server/mock-service.mjs','package.json']
-      : id === 'linux-manual' ? ['manual.json']
-      : id === 'project-archive' ? ['ui.js','ui.css','server/project-archive.mjs']
-      : item.kind === 'driver' ? ['server/driver.mjs','server/serial.cjs','server/binding.node', ...(item.id.includes('-linux-') ? ['server/binding-musl.node'] : [])]
-      : item.apiVersion === 4 ? ['server/driver.mjs']
-      : item.kind === 'tool' ? ['tool.js'] : id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
-      ? ['ui.js','ui.css','server/todo-lists.mjs','shared/todo-text.mjs'] : ['runtime.gz','LICENSE'];
-    if (declarations.get(id).components && existsSync(path.join(root,'plugins',declarations.get(id).id,'src','workspace.css'))) required.push('ui.css');
+      : item.kind === 'workspace' ? ['ui.js']
+      : item.kind === 'driver' || item.kind === 'protocol' ? ['server/driver.mjs']
+      : item.kind === 'tool' ? ['tool.js', ...(item.panels ? ['ui.js'] : [])]
+      : item.kind === 'enhancement' ? ['worker.js']
+      : item.kind === 'runtime' ? ['runtime.gz','LICENSE'] : [];
+    const spec = declarations.get(id);
+    if (spec.styles || spec.components && existsSync(path.join(root,'plugins',spec.id,'src','workspace.css'))) required.push('ui.css');
+    if (existsSync(path.join(root, 'plugins', spec.id, 'build.mjs'))) {
+      const { requiredFiles } = await import('../plugins/' + spec.id + '/build.mjs');
+      if (requiredFiles) required.push(...requiredFiles(item.platforms[0]));
+    }
     for (const member of required) if (!zip.file(member)) throw new Error('Missing ' + member);
+    if (item.kind==='theme') {
+      const previews=await Promise.all(item.contributes.themes.map(async v=>({id:v.id,
+        light:themePreview(JSON.parse(await zip.file(v.light).async('string'))),
+        dark:themePreview(JSON.parse(await zip.file(v.dark).async('string')))})));
+      if (!isDeepStrictEqual(item.themePreviews,previews)) throw Error('Incorrect signed theme preview: '+id);
+    }
     console.log(item.sha256 === pins[id]?.sha256 ? 'Verified' : 'Development only', filename, item.sha256);
   }
   if (remaining.size || expected.size) throw new Error('Incomplete catalog');

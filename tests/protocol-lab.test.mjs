@@ -11,8 +11,8 @@ test('outgoing content, mode and destination stay together through driver remova
   ];
   const sent = [];
   const { container, window, render } = await mountWorkspace(t, 'protocol-lab', { protocols }, {
-    './Confirmation': { useConfirmation: () => async () => true },
-    './ops-api': { async opsRequest(module, action, input) {
+    'devkit:v1/Confirmation': { useConfirmation: () => async () => true },
+    'devkit:v1/operations': { async opsRequest(module, action, input) {
       assert.equal(module, 'protocol-lab');
       if (action === 'send') sent.push(input);
       if (action === 'remove-profile') profiles = profiles.filter(p => p.id !== input.id);

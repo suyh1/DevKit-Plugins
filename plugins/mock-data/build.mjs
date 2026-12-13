@@ -21,3 +21,5 @@ export async function buildPlugin() {
     throw Error('Unexpected dependency in the Mock service');
   return { ...files, 'package.json': '{"type":"module"}\n', 'server/mock-service.mjs': entry.code };
 }
+
+export const requiredFiles = () => ['server/mock-service.mjs','package.json'];

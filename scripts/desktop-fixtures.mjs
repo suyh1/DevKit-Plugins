@@ -3,8 +3,12 @@ import {generateKeyPairSync,sign,randomUUID} from 'node:crypto';
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import path from 'node:path';
 import {upgradeFixtures} from './upgrade-fixtures.mjs';
+import {createThemeFixtures} from './theme-fixtures.mjs';
+import {createLayoutFixtures} from './layout-fixtures.mjs';
 import JSZip from 'jszip';
 import {pack,digest} from '../sdk/package.mjs';
+import {serviceFixtures} from './service-fixtures.mjs';
+import {base} from './descriptors.mjs';
 
 const [destination]=process.argv.slice(2);
 if(!path.isAbsolute(destination))throw Error('Use an empty absolute test directory');
@@ -17,6 +21,8 @@ function seal({schema,plugins}) {
   return {...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')};
 }
 await save('trust.json',{key:publicKey.export({type:'spki',format:'pem'})});
+await createLayoutFixtures(destination,seal);
+await createThemeFixtures(destination,seal);
 const changed=await upgradeFixtures(destination);
 for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['after',changed,'dev-plugins.json']]) {
   const out=path.join(destination,dir);
@@ -39,13 +45,13 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
         command:(manager,args)=>manager.request('repeat',{text:args[0]})
       };
     }`;
-    const ui=`export const bindings=['react','./workspace-remote'];
+    const ui=`export const bindings=['react','devkit:v1/remote'];
       export function createWorkspace(api){
         const {createElement:h,useState}=api.react;
         return { RepeatPanel:({access,section,portal})=>{
           const [result,setResult]=useState('');
           const [text,setText]=useState('hello');
-          const run=async()=>{try{setResult(portal?(await api['./workspace-remote'].remoteRequest(section,'repeat',{text})).output:text.repeat(2))}
+          const run=async()=>{try{setResult(portal?(await api['devkit:v1/remote'].remoteRequest(section,'repeat',{text})).output:text.repeat(2))}
             catch(error){setResult(error.message)}};
           return h('section',{className:'workspace-banner','data-test-repeat':'',style:{display:'grid',gap:'16px',minWidth:0}},
             h('h1',null,'复写工作区'),h('p',null,'输入文字，点击复写可将原文连续输出两次。'),
@@ -69,6 +75,26 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
     manifest.translations={categories:{'trial.repeat':['复写','Repeat']},domains:{text:['文本','Text']},
       'entry-groups':{tools:['工具','Tools'],workspaces:['工作区','Workspaces']}};
     const archive=await pack(out,manifest,files);
+    // Two real packages, same tool, same workspace, same operation, distinct results.
+    const twins=path.join(destination,'namesakes');
+    await mkdir(twins);
+    const samples=[];
+    for(const name of ['alpha','beta']){
+      const identity='mirror-'+name;
+      const code={...files,
+        'tool.js':`self.onmessage=({data})=>self.postMessage({output:data.id==='mirror'?'${name} '+data.input:'wrong entry'})`,
+        'ui.js':ui.replace('复写工作区',name+' 工作区'),
+        'server/service.mjs':service.replace('body.text.repeat(2)',JSON.stringify(name+' ')+'+body.text')};
+      const variant={...manifest,id:identity,logicalId:identity,tools:['mirror'],name:name+' 样本',nameEn:name,
+        primaryEntry:'tools/mirror',contributes:{tools:['mirror'],workspaces:['mirror']},
+        actions:[{...manifest.actions[0],entry:'workspaces/mirror'}],
+        service:{version:1,digest:digest(Buffer.from(code['server/service.mjs']))},
+        desktop:[{...manifest.desktop[0],id:'mirror',name:name+' 工作区',guide:{...guide,id:'mirror',summary:name+' 说明'}},
+          {...manifest.desktop[1],id:'mirror',name:name+' 样本',commands:[name+' 样本','镜像']}]};
+      const file=await pack(twins,variant,code);
+      samples.push({...variant,...file,url:base+file.filename});
+    }
+    await save('namesakes/official-plugins.json',seal({schema:2,plugins:samples}));
     const splitDir=path.join(destination,'split');
     await mkdir(splitDir);
     const split={...manifest,version:'1.1.0',category:'trial.write',categoryName:'写入',categoryEn:'Write',
@@ -85,6 +111,11 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
 
 // Test-only patch versions. No source version or release registry is modified.
 if (process.argv.includes('--matrix')) {
+  await serviceFixtures(destination,seal);
+  const runtimes=(await read('dist/official-plugins.json')).plugins.filter(p=>p.logicalId==='ssh-node');
+  await mkdir(path.join(destination,'runtimes'));
+  for(const item of runtimes) await copyFile(path.join('dist',item.filename),path.join(destination,'runtimes',item.filename));
+  await save('runtimes/official-plugins.json',seal({schema:2,plugins:runtimes}));
   const target = process.platform + '-' + process.arch;
   const baseline = [], candidates = [];
   const themeDir=path.join(destination,'theme-update');

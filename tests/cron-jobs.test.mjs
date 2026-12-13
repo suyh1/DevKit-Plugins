@@ -8,7 +8,7 @@ test('a failed pause shows the host warning until a durable retry, and history r
   const job = { id: 'daily', name: '日报', schedule: '0 9 * * *', command: 'echo test', enabled: true };
   const data = { jobs: [job], history: [], pauseWarning: '', historyWarning: '' };
   const { container, render } = await mountWorkspace(t, 'cron-jobs', {}, {
-    './ops-api': { async opsRequest(module, action, payload) {
+    'devkit:v1/operations': { async opsRequest(module, action, payload) {
       assert.equal(module, 'cron-jobs');
       if (action !== 'get') calls.push([action, payload]);
       if (action === 'toggle') {

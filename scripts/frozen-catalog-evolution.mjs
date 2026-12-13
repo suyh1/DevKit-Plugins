@@ -1,11 +1,11 @@
 // Exercise the public store in an already extracted service. No rebuild or edits to the host.
-import { createHash, generateKeyPairSync, sign, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {pack} from '../sdk/package.mjs';
+import {signedFixture} from './service-fixtures.mjs';
 
 const [root]=process.argv.slice(2);
 const modulePath=name=>path.join(root,name+'.mjs');
@@ -16,43 +16,33 @@ const before=await hashes();
 const {configureOfficialPlugins}=await import(pathToFileURL(modulePath(storeModule)));
 const {filterCatalog}=await import(pathToFileURL(modulePath(contract)));
 const {validateCatalog,supportedPlugin}=await import(pathToFileURL(modulePath('server/plugin-catalog')));
-const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+const library=process.env.DEVKIT_MATRIX_PACKAGES;
 const dir=await mkdtemp(path.join(tmpdir(),'devkit-catalog-evolution-'));
 const steps=[];
 try {
-  const store=configureOfficialPlugins(path.join(dir,'profile'),{publicKey,fetchPackage:()=>assert.fail('No network')});
-  const id='trial-'+randomUUID().replaceAll('-','');
-  const original='trial.repeat',secondary='trial.echo',merged='trial.unified';
-  const manifest={id,logicalId:id,publisher:'suyh1',format:2,kind:'tool',tools:[id],apiVersion:3,capability:'tool-worker-v1',
-    name:'复写验证',nameEn:'Repeat',description:'复写输入',descriptionEn:'Repeat input',icon:'code',domains:['text'],
-    primaryEntry:'tools/'+id,contributes:{tools:[id]},outcome:'复写文本',platforms:['all'],
-    permissions:[{id:'repeat',label:'复写',risk:'write'}],actions:[{id:'repeat',permission:'repeat',scope:'own',
-      entry:'tools/'+id,write:true,surfaces:['portal'],maxBytes:100}]};
-  const create=async (version,category,zh,en,extra={})=>{
-    const pkg={...manifest,version,category,categoryName:zh,categoryEn:en,taxonomyVersion:category===merged?'3.0':'2.1',
-      translations:{categories:{[category]:[zh,en]},...(category===merged?{categoryAliases:{[merged]:[original,secondary]}}:{})},...extra};
+  const store=configureOfficialPlugins(path.join(dir,'profile'),{fetchPackage:()=>assert.fail('No network')});
+  const load=async version=>{
+    const {item,file,catalog}=await signedFixture(library,'evolution/'+version);
     const folder=await mkdtemp(path.join(dir,'offline-'));
-    const archive=await pack(folder,pkg,{'tool.js':'export default t=>t.repeat(2)'});
-    const item={...pkg,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename};
-    const data={schema:2,plugins:[item]};
-    await writeFile(path.join(folder,'official-plugins.json'),JSON.stringify({...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')}));
-    const file=path.join(folder,item.filename);
-    const [verified]=validateCatalog(JSON.parse(await readFile(path.join(folder,'official-plugins.json'))),publicKey);
-    assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'),verified.sha256);
+    const copy=path.join(folder,item.filename);
+    const [verified]=validateCatalog(JSON.parse(catalog));
+    const bytes=await readFile(file);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),verified.sha256);
     assert.equal(supportedPlugin(verified),item.apiVersion===3);
-    return {item,file};
+    await writeFile(copy,bytes);
+    await writeFile(path.join(folder,'official-plugins.json'),catalog);
+    return {item,file:copy};
   };
-  const initial=await create('1.0.0',original,'复写','Repeat');
-  const rename=await create('1.1.0',original,'重复文本','Repeat text');
-  const merge=await create('2.0.0',merged,'重复与回声','Repeat and echo');
-  const unsupported=await create('3.0.0',merged,'重复与回声','Repeat and echo',{capability:'tool-worker-v99',apiVersion:99});
+  const original='trial.repeat',secondary='trial.echo',merged='trial.unified';
+  const initial=await load('1.0.0'),rename=await load('1.1.0'),merge=await load('2.0.0'),unsupported=await load('3.0.0');
+  const id=initial.item.id;
   let registry;
   const check=async (op,{item},filters)=>{
     const active=store.current(id);
     assert.equal(active.sha256,item.sha256);
     assert.equal(active.categoryName,item.categoryName);
     assert.deepEqual(active.translations.categories[active.category],[item.categoryName,item.categoryEn]);
-    assert.deepEqual(active.permissions,manifest.permissions);
+    assert.deepEqual(active.permissions,initial.item.permissions);
     registry??=store.snapshot().registry;
     assert.deepEqual(store.snapshot().registry,registry);
     for(const category of filters){
@@ -78,9 +68,8 @@ try {
         const fn=await import(pathToFileURL(store.publicFile(id,'tool.js')));
         assert.equal(fn.default('active'),'activeactive');
       });
-      const duplicate={schema:2,plugins:[initial.item,initial.item]};
-      const proof={...duplicate,signature:sign(null,Buffer.from(JSON.stringify(duplicate)),privateKey).toString('base64')};
-      assert.throws(()=>validateCatalog(proof,publicKey),/duplicate platform|重复/);
+      const proof=JSON.parse(await readFile(path.join(library,'evolution','duplicate.json')));
+      assert.throws(()=>validateCatalog(proof),/duplicate platform|重复/);
       const bytes=await readFile(pkg.file);
       const corrupted=Buffer.from(bytes);
       corrupted[0]^=1;

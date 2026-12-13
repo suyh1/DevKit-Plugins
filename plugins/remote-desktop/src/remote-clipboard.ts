@@ -1,11 +1,11 @@
-import { lanRequest } from './lan-api';
+import { lanRequest, hasDesktopConnections, desktopPlatform } from 'devkit:v1/connections';
 
 import { checkText, type ClipboardProtocol } from './clipboard-formats';
 
 type PasteContent = { kind: 'text'; text: string } | { kind: 'files'; files?: File[] } | { kind: 'png'; bytes: ArrayBuffer };
 
 export async function writeSessionImage(blob: Blob) {
-  if (window.devkitDesktop?.lanHosts) return lanRequest('clipboard-write-image', await blob.arrayBuffer());
+  if (hasDesktopConnections()) return lanRequest('clipboard-write-image', await blob.arrayBuffer());
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
 }
 
@@ -17,7 +17,7 @@ export function downloadBlob(blob: Blob, name: string) {
 
 export async function copyScreen(png: Promise<Blob>, notice: (message: string) => void) {
   try {
-    if (!window.devkitDesktop?.lanHosts && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined')
+    if (!hasDesktopConnections() && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined')
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
     else await writeSessionImage(await png);
     notice('远端画面已复制到本机。');
@@ -29,7 +29,7 @@ export async function copyScreen(png: Promise<Blob>, notice: (message: string) =
 
 
 export async function readSessionClipboard(): Promise<string> {
-  return window.devkitDesktop?.lanHosts ? lanRequest<string>('clipboard-read') : navigator.clipboard.readText();
+  return hasDesktopConnections() ? lanRequest<string>('clipboard-read') : navigator.clipboard.readText();
 }
 
 // LAN HTTP pages can write during a recent user gesture through the native copy event.
@@ -65,7 +65,7 @@ function copyWithEvent(text: string, onTemporaryFocus?: (active: boolean) => voi
 }
 
 function isMacHost() {
-  return window.devkitDesktop?.platform === 'darwin' || /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  return desktopPlatform() === 'darwin' || /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 }
 
 function clipboardLetter(event: KeyboardEvent): 'c' | 'v' | null {
@@ -137,7 +137,7 @@ export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, 
     lastCopyAt = performance.now();
     pending = { cancel() {} };
     // Start the secure-browser write while the key gesture is live. Resolve it with the new remote selection.
-    if (!window.devkitDesktop?.lanHosts && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+    if (!hasDesktopConnections() && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
       const item = pending;
       const data = new Promise<Blob>((resolve, reject) => {
         item.deliver = text => resolve(new Blob([text], { type: 'text/plain' }));
@@ -194,7 +194,7 @@ export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, 
     notice('');
     const shift = event.shiftKey || !!terminalShortcuts?.();
     if (letter === 'c') { event.preventDefault(); beginCopy(shift, macCmd); }
-    else if (window.devkitDesktop?.lanHosts) { event.preventDefault(); lastDesktopPasteAt = performance.now(); paste(lanRequest<PasteContent>('clipboard-content'), shift, macCmd); }
+    else if (hasDesktopConnections()) { event.preventDefault(); lastDesktopPasteAt = performance.now(); paste(lanRequest<PasteContent>('clipboard-content'), shift, macCmd); }
     else {
       // In a browser let Ctrl+V / Cmd+V dispatch its trusted paste event, including on ordinary LAN HTTP.
       // Fall back to Clipboard API if the browser suppresses paste on Ctrl+Shift+V over a non-editable canvas.
@@ -229,7 +229,7 @@ export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, 
     clearPendingBrowserPaste();
     const shift = pendingPaste?.shift ?? (!!terminalShortcuts?.() || (protocol !== 'web-rdp' && (held.has('ShiftLeft') || held.has('ShiftRight'))));
     const releaseMeta = pendingPaste?.releaseMeta ?? isMacHost();
-    if (window.devkitDesktop?.lanHosts) {
+    if (hasDesktopConnections()) {
       if (performance.now() - lastDesktopPasteAt < 120) return;
       paste(lanRequest<PasteContent>('clipboard-content'), shift, releaseMeta);
       return;
@@ -274,7 +274,7 @@ export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, 
       const problem = checkText(text, protocol === 'web-rdp' ? 'web-vnc' : protocol);
       if (problem) { item?.cancel(); notice(problem); return; }
       try {
-        if (window.devkitDesktop?.lanHosts) { await lanRequest('clipboard-write', text); return; }
+        if (hasDesktopConnections()) { await lanRequest('clipboard-write', text); return; }
         if (item?.deliver) {
           item.deliver(text);
           if (await item.written) return;

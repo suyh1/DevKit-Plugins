@@ -1,5 +1,5 @@
 import { fromHost } from './host.mjs';
-const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
+const {fixtureOptions,testPackage}=await fromHost("scripts/test-plugins.mjs");
 import { fixture as serviceFixture, serviceTest, createOpsHub } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ serviceTest('W01 traffic-proxy forwards live HTTP, injects chaos status & JSON p
   await new Promise((r) => upstream.listen(0, '127.0.0.1', r));
   const upPort = upstream.address().port;
   const plugins = process.env.DEVKIT_TEST_PLUGINS === '1'
-    ? createOfficialPluginStore({directory: path.join(dir, 'plugins'), catalogFile: integrationCatalog})
+    ? createOfficialPluginStore({directory: path.join(dir, 'plugins'), ...await fixtureOptions(dir)})
     : undefined;
   const collab = await mockFixture(dir, plugins);
   const mgr = await createTrafficProxy(dir, { collab: () => collab });
@@ -66,7 +66,6 @@ serviceTest('W01 traffic-proxy forwards live HTTP, injects chaos status & JSON p
     const capture = state.captures.find(item => item.method === 'GET' && item.status === 200);
     await assert.rejects(mgr.request('save-to-mock', { id: capture.id }), /Mock 数据与接口/);
     if (plugins) {
-      const { testPackage } = await fromHost('scripts/test-plugins.mjs');
       await plugins.importFile(await testPackage('mock-data'));
       const saved = await mgr.request('save-to-mock', { id: capture.id });
       const rule = await collab.request('mock', 'read', { id: saved.id });
@@ -331,11 +330,10 @@ serviceTest('W02 incident-blackbox captures redacted multi-module snapshot, alig
     const md = await mgr.request('export-markdown', { id: snapId });
     assert.match(md.text, /故障复盘报告 · 支付超时排查/);
     assert.match(md.text, /连接池耗尽导致上游 502/);
-    const optional = createOfficialPluginStore({directory:path.join(dir,'extensions'),catalogFile:integrationCatalog});
+    const optional = createOfficialPluginStore({directory:path.join(dir,'extensions'),...await fixtureOptions(dir)});
     const linked = await createIncidentBlackbox(dir, {knowledge:()=>kb, plugins:optional});
     await assert.rejects(() => linked.request('save-to-knowledge', {id:snapId}), /启用.*导出 Markdown/);
     if (process.env.DEVKIT_TEST_PLUGINS === '1') {
-      const { testPackage } = await fromHost('scripts/test-plugins.mjs');
       await optional.importFile(await testPackage('documents'));
     }
     const writer = optional.has('documents') ? linked : mgr;

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Save, Trash2 } from 'lucide-react';
-import { Modal, ModalCancel } from './project-components';
-import { useConfirmation } from './Confirmation';
-import { opsRequest } from './ops-api';
-import { MotionButton } from './Motion';
+import { Modal, ModalCancel } from 'devkit:v1/forms';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { opsRequest } from 'devkit:v1/operations';
+import { MotionButton } from 'devkit:v1/Motion';
 import type { ProxyProfile, ProxyState } from './TrafficProxyWorkspace';
 
 function draftFor(profile?: ProxyProfile) {

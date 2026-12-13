@@ -35,6 +35,7 @@
       "name": "HTTP 代理与故障注入",
       "description": "管理多个可同时运行的 HTTP 反向代理，按代理查看联调流量，按路径注入延迟抖动、状态码、弱网限速、TCP 断流或 JSON 改写，一键导出 HAR 或固化为 Mock。",
       "section": "api-data",
+      "auditLabels": { "save-to-mock": "转存为模拟接口" },
       "readLabel": "HTTP 代理和抓包记录",
       "grants": [
         {

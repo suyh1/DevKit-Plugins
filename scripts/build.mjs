@@ -1,18 +1,13 @@
 import { declaration } from './taxonomy.mjs';
-import { validateVariants, validateTokens, validateLayout } from '../sdk/plugin-contract-v2.mjs';
+import { validateVariants, themePreview, validateLayout } from '../sdk/plugin-contract-v2.mjs';
 import { buildClient } from './build-client.mjs';
 import { buildService } from './build-service.mjs';
 import { buildWorkspace } from './build-workspace.mjs';
 import { buildTool } from './build-tool.mjs';
-import { buildSearch } from '../plugins/task-search/build.mjs';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { tmpdir } from 'node:os';
 import { pack, json, writeOutput } from '../sdk/package.mjs';
-import { buildTodoPlugin } from '../plugins/project-todos/build.mjs';
-import { mermaidFiles } from '../plugins/mermaid/build.mjs';
-import { stageSshNode, runtimeFiles, sshNodeVersion } from '../plugins/ssh-node/build.mjs';
-import { sshNodeRuntimes } from '../plugins/ssh-node/runtimes.mjs';
 import { out } from './catalog.mjs';
 import { buildDevOutput } from './dev-output.mjs';
 import { packageUrl, descriptors, readJson, root, targets } from './descriptors.mjs';
@@ -70,47 +65,28 @@ async function buildPackages(directory) {
       const files = {};
       const assets = spec.kind === 'theme' ? spec.contributes.themes.flatMap(v=>[v.light,v.dark]) : spec.contributes.ui.map(v=>v.layout);
       for (const file of assets) files[file] = json(await readJson(path.join(root,'plugins',id,file)));
-      for(const v of spec.contributes.themes ?? []) for(const mode of ['light','dark']) validateTokens(JSON.parse(files[v[mode]]));
+      const themePreviews=spec.contributes.themes?.map(v=>({id:v.id,
+        light:themePreview(JSON.parse(files[v.light])),dark:themePreview(JSON.parse(files[v.dark]))}));
       for(const v of spec.contributes.ui ?? []) validateLayout(v,JSON.parse(files[v.layout]));
-      await add(spec,id,version,name,files);
-    } else if (spec.capability === 'workspace-ui-v1') {
-      await add(spec, id, version, name, await buildWorkspace(spec));
-    } else if (spec.apiVersion === 4 || ['protobuf', 'mock-data'].includes(id)) {
-      const { buildPlugin } = await import('../plugins/' + id + '/build.mjs');
+      await add(spec,id,version,name,files,themePreviews ? {themePreviews} : {});
+    } else if (existsSync(path.join(root, 'plugins', id, 'build.mjs'))) {
+      const builder = await import('../plugins/' + id + '/build.mjs');
+      await builder.prepare?.();
       for (const target of spec.targets || [null]) {
         const label = targets[target];
         if (target && !label) throw new Error('Unknown target: ' + target);
+        const extra = target ? { platforms: [target], targetName: label } : {};
+        if (spec.kind === 'runtime') {
+          const { nodeVersion, nodeSha256 } = builder.runtimeInfo(target);
+          Object.assign(extra, { nodeVersion, nodeSha256 });
+        }
         await add(spec, target ? id + '-' + target : id, version, target ? name + '（' + label + '）' : name,
-          await buildPlugin(target), target ? {platforms:[target], targetName:label} : {});
+          await builder.buildPlugin(target), extra);
       }
+    } else if (spec.capability === 'workspace-ui-v1' && spec.apiVersion === 4 && spec.kind === 'workspace') {
+      await add(spec, id, version, name, await buildWorkspace(spec));
     } else if (spec.kind === 'tool' && spec.apiVersion === 3 && spec.capability === 'tool-worker-v1') {
       await add(spec, id, version, name, await buildTool(root,spec));
-    } else if (id === 'task-search') {
-      await add(spec, id, version, name, await buildSearch());
-    } else if (id === 'mermaid') {
-      const mermaid = await mermaidFiles();
-      await add(spec, id, version, name, mermaid.files);
-    } else if (id === 'project-todos') {
-      const scratch = await mkdtemp(path.join(tmpdir(), 'devkit-todo-plugin-'));
-      try {
-        await buildTodoPlugin(scratch);
-        const files = {};
-        for (const file of await readdir(scratch, { recursive: true, withFileTypes: true })) {
-          if (file.isDirectory()) continue;
-          if (!file.isFile()) throw new Error('Unexpected build output: ' + file.name);
-          const source = path.join(file.parentPath, file.name);
-          const key = path.relative(scratch, source).split(path.sep).join('/');
-          files[key] = (await readFile(source, 'utf8')).replaceAll('\r\n', '\n');
-        }
-        await add(spec, id, version, name, files);
-      } finally { await rm(scratch, { recursive: true, force: true, maxRetries: 2 }); }
-    } else if (id === 'ssh-node') {
-      await stageSshNode();
-      for (const target of spec.targets) {
-        const label = targets[target];
-        await add(spec, id + '-' + target, version, name + '（' + label + '）',
-          await runtimeFiles(target), { platforms: [target], targetName: label, nodeVersion: sshNodeVersion, nodeSha256: sshNodeRuntimes[target].sha256 });
-      }
     } else throw new Error('Missing builder for ' + id);
   }
   validateVariants(plugins);

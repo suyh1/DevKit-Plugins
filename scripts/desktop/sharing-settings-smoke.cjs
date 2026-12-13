@@ -412,7 +412,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await wait('document.querySelector(".td-editor .cm-content")?.textContent.includes("Archive:")');
       const sourceLines = '[...document.querySelectorAll(".td-editor .cm-line")].map(line => line.textContent)';
       const originalDraft = await js(sourceLines);
-      const retained = 'document.querySelector(".todo-draft-notice")?.textContent.includes("保留了未保存的编辑")';
+      const retained = 'document.querySelector(".plugin-draft-notice")?.textContent.includes("保留了未保存的编辑")';
       const hiddenTodo = '!document.querySelector("#tab-project-todos, #panel-project-todos")';
       await desktopPlugin('disable');
       await wait(`${retained} && ${hiddenTodo}`);
@@ -422,12 +422,12 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         assert.equal(options.defaultPath, '本机清单.todo');
         return { canceled: false, filePath: exportedFile };
       };
-      await click('导出草稿', '.todo-draft-notice button');
-      await wait('document.querySelector(".todo-draft-notice [role=status]")?.textContent.includes("已保存")');
+      await click('导出草稿', '.plugin-draft-notice button');
+      await wait('document.querySelector(".plugin-draft-notice [role=status]")?.textContent.includes("已保存")');
       assert.equal(await fs.readFile(exportedFile, 'utf8'), originalDraft.join('\n'));
       await desktopPlugin('import');
       await navigate('待办清单');
-      await wait('!document.querySelector(".todo-draft-notice")');
+      await wait('!document.querySelector(".plugin-draft-notice")');
       await wait('document.querySelector(".td-sheet-head")?.textContent.includes("草稿 · 未保存")');
       await js('document.querySelector(".td-toolbar .td-more").open = true');
       if (!await js('document.querySelector(".td-toolbar [title=查看原始语法]")?.getAttribute("aria-pressed") === "true"')) {
@@ -520,7 +520,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       const todoEntry = 'document.querySelector(".portal-sidebar .portal-nav-row [title=待办清单]")';
       assert.ok(await web('!' + todoEntry));
       await desktopPlugin('enable');
-      await wait(`!!${todoEntry} && !document.querySelector(".todo-draft-notice")`, web);
+      await wait(`!!${todoEntry} && !document.querySelector(".plugin-draft-notice")`, web);
       if (!await web('!!document.querySelector("#panel-project-todos:not([hidden])")')) await web(todoEntry + '.click()');
       await wait(nameInput + '?.value === "终端启停后继续"', web);
       await click('取消', 'dialog[open] button', web);

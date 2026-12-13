@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { collab, useLive, useOperation } from './collab-api';
-import { lanRequest, type LanHost } from './lan-api';
-import { remoteAccess } from './workspace-remote';
-import SegmentedControl from './SegmentedControl';
+import { isCollabDesktop, collab, useLive, useOperation } from 'devkit:v1/collaboration';
+import { lanRequest } from 'devkit:v1/connections';
+import type { LanHost } from './connection';
+import { remoteAccess } from 'devkit:v1/remote';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
 import RoutingProfileDialog from './RoutingProfileDialog';
-import Skeleton from './Skeleton';
-import { useConfirmation } from './Confirmation';
+import Skeleton from 'devkit:v1/Skeleton';
+import { useConfirmation } from 'devkit:v1/Confirmation';
 
 type Deployment = { id?:string; a?:string; client?:string; networks?:string[]; mode?:string; phase:string; message:string };
 type Snapshot = { a:string; local?:boolean; profile?:string; links:{ address:string; network:string; device:string }[]; networks:string[]; routes:{ network:string; device:string; gateway?:string; metric:number }[]; previousTunnel?:string };
@@ -13,7 +14,7 @@ type Profiles = { profiles:{ id:string; label:string }[] };
 const prefixes = (text:string) => [...new Set(text.trim().split(/[\s,，]+/).filter(Boolean))];
 
 export default function GatewayWorkspace({ active, initial }: { active: boolean; initial:string }) {
-  const desktop = !!window.devkitCollab;
+  const desktop = isCollabDesktop();
   const access = remoteAccess()?.services?.relay;
   const canRead = desktop || access?.control && access.edit;
   const [a,setA] = useState(initial), [snapshot,setSnapshot] = useState<Snapshot>();

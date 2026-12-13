@@ -67,7 +67,8 @@ test('builds selected adapters and new plugins without changing release files or
     const src = 'data:text/javascript;base64,' + await entry.async('base64');
     if (id === 'demo-panel') {
       assert.deepEqual(item.contributes, { workspaces: [id] });
-      const { DemoPanel } = await (await import(src)).createWorkspace({ 'react/jsx-runtime': jsx });
+      const { DemoPanel } = await (await import(src)).createWorkspace({ 'react/jsx-runtime': jsx, 'devkit:v1/timestamp': { localFileTimestamp: () => 'stamp' } });
+      assert.equal(DemoPanel({ active: true }).props.title, 'stamp');
       assert.equal(DemoPanel({ active: true }).props.children, 'Hello, DevKit!');
     } else {
       assert.deepEqual(item.contributes, { tools: [id] });

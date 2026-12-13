@@ -92,7 +92,16 @@ export function createRelay(source, changed, plugins) {
     if (access.sshAllowed === false) fail(403, '使用 A 的 SSH 档案需要远程主机与终端权限。');
     if (!lan) fail(503, 'SSH 主机档案暂不可用。');
     access.authorize?.();
-    return lan.openRelay(rule.hub, rule.sshPort, rule.user);
+    const matches = (await lan.hostRequest('list')).filter(host => host.mode === 'ssh' &&
+      host.address.toLowerCase() === rule.hub.toLowerCase() && host.port === rule.sshPort && (!rule.user || host.user === rule.user));
+    access.authorize?.();
+    if (!matches.length) throw Object.assign(new Error('请在远程主机与终端登记 A 的 SSH 地址、账号并确认指纹。'), { code:'NO_RELAY_PROFILE' });
+    if (matches.length > 1) throw new Error('多个档案匹配，请填写 A 的 SSH 用户名。');
+    const [host] = matches;
+    if (!host.fingerprint) throw new Error('请在远程主机与终端核对并确认 A 的 SSH 指纹。');
+    const { client } = await lan.openSftpConnection(host.id, host);
+    try { access.authorize?.(); return client; }
+    catch (error) { client.destroy(); throw error; }
   }
   async function detect(rule, access) {
     async function check(mode) {

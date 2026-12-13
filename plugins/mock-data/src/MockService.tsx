@@ -1,16 +1,15 @@
 import './workspace.css';
 type HttpDraft = { name: string; config: string };
-import { OptionalPanel } from './project-components';
-import FloatingDetails from './FloatingDetails';
-import Skeleton from './Skeleton';
+import { OptionalPanel } from 'devkit:v1/forms';
+import FloatingDetails from 'devkit:v1/FloatingDetails';
+import Skeleton from 'devkit:v1/Skeleton';
 import { scenarioRules, validField, type FieldHint, type Rule } from '../mock-request.mjs';
 import { resolveSchemaObject } from '../schema-reference.mjs';
 import MockScenarioRules from './MockScenarioRules';
 import MockDatasetEditor, { orderDataset, type Dataset } from './MockDatasetEditor';
-import { TextInput } from './TextControl';
-import type { ApiEndpoint } from '../shared/api-workspace.mjs';
+import { TextInput } from 'devkit:v1/TextControl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { collab, useLive, useCollabList, useOperation, type PageProps } from './collab-api';
+import { collab, useLive, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
 import {
   Braces,
   ListTree,
@@ -25,11 +24,11 @@ import {
   CircleDot,
 } from 'lucide-react';
 import MockResponseEditor, { defaultGeneration, type ResponseBody } from './MockResponseEditor';
-import { copyText } from './motion-primitives';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
-import { useWorkspaceResource, openWorkspaceLink } from './workspace-links';
-import { apiLibrary } from './api-library';
-import { CreateRelated, useRelatedCreation, useWorkspaceGuard } from './related-workspaces';
+import { copyText } from 'devkit:v1/clipboard';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
+import { useWorkspaceResource, openWorkspaceLink } from 'devkit:v1/navigation';
+import { readEndpoints, type EndpointDefinition } from 'devkit:v1/endpoints';
+import { CreateRelated, useRelatedCreation, useWorkspaceGuard } from 'devkit:v1/related';
 
 type Scenario = ResponseBody & {
   name: string;
@@ -85,7 +84,7 @@ const sample = (): Route => ({
     { name: '服务异常', status: 503, delay: 800, format: 'json', body: '{"error":"temporarily unavailable"}' },
   ],
 });
-function mockTemplate(projectName: string, endpoint: ApiEndpoint): Route {
+function mockTemplate(projectName: string, endpoint: EndpointDefinition): Route {
   const next: Route = {
     ...sample(),
     project: projectName.slice(0, 60),
@@ -194,8 +193,8 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
     if (!resource || !guard('http')) return;
     void op.run(async () => {
       const [projectId, endpointId] = resource.split(':');
-      const library = await apiLibrary('get-library');
-      const project = library.state.projects.find((item) => item.id === projectId);
+      const projects = await readEndpoints();
+      const project = projects.find((item) => item.id === projectId);
       const endpoint = project?.endpoints.find((item) => item.id === endpointId);
       if (!project || !endpoint) throw new Error('接口已移除或当前访客无权访问。');
       if (!verbs.includes(endpoint.method)) throw new Error('模拟服务不支持此请求方法。');
@@ -281,8 +280,8 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
               onClick={() =>
                 guard('http') &&
                 void op.run(async () => {
-                  const library = await apiLibrary('get-library');
-                  const choices = library.state.projects.flatMap((project) =>
+                  const projects = await readEndpoints();
+                  const choices = projects.flatMap((project) =>
                     project.endpoints
                       .filter((endpoint) => verbs.includes(endpoint.method))
                       .map((endpoint) => mockTemplate(project.name, endpoint)),

@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { FolderDown, ShieldCheck, Users } from 'lucide-react';
 import { gitRequest, type Repository, type RepoLevel, type RepoPolicy } from './git-api';
-import { Modal, ModalCancel, ModalForm } from './project-components';
-import { pathSuffix } from './PathSummary';
-import { projectRequest, type Sharing } from './project-api';
-import { visitorServices } from '../shared/sharing.mjs';
+import { Modal, ModalCancel, ModalForm } from 'devkit:v1/forms';
+import { pathSuffix } from 'devkit:v1/PathSummary';
+import { visitorGrants, type VisitorGrant } from 'devkit:v1/grants';
 const labels: Record<RepoLevel, string> = {
   none: '不可访问',
   history: '仅提交历史',
@@ -28,13 +27,13 @@ export function RepoGrants({ repo, onSaved }: { repo: Repository; onSaved: () =>
 
 function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () => void; onSaved: () => void }) {
   const [policy, setPolicy] = useState<RepoPolicy>(repo.policy ?? { default: 'history', visitors: [] });
-  const [sharing, setSharing] = useState<Sharing>();
+  const [sharing, setSharing] = useState<VisitorGrant[]>();
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
   useEffect(() => {
     let live = true;
-    projectRequest<Sharing>('sharing').then(
+    visitorGrants('git').then(
       (s) => {
         if (live) setSharing(s);
       },
@@ -46,13 +45,13 @@ function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () =>
       live = false;
     };
   }, []);
-  const names = [...new Set([...(sharing?.visitors ?? []).map(v => v.name), ...policy.visitors.map(v => v.name)])];
+  const names = [...new Set([...(sharing ?? []).map(v => v.name), ...policy.visitors.map(v => v.name)])];
   function effectiveGrant(name: string, level: RepoLevel) {
     if (!sharing) return '共享权限待读取';
-    const visitor = sharing.visitors?.find(item => item.name === name);
+    const visitor = sharing.find(item => item.name === name);
     if (!visitor) return '访客未登记';
     if (!repo.published) return '仓库未共享';
-    const limits = visitorServices(sharing.services, visitor.services).git;
+    const limits = visitor.grants;
     if (!limits.enabled || level === 'none') return labels.none;
     if (level === 'history') return labels.history;
     const edit = limits.edit && (level === 'edit' || level === 'collaborate');

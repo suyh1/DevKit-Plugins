@@ -341,7 +341,7 @@ Organize tasks, subtasks and recurring work and share lists with authorized brow
 - **Open** Todo lists on the sharing host
 - **Input** Task text, list files and completion status
 - **Result** Editable lists with archiving and export
-- **Compatibility** Plugin API 1 · All desktop platforms
+- **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-todos` · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)
 
 ### Whiteboard · v1.2.0

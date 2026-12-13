@@ -35,6 +35,7 @@
       "name": "多机环境基线比对",
       "description": "并发采集本机、SSH 远程主机或离线导入的环境基线指纹，以横向矩阵标红 OS/glibc/运行时/时钟偏移与目录哈希漂移，并导出验收报告。",
       "section": "ops",
+      "auditLabels": { "scan": "采集环境基线" },
       "readLabel": "基线方案和巡检结果",
       "grants": [
         {

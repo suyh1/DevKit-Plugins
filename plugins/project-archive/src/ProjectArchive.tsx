@@ -1,7 +1,7 @@
 import { archiveInput, findArchiveFolder, type ArchiveSeed } from './archive-path';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SegmentedControl, HostPathPicker, type RemoteDirectory, Skeleton,
-  remoteRequest, Modal, useBeforeUnload, useConfirmation } from './archive-plugin-api';
+  remoteRequest, opsRequest, isOpsDesktop, Modal, useBeforeUnload, useConfirmation } from './archive-plugin-api';
 import ArchiveFolderAuthorization, { DirectoryField } from './ArchiveFolderAuthorization';
 import ArchiveSourcePicker, { projectFolderPath } from './ArchiveSourcePicker';
 import {
@@ -74,14 +74,12 @@ function presetDevice() {
   return deviceKey;
 }
 async function request<T>(action: string, value: unknown = {}): Promise<T> {
-  if (!window.devkitOps)
+  if (!isOpsDesktop())
     return remoteRequest<T>('project-archive', action, {
       ...(value as object),
       presetDevice: presetDevice(),
     });
-  const result = await window.devkitOps.request('project-archive', action, value);
-  if (result.error) throw new Error(result.error);
-  return result.data as T;
+  return opsRequest<T>('project-archive', action, value);
 }
 function defaultRule(root?: Root, level = 6): Rule {
   return {
@@ -123,7 +121,7 @@ export default function ProjectArchive({
   recovery: { dirty?: boolean; draft?: { rule: Rule; presetId: string; presetName: string; password: string; newName: string; seed?: ArchiveSeed } };
 }) {
   const confirm = useConfirmation();
-  const admin = !!window.devkitOps,
+  const admin = isOpsDesktop(),
     create = access?.create ?? admin,
     download = access?.download ?? admin;
   const [state, setState] = useState<ArchiveState>(),

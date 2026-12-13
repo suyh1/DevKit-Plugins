@@ -11,7 +11,7 @@ const ssh=hostDependency('ssh2');
 const { createLanWorkspaces }=await fromHost("server/lan-workspaces.mjs");
 import http from 'node:http';
 import { once } from 'node:events';
-const { routingProfiles }=await fromHost("shared/routing-profiles.mjs");
+import { routingProfiles } from '../../plugins/relay/shared/routing-profiles.mjs';
 import JSZip from 'jszip';
 
 async function bind(server) {
@@ -219,23 +219,23 @@ serviceTest('desktop SSH enrollment confirms identity before password login and 
   const port = await bind(server);
   t.after(async () => { lan.close(); await new Promise(resolve => server.close(resolve)); await rm(directory,{ recursive:true, force:true }); });
   const draft = { name:'A', address:'127.0.0.1', user:'operator', port, platform:'linux' };
-  await assert.rejects(lan.hostRequest('routing-fingerprint',draft,null,{ token:'guest',ensureCurrent() {} }),/桌面/);
-  const { fingerprint } = await lan.hostRequest('routing-fingerprint',draft);
+  await assert.rejects(lan.hostRequest('ssh-ipv4-fingerprint',draft,null,{ token:'guest',ensureCurrent() {} }),/桌面/);
+  const { fingerprint } = await lan.hostRequest('ssh-ipv4-fingerprint',draft);
   assert.match(fingerprint,/^SHA256:/);
-  await assert.rejects(lan.hostRequest('routing-enroll',{ ...draft,password,fingerprint:'SHA256:' + 'x'.repeat(43) }),/指纹/);
+  await assert.rejects(lan.hostRequest('ssh-ipv4-enroll',{ ...draft,password,fingerprint:'SHA256:' + 'x'.repeat(43) }),/指纹/);
   assert.equal(logins,0);
-  await assert.rejects(lan.hostRequest('routing-enroll',{ ...draft,fingerprint,password:'incorrect' }),/身份验证失败/);
+  await assert.rejects(lan.hostRequest('ssh-ipv4-enroll',{ ...draft,fingerprint,password:'incorrect' }),/身份验证失败/);
   assert.deepEqual(await lan.hostRequest('list'),[]);
   const [pending] = await lan.hostRequest('save',{ ...draft,mode:'ssh',auth:'password' });
-  const saved = await lan.hostRequest('routing-enroll',{ ...draft,id:pending.id,revision:pending.revision,password,fingerprint });
+  const saved = await lan.hostRequest('ssh-ipv4-enroll',{ ...draft,id:pending.id,revision:pending.revision,password,fingerprint });
   assert.equal(saved.id,pending.id); assert.equal(saved.fingerprint,fingerprint); assert.ok(saved.hasPassword);
-  await assert.rejects(lan.hostRequest('routing-enroll',{ ...draft,id:pending.id,revision:pending.revision,password,fingerprint }),/变化/);
+  await assert.rejects(lan.hostRequest('ssh-ipv4-enroll',{ ...draft,id:pending.id,revision:pending.revision,password,fingerprint }),/变化/);
   await lan.hostRequest('remove',saved.id);
-  const created = await lan.hostRequest('routing-enroll',{ ...draft,password,fingerprint });
+  const created = await lan.hostRequest('ssh-ipv4-enroll',{ ...draft,password,fingerprint });
   assert.equal(created.password,undefined); assert.equal(created.secret,undefined);
   assert.equal((await lan.hostRequest('list')).length,1);
   assert.ok(!(await readFile(path.join(directory,'lan-hosts','connections.json'),'utf8')).includes(password));
-  const client = await lan.routingSession(created.id); client.client.end();
+  const client = await lan.openManagedSsh(created.id); client.client.end();
   await t.test('service probes follow the verified SSH jump in both forwarding directions', async () => {
     const hub = 'inside.fixture.invalid';
     const hosts = await lan.hostRequest('save',{ ...draft,address:hub,mode:'ssh',auth:'password',password,jumpHostId:created.id });

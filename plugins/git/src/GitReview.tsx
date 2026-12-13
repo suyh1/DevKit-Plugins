@@ -1,11 +1,11 @@
-import { TextArea } from './TextControl';
+import { TextArea } from 'devkit:v1/TextControl';
 import { useEffect, useState } from 'react';
 import { Check, GitMerge, Layers, Minus, Plus } from 'lucide-react';
 import { useGitRead, type Change, type GitMutation } from './git-api';
-import Skeleton from './Skeleton';
-import FileMeta from './FileMeta';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
-import { remoteAccess } from './workspace-remote';
+import Skeleton from 'devkit:v1/Skeleton';
+import FileMeta from 'devkit:v1/FileMeta';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
+import { remoteAccess } from 'devkit:v1/remote';
 
 export function DiffText({
   text,

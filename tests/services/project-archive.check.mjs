@@ -1,5 +1,5 @@
 import { fromHost } from './host.mjs';
-const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
+const {fixtureOptions,testPackage}=await fromHost("scripts/test-plugins.mjs");
 import { fixtureSharing, fixture as serviceFixture, serviceTest, guestFixtures } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,8 +25,8 @@ const integration = process.env.DEVKIT_TEST_PLUGINS === '1' ? serviceTest : test
 let plugins;
 test.before(async () => {
   if (process.env.DEVKIT_TEST_PLUGINS !== '1') return;
-  const { testPackage } = await fromHost('scripts/test-plugins.mjs');
-  plugins = configureOfficialPlugins(await mkdtemp(path.join(os.tmpdir(), 'devkit-archive-plugins-')),{catalogFile:integrationCatalog});
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'devkit-archive-plugins-'));
+  plugins = configureOfficialPlugins(directory,await fixtureOptions(directory));
   await plugins.importFile(await testPackage('project-archive'));
 });
 test.after(async () => {

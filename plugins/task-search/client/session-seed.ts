@@ -1,4 +1,5 @@
-import type { HostDraft } from 'devkit:lan-api';
+export type HostDraft = { mode: keyof typeof defaultPort; address: string; port: number;
+  user?: string; startDirectory?: string; ftpSecurity?: 'implicit'; baudRate?: number };
 export const defaultPort = { ssh: 22, sftp: 22, vnc: 5900, rdp: 3389, ftp: 21, telnet: 23, serial: 0, share: 80 };
 
 // VNC viewers interpret :0 through :99 as display numbers. IPv6 endpoints use brackets.

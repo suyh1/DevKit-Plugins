@@ -1,15 +1,15 @@
 import './workspace.css';
 import { useEffect, useState } from 'react';
-import { collab, useCollabList, useOperation, type PageProps } from './collab-api';
-import { Modal, ModalForm, ModalCancel } from './project-components';
-import { useConfirmation } from './Confirmation';
-import SegmentedControl from './SegmentedControl';
-import Skeleton from './Skeleton';
-import { openWorkspaceLink } from './workspace-links';
+import { isCollabDesktop, collab, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
+import { Modal, ModalForm, ModalCancel } from 'devkit:v1/forms';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import Skeleton from 'devkit:v1/Skeleton';
+import { openWorkspaceLink } from 'devkit:v1/navigation';
 import RoutingWorkspace from './RoutingWorkspace';
 import GatewayWorkspace from './GatewayWorkspace';
-import { OverflowName } from './FileMeta';
-import { remoteAccess } from './workspace-remote';
+import { OverflowName } from 'devkit:v1/FileMeta';
+import { remoteAccess } from 'devkit:v1/remote';
 
 type Role = 'A' | 'B' | 'C';
 type Mode = 'direct' | 'ssh' | 'reverse' | 'http' | 'socks';
@@ -84,7 +84,7 @@ export function RelayWorkspace(props: PageProps & { resource?: string }) {
 }
 
 function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: string }) {
-  const control = window.devkitCollab ? true : !!remoteAccess()?.services?.relay.control;
+  const control = isCollabDesktop() ? true : !!remoteAccess()?.services?.relay.control;
   const list = useCollabList<Rule>('relay', active), op = useOperation(), confirm = useConfirmation();
   const [editor, setEditor] = useState<Rule | null>(null);
   const [report, setReport] = useState<{ id: string; revision: number; results: Result[] }>();
@@ -149,3 +149,5 @@ function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: s
     }}/>}
   </div>;
 }
+
+export default RelayWorkspace;

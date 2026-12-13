@@ -10,7 +10,7 @@ import {
   ListFilter,
   Search,
 } from 'lucide-react';
-import { SegmentedControl } from './archive-plugin-api';
+import { SegmentedControl, workspaceUrl } from './archive-plugin-api';
 
 export type Job = {
   id: string;
@@ -268,7 +268,7 @@ export function ArchiveJobs({
                     <a
                       aria-label={'下载 ' + p.name}
                       download
-                      href={'/api/project-archive/download?' + new URLSearchParams({ id: job.id, name: p.name })}
+                      href={workspaceUrl('project-archive', 'download') + '?' + new URLSearchParams({ id: job.id, name: p.name })}
                     >
                       <Download />
                     </a>

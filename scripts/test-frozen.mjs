@@ -1,14 +1,14 @@
 // Use an extracted, read-only standalone service built from the same commit as the desktop.
-import { upgradeFixtures, exerciseArchive, exerciseMock } from './upgrade-fixtures.mjs';
+import { exerciseArchive, exerciseMock } from './upgrade-fixtures.mjs';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync, sign, randomUUID} from 'node:crypto';
-import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
+import {signedFixture} from './service-fixtures.mjs';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import JSZip from 'jszip';
 import lifecycle from './frozen-lifecycle.cjs';
-import {digest,pack} from '../sdk/package.mjs';
+import {digest} from '../sdk/package.mjs';
 
 const [runtime,...artifacts] = process.argv.slice(2).filter(arg=>!['--appearance','--portal'].includes(arg));
 if (!runtime || artifacts.length < 3) throw Error('Expected extracted service, setup, app.asar and service ZIP');
@@ -18,70 +18,31 @@ const before = await hashes();
 const {configureOfficialPlugins} = await import(pathToFileURL(server));
 const temp = await mkdtemp(path.join(os.tmpdir(),'devkit-independent-'));
 try {
-  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
-  const store = configureOfficialPlugins(path.join(temp,'profile'),{catalogFile:undefined,publicKey,
-    fetchPackage:()=>assert.fail('No network allowed')});
-  assert.deepEqual(store.list(),[]);
-  const id = 'proof-'+randomUUID().replaceAll('-','');
-  const fresh = {id,logicalId:id,publisher:'suyh1',format:2,kind:'tool',tools:[id],apiVersion:3,capability:'tool-worker-v1',
-    name:'文本复写',nameEn:'Repeat text',description:'按次数复写输入',descriptionEn:'Repeat input',icon:'code',
-    category:'trial.repeat',categoryName:'复写',categoryEn:'Repeat',taxonomyVersion:'2.0',domains:['text'],
-    primaryEntry:'tools/'+id,contributes:{tools:[id]},outcome:'复写文本',platforms:['all'],
-    desktop:[{group:'tools',id,commands:['复写'],action:'复写输入',fields:[{key:'times',label:'次数',default:'2',min:1,max:4}]}]};
+  const root=process.env.DEVKIT_MATRIX_PACKAGES;
+  const fixture=(dir,id)=>signedFixture(root,dir,id ? item=>item.id===id : undefined);
+  const store=configureOfficialPlugins(path.join(temp,'profile'),{fetchPackage:()=>assert.fail('No network allowed')});
   const installs=[];
-  async function install(manifest, files) {
-    const attempt=await mkdtemp(path.join(temp,'attempt-'));
-    const archive=await pack(attempt,manifest,files);
-    const {entry,entryEn,input,inputEn,output,outputEn,...summary}=manifest;
-    const item={...summary,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename};
-    const proof={schema:2,plugins:[item]};
-    const signature=sign(null,Buffer.from(JSON.stringify(proof)),privateKey).toString('base64');
-    await writeFile(path.join(attempt,'official-plugins.json'),JSON.stringify({...proof,signature}));
-    await store.importFile(path.join(attempt,archive.filename));
-    assert.equal(store.current(item.id).sha256,archive.sha256);
-    installs.push({id:item.id,version:item.version,sha256:archive.sha256});
+  async function install(dir,key){
+    const {file,item}=await fixture(dir,key);
+    assert.equal(digest(await readFile(file)),item.sha256);
+    assert.equal(await store.importFile(file),item.id);
+    assert.equal(store.current(item.id).sha256,item.sha256);
+    installs.push({id:item.id,version:item.version,sha256:item.sha256});
+    return item;
   }
-  await install({...fresh,version:'1.0.0'},{'tool.js':'export default (text,times)=>text.repeat(times)'});
+  assert.deepEqual(store.list(),[]);
+  const {id}=await install('proof');
   assert.equal(store.snapshot().registry.tools[id],id);
   const tool=await import(pathToFileURL(store.publicFile(id,'tool.js')));
   assert.equal(tool.default('hi',2),'hihi');
-  // The desktop verifies its prebuilt trust root. Re-sign the same archive hash for this isolated store.
-  let probe;
-  if(process.env.DEVKIT_PROBE_PACKAGES){
-    const dir=process.env.DEVKIT_PROBE_PACKAGES;
-    const source=JSON.parse(await readFile(path.join(dir,'official-plugins.json')));
-    probe=source.plugins.find(item=>item.id.startsWith('probe-'));
-    const bytes=await readFile(path.join(dir,probe.filename));
-    assert.equal(digest(bytes),probe.sha256);
-    const attempt=await mkdtemp(path.join(temp,'probe-'));
-    const data={schema:2,plugins:[probe]};
-    await writeFile(path.join(attempt,'official-plugins.json'),JSON.stringify({...data,
-      signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')}));
-    await writeFile(path.join(attempt,probe.filename),bytes);
-    await store.importFile(path.join(attempt,probe.filename));
-    assert.equal(store.current(probe.id).sha256,probe.sha256);
-    installs.push({id:probe.id,version:probe.version,sha256:probe.sha256});
-  }
-  const out=await upgradeFixtures(temp);
-  const upgrades=JSON.parse(await readFile(path.join(out,'dev-plugins.json')));
+  const sample=await signedFixture(root,'after',item=>item.id.startsWith('probe-'));
+  const probe=await install('after',sample.item.id);
   let audit,portal;
-  const data=JSON.parse(await readFile('dist/official-plugins.json'));
-  for (const key of ['mock-data','project-archive','image-tools']) {
-    const item=data.plugins.find(p=>p.id===key);
-    const bytes=await readFile(path.join('dist',item.filename));
-    assert.equal(digest(bytes),item.sha256);
-    const zip=await JSZip.loadAsync(bytes,{checkCRC32:true});
-    const manifest=JSON.parse(await zip.file('plugin.json').async('string'));
-    const files={};
-    for (const [name,file] of Object.entries(zip.files)) if (name!=='plugin.json') files[name]=await file.async('nodebuffer');
-    await install(manifest,files);
+  const data=JSON.parse(await readFile(path.join(root,'before','official-plugins.json')));
+  for(const key of ['mock-data','project-archive','image-tools']){
+    await install('before',key);
     const original=store.current(key);
-    const upgrade=upgrades.plugins.find(item=>item.id===key);
-    const candidate=await JSZip.loadAsync(await readFile(path.join(out,upgrade.filename)),{checkCRC32:true});
-    const next=JSON.parse(await candidate.file('plugin.json').async('string'));
-    const assets={};
-    for(const [name,entry] of Object.entries(candidate.files)) if(name!=='plugin.json') assets[name]=await entry.async('nodebuffer');
-    await install(next,assets);
+    await install('after',key);
     if(key==='mock-data') await exerciseMock(store);
     else if(key==='image-tools'){
       const format=store.current(key).desktop[0].fields.find(f=>f.key==='format');
@@ -108,7 +69,7 @@ try {
     const packages=data.plugins.filter(p=>['theme','ui'].includes(p.kind));
     const webUpdates=new Map();
     for(const item of packages) {
-      const bytes=await readFile(path.join('dist',item.filename));
+      const bytes=await readFile(path.join(root,'before',item.filename));
       assert.equal(digest(bytes),item.sha256);
       const zip=await JSZip.loadAsync(bytes,{checkCRC32:true});
       const manifest=JSON.parse(await zip.file('plugin.json').async('string'));
@@ -116,25 +77,26 @@ try {
       for(const [name,file] of Object.entries(zip.files)) if(name!=='plugin.json')files[name]=await file.async('nodebuffer');
       const key=item.id;
       const registered=()=>store.snapshot().extensions?.find(e=>e.provider===key);
-      await install(manifest,files);
+      await install('before',key);
       const original=store.current(key);
       assert.ok(registered());
       const next={...manifest,version:'9.0.0',description:'临时升级测试'};
       const ext=registered();
       const file=ext.tokensVersion ? manifest.contributes.themes[0].light : manifest.contributes.ui[0].layout;
       const updated=JSON.parse(files[file]);
-      const bad=ext.tokensVersion ? {...updated,bg:'url(https://invalid.example)'} : {...updated,component:'unregistered'};
-      await assert.rejects(install(next,{...files,[file]:JSON.stringify(bad)}));
+      const invalid=await fixture('invalid/'+key,key);
+      assert.equal(invalid.item.version,next.version);
+      await assert.rejects(store.importFile(invalid.file));
       assert.deepEqual(registered(),ext);
       if(ext.tokensVersion) updated['panel-radius']='17px';
       else if(updated.component==='toolLinks')updated.limit=2;
       if(ext.tokensVersion) {
         webUpdates.set(key,{
-          upgrade:()=>install(next,{...files,[file]:JSON.stringify(updated)}),
-          restore:()=>install(manifest,files)
+          upgrade:()=>install('visual/'+key,key),
+          restore:()=>install('before',key)
         });
       }
-      await install(next,{...files,[file]:JSON.stringify(updated)});
+      await install('visual/'+key,key);
       assert.equal(registered().description,next.description);
       if(ext.tokensVersion)assert.equal(registered().light['panel-radius'],'17px');
       else assert.deepEqual(registered().layout,updated);
@@ -172,7 +134,7 @@ try {
   // C07 and C10 use an isolated, signed catalog with no public network.
   // Keep the same package identity while changing only its display metadata.
   let catalog;
-  const preview=configureOfficialPlugins(path.join(temp,'catalog-profile'),{catalogFile:undefined,publicKey,
+  const preview=configureOfficialPlugins(path.join(temp,'catalog-profile'),{catalogFile:undefined,
     fetchPackage:async url=>{
       assert.ok(url.endsWith('/official-plugins.json'));
       return new Response(catalog);
@@ -186,23 +148,14 @@ try {
     assert.equal(invoked,false);
   }
   const classifications=[];
-  async function classify(version,category,name,aliases) {
-    const manifest={...fresh,version,category,name,categoryName:name,categoryEn:category,tags:['example'],
-      translations:{categoryAliases:{[category]:aliases}},
-      permissions:[{id:'repeat',label:'复写',risk:'write'}],actions:[{id:'repeat',permission:'repeat',scope:'own',
-        entry:fresh.primaryEntry,write:true,surfaces:['portal'],maxBytes:100}]};
-    const archive=await pack(temp,manifest,{'tool.js':'export default (text,times)=>text.repeat(times)'});
-    const item={...manifest,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename};
-    const data={schema:2,plugins:[item]};
-    catalog=JSON.stringify({...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')});
-    return item;
-  }
-  const initial=await classify('1.0.0','trial.repeat','复写',['trial.old']);
+  const first=await fixture('taxonomy/1.0.0',id),initial=first.item;
+  catalog=first.catalog;
   await preview.check();
-  await preview.importFile(path.join(temp,initial.filename));
+  await preview.importFile(first.file);
   const registration=preview.snapshot().registry;
   await checkDenied();
-  const updated=await classify('1.0.1','trial.renamed','文本复制',['trial.old','trial.repeat','trial.merged']);
+  const second=await fixture('taxonomy/1.0.1',id),updated=second.item;
+  catalog=second.catalog;
   const [offer]=await preview.check();
   assert.equal(offer.category,updated.category);
   assert.equal(preview.current(id).category,initial.category);
@@ -211,7 +164,7 @@ try {
   await preview.change(id,'disable');
   await preview.check();
   assert.equal(preview.current(id),undefined);
-  await preview.importFile(path.join(temp,updated.filename));
+  await preview.importFile(second.file);
   assert.equal(preview.current(id),undefined);
   await preview.change(id,'enable');
   assert.deepEqual(preview.snapshot().registry,registration);
@@ -230,10 +183,10 @@ try {
   const taxonomy={classifications,outcomes,disabledOnRefresh:true,rollback:initial.sha256};
   const matrix=[];
   if (process.env.DEVKIT_MATRIX_PACKAGES) {
-    const root=process.env.DEVKIT_MATRIX_PACKAGES;
-    const {key}=JSON.parse(await readFile(path.join(root,'trust.json')));
+    const {catalogKey}=await import(pathToFileURL(path.resolve(runtime,'server/plugin-catalog.mjs')));
+    assert.equal(catalogKey.trim(),JSON.parse(await readFile(path.join(root,'trust.json'))).key.trim());
     const {createOfficialPluginStore}=await import(pathToFileURL(server));
-    const isolated=createOfficialPluginStore({directory:path.join(temp,'matrix'),publicKey:key,
+    const isolated=createOfficialPluginStore({directory:path.join(temp,'matrix'),
       fetchPackage:()=>assert.fail('No network allowed')});
     await lifecycle(root,{
       snapshot:isolated.snapshot,

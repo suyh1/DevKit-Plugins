@@ -1,14 +1,14 @@
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Plus, Radar, RefreshCw, ScanSearch, Trash2, Upload } from 'lucide-react';
-import { useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
-import { MotionButton } from './Motion';
-import { Modal, ModalCancel } from './project-components';
-import Skeleton from './Skeleton';
-import { saveText } from './files';
-import { csv } from './analysis/tabular';
-import { opsRequest } from './ops-api';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
+import { MotionButton } from 'devkit:v1/Motion';
+import { Modal, ModalCancel } from 'devkit:v1/forms';
+import Skeleton from 'devkit:v1/Skeleton';
+import { saveText } from 'devkit:v1/files';
+import { csv } from 'devkit:v1/csv';
+import { opsRequest } from 'devkit:v1/operations';
 import { parseBaseline } from './baseline';
 
 type AvailableHost = { id: string; name: string; address: string; kind: 'local' | 'ssh' };

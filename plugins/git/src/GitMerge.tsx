@@ -1,8 +1,8 @@
-import { Modal } from './project-components';
+import { Modal } from 'devkit:v1/forms';
 import { useState } from 'react';
 import { GitMerge } from 'lucide-react';
 import { CommitComparison } from './GitHistory';
-import { useConfirmation } from './Confirmation';
+import { useConfirmation } from 'devkit:v1/Confirmation';
 import type { GitState, GitMutation } from './git-api';
 export function MergePanel({
   state,

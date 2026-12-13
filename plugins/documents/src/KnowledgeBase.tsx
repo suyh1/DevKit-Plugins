@@ -1,9 +1,9 @@
-import { useNarrowWorkspace } from './useNarrowWorkspace';
-import { Modal as WorkspaceDialog } from './project-components';
-import { TextInput } from './TextControl';
+import { useNarrowWorkspace } from 'devkit:v1/useNarrowWorkspace';
+import { Modal as WorkspaceDialog } from 'devkit:v1/forms';
+import { TextInput } from 'devkit:v1/TextControl';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, FolderOpen, FolderPlus, Plus, RefreshCw, Search } from 'lucide-react';
-import { useConfirmation } from './Confirmation';
+import { useConfirmation } from 'devkit:v1/Confirmation';
 import {
   DocumentSectionContext,
   useDocumentLibrary,
@@ -25,9 +25,9 @@ import { KnowledgeReader } from './KnowledgeReader';
 import { Versions } from './KnowledgeVersions';
 import { loadResources, type ResourceChoice } from './KnowledgeResourcePicker';
 import { bodyMatch, referenceText, refersTo, resourceNames } from './knowledge-markdown';
-import { openWorkspaceLink, ResourceLink, useWorkspaceResource } from './workspace-links';
-import { useCardLight } from './tool-card-motion';
-import Skeleton from './Skeleton';
+import { openWorkspaceLink, ResourceLink, useWorkspaceResource } from 'devkit:v1/navigation';
+import { useCardLight } from 'devkit:v1/card';
+import Skeleton from 'devkit:v1/Skeleton';
 import './knowledge.css';
 
 type LibraryProps = { active: boolean; portal?: boolean; canEdit?: boolean; visitor?: string;

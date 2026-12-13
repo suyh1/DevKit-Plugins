@@ -1,12 +1,12 @@
-import FloatingDetails from './FloatingDetails';
-import { Modal as WorkspaceDialog } from './project-components';
-import { TextInput } from './TextControl';
+import FloatingDetails from 'devkit:v1/FloatingDetails';
+import { Modal as WorkspaceDialog } from 'devkit:v1/forms';
+import { TextInput } from 'devkit:v1/TextControl';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import { ArrowLeft, Link2, PanelRightOpen, Save } from 'lucide-react';
-import CodeEditor from './CodeEditor';
-import SegmentedControl from './SegmentedControl';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
+import CodeEditor from 'devkit:v1/CodeEditor';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { useDocumentLibrary, type Article, type KnowledgePage, type Template } from './knowledge-api';
 import { articleFields, type WritingDraft } from './knowledge-drafts';
 import { useCodeBlockColors } from './knowledge-code-blocks';

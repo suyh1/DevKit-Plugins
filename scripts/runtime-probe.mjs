@@ -20,17 +20,20 @@ const { sshExec }=await load('ssh-exec');
 const { Server,Client,utils }=createRequire(path.join(host,'package.json'))('ssh2');
 const key=process.platform+'-'+process.arch;
 assert.ok(Object.hasOwn(sshNodeRuntimes,key),'No SSH runtime target for '+key);
-const dist=path.resolve(import.meta.dirname,'../dist');
-const { plugins }=JSON.parse(await readFile(path.join(dist,'official-plugins.json')));
+const frozen=process.env.DEVKIT_MATRIX_PACKAGES;
+const dist=frozen?path.resolve(frozen,'runtimes'):path.resolve(import.meta.dirname,'../dist');
+const proof=JSON.parse(await readFile(path.join(dist,'official-plugins.json')));
+const {plugins}=proof;
 const packages=plugins.filter(p=>p.logicalId==='ssh-node');
 assert.equal(packages.length,3);
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+const {publicKey,privateKey}=frozen?{}:generateKeyPairSync('ed25519');
 const data={schema:2,plugins:packages};
 const temp=await mkdtemp(path.join(tmpdir(),'devkit-native-runtime-'));
 try {
   const store=configureOfficialPlugins(path.join(temp,'plugins'),{publicKey,fetchPackage:()=>assert.fail('unexpected network request')});
-  await writeFile(path.join(temp,'official-plugins.json'),JSON.stringify({...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')}));
+  await writeFile(path.join(temp,'official-plugins.json'),JSON.stringify(frozen?proof:
+    {...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')}));
   for (const item of packages){
     assert.equal(path.basename(item.filename),item.filename);
     const bytes=await readFile(path.join(dist,item.filename));

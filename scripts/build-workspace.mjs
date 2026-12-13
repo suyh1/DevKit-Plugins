@@ -16,13 +16,14 @@ export async function buildWorkspace(spec) {
     format: 'esm', jsx: 'automatic', legalComments: 'inline', minify: true, metafile: true,
     define: { 'process.env.NODE_ENV': '"production"' }, outfile: 'ui.js',
     stdin: {
-      contents: spec.components.map(name => 'import ' +
-        (['RelayWorkspace', 'ScreenshotBoard'].includes(name) ? '{ ' + name + ' }' : name) +
-        ' from "./' + name + '";').join('\n') + '\n__devkitDeliver({' + spec.components.join(',') + '});',
+      contents: spec.components.map(name => 'import ' + name + ' from "./' + name + '";').join('\n') + '\n__devkitDeliver({' + spec.components.join(',') + '});',
       resolveDir: path.join(dir, 'src'), loader: 'tsx',
     },
     plugins: [{ name:'workspace-api', setup(builder) {
-      builder.onResolve({ filter: /^(?:react(?:-dom|\/jsx-runtime)?|@codemirror\/view)$/ }, expose);
+      builder.onResolve({ filter: /^(?:react(?:-dom|\/jsx-runtime)?|devkit:.*)$/ }, args => {
+        if (!Object.hasOwn(contract, args.path)) throw Error('Undeclared workspace binding ' + args.path);
+        return expose(args);
+      });
       builder.onLoad({filter: /.*/, namespace:'host'}, ({ path: name }) => {
         imports.add(name);
         // Preserve ESM default identity. A CommonJS wrapper can turn React
@@ -37,8 +38,7 @@ export async function buildWorkspace(spec) {
         if (!args.resolveDir.startsWith(dir + path.sep)) return;
         const file = path.resolve(args.resolveDir, args.path);
         if (['', '.js', '.ts', '.tsx'].some(ext => existsSync(file + ext))) return;
-        if (!bindings.includes(args.path)) throw Error('Undeclared workspace binding ' + args.path);
-        return expose(args);
+        throw Error('Unresolved workspace import ' + args.path);
       });
     }}],
   });
@@ -54,7 +54,10 @@ export async function buildWorkspace(spec) {
     if (!license) throw Error('Missing license for ' + pkg);
     assets['licenses/' + pkg + '.txt'] = (await readFile(path.join(folder, license), 'utf8')).replaceAll('\r\n','\n');
   }
-  if (spec.id === 'remote-desktop') assets['licenses/guacamole.txt'] = (await readFile(path.join(dir,'guacamole-LICENSE.md'),'utf8')).replaceAll('\r\n','\n');
+  for (const [name, file] of Object.entries(spec.licenses ?? {})) {
+    if (!/^[a-z0-9-]+$/.test(name) || !/^[a-z0-9-]+\.(?:md|txt)$/i.test(file)) throw Error('Invalid workspace license ' + name);
+    assets['licenses/' + name + '.txt'] = (await readFile(path.join(dir, file), 'utf8')).replaceAll('\r\n','\n');
+  }
   for (const file of outputFiles) {
     if (file.path.endsWith('.css')) { assets['ui.css'] = file.text; continue; }
     if (metafile.outputs['ui.js'].imports.length || metafile.outputs['ui.js'].exports.length)

@@ -17,7 +17,7 @@ try {
     const endpoint = { name:node, platform:'linux', address, user, port:2222, jumpHostId:role !== 'A' && node !== 'A' ? profiles.A : undefined };
     const pub = (await readFile(folder + '/host-' + node + '.pub','utf8')).split(' ')[1];
     const fingerprint = 'SHA256:' + createHash('sha256').update(Buffer.from(pub,'base64')).digest('base64').replace(/=+$/, '');
-    assert.deepEqual(await lan.hostRequest('routing-fingerprint',endpoint), { fingerprint });
+    assert.deepEqual(await lan.hostRequest('ssh-ipv4-fingerprint',endpoint), { fingerprint });
     const hosts = await lan.hostRequest('save',{ ...endpoint, mode:'ssh', auth:'key', keyPath:folder + '/client' });
     const id = hosts.find(host => host.name === node).id;
     await lan.hostRequest('test',{ id, fingerprint });

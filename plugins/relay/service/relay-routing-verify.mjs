@@ -1,4 +1,4 @@
-import { routingProfiles } from 'devkit:service';
+import { routingProfiles } from '../shared/routing-profiles.mjs';
 import { normalizeRouting } from './relay-routing.mjs';
 import { fail } from 'devkit:service';
 

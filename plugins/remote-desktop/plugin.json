@@ -32,6 +32,7 @@
   "inputEn": "A VNC or RDP connection from the host list",
   "output": "独立会话和连接状态",
   "outputEn": "Separate sessions and connection status",
+  "licenses": { "guacamole": "guacamole-LICENSE.md" },
   "components": [
     "VncSession",
     "RemoteDesktop"

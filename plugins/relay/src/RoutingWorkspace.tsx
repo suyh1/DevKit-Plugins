@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { collab, useCollabList, useOperation, type PageProps } from './collab-api';
-import { lanRequest, type LanHost } from './lan-api';
-import { openWorkspaceLink } from './workspace-links';
-import { remoteAccess } from './workspace-remote';
-import { Modal, ModalCancel, ModalForm } from './project-components';
-import { useConfirmation } from './Confirmation';
-import Skeleton from './Skeleton';
+import { isCollabDesktop, collab, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
+import { lanRequest } from 'devkit:v1/connections';
+import type { LanHost } from './connection';
+import { openWorkspaceLink } from 'devkit:v1/navigation';
+import { remoteAccess } from 'devkit:v1/remote';
+import { Modal, ModalCancel, ModalForm } from 'devkit:v1/forms';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import Skeleton from 'devkit:v1/Skeleton';
 import { routingProfiles } from '../shared/routing-profiles.mjs';
 import RoutingProfileDialog from './RoutingProfileDialog';
-import { OverflowName } from './FileMeta';
+import { OverflowName } from 'devkit:v1/FileMeta';
 
 type Role = 'A' | 'B' | 'C';
 type Draft = { kind: 'routing'; pending?:boolean; id?: string; revision?: number; name: string; role: Role; a?: string; b: string; c: string; ab: string; ac: string };
@@ -30,7 +31,7 @@ const devices = [
   ['c','要互通的第二台设备','10.0.0.30'],
 ] as const;
 function Editor({ initial, close, saved }: { initial: Draft; close: () => void; saved: (plan:Saved, configure:boolean, profiles:Profiles) => Promise<void> }) {
-  const desktop = !!window.devkitCollab;
+  const desktop = isCollabDesktop();
   const [draft, set] = useState({ ...initial, a:initial.a || (initial.role === 'C' ? initial.ac : initial.ab) }), op = useOperation();
   const [result, setResult] = useState<Discovery>(), [chosenRole, chooseRole] = useState<Role>(), [profileA, chooseProfile] = useState('');
   const [continueConfig,setContinueConfig] = useState(false);
@@ -218,7 +219,7 @@ export default function RoutingWorkspace({ active, edit, resource }: PageProps &
   const plans = list.value?.filter(p => p.kind === 'routing'), selected = plans?.find(p => p.id === resource?.split('/')[1]) || plans?.[0];
   const plan = selected?.pending ? undefined : selected;
   const [report,setReport] = useState<{ id:string; revision:number; text:string }>();
-  const desktop = !!window.devkitCollab, control = desktop || !!remoteAccess()?.services?.relay.control;
+  const desktop = isCollabDesktop(), control = desktop || !!remoteAccess()?.services?.relay.control;
   async function remove(row: Plan | PendingPlan) {
     const detail = row.pending ? '将删除这份草稿。' : '将删除 DevKit 中的记录。已写入各设备的系统路由继续生效。';
     if (await confirm({ title:'移除互通方案', detail, confirm:'移除' })) {

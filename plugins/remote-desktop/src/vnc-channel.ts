@@ -1,5 +1,5 @@
-import { remoteRequest, remoteResponse } from './workspace-remote';
-import { lanRequest as send, type LanHost } from './lan-api';
+import { remoteRequest, remoteResponse } from 'devkit:v1/remote';
+import { lanRequest as send, type ConnectionSummary } from 'devkit:v1/connections';
 
 const lanRequest=<T>(action:string, payload:unknown) =>
   send<T>('protocol-call',{slot:'vnc',action,payload});
@@ -49,7 +49,7 @@ export class VncChannel {
 
   savePassword(password: string) {
     if (this.portal || !this.id) throw new Error('请在桌面端保存 VNC 密码。');
-    return lanRequest<LanHost[]>('vnc-password-save', { id: this.id, password });
+    return lanRequest<ConnectionSummary[]>('vnc-password-save', { id: this.id, password });
   }
 
   private async readPortal() {

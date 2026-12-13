@@ -6,7 +6,7 @@ export function useCodeBlockColors(root: RefObject<HTMLDivElement | null>, html:
     );
     if (!blocks.length) return;
     let live = true;
-    void import('./knowledge-language')
+    void import('devkit:v1/syntax')
       .then(({ colorCodeBlocks }) => {
         if (live) colorCodeBlocks(blocks);
       })

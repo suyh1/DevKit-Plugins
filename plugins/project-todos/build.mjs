@@ -1,4 +1,5 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -37,3 +38,21 @@ export async function buildTodoPlugin(outDir) {
     await copyFile(path.join(root, file), dest);
   }
 }
+
+export async function buildPlugin() {
+  const scratch = await mkdtemp(path.join(tmpdir(), 'devkit-todo-plugin-'));
+  try {
+    await buildTodoPlugin(scratch);
+    const files = {};
+    for (const file of await readdir(scratch, { recursive: true, withFileTypes: true })) {
+      if (file.isDirectory()) continue;
+      if (!file.isFile()) throw new Error('Unexpected build output: ' + file.name);
+      const source = path.join(file.parentPath, file.name);
+      const key = path.relative(scratch, source).split(path.sep).join('/');
+      files[key] = (await readFile(source, 'utf8')).replaceAll('\r\n', '\n');
+    }
+    return files;
+  } finally { await rm(scratch, { recursive: true, force: true, maxRetries: 2 }); }
+}
+
+export const requiredFiles = () => ['ui.css','server/todo-lists.mjs','shared/todo-text.mjs'];

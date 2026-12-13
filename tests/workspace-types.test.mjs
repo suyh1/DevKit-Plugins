@@ -30,7 +30,7 @@ test('every workspace source and declared component participates in strict type 
   }
   for (const file of program.getSourceFiles()) {
     if (!path.resolve(file.fileName).startsWith(sdk + path.sep)) continue;
-    for (const diagnostic of program.getSemanticDiagnostics(file))
+    for (const diagnostic of [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)])
       assert.fail(file.fileName + ' ' + ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
   }
 });

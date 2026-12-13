@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { opsRequest } from './ops-api';
-import { remoteRequest } from './workspace-remote';
+import { opsRequest } from 'devkit:v1/operations';
+import { remoteRequest } from 'devkit:v1/remote';
 
 export type GitMode = 'changes' | 'history' | 'refs' | 'stash';
 export type RepoLevel = 'none' | 'history' | 'worktree' | 'edit' | 'sync' | 'collaborate';

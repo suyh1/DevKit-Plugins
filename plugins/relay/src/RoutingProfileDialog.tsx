@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useConfirmation } from './Confirmation';
-import { Modal, ModalCancel, ModalForm } from './project-components';
-import { useOperation } from './collab-api';
-import { lanRequest, type LanHost } from './lan-api';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { Modal, ModalCancel, ModalForm } from 'devkit:v1/forms';
+import { useOperation } from 'devkit:v1/collaboration';
+import { lanRequest } from 'devkit:v1/connections';
+import type { LanHost } from './connection';
 
 type Props = { device:string; address:string; viaA?:string; close:() => void; ready:(host:LanHost) => Promise<void> };
 
@@ -43,7 +44,7 @@ export default function RoutingProfileDialog({ device,address,viaA,close,ready }
       await ready(selected); return;
     }
     const probe = key ? await lanRequest<{ fingerprint?:string }>('test',{ id:selected!.id }) :
-      await lanRequest<{ fingerprint:string }>('routing-fingerprint',details);
+      await lanRequest<{ fingerprint:string }>('ssh-ipv4-fingerprint',details);
     if (!probe.fingerprint) throw new Error('未收到待确认的主机指纹，请重新打开档案。');
     const accepted = await confirm({ title:'确认设备 ' + device + ' 的 SSH 指纹',
       detail:<span className="relay-fingerprint">
@@ -58,7 +59,7 @@ export default function RoutingProfileDialog({ device,address,viaA,close,ready }
       await lanRequest('test',{ id:selected!.id, fingerprint:probe.fingerprint });
       host = { ...selected!, fingerprint:probe.fingerprint };
     } else {
-      host = await lanRequest<LanHost>('routing-enroll',{ ...details, password, fingerprint:probe.fingerprint });
+      host = await lanRequest<LanHost>('ssh-ipv4-enroll',{ ...details, password, fingerprint:probe.fingerprint });
     }
     setPassword('');
     await ready(host);

@@ -1,13 +1,13 @@
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
-import { useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, Play, Plus, RefreshCw, Search, TerminalSquare, Trash2 } from 'lucide-react';
-import { MotionButton } from './Motion';
-import { OpsEditor, EditorInput, EditorTextArea } from './OpsEditor';
-import Skeleton from './Skeleton';
-import { copyText } from './motion-primitives';
-import { opsRequest } from './ops-api';
+import { MotionButton } from 'devkit:v1/Motion';
+import { OpsEditor, EditorInput, EditorTextArea } from 'devkit:v1/OpsEditor';
+import Skeleton from 'devkit:v1/Skeleton';
+import { copyText } from 'devkit:v1/clipboard';
+import { opsRequest } from 'devkit:v1/operations';
 
 type RunbookParam = { name: string; label: string; defaultValue: string; required: boolean };
 type Runbook = { id: string; name: string; category: string; risk: 'low' | 'medium' | 'high'; description: string; template: string; params: RunbookParam[]; updatedAt: string };

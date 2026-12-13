@@ -1,14 +1,14 @@
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Container, FolderOpen, Play, Plus, RefreshCw, RotateCw, Save, ScrollText, Square, Trash2 } from 'lucide-react';
-import SegmentedControl from './SegmentedControl';
-import { MotionButton } from './Motion';
-import { OpsEditor, EditorInput, EditorAction } from './OpsEditor';
-import Skeleton from './Skeleton';
-import { isOpsDesktop, opsRequest } from './ops-api';
-import { useInputSeed, type InputSeed } from './useInputSeed';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { MotionButton } from 'devkit:v1/Motion';
+import { OpsEditor, EditorInput, EditorAction } from 'devkit:v1/OpsEditor';
+import Skeleton from 'devkit:v1/Skeleton';
+import { isOpsDesktop, opsRequest } from 'devkit:v1/operations';
+import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
 type RuntimeInfo = { available: boolean; binary: string; version: string; compose: boolean; hint?: string };
 type ComposeProject = { id: string; name: string; directory: string; file: string; project: string; updatedAt: string };

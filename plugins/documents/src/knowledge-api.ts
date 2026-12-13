@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { opsRequest } from './ops-api';
+import { opsRequest } from 'devkit:v1/operations';
 
 export const templates = ['部署手册', '故障排查', '项目交接'] as const;
 export type Template = (typeof templates)[number];

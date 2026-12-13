@@ -29,10 +29,10 @@ async function setup(t) {
       },
     },
   }, {
-    './project-components': { Modal: ({ children, footer }) => h('section', {}, children, footer) },
-    './analysis/tabular': { csv: rows => rows.map(row => row.join(',')).join('\n') },
-    './files': { saveText: async (...args) => { state.saves.push(args); return '已保存'; } },
-    './ops-api': { async opsRequest(module, action, payload) {
+    'devkit:v1/forms': { Modal: ({ children, footer }) => h('section', {}, children, footer) },
+    'devkit:v1/csv': { csv: rows => rows.map(row => row.join(',')).join('\n') },
+    'devkit:v1/files': { saveText: async (...args) => { state.saves.push(args); return '已保存'; } },
+    'devkit:v1/operations': { async opsRequest(module, action, payload) {
       assert.equal(module, 'fleet-radar');
       state.requests.push([action, payload]);
       if (action === 'get') return structuredClone({ profiles: state.profiles, scans: state.scans, availableHosts: [] });

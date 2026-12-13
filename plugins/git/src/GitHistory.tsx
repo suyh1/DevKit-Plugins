@@ -3,8 +3,8 @@ import { GitBranch, GitCommitHorizontal, GitFork, GitMerge, Radio, Search, Tag }
 import { graphStart, layoutGraph, type GraphCursor } from './git-graph';
 import type { GitState, Reference } from './git-api';
 import { useGitRead } from './git-api';
-import Skeleton from './Skeleton';
-import FileMeta from './FileMeta';
+import Skeleton from 'devkit:v1/Skeleton';
+import FileMeta from 'devkit:v1/FileMeta';
 import { DiffText } from './GitReview';
 
 const colors = ['var(--accent)', 'var(--syntax-string)', 'var(--warning)', 'var(--syntax-keyword)', 'var(--success)'];

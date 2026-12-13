@@ -116,7 +116,7 @@
   ],
   "kind": "workspace",
   "icon": "archive",
-  "capability": "project-archive-v1",
+  "capability": "workspace-ui-v1",
   "description": "预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。",
   "descriptionEn": "Preview files in approved folders, apply exclusions and package projects together or separately.",
   "entry": "代码项目打包，在提供共享服务的主机上安装",

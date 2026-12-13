@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Archive, ArchiveRestore } from 'lucide-react';
-import { useConfirmation } from './Confirmation';
-import { MotionButton } from './Motion';
+import { useConfirmation } from 'devkit:v1/Confirmation';
+import { MotionButton } from 'devkit:v1/Motion';
 import { PatchView } from './GitHistory';
 import type { GitState, GitMutation } from './git-api';
 

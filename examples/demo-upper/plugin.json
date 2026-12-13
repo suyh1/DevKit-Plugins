@@ -5,7 +5,6 @@
   "apiVersion": 3,
   "capability": "tool-worker-v1",
   "tools": ["demo-upper"],
-  "desktop": [{ "group": "tools", "id": "demo-upper", "sample": "hello", "commands": ["大写示例"], "examples": ["把英文示例改成大写"] }],
   "category": "task.transform",
   "logicalId": "demo-upper",
   "taxonomyVersion": "1.0",

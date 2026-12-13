@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDocumentLibrary, type KnowledgePage } from './knowledge-api';
-import { Modal } from './project-components';
-import Skeleton from './Skeleton';
+import { Modal } from 'devkit:v1/forms';
+import Skeleton from 'devkit:v1/Skeleton';
 import { renderArticle } from './knowledge-markdown';
 export function Versions({
   page,

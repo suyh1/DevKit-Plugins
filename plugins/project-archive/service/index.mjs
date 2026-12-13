@@ -7,18 +7,18 @@ export * from './project-archive.mjs';
 
 export async function open({ directory, section, managers, plugins, roots }) {
   await managers.ensureLan?.().catch(() => {});
-  return createProjectArchive(directory, managers.lan(), plugins, roots ?? (managers.profile ? [] : JSON.parse(process.env.DEVKIT_ARCHIVE_ROOTS || '[]')));
+  return createProjectArchive(directory, managers.lan(), plugins, roots ?? (managers.desktop ? [] : JSON.parse(process.env.DEVKIT_ARCHIVE_ROOTS || '[]')));
 }
 
-export async function desktop(manager, action, value, { dialog, window, section }) {
+export async function desktop(manager, action, value, { dialog, section }) {
   if (action === 'choose-directory') {
-    const selection = await dialog.showOpenDialog(window, { properties: ['openDirectory'] });
+    const selection = await dialog.showOpenDialog({ properties: ['openDirectory'] });
     return { data: selection.filePaths[0] || '' };
   }
   if (action === 'download') {
     const file = await manager.download(value);
     try {
-      const result = await dialog.showSaveDialog(window, {defaultPath:file.name});
+      const result = await dialog.showSaveDialog({defaultPath:file.name});
       if (result.canceled || !result.filePath) return { data: '已取消保存' };
       await atomicFile(result.filePath,file.stream);
       return { data: `已保存：${result.filePath}` };

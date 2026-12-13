@@ -1,14 +1,14 @@
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Camera, Download, MessageSquarePlus, RefreshCw, Save, ShieldAlert, Trash2 } from 'lucide-react';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
-import SegmentedControl from './SegmentedControl';
-import { MotionButton } from './Motion';
-import { Modal, ModalCancel } from './project-components';
-import Skeleton from './Skeleton';
-import { saveText } from './files';
-import { opsRequest } from './ops-api';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import { MotionButton } from 'devkit:v1/Motion';
+import { Modal, ModalCancel } from 'devkit:v1/forms';
+import Skeleton from 'devkit:v1/Skeleton';
+import { saveText } from 'devkit:v1/files';
+import { opsRequest } from 'devkit:v1/operations';
 import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type SnapshotMeta = {
@@ -44,7 +44,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
   draftSession?: DraftSession;
   active: boolean; canEdit?: boolean; canCapture?: boolean;
 }) {
-  const canPublish = canEdit && canWriteTo(access, 'knowledge');
+  const canPublish = canEdit && canWriteTo(access, 'suyh1/documents/workspaces/knowledge');
   const [items, setItems] = useState<SnapshotMeta[]>([]);
   const [listQuery, setListQuery] = useState('');
   const filtered = items.filter(item => (`${item.title} ${item.project} ${item.severity}`).toLowerCase().includes(listQuery.trim().toLowerCase()));

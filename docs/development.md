@@ -1,5 +1,7 @@
 # Plugin developer guide
 
+Use `publisher/logical-id/group/local-id` to link to an entry. Two packages may reuse the same non-exclusive local name. An ambiguous short name cannot select a provider. Keep each permission tied to the publishing identity and the declared entry. Updating a catalog alone cannot grant access. Only signed format 2 packages can be activated.
+
 [简体中文](development.zh-CN.md) · [Setup](../README.md)
 
 ## Workspace services and search
@@ -150,11 +152,17 @@ API 4 workspace packages declare their React entry points in `components`. Keep 
 
 `npm test` checks TypeScript sources in every plugin's `src` directory and mounts each declared workspace component in a simulated browser. When adding a `workspace-ui-v1` plugin, add its folder to `rootDirs` in `tsconfig.json`. The tests compare that list with the descriptors and verify the files TypeScript actually loads. Keep the tool IDs in `contributes.tools` unique and in the exact order of `tools`.
 
-After changing a host binding, install dependencies in both repositories and run `npm run sdk:update` in the plugin checkout. Commit the generated declarations under `sdk/host`. These commands use the trusted `../DevKit` checkout or the path in `DEVKIT_HOST_REPO`. After a full build, run `npm run test:host` to check the declarations and verify the candidate catalog with DevKit across all supported platforms. The check uses an ephemeral key in memory and leaves the release files unchanged.
+Import only the named `devkit:v1/*` modules in the [public workspace contract](../sdk/host/workspace-v1.d.ts). The [export list](../scripts/workspace-exports.json) also limits the runtime values supplied to `createWorkspace`. Keep implementation types and business-specific request payloads in the owning plugin. Use `connectionSummaries()` for a host picker, `visitorGrants(section)` for this workspace's desktop permissions, `readEndpoints()` for request definitions and `workspaceUrl(section, action)` for a download. The host resolves the local entry against the active provider and current grants. Use the file picker's `dialog.showOpenDialog(options)` or `dialog.showSaveDialog(options)` in the desktop service. The host selects the parent window.
+
+The offline SDK is pinned in this repository. For a platform API change, run `npm run sdk:update` with a trusted `../DevKit` checkout or `DEVKIT_HOST_REPO`, review the public contract and snapshot changes, then run `npm run test:host` after a full build. The sync command reads only the host's versioned public files. Routine plugin development needs no host source. `node --test tests/sdk-examples.test.mjs` builds the [worker](../examples/demo-upper), [workspace](../examples/demo-panel) and [in-memory terminal](../examples/demo-wire) in isolation, including a second worker with the same local key. It checks that private types and unlisted exports fail. The host suite signs test packages with a disposable key, exercises both providers and loads an independent search adapter and Node runtime. It leaves production keys, release pins and packages untouched.
+
+A signed service's `open` receives its local `section`, stable `entryKey`, storage directory, package reader and restricted service adapters. Export `dependencies` as a mapping from target workspaces to allowed request operations. Check the current visitor's permissions before each cross-workspace call and again before committing a write. A service may read its own signed assets and data-only resource packages. It cannot use the reader to administer installations or read another service's private module. The protocol driver receives the selected endpoint fields and its own session options. Never log session credentials. Signed Node services remain trusted code with operating-system access.
 
 Only approved UI assets are available to signed-in visitors with the corresponding workspace grant. Keep data, credentials and scheduler state in host storage. Private server modules and native binaries are never browser assets. Use a lease for a running operation and release it on completion, failure, cancellation and disconnect. The two document libraries use one editor package with separate grants. The optional Linux manual is read-only. The Mock tool and service share one generator.
 
 Specialized adapters export `buildPlugin(target)` from build.mjs. It returns a map of package paths to bytes. For a serial driver, select the platform of the running host, including Apple Silicon, and verify the native module in an isolated process. SSH runtimes follow the remote machine instead. Check that an uninstalled, disabled or incompatible driver leaves SSH and SFTP available.
+
+Run the [shared workspace and live services workflow](../.github/workflows/shared-services.yml) manually with a 40-character host commit SHA in `host_ref`. It exercises Redis, MySQL, PostgreSQL and an Nginx container on an isolated Linux runner, and Electron and shared web flows on all four platforms. Set `DEVKIT_LIVE_SERVICES=1` only in a disposable test environment.
 
 ### Keeping drafts during plugin changes
 
@@ -188,6 +196,14 @@ Use shortcuts with from, action and label on the target workspace. A create acti
 Session drivers expose sessionKind (terminal, device or files) and openSession(host, options). A device driver supplies listDevices and stays local. A file driver supplies transferFile. Open sessions hold their plugin lease until pending transfers settle. Run node scripts/dev-regression.mjs sessions from the host for desktop verification.
 
 The signed sessionProfiles array binds each form to a contributed protocol slot. Declare its kind, name, port, labels and bounded fields. CSV headers use field keys. Only the declared options reach the driver. Identity fields reset saved credentials when they change. The device kind is desktop-only. Display providers declare their local actions and their tab or dialog components. See tests/protocols.host.mjs for real signed driver, import and revocation scenarios.
+
+## Theme palettes and store previews
+
+Use `kind: theme`, `capability: theme-v1` and `apiVersion: 1`. Each entry in `contributes.themes` declares a local ID, a name, `tokensVersion: 1`, two package JSON paths in `light` and `dark`, and supported `surfaces`. Use `desktop`, `portal` and `transfer` for the desktop, shared portal and standalone transfer page. Retain existing theme IDs so earlier preferences can resolve after installation. Keep the publisher, logical ID and entry ID stable across upgrades.
+
+During `npm run build`, the builder checks semantic colors, contrast and supported finishes, then extracts `themePreviews` from both palettes. Each record includes the entry ID and two sets of colors for the store’s built-in samples. Keep scripts, arbitrary CSS and remote resources out of theme packages. Rebuild after color changes and run `npm run verify -- --development` to compare candidate metadata and preview colors against the packaged assets. Development checks use isolated test materials.
+
+Try, cancel, apply and restore the theme in the isolated desktop preview. Assign different themes with **Light only** and **Dark only**, then follow the system appearance. Portal and transfer access is granted separately for each entry, surface and installed revision. Renew access after upgrades. When withdrawing a grant, check that the other mode retains its palette.
 
 ## Session permissions and help
 

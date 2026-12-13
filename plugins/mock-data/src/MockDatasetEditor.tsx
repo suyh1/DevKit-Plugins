@@ -1,4 +1,4 @@
-import CodeEditor from './CodeEditor';
+import CodeEditor from 'devkit:v1/CodeEditor';
 export type Dataset = { template: string; count: number; writable: boolean };
 export const orderDataset: Dataset = {
   template: JSON.stringify(

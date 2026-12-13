@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 const JSZip=hostDependency('jszip');
-const { pluginManifest, publicKey, signedCatalog }=await fromHost("scripts/plugin-fixture.mjs");
+const { pluginManifest, publicKey, signedCatalog, historicalCatalog }=await fromHost("scripts/plugin-fixture.mjs");
 const { createOfficialPluginStore }=await fromHost("server/official-plugins.mjs");
 const { catalogUrl }=await fromHost("server/plugin-catalog.mjs");
 const { createCronManager } = await serviceFixture('cron-jobs');
@@ -24,6 +24,7 @@ async function pack(version, metadata = {}, content = version, background = fals
       background: true, consent: { enable: '启用后执行计划', disable: '停用后暂停计划' } };
   }
   const manifest = background ? pluginManifest('clockwork',version,{id,contributes:{workspaces:[id]},...metadata}) : pluginManifest(id, version, { name: id, ...metadata });
+  if (metadata.service) manifest.assets.files.push('server/service.mjs');
   zip.file('plugin.json', JSON.stringify(manifest));
   zip.file(background ? 'ui.js' : 'sketch.min.js', content);
   const bytes = await zip.generateAsync({ type: 'nodebuffer' });
@@ -107,7 +108,7 @@ serviceTest('cron installs bind consent to the selected package and keep paused 
     await runPluginCommand(client, args);
     paused();
     await writeFile(path.join(directory, id + '.json'), JSON.stringify({
-      status: 'disabled', sha256: old.item.sha256, proof: JSON.parse(signedCatalog(old.item)),
+      status: 'disabled', sha256: old.item.sha256, proof: JSON.parse(historicalCatalog(old.item)),
     }));
     const legacy = client.list()[0];
     assert.equal(legacy.status, 'incompatible');

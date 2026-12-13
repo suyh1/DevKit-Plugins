@@ -1,19 +1,17 @@
-import { TextInput } from './TextControl';
+import { TextInput } from 'devkit:v1/TextControl';
 import { useEffect, useRef, useState } from 'react';
-import { Modal } from './project-components';
-import { workspaceRestriction } from './related-workspaces';
+import { Modal } from 'devkit:v1/forms';
+import { workspaceRestriction } from 'devkit:v1/related';
 import { useDocumentLibrary } from './knowledge-api';
 import { resourceKinds, resourceNames, type ResourceKind } from './knowledge-markdown';
-import { workspaceSearch, type WorkspaceResult } from './workspace-links';
-import { lanRequest, sharedLanInventory, type LanHost } from './lan-api';
+import { workspaceSearch, type WorkspaceResult } from 'devkit:v1/navigation';
+import { connectionSummaries } from 'devkit:v1/connections';
 
 export type ResourceChoice = { page: ResourceKind; id: string; label: string; detail: string; host?: string };
 export async function loadResources(kind: ResourceKind, add: (rows: ResourceChoice[]) => void) {
   if (workspaceRestriction(kind)) throw new Error('当前访客没有此栏目的查看权限。');
   if (kind === 'lan-hosts') {
-    const hosts = window.devkitDesktop?.lanHosts
-      ? await lanRequest<LanHost[]>('list')
-      : (await sharedLanInventory()).hosts;
+    const hosts = await connectionSummaries();
     add(hosts.map((host) => ({ page: kind, id: host.id, label: host.name, detail: host.address })));
     return;
   }

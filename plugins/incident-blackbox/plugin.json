@@ -34,6 +34,7 @@
       "name": "故障快照与复盘",
       "description": "一键并发采集脱敏日志、应用服务、监控、容器、监听端口与配置键快照，支持多源时钟校准时间线、团队协作批注及一键沉淀复盘到知识库。",
       "section": "ops",
+      "auditLabels": { "capture": "采集故障快照", "save-to-knowledge": "写入团队知识库" },
       "readLabel": "故障快照和复盘时间线",
       "grants": [
         {

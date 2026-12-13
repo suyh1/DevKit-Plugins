@@ -1,5 +1,5 @@
 import { fromHost, hostDependency } from './host.mjs';
-const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
+const {fixtureOptions,testPackage}=await fromHost("scripts/test-plugins.mjs");
 import { fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -32,8 +32,9 @@ async function pluginMigration(t) {
     for (const resource of opened) await resource.close();
     await rm(root, { recursive: true, force: true, maxRetries: 3 });
   });
+  const proof = await fixtureOptions(root);
   const store = directory => createOfficialPluginStore({
-    directory, catalogFile: integrationCatalog,
+    directory, ...proof,
     fetchPackage: () => assert.fail('restoring configs must not download plugins'),
   });
   const desktop = store(path.join(root, 'desktop', 'official-plugins')), service = store(target + '.plugins');
@@ -41,7 +42,6 @@ async function pluginMigration(t) {
   await mkdir(library);
   await desktop.setOfflineFolder(library);
   async function install(plugins, ...ids) {
-    const { testPackage } = await fromHost("scripts/test-plugins.mjs");
     for (const id of ids) await plugins.importFile(await testPackage(id));
   }
   async function restore(files) {

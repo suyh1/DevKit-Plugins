@@ -49,3 +49,5 @@ export async function buildPlugin(target) {
   }
   return files;
 }
+
+export const requiredFiles = target => ['server/serial.cjs','server/binding.node', ...(target.startsWith('linux-') ? ['server/binding-musl.node'] : [])];

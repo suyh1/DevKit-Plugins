@@ -1,5 +1,5 @@
 import { fromHost } from './host.mjs';
-const {default:integrationCatalog}=await fromHost("scripts/integration-catalog.cjs");
+const {fixtureOptions,testPackage}=await fromHost("scripts/test-plugins.mjs");
 import { fixtureSharing, fixture, mockFixture, guestFixtures, serviceTest } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ serviceTest('two LAN sessions exchange protected files in both directions, switc
     await writeFile(path.join(dist, '.vite/manifest.json'), JSON.stringify({ 'portal.html': { file: 'portal.html' } }));
     store = await createProjectStore(folder);
     const plugins = process.env.DEVKIT_TEST_PLUGINS === '1'
-      ? createOfficialPluginStore({directory: path.join(folder, 'plugins'), catalogFile: integrationCatalog})
+      ? createOfficialPluginStore({directory: path.join(folder, 'plugins'), ...await fixtureOptions(folder)})
       : undefined;
     manager = await createCollabStore(folder, undefined, plugins);
     let mockStore = await mockFixture(folder, plugins);
@@ -211,7 +211,6 @@ serviceTest('two LAN sessions exchange protected files in both directions, switc
     assert.equal((await post('mock/list', { sync:true }, reader)).status, 404);
     let checkRestoredMock;
     if (plugins) {
-      const { testPackage } = await fromHost("scripts/test-plugins.mjs");
       const archive = await testPackage('mock-data');
       await plugins.importFile(archive);
       const preview = { body:'[{"n":"{{index}}"}]', count:2, context:'{}' };

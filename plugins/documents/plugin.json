@@ -33,6 +33,7 @@
   "inputEn": "Markdown, attachments, project links or revisions",
   "output": "可按权限共享的文章、目录与历史版本",
   "outputEn": "Articles, folders and revision history shared by permission",
+  "styles": true,
   "components": [
     "KnowledgeBase"
   ],

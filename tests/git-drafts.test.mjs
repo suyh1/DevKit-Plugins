@@ -25,11 +25,11 @@ async function git(t, portal) {
       return {};
     };
   }
-  const view = await mountWorkspace(t, 'git', { edit: true, portal, sync: false }, {
-    './FileMeta': { default: () => null },
-    './Confirmation': { useConfirmation: () => async () => host.approve },
-    './ops-api': { opsRequest: request(false) },
-    './workspace-remote': { remoteRequest: request(true) },
+  const view = await mountWorkspace(t, 'git', { edit: true, portal, canSync: false }, {
+    'devkit:v1/FileMeta': { default: () => null },
+    'devkit:v1/Confirmation': { useConfirmation: () => async () => host.approve },
+    'devkit:v1/operations': { opsRequest: request(false) },
+    'devkit:v1/remote': { remoteRequest: request(true) },
   });
   const find = selector => view.container.querySelector(selector);
   const click = selector => act(async () => find(selector).click());

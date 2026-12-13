@@ -11,8 +11,8 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
   test(spec.id + ' exports a self-contained workspace with explicit host imports', async () => {
     assert.equal(spec.kind, 'workspace');
     assert.equal(spec.apiVersion, 4);
-    const files = await buildWorkspace(spec);
-    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents','relay','whiteboard','remote-desktop','db-workbench'].includes(spec.id));
+    const files = spec.components ? await buildWorkspace(spec) : await (await import('../plugins/' + spec.id + '/build.mjs')).buildPlugin();
+    assert.equal(Object.hasOwn(files,'ui.css'), ['project-todos','project-archive','git','documents','relay','whiteboard','remote-desktop','db-workbench'].includes(spec.id));
     if(spec.id==='remote-desktop'){
       for(const selector of ['.lan-rdp-viewport','.lan-vnc-screen','.lan-session-clipboard'])assert.ok(files['ui.css'].includes(selector),selector);
     }
@@ -35,8 +35,9 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
         } }),
       ]));
       const exported = await module.createWorkspace({ ...host, react, 'react/jsx-runtime':jsx });
-      if (spec.id === 'documents') assert.ok(reads.has('./Skeleton:default'), 'React defaults must resolve to the component, not the namespace');
-      assert.deepEqual(Object.keys(exported).sort(), [...spec.components].sort());
+      if (spec.id === 'documents') assert.ok(reads.has('devkit:v1/Skeleton:default'), 'React defaults must resolve to the component, not the namespace');
+      if (spec.components) assert.deepEqual(Object.keys(exported).sort(), [...spec.components].sort());
+      else assert.equal(Object.keys(exported).length, 1);
       for (const component of Object.values(exported)) assert.equal(typeof component, 'function');
     } finally {
       if (spec.id === 'remote-desktop') for (const key of Object.keys(globals)) delete globalThis[key];

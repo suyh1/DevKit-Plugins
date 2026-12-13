@@ -1,17 +1,17 @@
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
-import { useDirectoryDetail } from './useDirectoryDetail';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
+import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Download, Eye, EyeOff, GitCompareArrows, History, KeySquare, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
-import { MotionButton } from './Motion';
-import { Modal } from './project-components';
-import Skeleton from './Skeleton';
-import { copyText } from './motion-primitives';
-import { saveText } from './files';
-import { parseEnvSide } from './developer';
-import { OpsEditor, EditorTextArea } from './OpsEditor';
-import { opsRequest } from './ops-api';
-import { useInputSeed, type InputSeed } from './useInputSeed';
+import { MotionButton } from 'devkit:v1/Motion';
+import { Modal } from 'devkit:v1/forms';
+import Skeleton from 'devkit:v1/Skeleton';
+import { copyText } from 'devkit:v1/clipboard';
+import { saveText } from 'devkit:v1/files';
+import { parseEnvSide } from 'devkit:v1/env';
+import { OpsEditor, EditorTextArea } from 'devkit:v1/OpsEditor';
+import { opsRequest } from 'devkit:v1/operations';
+import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
 type EnvEntry = { id?: string; key: string; value: string; secret: boolean; note: string; masked?: boolean };
 type EnvRevisionDetail = { id: string; at: string; by: string; count: number; entries: EnvEntry[] };

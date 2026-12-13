@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { Window } from 'happy-dom';
 import * as react from 'react';
 import * as jsx from 'react/jsx-runtime';
@@ -41,72 +38,54 @@ function bindings() {
   const list = { value: [], refresh: noop, error: '' };
   return {
     react, 'react/jsx-runtime': jsx,
-    './Confirmation': { useBeforeUnload: noop, useConfirmation: () => async () => false },
-    './useInputSeed': { useInputSeed: noop },
-    './useDirectoryDetail': { useDirectoryDetail: () => ({ open: noop, reset: noop, returnToList: noop }) },
-    './useNarrowWorkspace': { useNarrowWorkspace: () => false },
-    './catalog': { workspaceModules: [] },
-    './ops-api': { opsRequest: unavailable, isOpsDesktop: () => false },
-    './workspace-links': { useWorkspaceResource: noop, ResourceLink: empty, workspaceHash: () => '#' },
-    './tool-card-motion': { useCardLight: noop },
-    './Motion': { MotionButton: ({ busy, outcome, trackBusy, ...props }) => h('button', props) },
-    './TextControl': { TextInput: 'input', TextArea: 'textarea' },
-    './OpsEditor': { OpsEditor: children, EditorAction: children, EditorTextArea: 'textarea', EditorInput: 'input' },
-    './project-components': { Field: children, Modal: children, ModalCancel: empty, OptionalPanel: children,
+    'devkit:v1/Confirmation': { useBeforeUnload: noop, useConfirmation: () => async () => false },
+    'devkit:v1/useInputSeed': { useInputSeed: noop },
+    'devkit:v1/useDirectoryDetail': { useDirectoryDetail: () => ({ open: noop, reset: noop, returnToList: noop }) },
+    'devkit:v1/useNarrowWorkspace': { useNarrowWorkspace: () => false },
+    'devkit:v1/tools': { tools: [] },
+    'devkit:v1/catalog': { workspaceModules: [] },
+    'devkit:v1/operations': { opsRequest: unavailable, isOpsDesktop: () => false },
+    'devkit:v1/navigation': { useWorkspaceResource: noop, ResourceLink: empty, workspaceHash: () => '#' },
+    'devkit:v1/card': { useCardLight: noop },
+    'devkit:v1/Motion': { MotionButton: ({ busy, outcome, trackBusy, ...props }) => h('button', props) },
+    'devkit:v1/TextControl': { TextInput: 'input', TextArea: 'textarea' },
+    'devkit:v1/OpsEditor': { OpsEditor: children, EditorAction: children, EditorTextArea: 'textarea', EditorInput: 'input' },
+    'devkit:v1/forms': { Field: children, Modal: children, ModalCancel: empty, OptionalPanel: children,
       ModalForm: ({ children, footer, ...props }) => h('form', props, children, footer) },
-    './SegmentedControl': { default: ({ options, onChange }) => options.map(({ value, label }) =>
+    'devkit:v1/SegmentedControl': { default: ({ options, onChange }) => options.map(({ value, label }) =>
       h('button', { key: value, onClick: () => onChange(value) }, label)) },
-    './Skeleton': { default: ({ label }) => label },
-    './FloatingDetails': { default: children },
-    './ToastStack': { ToastStack: empty },
-    './related-workspaces': { RelatedLink: children, useWorkspaceGuard: () => () => true, workspaceRestriction: noop },
-    './SessionDock': { DockButton: empty, DockTools: children, SessionDock: children, SessionToolGroup: children, SessionTools: children },
-    './collab-api': { collab: unavailable, useCollabList: () => list, useLive: () => list, useOperation: () => ({ run: noop, clear: noop }) },
-    './workspace-remote': { remoteAccess: noop, remoteRequest: unavailable, remoteResponse: unavailable },
-    './lan-api': { lanRequest: unavailable },
+    'devkit:v1/Skeleton': { default: ({ label }) => label },
+    'devkit:v1/FloatingDetails': { default: children },
+    'devkit:v1/ToastStack': { ToastStack: empty },
+    'devkit:v1/related': { useWorkspaceFeedback: () => noop, useRelatedCreation: () => noop, RelatedLink: children, useWorkspaceGuard: () => () => true, workspaceRestriction: noop },
+    'devkit:v1/SessionDock': { DockButton: empty, DockTools: children, SessionDock: children, SessionToolGroup: children, SessionTools: children },
+    'devkit:v1/collaboration': { isCollabDesktop: () => false, collab: unavailable, useCollabList: () => list, useLive: () => list, useOperation: () => ({ run: noop, clear: noop }) },
+    'devkit:v1/remote': { workspaceUrl: (page, action) => '/api/' + page + '/' + action, remoteAccess: noop, remoteRequest: unavailable, remoteResponse: unavailable },
+    'devkit:v1/connections': { lanRequest: unavailable, hasDesktopConnections: () => false, desktopPlatform: noop },
   };
 }
 
 const bundles = new Map();
 async function bundle(spec) {
-  if (spec.capability === 'workspace-ui-v1') return (await buildWorkspace(spec))['ui.js'];
-  if (spec.id === 'project-archive') {
-    const { buildPlugin } = await import('../plugins/project-archive/build.mjs');
-    return (await buildPlugin())['ui.js'];
-  }
-  if (spec.id === 'project-todos') {
-    const { buildTodoPlugin } = await import('../plugins/project-todos/build.mjs');
-    const out = await mkdtemp(path.join(tmpdir(), 'devkit-todo-render-'));
-    try {
-      await buildTodoPlugin(out);
-      return await readFile(path.join(out, 'ui.js'));
-    } finally { await rm(out, { recursive: true, force: true }); }
-  }
-  throw Error('Missing workspace render fixture: ' + spec.id);
+  if (spec.components) return (await buildWorkspace(spec))['ui.js'];
+  const { buildPlugin } = await import('../plugins/' + spec.id + '/build.mjs');
+  return (await buildPlugin())['ui.js'];
 }
 
 async function component(spec, name, overrides) {
   const host = { ...bindings(), 'react-dom': await import('react-dom') };
   const mod = await import('data:text/javascript;base64,' + Buffer.from(bundles.get(spec.id)).toString('base64'));
   for (const [key, replacements] of Object.entries(overrides)) host[key] = { ...host[key], ...replacements };
-  if (spec.capability !== 'workspace-ui-v1') {
-    return mod.createComponent(react, jsx, {
-      ...host['./Confirmation'], ...host['./project-components'], ...host['./workspace-links'],
-      ...host['./related-workspaces'], ...host['./workspace-remote'],
-      Skeleton: host['./Skeleton'].default, SegmentedControl: host['./SegmentedControl'].default,
-      useWorkspaceFeedback: () => noop, useRelatedCreation: () => noop, ...overrides.legacy,
-    });
-  }
   for (const key of mod.bindings) host[key] ??= {};
   const panels = await mod.createWorkspace(host);
-  return panels[name || spec.components[0]];
+  return spec.components ? panels[name || spec.components[0]] : Object.values(panels)[0];
 }
 
 // Exercise the built package, including its actual React hooks. External effects use host doubles.
 export async function mountWorkspace(t, id, props = {}, overrides = {}, name) {
   const spec = specs.find(item => item.id === id);
   if (!bundles.has(spec.id)) {
-    // Vite sets NODE_ENV during legacy builds. React and its renderer must
+    // Vite sets NODE_ENV during package builds. React and its renderer must
     // see the same mode, including when these tests run in isolation.
     const mode = process.env.NODE_ENV;
     try { bundles.set(spec.id, await bundle(spec)); }

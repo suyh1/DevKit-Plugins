@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { atomicFile, fail } from 'devkit:service';
 import { createRelay } from './relay.mjs';
 import { createGatewayDeployment } from './relay-gateway-deployment.mjs';
@@ -28,13 +27,13 @@ export async function open({ directory, section, managers, plugins }) {
     ['list', 'gateway', 'discover', 'detect', 'verify', 'apply', 'rollback', 'stop', 'start']);
   let deployment;
   function recover() {
-    return deployment ??= createGatewayDeployment(path.join(managers.profile, 'gateway-deployment.json'), managers.lan())
+    return deployment ??= createGatewayDeployment(managers.profileFile('gateway-deployment.json'), managers.lan())
       .catch(error => { deployment = undefined; throw error; });
   }
-  if (managers.profile) void recover().catch(error => console.error('网段部署恢复记录：', error.message));
+  if (managers.desktop) void recover().catch(error => console.error('网段部署恢复记录：', error.message));
   return { ...records, recover, async close() { await deployment?.then(service => service.settled()); await records.close(); } };
 }
-export async function desktop(manager, action, value, { dialog, window, owner }) {
+export async function desktop(manager, action, value, { dialog, owner }) {
   if (['gateway-status','gateway-start','gateway-cancel'].includes(action)) {
     const service = await manager.recover();
     if (action === 'gateway-start') return { data:service.start(value) };
@@ -42,7 +41,7 @@ export async function desktop(manager, action, value, { dialog, window, owner })
     return { data:service.status() };
   }
   if (action === 'exportgateway') {
-    const result = await dialog.showSaveDialog(window, { title: '保存网段接入配置', defaultPath: value.mode === 'direct' ? '网关路由.zip' : 'WireGuard-私密配置.zip', filters: [{ name: 'ZIP', extensions: ['zip'] }] });
+    const result = await dialog.showSaveDialog({ title: '保存网段接入配置', defaultPath: value.mode === 'direct' ? '网关路由.zip' : 'WireGuard-私密配置.zip', filters: [{ name: 'ZIP', extensions: ['zip'] }] });
     if (result.canceled || !result.filePath) return { data: '已取消保存' };
     await atomicFile(result.filePath, await gatewayArchive(value));
     return { data: '配置已保存到 ' + result.filePath };

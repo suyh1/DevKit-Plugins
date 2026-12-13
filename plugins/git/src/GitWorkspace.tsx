@@ -1,5 +1,5 @@
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { TextArea } from './TextControl';
+import { TextArea } from 'devkit:v1/TextControl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Archive,
@@ -18,17 +18,17 @@ import {
   RefreshCw,
   Tag,
 } from 'lucide-react';
-import { useBeforeUnload, useConfirmation } from './Confirmation';
-import { MotionButton } from './Motion';
-import SegmentedControl from './SegmentedControl';
-import Skeleton from './Skeleton';
-import { ResourceLink, useWorkspaceResource } from './workspace-links';
-import { useCardLight } from './tool-card-motion';
+import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
+import { MotionButton } from 'devkit:v1/Motion';
+import SegmentedControl from 'devkit:v1/SegmentedControl';
+import Skeleton from 'devkit:v1/Skeleton';
+import { ResourceLink, useWorkspaceResource } from 'devkit:v1/navigation';
+import { useCardLight } from 'devkit:v1/card';
 import GitFileGroup from './GitFileGroup';
 import GitStashes from './GitStashes';
 import { createPortal } from 'react-dom';
-import { Modal, ModalForm } from './project-components';
-import { ToastStack, type Notice } from './ToastStack';
+import { Modal, ModalForm } from 'devkit:v1/forms';
+import { ToastStack, type Notice } from 'devkit:v1/ToastStack';
 import GitDelivery from './GitDelivery';
 import { FileReview, ConflictReview } from './GitReview';
 import { MergeProgress, MergePanel } from './GitMerge';
@@ -808,7 +808,7 @@ export default function GitWorkspace({
   active,
   portal = false,
   edit = !portal,
-  sync = !portal,
+  canSync: sync = !portal,
   seed,
   draftSession,
 }: {
@@ -816,7 +816,7 @@ export default function GitWorkspace({
   draftSession?: DraftSession;
   portal?: boolean;
   edit?: boolean;
-  sync?: boolean;
+  canSync?: boolean;
   seed?: import('./git-api').GitSeed;
 }) {
   const [drafts, setDrafts] = useState<Drafts>(() => edit ? draftSession?.read<Drafts>('git-v1') ?? {} : {});

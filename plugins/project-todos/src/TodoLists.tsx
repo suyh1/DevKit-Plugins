@@ -10,7 +10,7 @@ import type { FileShareState, TodoDocument } from './planning-share-api';
 import type { TodoEditorHandle } from './TodoTextEditor';
 import TodoOutline, { needsTodoFollowUp } from './TodoOutline';
 import TodoSyntaxActions from './TodoSyntaxActions';
-import type { ToolId } from './tools';
+type ToolId = string;
 import { available, type Providers } from '../../../sdk/contributions';
 import { parseTodo, todoDateKey, todoReferences, todoStorageLimit, todoTaskTitle } from '../shared/todo-text.mjs';
 import type { TodoReference } from '../shared/todo-text.mjs';

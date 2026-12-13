@@ -27,6 +27,7 @@
   "inputEn": "Authorized repositories, branches and commits",
   "output": "提交图、差异预览和操作记录",
   "outputEn": "Commit graph, diff previews and operation results",
+  "styles": true,
   "components": [
     "GitWorkspace"
   ],

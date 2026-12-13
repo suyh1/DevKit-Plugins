@@ -9,11 +9,10 @@ test('archive settings work with only the original path input and no search plug
   const state = { roots: [root], hosts: [], presets: [], jobs: [] };
   const { container, window, render } = await mountWorkspace(t, 'project-archive', {
     access: { create: true, download: true }, seed: { path: root.path }, recovery: {},
-  }, { legacy: {
-    useConfirmation: () => async () => true,
-    findArchiveFolder: (roots, path) => ({ root: roots.find(r => r.path === path), folder: [] }),
-    Modal: ({ children, footer }) => createElement('section', {}, children, footer),
-    async remoteRequest(module, action, payload) {
+  }, {
+    'devkit:v1/Confirmation': { useConfirmation: () => async () => true },
+    'devkit:v1/forms': { Modal: ({ children, footer }) => createElement('section', {}, children, footer) },
+    'devkit:v1/remote': { async remoteRequest(module, action, payload) {
       assert.equal(module, 'project-archive');
       if (action === 'get') return structuredClone(state);
       if (action === 'browse') return ['.git', 'src'];

@@ -1,5 +1,7 @@
 # 插件开发手册
 
+保存插件入口时使用 `发布者/逻辑插件/入口组/局部名`。不同插件可以复用非独占的局部名。短名有歧义时须使用完整入口键。权限始终绑定发布者、逻辑插件和声明的入口，更新目录不能授予权限。仅受信任的第二版签名包可以激活。
+
 [English](development.md) · [回到首页](../README.zh-CN.md)
 
 ## 签名目录第二版
@@ -162,11 +164,17 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 
 `npm test` 对每个插件 `src` 目录下的 TypeScript 源码做类型检查，并在模拟浏览器里挂载清单声明的各个工作区组件。新增 `workspace-ui-v1` 插件时，将插件目录加入 `tsconfig.json` 的 `rootDirs`。测试会核对该列表、清单和 TypeScript 实际读取的文件。工具的 `contributes.tools` 不允许重复，顺序必须与 `tools` 完全一致。
 
-修改宿主接口后，在两个仓库安装依赖，在插件仓库运行 `npm run sdk:update`，提交 `sdk/host` 下生成的类型声明。命令使用受信任的 `../DevKit` 或 `DEVKIT_HOST_REPO` 指定的目录。完整构建后运行 `npm run test:host`，核对声明，并由实际宿主检查待发布清单在各支持平台的兼容性。检查只在内存中使用临时密钥，不改动发布文件。
+工作区只导入[公开契约](../sdk/host/workspace-v1.d.ts)列出的 `devkit:v1/*` 模块。[导出清单](../scripts/workspace-exports.json)也限制 `createWorkspace` 运行时可读取的值。业务参数和内部类型由插件自己维护。主机选择器可使用 `connectionSummaries()`，桌面查看本栏目访客权限使用 `visitorGrants(section)`，读取接口定义使用 `readEndpoints()`，生成下载链接使用 `workspaceUrl(section, action)`。主程序按当前提供方和有效授权解析局部入口。桌面服务调用 `dialog.showOpenDialog(options)` 或 `dialog.showSaveDialog(options)` 选择文件，父窗口由主程序确定。
+
+插件仓库固定离线 SDK。平台接口发生变化时，指定可信任的 `../DevKit` 或 `DEVKIT_HOST_REPO`，运行 `npm run sdk:update`，复核公共契约和快照变更，再完整构建并运行 `npm run test:host`。同步命令只读取宿主公开的版本化文件。日常开发插件可以独立完成。`node --test tests/sdk-examples.test.mjs` 在隔离目录构建[工具](../examples/demo-upper)、[工作区](../examples/demo-panel)、[内存回显终端](../examples/demo-wire)和第二个同名工具，同时验证私有类型或未列出的导入会被拒绝。跨仓测试使用临时密钥签名，实际加载两套同名工具、另一套搜索服务和 Node 运行时，正式密钥、发布锁及正式包保持不变。
+
+已签名的服务在 `open` 接收局部 `section`、完整 `entryKey`、存储目录、包读取接口和受限的服务接口。跨栏目调用时，在 `dependencies` 中按目标栏目列出允许的操作，调用前和写入前复核当前访客权限。包读取接口可读取本包签名文件和纯资料包，不能管理安装状态或读取其他服务的私有模块。协议驱动接收所选端点字段和自身会话选项。禁止记录会话凭据。签名 Node 服务仍属可信代码，可直接使用操作系统提供的能力。
 
 共享访客登录后只能读取获授权栏目的界面资源。数据、凭据和调度状态留在主机，服务模块与原生文件不开放给浏览器。运行中的操作需占用插件，完成、失败、取消或断开后释放。两个文档栏目共用编辑器，分别授权。Linux 手册按需只读挂载。Mock 工具和接口共用一个生成器。
 
 专用适配器通过 build.mjs 导出的 `buildPlugin(target)` 返回包内路径与文件内容。串口驱动按运行主机选择，含 Apple Silicon，在独立进程验证原生模块。SSH 运行时按远程机器选择。检查未安装、停用和不兼容时仍能用基础 SSH 和 SFTP。
+
+[双端与真实服务回归](../.github/workflows/shared-services.yml)使用手动触发。将主程序的 40 位提交 SHA 填入 `host_ref`。工作流在独立 Linux 运行器启用 Redis、MySQL、PostgreSQL 及 Nginx 容器测试，并在四个平台运行 Electron 与共享网页联调。只在这种隔离环境中设置 `DEVKIT_LIVE_SERVICES=1`。
 
 ### 在插件变更时保留草稿
 
@@ -212,6 +220,14 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 会话驱动导出 sessionKind（terminal、device 或 files）和 openSession(host, options)。设备驱动提供 listDevices，仅限本机。文件驱动提供 transferFile。宿主在连接关闭且传输结束后释放插件。桌面联调在主程序运行 node scripts/dev-regression.mjs sessions。
 
 签名清单的 sessionProfiles 数组把连接表单绑定到插件提供的协议入口。声明类型、名称、端口、字段标签和取值范围。CSV 使用字段键作表头，驱动通过 options 获取校验后的参数。标为 identity 的字段变化会清空原凭据。device 仅在本机使用。显示协议自行声明桌面操作、标签与弹窗组件。签名驱动、导入与撤权的联调见 tests/protocols.host.mjs。
+
+## 主题配色与商店预览
+
+主题包使用 `kind: theme`、`capability: theme-v1` 和 `apiVersion: 1`。在 `contributes.themes` 中声明本地入口 ID、名称、`tokensVersion: 1`、`light` 与 `dark` 两份包内 JSON 路径，以及支持的 `surfaces`。桌面、共享网页和独立快传页分别对应 `desktop`、`portal` 和 `transfer`。沿用原主题 ID 可让旧偏好在安装后自动解析。保持发布者、逻辑 ID 和主题入口 ID 稳定，避免升级后失去用户的明暗选择。
+
+运行 `npm run build` 时，构建器校验语义颜色、对比度和受限材质，再从两份配色提取 `themePreviews`。每条记录包含入口 ID 及明暗两组预览色。商店用这些颜色渲染内置样例。不要添加脚本、任意 CSS 或远程资源。修改颜色后重新构建并运行 `npm run verify -- --development`，确认签名候选清单、预览与包内资源一致。开发验证使用隔离测试材料。
+
+在独立桌面联调中检查试用、取消、应用和恢复。分别为「仅浅色」和「仅深色」指定不同主题，再测试跟随系统。共享网页与独立快传页只接受主机按入口、端和安装版本开放的主题。升级后重新授权，撤权时检查另一种模式的配色仍然有效。
 
 ## 会话权限和说明
 

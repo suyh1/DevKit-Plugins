@@ -1,10 +1,10 @@
-import FloatingDetails from './FloatingDetails';
+import FloatingDetails from 'devkit:v1/FloatingDetails';
 import { useEffect, useMemo, useRef } from 'react';
 import { useDocumentLibrary, type KnowledgePage } from './knowledge-api';
 import { useCodeBlockColors } from './knowledge-code-blocks';
 import { articleLayout, resourceTarget } from './knowledge-markdown';
-import { openWorkspaceLink, ResourceLink, workspaceHash } from './workspace-links';
-import { useWorkspaceGuard } from './related-workspaces';
+import { openWorkspaceLink, ResourceLink, workspaceHash } from 'devkit:v1/navigation';
+import { useWorkspaceGuard } from 'devkit:v1/related';
 
 export function KnowledgeReader({
   page,
