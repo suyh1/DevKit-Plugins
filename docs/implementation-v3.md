@@ -14,19 +14,19 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 |---|---|---|---|---|---|---|---|---|---|---|
 | C01 | 附录 B 导入完整基线，按四个平台和远程目标切换 | 插件 | Codex | M04 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 43/58/38/53 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
 | C02 | 附录 B 在“创作与生成”和“测试与验证”分别检索 Mock，再同时选择两项 | 插件 | Codex | M02 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 生成、模拟、合并去重 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
-| C03 | 附录 B 录入以 AI 或普通算法实现的两个语音转文字插件，另录入一个仅供调用的识别引擎 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| C04 | 附录 B 录入屏幕朗读扩展、音频文件转写工具、设备驱动、离线词典资源 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| C05 | 附录 B 录入生成设计图的工具、配色主题、侧边导航和只显示业务指标的卡片 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| C03 | 附录 B 录入以 AI 或普通算法实现的两个语音转文字插件，另录入一个仅供调用的识别引擎 | 插件 | Codex | M04 | 待验收 | 53bda81 | Windows x64 · Node 24.14.1 | 隔离样本分类及领域匹配通过 | [回归](../tests/taxonomy.test.mjs) | 待最终冻结重验 |
+| C04 | 附录 B 录入屏幕朗读扩展、音频文件转写工具、设备驱动、离线词典资源 | 插件 | Codex | M04 | 待验收 | 53bda81 | Windows x64 · Node 24.14.1 | 隔离样本分类及领域匹配通过 | [回归](../tests/taxonomy.test.mjs) | 待最终冻结重验 |
+| C05 | 附录 B 录入生成设计图的工具、配色主题、侧边导航和只显示业务指标的卡片 | 插件 | Codex | M04 | 待验收 | 53bda81 | Windows x64 · Node 24.14.1 | 隔离样本分类及领域匹配通过 | [回归](../tests/taxonomy.test.mjs) | 待最终冻结重验 |
 | C06 | 附录 B 输入未登记领域、错误分类、重复平台包、无效主入口、未声明的入口覆盖、循环替代关系 | 插件 | Codex | M01 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 非法领域、分类、入口、重复平台及替代环 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
 | C07 | 附录 B 在冻结的旧宿主中安装带新分类的签名离线包，执行改名、合并、拆分和回退 | 插件 | Codex | M01 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | C08 | 附录 B 同一插件的两个入口分别声明不同领域和不同类别，交叉选择不在同一入口上的条件 | 插件 | Codex | M04 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 同入口交叉筛选与可见性 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
-| C09 | 附录 B 用相同输入分别查阅记录、诊断成因、验证合规、执行恢复 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| C09 | 附录 B 用相同输入分别查阅记录、诊断成因、验证合规、执行恢复 | 插件 | Codex | M04 | 待验收 | 53bda81 | Windows x64 · Node 24.14.1 | 隔离样本分类及领域匹配通过 | [回归](../tests/taxonomy.test.mjs) | 待最终冻结重验 |
 | C10 | 附录 B 仅更换分类、标签和商店展示名，再尝试调用未授权操作 | 插件 | Codex | M01 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M00 | 七 建立台账 | 插件 | Codex | 不适用，首项 | 待验收 | d5ab44cdaee118d4030ff98b817e92d40de2bb8c | Windows x64 | 43/58/38/53，11 可选 | [归属](v3-ownership.md) | 词法扫描需逐项排除普通词 |
 | M01 | 七 统一注册 | 两仓 | Codex | M00 | 进行中 | DevKit 26bbd08 / 插件 b6d666c | Windows x64 · Node 24.14.1 | 目录、离线、回滚、跨仓与界面分项通过 | [联调](evidence/m1-smoke.txt) | 权限端到端、依赖图、同名入口与完整 SDK 仍待验证 |
 | M02 | 七 打通两个代表插件 | 两仓 | Codex | M01 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 动态参数与说明、隔离升级包、服务调用通过 | [冻结测试](evidence/frozen-v02.json) | 尚有静态分支和授权界面未切换 |
 | M03 | 七 试点主题和 UI | 两仓 | Codex | M02 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
-| M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
@@ -68,25 +68,25 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | P36 | 附录 A fleet-radar | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P37 | 附录 A serial-driver | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P38 | 附录 A ssh-node | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T01 | 六 极简扁平 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T02 | 六 自然有机 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T03 | 六 编辑杂志 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T04 | 六 新野兽派 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T05 | 六 柔和界面 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T06 | 六 macOS 毛玻璃 | 插件 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
-| T07 | 六 现代渐变 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T08 | 六 复古怀旧 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T09 | 六 北欧极光 | 插件 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
-| T10 | 六 赛博终端 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T11 | 六 落日余晖 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待验收 | 26bbd08 / b6d666c | Windows x64 · Node 24.14.1 | 服务 ZIP 内加载随机新工具，复写文本成功，升级前后五份 SHA-256 相同 | [冻结记录](evidence/frozen-m01.json) | 独立桌面安装和访客网页闭环待验 |
+| T01 | 六 极简扁平 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/minimal-light.png) [深色](evidence/themes/minimal-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T02 | 六 自然有机 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/organic-light.png) [深色](evidence/themes/organic-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T03 | 六 编辑杂志 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/editorial-light.png) [深色](evidence/themes/editorial-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T04 | 六 新野兽派 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/brutalist-light.png) [深色](evidence/themes/brutalist-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T05 | 六 柔和界面 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/soft-light.png) [深色](evidence/themes/soft-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T06 | 六 macOS 毛玻璃 | 插件 | Codex | M03 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/glass-light.png) [深色](evidence/themes/glass-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T07 | 六 现代渐变 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/gradient-light.png) [深色](evidence/themes/gradient-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T08 | 六 复古怀旧 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/retro-light.png) [深色](evidence/themes/retro-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T09 | 六 北欧极光 | 插件 | Codex | M03 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/nord-light.png) [深色](evidence/themes/nord-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T10 | 六 赛博终端 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/cyber-light.png) [深色](evidence/themes/cyber-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| T11 | 六 落日余晖 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/sunset-light.png) [深色](evidence/themes/sunset-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
+| V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待验收 | 6895a89 / 4258dc7 | Windows x64 · Node 24.14.1 | 冻结应用内安装随机 ID，hello 输出 hellohello，启停卸载、Mock 和打包升级回退通过 | [界面及哈希](evidence/frozen-desktop/desktop.json) | 共享权限和访客端未闭环 |
 | V02 | 八 打包插件增加删除成品权限 | 两仓 | Codex | M02 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 同名成品隔离、撤权等反例 7 项和删除 1 项 | [冻结测试](evidence/frozen-v02.json) | 调用层通过，未实测访客授权界面 |
 | V03 | 八 Mock 修改条数，图片插件增加格式 | 两仓 | Codex | M02/M05 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | Mock 7/37/38 边界 | [冻结测试](evidence/frozen-v02.json) | 图片与多端界面未验收 |
 | V04 | 八 搜索和跨插件跳转 | 两仓 | Codex | M05 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V05 | 八 分类与目录 | 两仓 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V06 | 八 主题切换 | 两仓 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V07 | 八 界面扩展组合 | 两仓 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
-| V08 | 八 异常与授权 | 两仓 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
+| V05 | 八 分类与目录 | 两仓 | Codex | M04 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
+| V06 | 八 主题切换 | 两仓 | Codex | M04 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
+| V07 | 八 界面扩展组合 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
+| V08 | 八 异常与授权 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | V09 | 八 完整生命周期 | 两仓 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V10 | 八 界面和平台 | 两仓 | Codex | M07 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 
@@ -111,3 +111,15 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 - 已核对 [宿主 1fda5ba](https://github.com/suyh1/DevKit/commit/1fda5ba71d100df994fe4b705dfe7daf78b7daae) 与 [插件 2af9251](https://github.com/suyh1/DevKit-Plugins/commit/2af92516073c5193722ec18711bf8e1dcf3f0f4a)。持久化测试迁移提交为插件 14b54080734a297ecd59a8c70c38db5d052d37b4，宿主 a4fdfe0f56e5c7ec64b9b5ecf4dfce81b7174433。[主构建](https://github.com/suyh1/DevKit/actions/runs/49086569213)、[四平台检查](https://github.com/suyh1/DevKit/actions/runs/49086569188)、[插件 CI](https://github.com/suyh1/DevKit-Plugins/actions/runs/49086567825) 成功。上次 44efbbc 主构建失败，a4fdfe0 自动取消。
 - ui-side-navigation@1.0.0 声明 shell.navigation 替换，ui-recent-widget@1.0.0 声明 overview.widgets 追加。两者未发布。临时 Electron 同时安装两个 UI 和 T06/T09，核对四个 SHA。分别拒绝再同意，显示并恢复基础界面。此时旧可选主题样式仍存在，需 M04 移除后复跑。未单独验证升级回滚。
 - 宿主初次 npm test 6 项失败，原因是访客会话测试无完整 DOM。修复后 693 项通过。test:ops 33 通过 1 跳过。插件 npm test 123 + 103 通过 2 跳过。test:host 检查 52 声明和 47 包。两仓 build、插件开发验证通过。test:docs 宿主 7 通过，Python 路径缺失跳过 1，插件 4 通过。继续验证 M04 同宿主安装与撤销。
+
+## M04 · 2026-12-13
+
+- 远端核对 DevKit fe7ba1e5d919f4a457833bb9805030819b7e035d，插件 53bda8197b4f8d36857c8d479e23472b9cc53575，冻结用例 4258dc76728a9da86b0e5fb0deef258f5fda46a1。宿主仅保留基础主题与受控参数，材质按类型概括，未做逐像素等效验收。主题安装与授权使用相同窗口，第一轮截图读到旧帧，重新等待合成后记录 22 张截图。[组合联调](evidence/m04-mixed.txt) 包含 Mock 工具与栏目、打包及 UI；三种远程运行时仅实际注册，未建立远程连接。
+- 两仓 build、docs:update、docs:check、test:docs 成功 8 / 4。主程序目录筛选曾有 TypeScript 类型错误，修复后 npm test 695，通过 test:dev-plugins 14（联调与 UI 开启），test:ops 33 跳过 1，test:release 16。插件 test:host 核对 52 类型及 56 包，npm test 125+103 跳过 2，追加分类用例后独立 npm test 129+103 跳过 2。分类八个样本组通过，C07、C10 尚缺完整验证。
+- D:/myself-project/devkit-v31-backup-20261213 下 freeze-m4/source 和 alone-m4/source 均为 git archive 后 npm ci --ignore-scripts，插件独立 build 和 verify -- --development 成功。宿主独立构建、Windows 安装包与服务 ZIP 成功。无相邻仓库宿主 npm test 301 通过 394 跳过，两个独立 posttest 跳过。冻结命令 node scripts/test-frozen.mjs <解压服务> <安装包> <app.asar> <服务ZIP> <DevKit.exe> --appearance。临时测试信任根仅注入解压服务的插件存储。31 次安装，所有外观包拒绝无效资源，升级、停用、启动、回滚和卸载均通过，五个 SHA 不变。未证明打包版桌面与 HTTP 授权。
+- 旧发行包设计回归先漏两个共享栏目，提供旧字段提示后仍因旧版待办入口缺少 bindings 失败。单跑导航通过，粘贴 JSON 的识别断言失败。后续用开发签名夹具复测，不回加专属分支。下一步迁移工作台入口和权限生命周期，继续冻结桌面、访客测试及 C07、C10。
+
+### 冻结 Electron 补验
+- 使用 DevKit 6895a8955535ad854331ec9f436852c8319a2e55 导出干净源码。插件 4258dc76728a9da86b0e5fb0deef258f5fda46a1 基础上新增 scripts/desktop-fixtures.mjs 和 scripts/frozen-desktop.cjs。仅在外部隔离源码副本的构建前替换测试公钥并重新签名相同基线目录。构建后不改宿主。路径为备份目录下 freeze-ui/source/artifacts，临时签名包位于 freeze-ui/packages，实测输出 freeze-ui/out2。没有写入用户配置，没有安装系统级程序。
+- 使用仓库固定 Electron 执行冻结的 app.asar 主入口，在独立配置下从空安装记录开始，通过实际导入 IPC 和工具界面执行。不是直接启动 NSIS 安装后的 DevKit.exe。首次隐藏窗口截图滞后，等待绘制并增加输出断言后重跑。[旧版 10 条](evidence/frozen-desktop/mock-10.png)、[新版 7 条](evidence/frozen-desktop/mock-7.png)、[未预置工具](evidence/frozen-desktop/new-tool.png)。新工具启停卸载，Mock 与代码项目打包停用、启用、回退 1.2.0、卸载，最后无活动包。安装包、程序、应用归档及服务 ZIP 四份[哈希](evidence/frozen-desktop/desktop.json)全部一致。此轮未操作访客端。M04 主构建 49087526099 与四平台 49087526150 成功。
+- 通用回退增加版本和身份校验，原子提交后清理不再保留的版本。主程序 695 通过、安装与离线契约 28 通过 1 跳过。开发包回归已验证共享设置、待办清单、文件共享，白板退出对照时像素比较失败，设计回归缺智能搜索。保留原断言并复跑。
