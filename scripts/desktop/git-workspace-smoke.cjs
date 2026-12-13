@@ -6,7 +6,7 @@ const path = require('node:path');
 const net = require('node:net');
 const { BrowserWindow, dialog } = require('electron');
 
-module.exports = async function gitSmoke(window, installation, output) {
+module.exports = async function gitSmoke(window, output, installation) {
   const repo = path.join(installation, 'Atlas');
   await fs.mkdir(repo);
   const git = (...args) => execFileSync('git', args, { cwd: repo, windowsHide: true, stdio: 'pipe' });
@@ -60,7 +60,7 @@ module.exports = async function gitSmoke(window, installation, output) {
     const original = await execute('({...document.documentElement.dataset})');
     const backgrounds = new Set();
     try {
-      for (const style of ['default', 'editorial']) {
+      for (const style of ['default', hostRequire('./theme-fixtures.cjs').styles[1]]) {
         for (const theme of ['light', 'dark']) {
           const sample = await execute(`(async () => {
             Object.assign(document.documentElement.dataset, {theme: ${JSON.stringify(theme)}, themeStyle: ${JSON.stringify(style)}});

@@ -16,7 +16,7 @@ module.exports = async function developmentDocsSmoke(desktop) {
       if (await contents.executeJavaScript('Boolean(' + expression + ')', true)) return;
       await new Promise(resolve => setTimeout(resolve, 75));
     }
-    const state = await contents.executeJavaScript("({ hash: location.hash, cards: document.querySelectorAll('.kb-card').length, view: document.body.innerText.slice(0, 650) })");
+    const state = await contents.executeJavaScript("({ hash: location.hash, focus:document.activeElement?.outerHTML.slice(0,120), cards: document.querySelectorAll('.kb-card').length, view: document.body.innerText.slice(0, 650) })");
     throw new Error('开发文档界面未达到预期状态 ' + expression + '\n' + JSON.stringify(state));
   }
   async function exercise(window, readOnly) {
@@ -29,7 +29,11 @@ module.exports = async function developmentDocsSmoke(desktop) {
     assert.equal(await fontSize('.kb-card strong'), '13px');
     assert.equal(await run(`!!document.querySelector('${library} .kb-header .run-button')`), !readOnly);
     for (const index of [0, readOnly ? 23 : 22]) {
-      await run(`document.querySelectorAll(${cards})[${index}].click()`);
+      await wait(contents, `document.querySelector('${library} input[type=search]').value === '' && !document.querySelector('${library} .kb-location')`);
+      await run(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const card = document.querySelectorAll(${cards})[${index}];
+        card.scrollIntoView({block:'nearest'}); card.focus(); card.click(); resolve(true);
+      })))`);
       await wait(contents, `document.activeElement === document.querySelector('${library} .kb-reader h2')`);
       await run(`(document.querySelector('${library} .kb-reader-switch') ?? [...document.querySelectorAll('${library} .kb-actions button')].find(b => b.textContent === '返回文档目录')).click()`);
       await wait(contents, `document.activeElement === document.querySelectorAll(${cards})[${index}]`);
