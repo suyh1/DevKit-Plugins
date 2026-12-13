@@ -29,7 +29,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | 5c5cd90 / 69fcecc / 927b5dd | Windows x64 · Node 24.14.1 | 八个界面包和十一主题在冻结宿主上完成生命周期及访客主题控制。 | [冻结及跨端实测](evidence/frozen-d26/README.md) | 检查提示窗口和异常恢复。 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 进行中 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 18 个栏目动态注册，25 个普通工具及绘图实测。441 项跨仓回归通过 | [入口及回归](evidence/client-registration.txt) | 尚有固定跨栏操作和协议。严格扫描 840 行候选，不能判定通过 |
 | M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | a748ba0 / fd08bcc | Windows x64 · Node 24.14.1 | 受权限控制的终端视图由签名包注册，协议及终端桌面回归通过 | [桌面回归](../scripts/session-smoke.cjs) | 继续迁移测试与后台服务 |
-| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 5c5cd90 / 69fcecc / 927b5dd | Windows x64 · Node 24.14.1 | 独立构建、空宿主、冻结升级及两仓 CI 已验证。 | [冻结及跨端实测](evidence/frozen-d26/README.md) | 严格审计尚有 461 行候选。 |
+| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 11e0a5d / 26a628f | Windows x64 · Node 24.14.1 | 服务测试归属拆分，独立构建通过，独立服务跳过由 10 项降至 2 项。 | [双仓实测](evidence/service-tests.md) | 继续迁移桌面用例、复核剩余耦合并最终冻结 |
 | P01 | 附录 A task-search | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 移入协议识别和总览匹配清单。62 题、真实包回归与模型试运行通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P02 | 附录 A code-format | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 独立识别 TS，验证五种模式、撤销、复制、导出和转发 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P03 | 附录 A frontend-performance | 插件 | Codex | M06 | 进行中 | ba7babb / 0a0cd46 | Windows x64 · Node 24.14.1 | 插件客户端接管格式化跳转、报告或模式，实际示例及两档宽度通过 | [报告及编辑器](evidence/reports.txt) | 仍需逐包冻结回归、测试归属和平台核验 |
@@ -195,3 +195,5 @@ M06 驱动调度、V10 长路径修正已推送，见 [驱动和矩阵](evidence
 2026-12-13 · 5c5cd90 / 69fcecc / 927b5dd 已核对远端。[冻结及跨端实测](evidence/frozen-d26/README.md)。保留 DEP0137 警告。下一步清理终端固定入口及宿主业务测试。
 
 M06 · a748ba0 / fd08bcc 已推送并核对。Windows 运行 node scripts/dev-regression.mjs sessions 通过，覆盖并行会话、保存、VNC 密码错误和恢复、只读切换及终端查找。改动包 47713c41b5575f018d1fdb202e47f42680a2fc18eb271d65e19ae3c54995b5bb。宿主 298、契约 12，插件 138 + 103（2 项仅 Linux）、跨仓 445 + 15。严格扫描仍有 460 行候选，不能据增量检查判定完成。D26 早于终端改动。
+
+M07 · 82b3b49 / 294131f、11e0a5d / 26a628f 两批推送与远端哈希均已核对。[证据及失败重试](evidence/service-tests.md)。下一步核对 49113078571，迁移桌面回归及残留分支。
