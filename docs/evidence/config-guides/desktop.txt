@@ -1,0 +1,60 @@
+临时宿主已启用 mock-data@1.2.0  SHA-256 034c497fc6a7a97e030e38ec8ee93947e1300df302622c5659ab3f40e96d2aa9
+临时宿主已启用 project-archive@1.2.0  SHA-256 bd2d4f7243b066dc3c21fd51a4a6a91de874fa762b6a7deac869f50839b86752
+临时宿主已启用 incident-blackbox@1.2.0  SHA-256 7ef4fb0a58ff2efecc717ed4d469c912434dd7707517997656af56667efdbeba
+临时宿主已启用 fleet-radar@1.2.0  SHA-256 8dc33f794cfb225a6b2c84a57a4c539bef2fd678cde80c464716efecca05d7e2
+临时宿主已启用 protocol-lab@1.2.0  SHA-256 ebabc22c7c62be2736fafc77d79385b9a99c62fc00d4f12b4b65b27b4cc19ae6
+临时宿主已启用 traffic-proxy@1.2.0  SHA-256 e15d443dcc9bc9b5464a80462a0d6413a165f0cc9963ca7cbbfe1d8a7fdff924
+临时宿主已启用 relay@1.2.0  SHA-256 aa830835baf7c64c248b0b994e13ed8a0cf35704e37c01b180c02f6a10b29c2c
+临时宿主已启用 audit-release@1.2.0  SHA-256 c860dc93e1db5e6d851df9eeeb827e8d18a9225b59fcdc369853dcf0acb6015f
+临时宿主已启用 db-workbench@1.2.0  SHA-256 45d3d80caa5c07b94bab01b97bdf2100ab8225da4672305b1e6b2bc658efe0cb
+临时宿主已启用 documents@1.2.0  SHA-256 c19d3e169872340f5bc914cf1d70d15019cf9d3a7a9da74f4256f8f0c973de38
+临时宿主已启用 git@1.2.0  SHA-256 64c06d1c752c1bc494c614ae5c28261b4035132be0470fbe2179e939be210d58
+临时宿主已启用 project-todos@1.2.0  SHA-256 2dec6f922564fab084560861539883f61322623434ebbb53e927cf6504caf3fe
+临时宿主已启用 whiteboard@1.2.0  SHA-256 5449797b34718be4f456cba2a12b622523b7bbad9d3c7d01dba73013b6d6bcf2
+临时宿主已启用 containers@1.2.0  SHA-256 9bd81a33becb2e1f2ff4ddcaffd534793603dbde92cbd87eea544f7d9cda33de
+临时宿主已启用 cron-jobs@1.2.0  SHA-256 648f5b4c38cedf813fd4d3c43ad59784a3b30de27a62306f38e07b927efc4d90
+临时宿主已启用 runbooks@1.2.0  SHA-256 bd191d46685527788e720cda633794262461109c177f1ec6f4ee0ba41d3f767e
+临时宿主已启用 env-vault@1.2.0  SHA-256 fae004d9426a43420ea8c321aff1965f460824761e9b5e538da3f78026c92ab4
+mock-data · 已打开栏目「接口模拟服务」
+mock · 390px 和 1360px 下均可见且无横向溢出
+project-archive · 已打开栏目「代码项目打包」
+project-archive · 390px 和 1360px 下均可见且无横向溢出
+incident-blackbox · 已打开栏目「故障快照与复盘」
+incident-blackbox · 390px 和 1360px 下均可见且无横向溢出
+fleet-radar · 已打开栏目「多机环境基线比对」
+fleet-radar · 390px 和 1360px 下均可见且无横向溢出
+protocol-lab · 已打开栏目「网络协议调试」
+protocol-lab · 390px 和 1360px 下均可见且无横向溢出
+traffic-proxy · 已打开栏目「HTTP 代理与故障注入」
+traffic-proxy · 390px 和 1360px 下均可见且无横向溢出
+relay · 已打开栏目「跨网路由与隧道」
+relay · 390px 和 1360px 下均可见且无横向溢出
+audit-release · 已打开栏目「发布单与操作审计中心」
+audit-release · 390px 和 1360px 下均可见且无横向溢出
+db-workbench · 已打开栏目「数据库与缓存工作台」
+db-workbench · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「团队知识库」
+knowledge · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「开发文档管理」
+dev-docs · 390px 和 1360px 下均可见且无横向溢出
+git · 已打开栏目「Git 仓库管理」
+git · 390px 和 1360px 下均可见且无横向溢出
+project-todos · 已打开栏目「待办清单」
+project-todos · 390px 和 1360px 下均可见且无横向溢出
+whiteboard · 已打开栏目「截图协作白板」
+whiteboard · 390px 和 1360px 下均可见且无横向溢出
+containers · 已打开栏目「容器与 Compose 管理」
+containers · 390px 和 1360px 下均可见且无横向溢出
+cron-jobs · 已打开栏目「定时任务调度中心」
+cron-jobs · 390px 和 1360px 下均可见且无横向溢出
+runbooks · 已打开栏目「运维脚本库与参数化手册」
+runbooks · 390px 和 1360px 下均可见且无横向溢出
+env-vault · 已打开栏目「团队环境配置与密钥中心」
+env-vault · 390px 和 1360px 下均可见且无横向溢出
+mock-data · 已运行「批量 Mock 数据」示例
+mock-data · 390px 和 1360px 下均可见且无横向溢出
+Installed configuration guide, focus and controls 375 27
+Installed configuration guide, focus and controls 768 27
+Installed configuration guide, focus and controls 1440 27
+Global sharing settings, file downloads, Todo shortcuts, nested subtasks, syntax and desktop/browser import, export and deletion passed.
+Desktop, portal and independent quick-link transfers, Mock response, shared canvas drawing and mobile layout passed.

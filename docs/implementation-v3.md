@@ -28,7 +28,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M03 | 七 试点主题和 UI | 两仓 | Codex | M02 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | 5c5cd90 / 69fcecc / 927b5dd | Windows x64 · Node 24.14.1 | 八个界面包和十一主题在冻结宿主上完成生命周期及访客主题控制。 | [冻结及跨端实测](evidence/frozen-d26/README.md) | 检查提示窗口和异常恢复。 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 进行中 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 18 个栏目动态注册，25 个普通工具及绘图实测。441 项跨仓回归通过 | [入口及回归](evidence/client-registration.txt) | 尚有固定跨栏操作和协议。严格扫描 840 行候选，不能判定通过 |
-| M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | bccbd16 / c3aef0b | Windows x64 · Node 24.14.1 | 跨进程启停在监视事件前生效，四平台归档与服务测试通过。 | [时序复测](evidence/service-tests.md) | 待核对全部 P 项及剩余服务接口 |
+| M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | ecb566f / ea4b9c7 | Windows x64 · Node 24.14.1 | 17 个包维护目录说明，历史数据归属回迁。配置恢复和协作界面已复测。 | [配置与协作](evidence/config-guides/README.md) | 继续清理专属测试及构建，逐插件最终冻结重测 |
 | M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 41571f8 / 182b87c | Windows x64 · Node 24.14.1 | 迁出桌面用例及独立服务场景。独立服务 ZIP 双轮通过。 | [回归证据](evidence/service-tests.md) | 配置说明仍需迁出，部分桌面场景与严格检查待完成 |
 | P01 | 附录 A task-search | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 移入协议识别和总览匹配清单。62 题、真实包回归与模型试运行通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P02 | 附录 A code-format | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 独立识别 TS，验证五种模式、撤销、复制、导出和转发 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
@@ -199,3 +199,5 @@ M06 · a748ba0 / fd08bcc 已推送并核对。Windows 运行 node scripts/dev-re
 M07 · 82b3b49 / 294131f、11e0a5d / 26a628f 两批推送与远端哈希均已核对。[证据及失败重试](evidence/service-tests.md)。下一步核对 49113078571，迁移桌面回归及残留分支。
 
 M06/M07 · 已记录 c3aef0b、bccbd16、182b87c、41571f8。接续核对 49114080756 重试、配置说明及历史文件归属。
+
+M06 · ecb566f / ea4b9c7 已核对远端。[配置与协作](evidence/config-guides/README.md)。接续核对 49115776454，随后清理文档、构建边界，并重新冻结验证。
