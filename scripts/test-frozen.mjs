@@ -65,7 +65,7 @@ try {
   const upgrades=JSON.parse(await readFile(path.join(out,'dev-plugins.json')));
   let audit,portal;
   const data=JSON.parse(await readFile('dist/official-plugins.json'));
-  for (const key of ['mock-data','project-archive']) {
+  for (const key of ['mock-data','project-archive','image-tools']) {
     const item=data.plugins.find(p=>p.id===key);
     const bytes=await readFile(path.join('dist',item.filename));
     assert.equal(digest(bytes),item.sha256);
@@ -82,7 +82,12 @@ try {
     for(const [name,entry] of Object.entries(candidate.files)) if(name!=='plugin.json') assets[name]=await entry.async('nodebuffer');
     await install(next,assets);
     if(key==='mock-data') await exerciseMock(store);
-    else {
+    else if(key==='image-tools'){
+      const format=store.current(key).desktop[0].fields.find(f=>f.key==='format');
+      assert.ok(format.entries.some(([value])=>value==='png'));
+      assert.ok(format.entries.some(([value])=>value==='avif'));
+      assert.ok(store.current(key).desktop[0].description.includes('PNG'));
+    } else {
       audit=await exerciseArchive(store,temp);
       if(process.argv.includes('--portal')) portal=await (await import('./frozen-portal.mjs')).exercisePortal(runtime,store,temp,probe);
     }
