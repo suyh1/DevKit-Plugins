@@ -1,0 +1,42 @@
+{
+  "id": "theme-brutalist",
+  "logicalId": "theme-brutalist",
+  "version": "1.0.0",
+  "name": "新野兽派",
+  "nameEn": "Brutalist",
+  "description": "粗墨边框、实色位移阴影与明快撞色",
+  "descriptionEn": "Apply the Brutalist palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/brutalist",
+  "outcome": "粗墨边框、实色位移阴影与明快撞色",
+  "contributes": {
+    "themes": [
+      {
+        "id": "brutalist",
+        "name": "新野兽派",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「新野兽派」。",
+  "inputEn": "Install and select 新野兽派 on this device.",
+  "output": "粗墨边框、实色位移阴影与明快撞色",
+  "outputEn": "Apply the Brutalist palette in light and dark modes."
+}

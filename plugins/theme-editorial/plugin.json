@@ -1,0 +1,42 @@
+{
+  "id": "theme-editorial",
+  "logicalId": "theme-editorial",
+  "version": "1.0.0",
+  "name": "编辑杂志",
+  "nameEn": "Editorial",
+  "description": "温润书纸、酒红点缀与衬线排版",
+  "descriptionEn": "Apply the Editorial palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/editorial",
+  "outcome": "温润书纸、酒红点缀与衬线排版",
+  "contributes": {
+    "themes": [
+      {
+        "id": "editorial",
+        "name": "编辑杂志",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「编辑杂志」。",
+  "inputEn": "Install and select 编辑杂志 on this device.",
+  "output": "温润书纸、酒红点缀与衬线排版",
+  "outputEn": "Apply the Editorial palette in light and dark modes."
+}

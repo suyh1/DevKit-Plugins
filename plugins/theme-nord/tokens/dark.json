@@ -23,5 +23,12 @@
   "disabled": "#b4c0d0",
   "chart": "#88c0d0",
   "terminal-bg": "#1d222c",
-  "terminal-text": "#eceff4"
+  "terminal-text": "#eceff4",
+  "warning": "#ffd584",
+  "error": "#ffadb8",
+  "panel-radius": "12px",
+  "control-radius": "10px",
+  "work-panel-radius": "12px",
+  "finish": "plain",
+  "heading": "system"
 }

@@ -1,0 +1,42 @@
+{
+  "id": "theme-minimal",
+  "logicalId": "theme-minimal",
+  "version": "1.0.0",
+  "name": "极简扁平",
+  "nameEn": "Minimal",
+  "description": "纯粹黑白灰、零阴影与利落边线",
+  "descriptionEn": "Apply the Minimal palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/minimal",
+  "outcome": "纯粹黑白灰、零阴影与利落边线",
+  "contributes": {
+    "themes": [
+      {
+        "id": "minimal",
+        "name": "极简扁平",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「极简扁平」。",
+  "inputEn": "Install and select 极简扁平 on this device.",
+  "output": "纯粹黑白灰、零阴影与利落边线",
+  "outputEn": "Apply the Minimal palette in light and dark modes."
+}

@@ -17,5 +17,12 @@
   "disabled": "#4e6279",
   "chart": "#276499",
   "terminal-bg": "#ebf1f8",
-  "terminal-text": "#213347"
+  "terminal-text": "#213347",
+  "warning": "#805617",
+  "error": "#962a37",
+  "panel-radius": "16px",
+  "control-radius": "12px",
+  "work-panel-radius": "16px",
+  "finish": "translucent",
+  "heading": "system"
 }

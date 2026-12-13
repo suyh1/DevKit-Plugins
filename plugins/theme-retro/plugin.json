@@ -1,0 +1,42 @@
+{
+  "id": "theme-retro",
+  "logicalId": "theme-retro",
+  "version": "1.0.0",
+  "name": "复古怀旧",
+  "nameEn": "Retro",
+  "description": "奶油纸纹、铜橙浮雕影与经典衬线",
+  "descriptionEn": "Apply the Retro palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/retro",
+  "outcome": "奶油纸纹、铜橙浮雕影与经典衬线",
+  "contributes": {
+    "themes": [
+      {
+        "id": "retro",
+        "name": "复古怀旧",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「复古怀旧」。",
+  "inputEn": "Install and select 复古怀旧 on this device.",
+  "output": "奶油纸纹、铜橙浮雕影与经典衬线",
+  "outputEn": "Apply the Retro palette in light and dark modes."
+}

@@ -25,7 +25,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M00 | 七 建立台账 | 插件 | Codex | 不适用，首项 | 待验收 | d5ab44cdaee118d4030ff98b817e92d40de2bb8c | Windows x64 | 43/58/38/53，11 可选 | [归属](v3-ownership.md) | 词法扫描需逐项排除普通词 |
 | M01 | 七 统一注册 | 两仓 | Codex | M00 | 进行中 | DevKit 26bbd08 / 插件 b6d666c | Windows x64 · Node 24.14.1 | 目录、离线、回滚、跨仓与界面分项通过 | [联调](evidence/m1-smoke.txt) | 权限端到端、依赖图、同名入口与完整 SDK 仍待验证 |
 | M02 | 七 打通两个代表插件 | 两仓 | Codex | M01 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 动态参数与说明、隔离升级包、服务调用通过 | [冻结测试](evidence/frozen-v02.json) | 尚有静态分支和授权界面未切换 |
-| M03 | 七 试点主题和 UI | 两仓 | Codex | M02 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| M03 | 七 试点主题和 UI | 两仓 | Codex | M02 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
@@ -73,10 +73,10 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | T03 | 六 编辑杂志 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | T04 | 六 新野兽派 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | T05 | 六 柔和界面 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T06 | 六 macOS 毛玻璃 | 插件 | Codex | M03 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| T06 | 六 macOS 毛玻璃 | 插件 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
 | T07 | 六 现代渐变 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | T08 | 六 复古怀旧 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| T09 | 六 北欧极光 | 插件 | Codex | M03 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| T09 | 六 北欧极光 | 插件 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
 | T10 | 六 赛博终端 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | T11 | 六 落日余晖 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待验收 | 26bbd08 / b6d666c | Windows x64 · Node 24.14.1 | 服务 ZIP 内加载随机新工具，复写文本成功，升级前后五份 SHA-256 相同 | [冻结记录](evidence/frozen-m01.json) | 独立桌面安装和访客网页闭环待验 |
@@ -85,8 +85,8 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | V04 | 八 搜索和跨插件跳转 | 两仓 | Codex | M05 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V05 | 八 分类与目录 | 两仓 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V06 | 八 主题切换 | 两仓 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V07 | 八 界面扩展组合 | 两仓 | Codex | M03 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V08 | 八 异常与授权 | 两仓 | Codex | M03 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| V07 | 八 界面扩展组合 | 两仓 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
+| V08 | 八 异常与授权 | 两仓 | Codex | M03 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
 | V09 | 八 完整生命周期 | 两仓 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V10 | 八 界面和平台 | 两仓 | Codex | M07 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 
@@ -105,3 +105,9 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 - 两仓 main 远端已核对。DevKit 262c7370b07fa10e0829f91a2c386bbcfcf4f1f4，DevKit-Plugins ea751dba0da6e86cfe7f01cef20a122ca275cde5，0405eff854cdd5a6d37391e664481350108e5be0。修复结果视图初始化顺序后两仓 npm test 693 与 105 + 103 通过，两插件 dev:plugins -- --smoke --changed 实际运行，三个界面核对两档宽度。
 - 使用 M01 同一份解压服务 ZIP 的实际插件存储，进程内临时信任根，运行 scripts/test-frozen.mjs。首次升级样本缺失 excludes，修复样本后通过，5 份文件均未变化。仅临时包增加测试权限。未在打包版 Electron、HTTP 授权设置和访客页面完成全链路。
 - [四平台 CI](https://github.com/suyh1/DevKit/actions/runs/49085427581) 成功，[主构建](https://github.com/suyh1/DevKit/actions/runs/49085427550) HTTP 测试失败。DevKit 44efbbc682d6d263796dbd8e0b53be2eaf33e328 修正禁用路由、测试签名与网关夹具。test:http 两仓联调通过 61 跳过 3，隔离通过 24 跳过 39，隔离 test:ops 失败 7，通过 2 跳过 36。迁移全部 11 个持久化断言，补齐 Windows 后台辅助脚本后独立通过 11。网关断言在插件仓库通过 7，Windows 跳过 shell 2。继续按入口补齐缺失授权，复核隔离回归。
+
+## M03 · 2026-12-13
+
+- 已核对 [宿主 1fda5ba](https://github.com/suyh1/DevKit/commit/1fda5ba71d100df994fe4b705dfe7daf78b7daae) 与 [插件 2af9251](https://github.com/suyh1/DevKit-Plugins/commit/2af92516073c5193722ec18711bf8e1dcf3f0f4a)。持久化测试迁移提交为插件 14b54080734a297ecd59a8c70c38db5d052d37b4，宿主 a4fdfe0f56e5c7ec64b9b5ecf4dfce81b7174433。[主构建](https://github.com/suyh1/DevKit/actions/runs/49086569213)、[四平台检查](https://github.com/suyh1/DevKit/actions/runs/49086569188)、[插件 CI](https://github.com/suyh1/DevKit-Plugins/actions/runs/49086567825) 成功。上次 44efbbc 主构建失败，a4fdfe0 自动取消。
+- ui-side-navigation@1.0.0 声明 shell.navigation 替换，ui-recent-widget@1.0.0 声明 overview.widgets 追加。两者未发布。临时 Electron 同时安装两个 UI 和 T06/T09，核对四个 SHA。分别拒绝再同意，显示并恢复基础界面。此时旧可选主题样式仍存在，需 M04 移除后复跑。未单独验证升级回滚。
+- 宿主初次 npm test 6 项失败，原因是访客会话测试无完整 DOM。修复后 693 项通过。test:ops 33 通过 1 跳过。插件 npm test 123 + 103 通过 2 跳过。test:host 检查 52 声明和 47 包。两仓 build、插件开发验证通过。test:docs 宿主 7 通过，Python 路径缺失跳过 1，插件 4 通过。继续验证 M04 同宿主安装与撤销。

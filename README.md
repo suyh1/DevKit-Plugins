@@ -134,10 +134,28 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 ### Themes
 
+- **Brutalist** · In development · not yet published<br>
+  Apply the Brutalist palette in light and dark modes.
+- **Cyber terminal** · In development · not yet published<br>
+  Apply the Cyber terminal palette in light and dark modes.
+- **Editorial** · In development · not yet published<br>
+  Apply the Editorial palette in light and dark modes.
 - **Frosted glass** · In development · not yet published<br>
   Apply the Frosted glass palette in light and dark modes.
+- **Gradient** · In development · not yet published<br>
+  Apply the Gradient palette in light and dark modes.
+- **Minimal** · In development · not yet published<br>
+  Apply the Minimal palette in light and dark modes.
 - **Nord** · In development · not yet published<br>
   Apply the Nord palette in light and dark modes.
+- **Organic** · In development · not yet published<br>
+  Apply the Organic palette in light and dark modes.
+- **Retro** · In development · not yet published<br>
+  Apply the Retro palette in light and dark modes.
+- **Soft** · In development · not yet published<br>
+  Apply the Soft palette in light and dark modes.
+- **Sunset** · In development · not yet published<br>
+  Apply the Sunset palette in light and dark modes.
 
 <a name="category-experience.layout"></a>
 

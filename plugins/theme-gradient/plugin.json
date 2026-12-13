@@ -1,0 +1,42 @@
+{
+  "id": "theme-gradient",
+  "logicalId": "theme-gradient",
+  "version": "1.0.0",
+  "name": "现代渐变",
+  "nameEn": "Gradient",
+  "description": "紫青弥散画布、通透面板与流光按钮",
+  "descriptionEn": "Apply the Gradient palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/gradient",
+  "outcome": "紫青弥散画布、通透面板与流光按钮",
+  "contributes": {
+    "themes": [
+      {
+        "id": "gradient",
+        "name": "现代渐变",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「现代渐变」。",
+  "inputEn": "Install and select 现代渐变 on this device.",
+  "output": "紫青弥散画布、通透面板与流光按钮",
+  "outputEn": "Apply the Gradient palette in light and dark modes."
+}

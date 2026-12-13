@@ -45,3 +45,42 @@ test('C08 filters must match one visible entry, never different slots',()=>{
   assert.deepEqual(filterCatalog([item],{domains:['api'],categories:['task.create']}),[]);
   assert.deepEqual(filterCatalog([item],{categories:['task.verify'],visible:k=>!k.includes('/workspaces/')}),[]);
 });
+
+const sample=(id,category,group='tools',outcome=id)=>({
+  format:2, publisher:'testing',id,logicalId:id,category,taxonomyVersion:'1.1',
+  domains:['audio'],primaryEntry:group+'/'+id,contributes:{[group]:[id]},outcome
+});
+function checkExamples(cases, expected) {
+  const updated=structuredClone(vocabulary);
+  updated.domains.audio={id:'audio',zh:'音频',en:'Audio',definition:'语音及声音',boundary:' sound ',status:'active',order:100};
+  checkVocabulary(updated.domains);
+  const rows=cases.map(([id,category,group,outcome])=>{
+    const spec=sample(id,category,group,outcome);
+    const labels=classify(spec,updated);
+    assert.deepEqual(labels.domains.audio,['音频','Audio']);
+    return spec;
+  });
+  for(const [category,ids] of Object.entries(expected)) {
+    const results=filterCatalog(rows,{categories:[category],domains:['audio']});
+    assert.deepEqual(results.map(r=>r.packages[0].id),ids);
+  }
+}
+test('C03 transcription outcome is independent of algorithm, a callable engine is a provider',()=>{
+  checkExamples([['ai-transcription','task.transform'],['classical-transcription','task.transform'],
+    ['recognition-engine','support.provider','providers']],{'task.transform':['ai-transcription','classical-transcription'],'support.provider':['recognition-engine']});
+});
+test('C04 interaction, transformation, driver and resource are distinct',()=>{
+  checkExamples([['reader','experience.interaction','features'],['transcriber','task.transform'],
+    ['device-driver','support.runtime','protocols'],['dictionary','support.resource','resources']],
+    {'experience.interaction':['reader'],'task.transform':['transcriber'],'support.runtime':['device-driver'],'support.resource':['dictionary']});
+});
+test('C05 creation, visual customization, layout and business calculations',()=>{
+  const items=['theme-nord','ui-side-navigation'].map(id=>specs.find(p=>p.id===id));
+  const examples=[...items,sample('drawing','task.create'),sample('metrics','task.analyze')];
+  for(const [category,id] of Object.entries({'experience.theme':'theme-nord','experience.layout':'ui-side-navigation','task.create':'drawing','task.analyze':'metrics'}))
+    assert.deepEqual(filterCatalog(examples,{categories:[category]}).map(r=>r.packages[0].id),[id]);
+});
+test('C09 same source record, different results',()=>{
+  checkExamples([['inspect','task.lookup'],['diagnose','task.analyze'],['compliance','task.verify'],['restore','task.protect']],
+    {'task.lookup':['inspect'],'task.analyze':['diagnose'],'task.verify':['compliance'],'task.protect':['restore']});
+});

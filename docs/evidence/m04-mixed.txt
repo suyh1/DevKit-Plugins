@@ -1,0 +1,38 @@
+
+> devkit@3.7.0 dev:plugins
+> node scripts/dev-plugins.mjs --smoke theme-glass theme-nord ui-side-navigation ui-recent-widget mock-data project-archive ssh-node
+
+正在从 DevKit-Plugins 构建 theme-glass、theme-nord、ui-side-navigation、ui-recent-widget、mock-data、project-archive、ssh-node。结束时会清理临时包和预览配置。
+临时宿主已启用 mock-data@1.2.0  SHA-256 84d87c25f85ac92a725415ac984323523a027c276ea8e0fbfadae7828999b626
+临时宿主已启用 project-archive@1.2.0  SHA-256 4bab772f11ab994185bd3c04996a08600cea657d8d00d7e3960710eaac11ed30
+临时宿主已启用 theme-glass@1.0.0  SHA-256 48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f
+临时宿主已启用 theme-nord@1.0.0  SHA-256 fcca05e511576a9013f692ad7c850e9d2a85213a58fab9578763e120b7c70460
+临时宿主已启用 ui-recent-widget@1.0.0  SHA-256 7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55
+临时宿主已启用 ui-side-navigation@1.0.0  SHA-256 9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9
+临时宿主已启用 ssh-node-win32-x64@1.2.0  SHA-256 99ff9c3afd4bb55a5c77c8e2b6ba5eba1478090a2c17f04a8471714c0f2a6572
+临时宿主已启用 ssh-node-linux-x64@1.2.0  SHA-256 3085d8822d00961eaade2c79551e47118279c89fd12ad7dcc27ca8dcdc0b40b7
+临时宿主已启用 ssh-node-linux-arm64@1.2.0  SHA-256 b016fe09557f9a6396d63fc2132da861258830b23b530711d5cd255b8f24bbe7
+正在用本次清单构建独立的桌面工作台…
+
+mock-data · 已导入并核对 SHA-256 84d87c25f85ac92a725415ac984323523a027c276ea8e0fbfadae7828999b626
+project-archive · 已导入并核对 SHA-256 4bab772f11ab994185bd3c04996a08600cea657d8d00d7e3960710eaac11ed30
+theme-glass · 已导入并核对 SHA-256 48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f
+theme-nord · 已导入并核对 SHA-256 fcca05e511576a9013f692ad7c850e9d2a85213a58fab9578763e120b7c70460
+ui-recent-widget · 已导入并核对 SHA-256 7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55
+ui-side-navigation · 已导入并核对 SHA-256 9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9
+ssh-node-win32-x64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-win32-x64 · 已导入并核对 SHA-256 99ff9c3afd4bb55a5c77c8e2b6ba5eba1478090a2c17f04a8471714c0f2a6572
+ssh-node-linux-x64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-linux-x64 · 已导入并核对 SHA-256 3085d8822d00961eaade2c79551e47118279c89fd12ad7dcc27ca8dcdc0b40b7
+ssh-node-linux-arm64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-linux-arm64 · 已导入并核对 SHA-256 b016fe09557f9a6396d63fc2132da861258830b23b530711d5cd255b8f24bbe7
+theme-glass · 已验证主题试用、取消、应用及三种明暗模式
+theme-nord · 已验证主题试用、取消、应用及三种明暗模式
+总览组件 · 390px 和 1360px 下均可见且无横向溢出
+外观 · 已核对组合与恢复默认界面
+mock-data · 已打开栏目「接口模拟服务」
+mock · 390px 和 1360px 下均可见且无横向溢出
+project-archive · 已打开栏目「代码项目打包」
+project-archive · 390px 和 1360px 下均可见且无横向溢出
+mock-data · 已运行「批量 Mock 数据」示例
+mock-data · 390px 和 1360px 下均可见且无横向溢出

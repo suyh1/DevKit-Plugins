@@ -406,6 +406,36 @@ Manage environment variables and versions. The host retains secret protection an
 
 ## Themes
 
+### Brutalist · v1.0.0
+
+Apply the Brutalist palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 新野兽派 on this device.
+- **Result** Apply the Brutalist palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Cyber terminal · v1.0.0
+
+Apply the Cyber terminal palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 赛博终端 on this device.
+- **Result** Apply the Cyber terminal palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Editorial · v1.0.0
+
+Apply the Editorial palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 编辑杂志 on this device.
+- **Result** Apply the Editorial palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
 ### Frosted glass · v1.0.0
 
 Apply the Frosted glass palette in light and dark modes.
@@ -416,6 +446,26 @@ Apply the Frosted glass palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - In development · not yet published
 
+### Gradient · v1.0.0
+
+Apply the Gradient palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 现代渐变 on this device.
+- **Result** Apply the Gradient palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Minimal · v1.0.0
+
+Apply the Minimal palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 极简扁平 on this device.
+- **Result** Apply the Minimal palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
 ### Nord · v1.0.0
 
 Apply the Nord palette in light and dark modes.
@@ -423,6 +473,46 @@ Apply the Nord palette in light and dark modes.
 - **Open** Preferences → Appearance
 - **Input** Install and select 北欧极光 on this device.
 - **Result** Apply the Nord palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Organic · v1.0.0
+
+Apply the Organic palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 自然有机 on this device.
+- **Result** Apply the Organic palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Retro · v1.0.0
+
+Apply the Retro palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 复古怀旧 on this device.
+- **Result** Apply the Retro palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Soft · v1.0.0
+
+Apply the Soft palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 柔和界面 on this device.
+- **Result** Apply the Soft palette in light and dark modes.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Sunset · v1.0.0
+
+Apply the Sunset palette in light and dark modes.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select 落日余晖 on this device.
+- **Result** Apply the Sunset palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - In development · not yet published
 

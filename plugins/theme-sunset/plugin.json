@@ -1,0 +1,42 @@
+{
+  "id": "theme-sunset",
+  "logicalId": "theme-sunset",
+  "version": "1.0.0",
+  "name": "落日余晖",
+  "nameEn": "Sunset",
+  "description": "暖杏暮色底、珊瑚橙红与柔和晚霞光晕",
+  "descriptionEn": "Apply the Sunset palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/sunset",
+  "outcome": "暖杏暮色底、珊瑚橙红与柔和晚霞光晕",
+  "contributes": {
+    "themes": [
+      {
+        "id": "sunset",
+        "name": "落日余晖",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「落日余晖」。",
+  "inputEn": "Install and select 落日余晖 on this device.",
+  "output": "暖杏暮色底、珊瑚橙红与柔和晚霞光晕",
+  "outputEn": "Apply the Sunset palette in light and dark modes."
+}

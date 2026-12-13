@@ -1,0 +1,42 @@
+{
+  "id": "theme-soft",
+  "logicalId": "theme-soft",
+  "version": "1.0.0",
+  "name": "柔和界面",
+  "nameEn": "Soft",
+  "description": "低饱和藕紫、圆润浮岛与柔弹光影",
+  "descriptionEn": "Apply the Soft palette in light and dark modes.",
+  "apiVersion": 1,
+  "kind": "theme",
+  "capability": "theme-v1",
+  "category": "experience.theme",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "themes/soft",
+  "outcome": "低饱和藕紫、圆润浮岛与柔弹光影",
+  "contributes": {
+    "themes": [
+      {
+        "id": "soft",
+        "name": "柔和界面",
+        "tokensVersion": 1,
+        "light": "tokens/light.json",
+        "dark": "tokens/dark.json",
+        "surfaces": [
+          "desktop",
+          "portal",
+          "transfer"
+        ]
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「柔和界面」。",
+  "inputEn": "Install and select 柔和界面 on this device.",
+  "output": "低饱和藕紫、圆润浮岛与柔弹光影",
+  "outputEn": "Apply the Soft palette in light and dark modes."
+}
