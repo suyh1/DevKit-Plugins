@@ -2,7 +2,15 @@
   "id": "frontend-performance",
   "name": "前端性能分析",
   "nameEn": "Front-end performance analysis",
-  "category": "development",
+  "category": "task.analyze",
+  "logicalId": "frontend-performance",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "code",
+    "performance"
+  ],
+  "primaryEntry": "tools/cpu-profile",
+  "outcome": "定位异常、分析采样及体积差异",
   "icon": "diagram",
   "kind": "tool",
   "capability": "tool-worker-v1",

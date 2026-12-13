@@ -2,7 +2,14 @@
   "id": "code-format",
   "name": "前端代码格式化",
   "nameEn": "Front-end code formatter",
-  "category": "development",
+  "category": "task.transform",
+  "logicalId": "code-format",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "code"
+  ],
+  "primaryEntry": "tools/code-format",
+  "outcome": "格式化源码",
   "icon": "code",
   "kind": "tool",
   "capability": "tool-worker-v1",

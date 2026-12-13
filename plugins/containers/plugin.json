@@ -2,7 +2,14 @@
   "id": "containers",
   "name": "容器与 Compose",
   "nameEn": "Containers and Compose",
-  "category": "operations",
+  "category": "task.run",
+  "logicalId": "containers",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "operations"
+  ],
+  "primaryEntry": "workspaces/containers",
+  "outcome": "控制容器服务",
   "icon": "server",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

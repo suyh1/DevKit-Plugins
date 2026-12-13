@@ -2,7 +2,15 @@
   "id": "terminal-tools",
   "name": "高级终端",
   "nameEn": "Advanced terminal",
-  "category": "operations",
+  "category": "experience.interaction",
+  "logicalId": "terminal-tools",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit",
+    "operations"
+  ],
+  "primaryEntry": "features/terminal-tools",
+  "outcome": "增强当前终端的查找与操作",
   "icon": "code",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

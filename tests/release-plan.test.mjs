@@ -36,7 +36,7 @@ test('only changed packages join a deterministic dated batch with all platform v
 function repository() {
   const {privateKey,publicKey} = generateKeyPairSync('ed25519');
   function catalog(items) {
-    const data = {schema:1, plugins:items};
+    const data = {schema:2, plugins:items};
     const signature = sign(null, Buffer.from(JSON.stringify(data)), privateKey).toString('base64');
     return JSON.stringify({...data, signature});
   }

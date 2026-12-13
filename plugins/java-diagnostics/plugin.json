@@ -2,7 +2,23 @@
   "id": "java-diagnostics",
   "name": "Java 与 JVM 诊断",
   "nameEn": "Java and JVM diagnostics",
-  "category": "development",
+  "category": "task.analyze",
+  "logicalId": "java-diagnostics",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "code",
+    "performance"
+  ],
+  "primaryEntry": "tools/thread-dump",
+  "outcome": "定位运行时问题",
+  "entryOverrides": {
+    "tools/jar-inspect": {
+      "category": "task.lookup"
+    },
+    "tools/maven-path": {
+      "category": "task.lookup"
+    }
+  },
   "icon": "server",
   "kind": "tool",
   "capability": "tool-worker-v1",

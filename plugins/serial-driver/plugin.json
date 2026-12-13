@@ -2,7 +2,14 @@
   "id": "serial-driver",
   "name": "串口驱动",
   "nameEn": "Serial driver",
-  "category": "runtime",
+  "category": "support.runtime",
+  "logicalId": "serial-driver",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devices"
+  ],
+  "primaryEntry": "protocols/serial",
+  "outcome": "为串口功能提供本机驱动，4 个平台包",
   "icon": "server",
   "kind": "driver",
   "capability": "serial-driver-v1",

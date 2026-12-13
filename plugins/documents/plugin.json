@@ -2,7 +2,15 @@
   "id": "documents",
   "name": "团队知识库与开发文档",
   "nameEn": "Knowledge base and developer docs",
-  "category": "collaboration",
+  "category": "task.manage",
+  "logicalId": "documents",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "documents",
+    "collaboration"
+  ],
+  "primaryEntry": "workspaces/knowledge",
+  "outcome": "维护团队文档与版本",
   "icon": "book",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

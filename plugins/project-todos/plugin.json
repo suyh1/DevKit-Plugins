@@ -5,7 +5,14 @@
   "service": {"resources":true},
   "version": "1.2.0",
   "apiVersion": 1,
-  "category": "collaboration",
+  "category": "task.manage",
+  "logicalId": "project-todos",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "collaboration"
+  ],
+  "primaryEntry": "workspaces/project-todos",
+  "outcome": "维护任务状态",
   "icon": "checklist",
   "nameEn": "Todo lists",
   "capability": "project-todos-v1",

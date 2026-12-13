@@ -2,7 +2,15 @@
   "id": "parquet",
   "name": "Parquet 数据查看",
   "nameEn": "Parquet viewer",
-  "category": "data",
+  "category": "task.lookup",
+  "logicalId": "parquet",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "data",
+    "files"
+  ],
+  "primaryEntry": "tools/parquet-view",
+  "outcome": "查看字段与记录",
   "icon": "table",
   "kind": "tool",
   "capability": "tool-worker-v1",

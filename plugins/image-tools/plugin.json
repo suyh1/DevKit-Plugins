@@ -2,7 +2,23 @@
   "id": "image-tools",
   "name": "图片处理工具箱",
   "nameEn": "Image toolkit",
-  "category": "graphics",
+  "category": "task.transform",
+  "logicalId": "image-tools",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "design",
+    "files"
+  ],
+  "primaryEntry": "tools/image-compress",
+  "outcome": "压缩图片",
+  "entryOverrides": {
+    "tools/pixel-diff": {
+      "category": "task.analyze"
+    },
+    "tools/favicon-kit": {
+      "category": "task.create"
+    }
+  },
   "icon": "image",
   "kind": "tool",
   "capability": "tool-worker-v1",

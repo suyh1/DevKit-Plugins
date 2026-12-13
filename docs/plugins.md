@@ -8,11 +8,11 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 
 ## Browse by category
 
-[Intelligence](#category-intelligence) · [Development](#category-development) · [Data processing](#category-data) · [Databases](#category-databases) · [Graphics and design](#category-graphics) · [Documents and collaboration](#category-collaboration) · [Networking](#category-network) · [Operations and deployment](#category-operations) · [Security and auditing](#category-security) · [Runtimes and drivers](#category-runtime)
+[Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect) · [Interaction](#category-experience.interaction) · [Runtimes and drivers](#category-support.runtime)
 
 ## Install offline from a folder
 
-1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the signed catalog. For manual downloads, choose packages from the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog) and include the matching [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog/official-plugins.json).
+1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the signed catalog. For manual downloads, choose packages from the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2) and include the matching [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json).
 2. Open **Official plugins → Offline installation → Choose folder** on the offline computer. DevKit scans subfolders at any depth, groups verified packages by metadata and shows the highest compatible version of each plugin. You can mix files or rename folders. The latest packages include bilingual descriptions, categories and platforms in `plugin.json`.
 3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.
 
@@ -26,87 +26,9 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 | Install or update Excel from this folder only | `devkit plugin install excel --offline` |
 | Forget the folder and keep the files and installed plugins | `devkit plugin folder --clear` |
 
-<a name="category-intelligence"></a>
+<a name="category-task.lookup"></a>
 
-## Intelligence
-
-### Offline smart search · v1.2.0
-
-Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
-
-- **Open** Overview, tool library and global search
-- **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
-- **Result** Suggested tools or shared actions
-- **Compatibility** Plugin API 2 · All desktop platforms
-- `devkit plugin install task-search` · [task-search-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/task-search-1.2.0.devkit-plugin)
-
-<a name="category-development"></a>
-
-## Development
-
-### Front-end code formatter · v1.2.0
-
-Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
-
-- **Open** Code and queries → Code Formatter
-- **Input** Up to 200,000 characters of source code. Choose the language, two or four spaces and the JavaScript quote style.
-- **Result** Formatted source ready to copy or export. Scripts and styles embedded in HTML are left unformatted.
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install code-format` · [code-format-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/code-format-1.2.0.devkit-plugin)
-
-### Front-end performance analysis · v1.2.0
-
-Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
-
-- **Open** Code and queries → Source Map Stacktrace, V8 CPU Profile or Webpack esbuild Stats
-- **Input** Use a local source map and a stack trace, a V8 CPU profile or two webpack stats or esbuild metafiles. Large-file analysis accepts up to 128 MiB per file.
-- **Result** Review source locations and excerpts, call stacks and timings, or byte changes by package or asset. Preview 500 rows for large files and export the full CSV.
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install frontend-performance` · [frontend-performance-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/frontend-performance-1.2.0.devkit-plugin)
-
-### Git workbench · v1.2.0
-
-Inspect history and diffs, review changes and manage repositories with the granted access.
-
-- **Open** Git workbench
-- **Input** Authorized repositories, branches and commits
-- **Result** Commit graph, diff previews and operation results
-- **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install git` · [git-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/git-1.2.0.devkit-plugin)
-
-### Java and JVM diagnostics · v1.2.0
-
-Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
-
-- **Open** Code and queries → Java Thread Dump, JVM GC Pauses, Java Archive or Maven Dependency Tree
-- **Input** Paste a thread dump, GC log or Maven dependency tree, or select a JAR, WAR or ZIP file up to 128 MiB.
-- **Result** Review grouped stacks and lock owners, pause percentiles, dependency paths, manifests and duplicate resource names. Export CSV without starting a JVM.
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install java-diagnostics` · [java-diagnostics-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/java-diagnostics-1.2.0.devkit-plugin)
-
-### Source project archives · v1.2.0
-
-Preview files in approved folders, apply exclusions and package projects together or separately.
-
-- **Open** Source project archives, installed on the sharing host
-- **Input** Authorized local or remote directories, projects, exclusions, archive format and destination
-- **Result** A file and size preview, plus ZIP or tar.gz archives for saving or authorized download
-- **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install project-archive` · [project-archive-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-archive-1.2.0.devkit-plugin)
-
-### Protobuf · v1.2.0
-
-Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
-
-- **Open** Code and queries → Protobuf Wire Compatibility
-- **Input** Compare two .proto definitions. For encoding or decoding use a self-contained .proto or a Base64 FileDescriptorSet with dependencies, a full message name and JSON or Base64 data.
-- **Result** Review field numbers, type changes and reserved ranges, or copy the Base64 payload or decoded JSON.
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install protobuf` · [protobuf-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protobuf-1.2.0.devkit-plugin)
-
-<a name="category-data"></a>
-
-## Data processing
+## Lookup
 
 ### Excel workbook inspector · v1.2.0
 
@@ -118,74 +40,6 @@ Inspect sheets, hidden tabs, merged cells, formulas and saved values without rec
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install excel` · [excel-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/excel-1.2.0.devkit-plugin)
 
-### Geography and coordinates · v1.2.0
-
-Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
-
-- **Open** Geographic coordinates, coordinate conversion or GeoJSON viewer
-- **Input** Coordinates, WKT, Polyline or GeoJSON
-- **Result** Coordinate tables, converted geometry, maps and measurements
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install geography` · [geography-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/geography-1.2.0.devkit-plugin)
-
-### Mock data and APIs · v1.2.0
-
-Generate test records from examples or schemas and simulate HTTP APIs with response scenarios and datasets in the shared workspace.
-
-- **Open** Structured data → Mock Data Generator or shared workspace → Mock service. Install on the host for shared use.
-- **Input** A JSON sample or schema, field rules, seed and count (1–1,000). API routes accept request conditions, delays, response templates or datasets.
-- **Result** Reproducible Chinese test data as JSON or CSV. APIs use the host’s shared port and permissions, serve matching responses and log calls. Disabling pauses published URLs and keeps routes and datasets.
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install mock-data` · [mock-data-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mock-data-1.2.0.devkit-plugin)
-
-### Parquet viewer · v1.2.0
-
-Inspect schema and null counts for a selected range of rows and columns.
-
-- **Open** Parquet viewer
-- **Input** Parquet or PQ file
-- **Result** Column statistics and CSV for the selected range
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install parquet` · [parquet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/parquet-1.2.0.devkit-plugin)
-
-<a name="category-databases"></a>
-
-## Databases
-
-### Databases and caches · v1.2.0
-
-Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
-
-- **Open** Databases and caches
-- **Input** Connection settings, queries or cache keys
-- **Result** Paged query results and exports
-- **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install db-workbench` · [db-workbench-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/db-workbench-1.2.0.devkit-plugin)
-
-### Advanced SQL analysis · v1.2.0
-
-Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.
-
-- **Open** Code and queries → MyBatis SQL, PostgreSQL EXPLAIN, SQL Dialect Converter or DDL Migration Impact Analyzer
-- **Input** Paste MyBatis logs, EXPLAIN JSON or SQL. Include the original table definition for a more specific DDL review.
-- **Result** Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use.
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install sql-analysis` · [sql-analysis-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sql-analysis-1.2.0.devkit-plugin)
-
-### Offline SQLite viewer · v1.2.0
-
-Browse tables, indexes and DDL in a local database and filter rows by keyword. No connection or writes are required.
-
-- **Open** SQLite browser
-- **Input** SQLite 3 database file
-- **Result** Schema report, paged rows and CSV
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sqlite-viewer-1.2.0.devkit-plugin)
-
-<a name="category-graphics"></a>
-
-## Graphics and design
-
 ### Font inspector · v1.2.0
 
 Preview typefaces and inspect weights and glyph coverage. WOFF2 provides container details and preview. Use TTF, OTF or WOFF for full coverage.
@@ -195,50 +49,6 @@ Preview typefaces and inspect weights and glyph coverage. WOFF2 provides contain
 - **Result** Multi-size preview and metadata table
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install font-inspector` · [font-inspector-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/font-inspector-1.2.0.devkit-plugin)
-
-### Image toolkit · v1.2.0
-
-Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.
-
-- **Open** Image compression, screenshot diff or site icons
-- **Input** One image or two equal-size screenshots
-- **Result** Compressed images, a heatmap or a ZIP containing PNGs, ICO, a manifest and sample links
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install image-tools` · [image-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/image-tools-1.2.0.devkit-plugin)
-
-### Mermaid diagrams · v1.2.0
-
-Render flowcharts, sequence, state and entity relationship diagrams locally.
-
-- **Open** Mermaid diagrams
-- **Input** Mermaid source or an .mmd file
-- **Result** Diagram preview and SVG
-- **Compatibility** Plugin API 1 · All desktop platforms
-- `devkit plugin install mermaid` · [mermaid-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mermaid-1.2.0.devkit-plugin)
-
-### SVG optimizer · v1.2.0
-
-Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
-
-- **Open** SVG optimizer
-- **Input** SVG source
-- **Result** Before and after previews and optimized SVG
-- **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install svg-optimizer` · [svg-optimizer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/svg-optimizer-1.2.0.devkit-plugin)
-
-<a name="category-collaboration"></a>
-
-## Documents and collaboration
-
-### Knowledge base and developer docs · v1.2.0
-
-Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
-
-- **Open** Knowledge base / Developer docs
-- **Input** Markdown, attachments, project links or revisions
-- **Result** Articles, folders and revision history shared by permission
-- **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install documents` · [documents-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/documents-1.2.0.devkit-plugin)
 
 ### Linux command reference · v1.2.0
 
@@ -250,39 +60,171 @@ Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install linux-manual` · [linux-manual-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/linux-manual-1.2.0.devkit-plugin)
 
-### Todo lists · v1.2.0
+### Parquet viewer · v1.2.0
 
-Organize tasks, subtasks and recurring work and share lists with authorized browser users.
+Inspect schema and null counts for a selected range of rows and columns.
 
-- **Open** Todo lists on the sharing host
-- **Input** Task text, list files and completion status
-- **Result** Editable lists with archiving and export
+- **Open** Parquet viewer
+- **Input** Parquet or PQ file
+- **Result** Column statistics and CSV for the selected range
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install parquet` · [parquet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/parquet-1.2.0.devkit-plugin)
+
+### Offline SQLite viewer · v1.2.0
+
+Browse tables, indexes and DDL in a local database and filter rows by keyword. No connection or writes are required.
+
+- **Open** SQLite browser
+- **Input** SQLite 3 database file
+- **Result** Schema report, paged rows and CSV
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sqlite-viewer-1.2.0.devkit-plugin)
+
+<a name="category-task.create"></a>
+
+## Creation
+
+### Mermaid diagrams · v1.2.0
+
+Render flowcharts, sequence, state and entity relationship diagrams locally.
+
+- **Open** Mermaid diagrams
+- **Input** Mermaid source or an .mmd file
+- **Result** Diagram preview and SVG
 - **Compatibility** Plugin API 1 · All desktop platforms
-- `devkit plugin install project-todos` · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)
+- `devkit plugin install mermaid` · [mermaid-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mermaid-1.2.0.devkit-plugin)
 
-### Whiteboard · v1.2.0
+### Mock data and APIs · v1.2.0
 
-Annotate screenshots together and save or export the canvas.
+Generate test records from examples or schemas and simulate HTTP APIs with response scenarios and datasets in the shared workspace.
 
-- **Open** Whiteboard
-- **Input** Screenshots, text and marks
-- **Result** Shared canvas and exported image
+- **Open** Structured data → Mock Data Generator or shared workspace → Mock service. Install on the host for shared use.
+- **Input** A JSON sample or schema, field rules, seed and count (1–1,000). API routes accept request conditions, delays, response templates or datasets.
+- **Result** Reproducible Chinese test data as JSON or CSV. APIs use the host’s shared port and permissions, serve matching responses and log calls. Disabling pauses published URLs and keeps routes and datasets.
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install mock-data` · [mock-data-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mock-data-1.2.0.devkit-plugin)
+
+<a name="category-task.transform"></a>
+
+## Transformation
+
+### Front-end code formatter · v1.2.0
+
+Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
+
+- **Open** Code and queries → Code Formatter
+- **Input** Up to 200,000 characters of source code. Choose the language, two or four spaces and the JavaScript quote style.
+- **Result** Formatted source ready to copy or export. Scripts and styles embedded in HTML are left unformatted.
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install code-format` · [code-format-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/code-format-1.2.0.devkit-plugin)
+
+### Image toolkit · v1.2.0
+
+Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.
+
+- **Open** Image compression, screenshot diff or site icons
+- **Input** One image or two equal-size screenshots
+- **Result** Compressed images, a heatmap or a ZIP containing PNGs, ICO, a manifest and sample links
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install image-tools` · [image-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/image-tools-1.2.0.devkit-plugin)
+
+### Source project archives · v1.2.0
+
+Preview files in approved folders, apply exclusions and package projects together or separately.
+
+- **Open** Source project archives, installed on the sharing host
+- **Input** Authorized local or remote directories, projects, exclusions, archive format and destination
+- **Result** A file and size preview, plus ZIP or tar.gz archives for saving or authorized download
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install whiteboard` · [whiteboard-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/whiteboard-1.2.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-archive-1.2.0.devkit-plugin)
 
-<a name="category-network"></a>
+### SVG optimizer · v1.2.0
 
-## Networking
+Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
 
-### FTP and FTPS · v1.2.0
+- **Open** SVG optimizer
+- **Input** SVG source
+- **Result** Before and after previews and optimized SVG
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install svg-optimizer` · [svg-optimizer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/svg-optimizer-1.2.0.devkit-plugin)
 
-Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
+<a name="category-task.analyze"></a>
 
-- **Open** Hosts → FTP / FTPS
-- **Input** Host, certificate settings and files
-- **Result** Directory listings and transfer results
+## Analysis
+
+### Front-end performance analysis · v1.2.0
+
+Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
+
+- **Open** Code and queries → Source Map Stacktrace, V8 CPU Profile or Webpack esbuild Stats
+- **Input** Use a local source map and a stack trace, a V8 CPU profile or two webpack stats or esbuild metafiles. Large-file analysis accepts up to 128 MiB per file.
+- **Result** Review source locations and excerpts, call stacks and timings, or byte changes by package or asset. Preview 500 rows for large files and export the full CSV.
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install frontend-performance` · [frontend-performance-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/frontend-performance-1.2.0.devkit-plugin)
+
+### Geography and coordinates · v1.2.0
+
+Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
+
+- **Open** Geographic coordinates, coordinate conversion or GeoJSON viewer
+- **Input** Coordinates, WKT, Polyline or GeoJSON
+- **Result** Coordinate tables, converted geometry, maps and measurements
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install geography` · [geography-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/geography-1.2.0.devkit-plugin)
+
+### Incident review · v1.2.0
+
+Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
+
+- **Open** Incident review
+- **Input** Incident time and related logs
+- **Result** Event timeline and report
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install file-transfer` · [file-transfer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/file-transfer-1.2.0.devkit-plugin)
+- `devkit plugin install incident-blackbox` · [incident-blackbox-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/incident-blackbox-1.2.0.devkit-plugin)
+
+### Java and JVM diagnostics · v1.2.0
+
+Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
+
+- **Open** Code and queries → Java Thread Dump, JVM GC Pauses, Java Archive or Maven Dependency Tree
+- **Input** Paste a thread dump, GC log or Maven dependency tree, or select a JAR, WAR or ZIP file up to 128 MiB.
+- **Result** Review grouped stacks and lock owners, pause percentiles, dependency paths, manifests and duplicate resource names. Export CSV without starting a JVM.
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install java-diagnostics` · [java-diagnostics-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/java-diagnostics-1.2.0.devkit-plugin)
+
+### Advanced SQL analysis · v1.2.0
+
+Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.
+
+- **Open** Code and queries → MyBatis SQL, PostgreSQL EXPLAIN, SQL Dialect Converter or DDL Migration Impact Analyzer
+- **Input** Paste MyBatis logs, EXPLAIN JSON or SQL. Include the original table definition for a more specific DDL review.
+- **Result** Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use.
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install sql-analysis` · [sql-analysis-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sql-analysis-1.2.0.devkit-plugin)
+
+<a name="category-task.verify"></a>
+
+## Verification
+
+### Fleet baselines · v1.2.0
+
+Compare snapshots and baseline changes for authorized hosts.
+
+- **Open** Fleet baselines
+- **Input** Host list and baseline snapshots
+- **Result** Changes and exported reports
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install fleet-radar` · [fleet-radar-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/fleet-radar-1.2.0.devkit-plugin)
+
+### Protobuf · v1.2.0
+
+Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
+
+- **Open** Code and queries → Protobuf Wire Compatibility
+- **Input** Compare two .proto definitions. For encoding or decoding use a self-contained .proto or a Base64 FileDescriptorSet with dependencies, a full message name and JSON or Base64 data.
+- **Result** Review field numbers, type changes and reserved ranges, or copy the Base64 payload or decoded JSON.
+- **Compatibility** Plugin API 3 · All desktop platforms
+- `devkit plugin install protobuf` · [protobuf-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protobuf-1.2.0.devkit-plugin)
 
 ### Protocol lab · v1.2.0
 
@@ -293,6 +235,30 @@ Review messages in authorized test sessions. Serial connections also require the
 - **Result** Connection status and message history
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install protocol-lab` · [protocol-lab-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protocol-lab-1.2.0.devkit-plugin)
+
+### HTTP proxy and fault simulation · v1.2.0
+
+Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.
+
+- **Open** HTTP proxy and fault simulation
+- **Input** Proxy settings and test rules
+- **Result** Session history, rule status and HAR exports
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install traffic-proxy` · [traffic-proxy-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/traffic-proxy-1.2.0.devkit-plugin)
+
+<a name="category-task.connect"></a>
+
+## Connectivity
+
+### FTP and FTPS · v1.2.0
+
+Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
+
+- **Open** Hosts → FTP / FTPS
+- **Input** Host, certificate settings and files
+- **Result** Directory listings and transfer results
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install file-transfer` · [file-transfer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/file-transfer-1.2.0.devkit-plugin)
 
 ### Network relays · v1.2.0
 
@@ -324,19 +290,9 @@ Open a separate Telnet terminal from the host list and release it on disconnect.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install telnet` · [telnet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/telnet-1.2.0.devkit-plugin)
 
-### HTTP proxy and fault simulation · v1.2.0
+<a name="category-task.manage"></a>
 
-Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.
-
-- **Open** HTTP proxy and fault simulation
-- **Input** Proxy settings and test rules
-- **Result** Session history, rule status and HAR exports
-- **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install traffic-proxy` · [traffic-proxy-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/traffic-proxy-1.2.0.devkit-plugin)
-
-<a name="category-operations"></a>
-
-## Operations and deployment
+## Management
 
 ### Release requests · v1.2.0
 
@@ -347,6 +303,60 @@ Record release requests, approvals, execution status and rollback details.
 - **Result** Release record and approval history
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install audit-release` · [audit-release-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/audit-release-1.2.0.devkit-plugin)
+
+### Databases and caches · v1.2.0
+
+Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
+
+- **Open** Databases and caches
+- **Input** Connection settings, queries or cache keys
+- **Result** Paged query results and exports
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install db-workbench` · [db-workbench-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/db-workbench-1.2.0.devkit-plugin)
+
+### Knowledge base and developer docs · v1.2.0
+
+Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
+
+- **Open** Knowledge base / Developer docs
+- **Input** Markdown, attachments, project links or revisions
+- **Result** Articles, folders and revision history shared by permission
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install documents` · [documents-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/documents-1.2.0.devkit-plugin)
+
+### Git workbench · v1.2.0
+
+Inspect history and diffs, review changes and manage repositories with the granted access.
+
+- **Open** Git workbench
+- **Input** Authorized repositories, branches and commits
+- **Result** Commit graph, diff previews and operation results
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install git` · [git-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/git-1.2.0.devkit-plugin)
+
+### Todo lists · v1.2.0
+
+Organize tasks, subtasks and recurring work and share lists with authorized browser users.
+
+- **Open** Todo lists on the sharing host
+- **Input** Task text, list files and completion status
+- **Result** Editable lists with archiving and export
+- **Compatibility** Plugin API 1 · All desktop platforms
+- `devkit plugin install project-todos` · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)
+
+### Whiteboard · v1.2.0
+
+Annotate screenshots together and save or export the canvas.
+
+- **Open** Whiteboard
+- **Input** Screenshots, text and marks
+- **Result** Shared canvas and exported image
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install whiteboard` · [whiteboard-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/whiteboard-1.2.0.devkit-plugin)
+
+<a name="category-task.run"></a>
+
+## Execution
 
 ### Containers and Compose · v1.2.0
 
@@ -368,16 +378,6 @@ Manage schedules and run history. Disabling the plugin pauses scheduling. Enabli
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install cron-jobs` · [cron-jobs-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/cron-jobs-1.2.0.devkit-plugin)
 
-### Incident review · v1.2.0
-
-Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
-
-- **Open** Incident review
-- **Input** Incident time and related logs
-- **Result** Event timeline and report
-- **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install incident-blackbox` · [incident-blackbox-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/incident-blackbox-1.2.0.devkit-plugin)
-
 ### Runbooks · v1.2.0
 
 Edit scripts and parameters and review authorized runs and audit history.
@@ -388,19 +388,9 @@ Edit scripts and parameters and review authorized runs and audit history.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install runbooks` · [runbooks-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/runbooks-1.2.0.devkit-plugin)
 
-### Advanced terminal · v1.2.0
+<a name="category-task.protect"></a>
 
-Find previous output, jump to matching lines or save the current terminal buffer.
-
-- **Open** Hosts → Terminal → Advanced terminal
-- **Input** Current terminal scrollback and search text
-- **Result** Located lines and text ready to save
-- **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install terminal-tools` · [terminal-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/terminal-tools-1.2.0.devkit-plugin)
-
-<a name="category-security"></a>
-
-## Security and auditing
+## Protection
 
 ### Environment secrets · v1.2.0
 
@@ -412,17 +402,31 @@ Manage environment variables and versions. The host retains secret protection an
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install env-vault` · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)
 
-### Fleet baselines · v1.2.0
+<a name="category-experience.interaction"></a>
 
-Compare snapshots and baseline changes for authorized hosts.
+## Interaction
 
-- **Open** Fleet baselines
-- **Input** Host list and baseline snapshots
-- **Result** Changes and exported reports
+### Offline smart search · v1.2.0
+
+Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
+
+- **Open** Overview, tool library and global search
+- **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
+- **Result** Suggested tools or shared actions
+- **Compatibility** Plugin API 2 · All desktop platforms
+- `devkit plugin install task-search` · [task-search-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/task-search-1.2.0.devkit-plugin)
+
+### Advanced terminal · v1.2.0
+
+Find previous output, jump to matching lines or save the current terminal buffer.
+
+- **Open** Hosts → Terminal → Advanced terminal
+- **Input** Current terminal scrollback and search text
+- **Result** Located lines and text ready to save
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install fleet-radar` · [fleet-radar-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/fleet-radar-1.2.0.devkit-plugin)
+- `devkit plugin install terminal-tools` · [terminal-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/terminal-tools-1.2.0.devkit-plugin)
 
-<a name="category-runtime"></a>
+<a name="category-support.runtime"></a>
 
 ## Runtimes and drivers
 

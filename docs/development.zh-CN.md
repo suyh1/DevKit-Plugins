@@ -2,6 +2,12 @@
 
 [English](development.md) · [回到首页](../README.zh-CN.md)
 
+## 签名目录第二版
+
+公开契约快照位于 sdk/plugin-contract-v2.mjs。每个逻辑插件填写 logicalId、primaryEntry、outcome、taxonomyVersion、category 和 domains。分类和领域只引用 registry 中的稳定 ID。非主入口可用 entryOverrides 覆盖。桌面工具的 fields 声明输入标签、默认值及范围，插件执行时仍要验证输入。以 examples/demo-upper 为例。
+
+开发验证允许尚未登记的包。正式验证仍要求完整发布锁，开发包不能直接发布。插件开发和分类维护仅改本仓库。
+
 ## 工作区、后台与搜索
 
 需要服务的插件在 `plugin.json` 中声明 `"service": {}`，在 `service/index.mjs` 导出 `open(context)`。构建器把依赖打进一个仅供主机加载的模块，目录和包内清单记录相同的 SHA-256。主机只加载启用版本。后台代码拥有宿主进程权限，只使用可信、审查过的源码。
@@ -113,7 +119,7 @@ Windows 请将第二条命令中的路径替换为 `"$env:TEMP\devkit-review-02"
 
 ## 独立更新
 
-DevKit 从固定的 `plugin-catalog` 下载 `official-plugins.json`。签名清单引用的批次必须保持可下载。在 GitHub 上核验新清单和所有下载文件后，才可以下架清单不再引用的旧版本。离线升级请将对应的签名清单与插件包一起分发。
+DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名清单引用的批次必须保持可下载。在 GitHub 上核验新清单和所有下载文件后，才可以下架清单不再引用的旧版本。离线升级请将对应的签名清单与插件包一起分发。
 
 工作流在生成来源证明前使用 Ed25519 为 `{schema, plugins}` 的 UTF-8 JSON 签名。私钥只放在 Actions 的 `DEVKIT_CATALOG_SIGNING_KEY` 密钥中，更换公钥须先协调客户端更新。
 

@@ -50,7 +50,7 @@ export async function buildDevOutput(destination, build) {
       console.log(file, sha256);
     }
     const catalog = path.join(out, 'dev-plugins.json');
-    await writeFile(catalog, json({ schema: 1, plugins }), { flag: 'wx' });
+    await writeFile(catalog, JSON.stringify({ schema: 2, plugins }), { flag: 'wx' });
     console.log(catalog);
   } finally {
     await rm(stage, { recursive: true, force: true, maxRetries: 3 });

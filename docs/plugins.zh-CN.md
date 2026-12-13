@@ -8,11 +8,11 @@
 
 ## 按分类查看插件
 
-[智能增强](#category-intelligence) · [开发工具](#category-development) · [数据处理](#category-data) · [数据库](#category-databases) · [图形与设计](#category-graphics) · [文档与协作](#category-collaboration) · [网络与通信](#category-network) · [运维与部署](#category-operations) · [安全与审计](#category-security) · [运行时与驱动](#category-runtime)
+[查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect) · [交互与辅助](#category-experience.interaction) · [运行时与驱动](#category-support.runtime)
 
 ## 从文件夹离线安装
 
-1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和签名清单。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog)手动下载所需插件和配套的 [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog/official-plugins.json)。
+1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和签名清单。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2)手动下载所需插件和配套的 [official-plugins.json](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json)。
 2. 在离线电脑上打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会扫描任意层级的子文件夹，按官方元数据归类，每个插件只显示最高可用版本。可以混放文件或重命名文件夹。新版包内的 `plugin.json` 含双语介绍、分类和平台信息。
 3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。
 
@@ -26,87 +26,9 @@
 | 只从该文件夹安装或更新 Excel 插件 | `devkit plugin install excel --offline` |
 | 忘记文件夹，保留原文件和已安装的插件 | `devkit plugin folder --clear` |
 
-<a name="category-intelligence"></a>
+<a name="category-task.lookup"></a>
 
-## 智能增强
-
-### 离线智能搜索 · v1.2.0
-
-在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
-
-- **入口** 总览、工具库、全局搜索
-- **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
-- **结果** 匹配的工具或共享操作
-- **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/task-search-1.2.0.devkit-plugin)
-
-<a name="category-development"></a>
-
-## 开发工具
-
-### 前端代码格式化 · v1.2.0
-
-使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
-
-- **入口** 代码与查询 → 前端代码格式化
-- **输入** 最多 200,000 字符的源码。选择语言、2 或 4 空格缩进和 JS 引号偏好。
-- **结果** 可复制或导出的格式化源码。HTML 内嵌脚本和样式不单独格式化。
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install code-format` · [code-format-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/code-format-1.2.0.devkit-plugin)
-
-### 前端性能分析 · v1.2.0
-
-通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
-
-- **入口** 代码与查询 → Source Map 堆栈定位、CPU 采样火焰图、构建体积归因
-- **输入** 本地 Source Map 与异常堆栈、V8 CPU 采样文件，或两份 webpack / esbuild 构建统计。大文件入口支持每个文件最多 128 MiB。
-- **结果** 定位结果和源码片段、调用栈与耗时、按依赖或产物汇总的字节差异。大文件预览前 500 条，导出完整 CSV。
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install frontend-performance` · [frontend-performance-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/frontend-performance-1.2.0.devkit-plugin)
-
-### Git 仓库管理 · v1.2.0
-
-查看分支历史与差异，按授权管理仓库和评审变更。
-
-- **入口** Git 仓库管理
-- **输入** 授权仓库、分支与提交
-- **结果** 提交图、差异预览和操作记录
-- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git` · [git-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/git-1.2.0.devkit-plugin)
-
-### Java 与 JVM 诊断 · v1.2.0
-
-检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
-
-- **入口** 代码与查询 → Java 线程栈分析、GC 停顿时间线、JAR 内容检查、Maven 依赖来源
-- **输入** 线程转储、GC 日志、Maven 依赖树文本，或一个不超过 128 MiB 的 JAR、WAR 或 ZIP 文件。
-- **结果** 同栈线程和持锁关系、停顿分位数、依赖路径、清单与重名资源。可导出 CSV，不启动 JVM。
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install java-diagnostics` · [java-diagnostics-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/java-diagnostics-1.2.0.devkit-plugin)
-
-### 代码项目打包 · v1.2.0
-
-预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
-
-- **入口** 代码项目打包，在提供共享服务的主机上安装
-- **输入** 本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置
-- **结果** 文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包
-- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install project-archive` · [project-archive-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-archive-1.2.0.devkit-plugin)
-
-### Protobuf · v1.2.0
-
-比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
-
-- **入口** 代码与查询 → Protobuf 字段兼容性
-- **输入** 比较时提供两版 .proto。编解码时提供自包含的 .proto 或含依赖的 Base64 FileDescriptorSet，填写消息全名与 JSON / Base64 数据。
-- **结果** 查看字段编号、类型、保留区间的兼容性报告，或复制编码后的 Base64、解码后的 JSON。
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install protobuf` · [protobuf-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protobuf-1.2.0.devkit-plugin)
-
-<a name="category-data"></a>
-
-## 数据处理
+## 查找与查阅
 
 ### Excel 工作簿检查 · v1.2.0
 
@@ -118,74 +40,6 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install excel` · [excel-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/excel-1.2.0.devkit-plugin)
 
-### 地理与坐标 · v1.2.0
-
-提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
-
-- **入口** 经纬度工具、多坐标系离线转换、GeoJSON 离线地图
-- **输入** 坐标文本、WKT、Polyline 或 GeoJSON
-- **结果** 坐标表、转换后的几何数据、地图和测量报告
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install geography` · [geography-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/geography-1.2.0.devkit-plugin)
-
-### Mock 数据与接口 · v1.2.0
-
-按样本或 Schema 批量生成测试数据，在共享工作台模拟 HTTP 接口、设置响应场景和维护数据集。
-
-- **入口** 结构化数据 → 批量 Mock 数据，或共享工作台 → 接口模拟服务。共享使用时由主机安装。
-- **输入** JSON 示例或 Schema、字段规则、种子和数量（1–1,000 条）。接口可配置路径、请求条件、延迟、响应模板或数据集。
-- **结果** 可复现的中文 JSON 或 CSV 数据。接口沿用主机共享端口与权限，按场景响应并记录调用。停用会暂停已发布的地址，保留接口与数据集。
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install mock-data` · [mock-data-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mock-data-1.2.0.devkit-plugin)
-
-### Parquet 数据查看 · v1.2.0
-
-先看字段和类型，再选择列、起始行和行数，检查缺失值。
-
-- **入口** Parquet 数据查看
-- **输入** Parquet 或 PQ 文件
-- **结果** 字段统计、所选行列的 CSV
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install parquet` · [parquet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/parquet-1.2.0.devkit-plugin)
-
-<a name="category-databases"></a>
-
-## 数据库
-
-### 数据库与缓存 · v1.2.0
-
-浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
-
-- **入口** 数据库与缓存
-- **输入** 连接设置、查询或缓存键
-- **结果** 可分页查看与导出的查询结果
-- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install db-workbench` · [db-workbench-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/db-workbench-1.2.0.devkit-plugin)
-
-### 专业 SQL 分析 · v1.2.0
-
-还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
-
-- **入口** 代码与查询 → MyBatis 日志还原 SQL、PostgreSQL 执行计划、多数据库 SQL 方言转换、DDL 变更风险与锁表评估
-- **输入** MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。
-- **结果** 还原或转换后的 SQL、执行计划树、变更风险报告或回滚草案。生成的语句需人工复核。
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install sql-analysis` · [sql-analysis-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sql-analysis-1.2.0.devkit-plugin)
-
-### SQLite 离线查看器 · v1.2.0
-
-只读查看本地数据库的表、索引和建表语句，按关键字筛选记录。无需配置数据库连接。
-
-- **入口** SQLite 数据库离线查看器
-- **输入** SQLite 3 数据库文件
-- **结果** 结构清单、分页记录和 CSV
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sqlite-viewer-1.2.0.devkit-plugin)
-
-<a name="category-graphics"></a>
-
-## 图形与设计
-
 ### 字体检查 · v1.2.0
 
 预览字体，核对字重和字符覆盖。WOFF2 提供容器信息与预览，完整覆盖统计请用 TTF、OTF 或 WOFF。
@@ -195,50 +49,6 @@
 - **结果** 多字号预览和元数据表
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install font-inspector` · [font-inspector-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/font-inspector-1.2.0.devkit-plugin)
-
-### 图片处理工具箱 · v1.2.0
-
-比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。
-
-- **入口** 图片压缩对照、截图像素对比、站点图标包
-- **输入** 一张图片或两张同尺寸截图
-- **结果** 压缩图片、差异热图或包含 PNG、ICO、清单和链接示例的 ZIP
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install image-tools` · [image-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/image-tools-1.2.0.devkit-plugin)
-
-### Mermaid 绘图 · v1.2.0
-
-把流程、时序、状态和实体关系图的定义渲染为可导出的图形。
-
-- **入口** Mermaid 离线绘图
-- **输入** Mermaid 源码或 .mmd 文件
-- **结果** 图形预览和 SVG
-- **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
-- `devkit plugin install mermaid` · [mermaid-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mermaid-1.2.0.devkit-plugin)
-
-### SVG 图像优化 · v1.2.0
-
-清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
-
-- **入口** SVG 图像优化
-- **输入** SVG 源码
-- **结果** 优化前后预览和 SVG 源码
-- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install svg-optimizer` · [svg-optimizer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/svg-optimizer-1.2.0.devkit-plugin)
-
-<a name="category-collaboration"></a>
-
-## 文档与协作
-
-### 团队知识库与开发文档 · v1.2.0
-
-在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
-
-- **入口** 团队知识库 / 开发文档
-- **输入** Markdown、附件、项目引用或修订记录
-- **结果** 可按权限共享的文章、目录与历史版本
-- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install documents` · [documents-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/documents-1.2.0.devkit-plugin)
 
 ### Linux 命令手册 · v1.2.0
 
@@ -250,39 +60,171 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install linux-manual` · [linux-manual-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/linux-manual-1.2.0.devkit-plugin)
 
-### 待办清单 · v1.2.0
+### Parquet 数据查看 · v1.2.0
 
-记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
+先看字段和类型，再选择列、起始行和行数，检查缺失值。
 
-- **入口** 待办清单，在提供共享服务的主机上安装
-- **输入** 任务文本、清单文件、完成状态
-- **结果** 可编辑、归档和导出的清单
+- **入口** Parquet 数据查看
+- **输入** Parquet 或 PQ 文件
+- **结果** 字段统计、所选行列的 CSV
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install parquet` · [parquet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/parquet-1.2.0.devkit-plugin)
+
+### SQLite 离线查看器 · v1.2.0
+
+只读查看本地数据库的表、索引和建表语句，按关键字筛选记录。无需配置数据库连接。
+
+- **入口** SQLite 数据库离线查看器
+- **输入** SQLite 3 数据库文件
+- **结果** 结构清单、分页记录和 CSV
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install sqlite-viewer` · [sqlite-viewer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sqlite-viewer-1.2.0.devkit-plugin)
+
+<a name="category-task.create"></a>
+
+## 创作与生成
+
+### Mermaid 绘图 · v1.2.0
+
+把流程、时序、状态和实体关系图的定义渲染为可导出的图形。
+
+- **入口** Mermaid 离线绘图
+- **输入** Mermaid 源码或 .mmd 文件
+- **结果** 图形预览和 SVG
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
-- `devkit plugin install project-todos` · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)
+- `devkit plugin install mermaid` · [mermaid-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mermaid-1.2.0.devkit-plugin)
 
-### 白板 · v1.2.0
+### Mock 数据与接口 · v1.2.0
 
-在截图上共同标注、保存和导出画布。
+按样本或 Schema 批量生成测试数据，在共享工作台模拟 HTTP 接口、设置响应场景和维护数据集。
 
-- **入口** 白板
-- **输入** 截图、文字与标注
-- **结果** 共享画布及导出图片
+- **入口** 结构化数据 → 批量 Mock 数据，或共享工作台 → 接口模拟服务。共享使用时由主机安装。
+- **输入** JSON 示例或 Schema、字段规则、种子和数量（1–1,000 条）。接口可配置路径、请求条件、延迟、响应模板或数据集。
+- **结果** 可复现的中文 JSON 或 CSV 数据。接口沿用主机共享端口与权限，按场景响应并记录调用。停用会暂停已发布的地址，保留接口与数据集。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install mock-data` · [mock-data-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mock-data-1.2.0.devkit-plugin)
+
+<a name="category-task.transform"></a>
+
+## 转换与加工
+
+### 前端代码格式化 · v1.2.0
+
+使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
+
+- **入口** 代码与查询 → 前端代码格式化
+- **输入** 最多 200,000 字符的源码。选择语言、2 或 4 空格缩进和 JS 引号偏好。
+- **结果** 可复制或导出的格式化源码。HTML 内嵌脚本和样式不单独格式化。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install code-format` · [code-format-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/code-format-1.2.0.devkit-plugin)
+
+### 图片处理工具箱 · v1.2.0
+
+比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。
+
+- **入口** 图片压缩对照、截图像素对比、站点图标包
+- **输入** 一张图片或两张同尺寸截图
+- **结果** 压缩图片、差异热图或包含 PNG、ICO、清单和链接示例的 ZIP
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install image-tools` · [image-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/image-tools-1.2.0.devkit-plugin)
+
+### 代码项目打包 · v1.2.0
+
+预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
+
+- **入口** 代码项目打包，在提供共享服务的主机上安装
+- **输入** 本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置
+- **结果** 文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install whiteboard` · [whiteboard-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/whiteboard-1.2.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-archive-1.2.0.devkit-plugin)
 
-<a name="category-network"></a>
+### SVG 图像优化 · v1.2.0
 
-## 网络与通信
+清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
 
-### FTP 与 FTPS · v1.2.0
+- **入口** SVG 图像优化
+- **输入** SVG 源码
+- **结果** 优化前后预览和 SVG 源码
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install svg-optimizer` · [svg-optimizer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/svg-optimizer-1.2.0.devkit-plugin)
 
-使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
+<a name="category-task.analyze"></a>
 
-- **入口** 主机清单 → FTP / FTPS
-- **输入** 主机、证书设置与文件
-- **结果** 目录与传输结果
+## 计算与诊断
+
+### 前端性能分析 · v1.2.0
+
+通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
+
+- **入口** 代码与查询 → Source Map 堆栈定位、CPU 采样火焰图、构建体积归因
+- **输入** 本地 Source Map 与异常堆栈、V8 CPU 采样文件，或两份 webpack / esbuild 构建统计。大文件入口支持每个文件最多 128 MiB。
+- **结果** 定位结果和源码片段、调用栈与耗时、按依赖或产物汇总的字节差异。大文件预览前 500 条，导出完整 CSV。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install frontend-performance` · [frontend-performance-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/frontend-performance-1.2.0.devkit-plugin)
+
+### 地理与坐标 · v1.2.0
+
+提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
+
+- **入口** 经纬度工具、多坐标系离线转换、GeoJSON 离线地图
+- **输入** 坐标文本、WKT、Polyline 或 GeoJSON
+- **结果** 坐标表、转换后的几何数据、地图和测量报告
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install geography` · [geography-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/geography-1.2.0.devkit-plugin)
+
+### 故障复盘 · v1.2.0
+
+整理事件、日志和快照，导出故障复盘记录。团队知识库可编辑时，可直接写入复盘报告。
+
+- **入口** 故障复盘
+- **输入** 事件时间和关联日志
+- **结果** 事件时间线与复盘报告
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install file-transfer` · [file-transfer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/file-transfer-1.2.0.devkit-plugin)
+- `devkit plugin install incident-blackbox` · [incident-blackbox-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/incident-blackbox-1.2.0.devkit-plugin)
+
+### Java 与 JVM 诊断 · v1.2.0
+
+检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
+
+- **入口** 代码与查询 → Java 线程栈分析、GC 停顿时间线、JAR 内容检查、Maven 依赖来源
+- **输入** 线程转储、GC 日志、Maven 依赖树文本，或一个不超过 128 MiB 的 JAR、WAR 或 ZIP 文件。
+- **结果** 同栈线程和持锁关系、停顿分位数、依赖路径、清单与重名资源。可导出 CSV，不启动 JVM。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install java-diagnostics` · [java-diagnostics-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/java-diagnostics-1.2.0.devkit-plugin)
+
+### 专业 SQL 分析 · v1.2.0
+
+还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
+
+- **入口** 代码与查询 → MyBatis 日志还原 SQL、PostgreSQL 执行计划、多数据库 SQL 方言转换、DDL 变更风险与锁表评估
+- **输入** MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。
+- **结果** 还原或转换后的 SQL、执行计划树、变更风险报告或回滚草案。生成的语句需人工复核。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install sql-analysis` · [sql-analysis-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sql-analysis-1.2.0.devkit-plugin)
+
+<a name="category-task.verify"></a>
+
+## 测试与验证
+
+### 多机基线 · v1.2.0
+
+比较已授权主机的配置快照和基线变化。
+
+- **入口** 多机基线
+- **输入** 主机清单和基线快照
+- **结果** 差异明细和导出报告
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install fleet-radar` · [fleet-radar-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/fleet-radar-1.2.0.devkit-plugin)
+
+### Protobuf · v1.2.0
+
+比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
+
+- **入口** 代码与查询 → Protobuf 字段兼容性
+- **输入** 比较时提供两版 .proto。编解码时提供自包含的 .proto 或含依赖的 Base64 FileDescriptorSet，填写消息全名与 JSON / Base64 数据。
+- **结果** 查看字段编号、类型、保留区间的兼容性报告，或复制编码后的 Base64、解码后的 JSON。
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- `devkit plugin install protobuf` · [protobuf-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protobuf-1.2.0.devkit-plugin)
 
 ### 网络协议调试 · v1.2.0
 
@@ -293,6 +235,30 @@
 - **结果** 连接状态及收发记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install protocol-lab` · [protocol-lab-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protocol-lab-1.2.0.devkit-plugin)
+
+### HTTP 代理与故障注入 · v1.2.0
+
+管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
+
+- **入口** HTTP 代理与故障注入
+- **输入** 代理配置与测试规则
+- **结果** 会话记录、规则状态与 HAR 导出
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install traffic-proxy` · [traffic-proxy-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/traffic-proxy-1.2.0.devkit-plugin)
+
+<a name="category-task.connect"></a>
+
+## 连接与传输
+
+### FTP 与 FTPS · v1.2.0
+
+使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
+
+- **入口** 主机清单 → FTP / FTPS
+- **输入** 主机、证书设置与文件
+- **结果** 目录与传输结果
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install file-transfer` · [file-transfer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/file-transfer-1.2.0.devkit-plugin)
 
 ### 跨网隧道 · v1.2.0
 
@@ -324,19 +290,9 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install telnet` · [telnet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/telnet-1.2.0.devkit-plugin)
 
-### HTTP 代理与故障注入 · v1.2.0
+<a name="category-task.manage"></a>
 
-管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
-
-- **入口** HTTP 代理与故障注入
-- **输入** 代理配置与测试规则
-- **结果** 会话记录、规则状态与 HAR 导出
-- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install traffic-proxy` · [traffic-proxy-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/traffic-proxy-1.2.0.devkit-plugin)
-
-<a name="category-operations"></a>
-
-## 运维与部署
+## 组织与协作
 
 ### 发布单 · v1.2.0
 
@@ -347,6 +303,60 @@
 - **结果** 发布记录和审批轨迹
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install audit-release` · [audit-release-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/audit-release-1.2.0.devkit-plugin)
+
+### 数据库与缓存 · v1.2.0
+
+浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
+
+- **入口** 数据库与缓存
+- **输入** 连接设置、查询或缓存键
+- **结果** 可分页查看与导出的查询结果
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install db-workbench` · [db-workbench-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/db-workbench-1.2.0.devkit-plugin)
+
+### 团队知识库与开发文档 · v1.2.0
+
+在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
+
+- **入口** 团队知识库 / 开发文档
+- **输入** Markdown、附件、项目引用或修订记录
+- **结果** 可按权限共享的文章、目录与历史版本
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install documents` · [documents-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/documents-1.2.0.devkit-plugin)
+
+### Git 仓库管理 · v1.2.0
+
+查看分支历史与差异，按授权管理仓库和评审变更。
+
+- **入口** Git 仓库管理
+- **输入** 授权仓库、分支与提交
+- **结果** 提交图、差异预览和操作记录
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install git` · [git-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/git-1.2.0.devkit-plugin)
+
+### 待办清单 · v1.2.0
+
+记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
+
+- **入口** 待办清单，在提供共享服务的主机上安装
+- **输入** 任务文本、清单文件、完成状态
+- **结果** 可编辑、归档和导出的清单
+- **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
+- `devkit plugin install project-todos` · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)
+
+### 白板 · v1.2.0
+
+在截图上共同标注、保存和导出画布。
+
+- **入口** 白板
+- **输入** 截图、文字与标注
+- **结果** 共享画布及导出图片
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install whiteboard` · [whiteboard-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/whiteboard-1.2.0.devkit-plugin)
+
+<a name="category-task.run"></a>
+
+## 执行与自动化
 
 ### 容器与 Compose · v1.2.0
 
@@ -368,16 +378,6 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install cron-jobs` · [cron-jobs-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/cron-jobs-1.2.0.devkit-plugin)
 
-### 故障复盘 · v1.2.0
-
-整理事件、日志和快照，导出故障复盘记录。团队知识库可编辑时，可直接写入复盘报告。
-
-- **入口** 故障复盘
-- **输入** 事件时间和关联日志
-- **结果** 事件时间线与复盘报告
-- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install incident-blackbox` · [incident-blackbox-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/incident-blackbox-1.2.0.devkit-plugin)
-
 ### 运维脚本库 · v1.2.0
 
 维护脚本和运行参数，按主机授权执行并查看审计结果。
@@ -388,19 +388,9 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install runbooks` · [runbooks-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/runbooks-1.2.0.devkit-plugin)
 
-### 高级终端 · v1.2.0
+<a name="category-task.protect"></a>
 
-在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
-
-- **入口** 主机清单 → 终端 → 高级终端
-- **输入** 当前终端的滚动缓冲区及查找内容
-- **结果** 匹配行及可另存为的文本
-- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install terminal-tools` · [terminal-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/terminal-tools-1.2.0.devkit-plugin)
-
-<a name="category-security"></a>
-
-## 安全与审计
+## 保护与恢复
 
 ### 环境密钥 · v1.2.0
 
@@ -412,17 +402,31 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install env-vault` · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)
 
-### 多机基线 · v1.2.0
+<a name="category-experience.interaction"></a>
 
-比较已授权主机的配置快照和基线变化。
+## 交互与辅助
 
-- **入口** 多机基线
-- **输入** 主机清单和基线快照
-- **结果** 差异明细和导出报告
+### 离线智能搜索 · v1.2.0
+
+在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
+
+- **入口** 总览、工具库、全局搜索
+- **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
+- **结果** 匹配的工具或共享操作
+- **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
+- `devkit plugin install task-search` · [task-search-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/task-search-1.2.0.devkit-plugin)
+
+### 高级终端 · v1.2.0
+
+在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
+
+- **入口** 主机清单 → 终端 → 高级终端
+- **输入** 当前终端的滚动缓冲区及查找内容
+- **结果** 匹配行及可另存为的文本
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install fleet-radar` · [fleet-radar-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/fleet-radar-1.2.0.devkit-plugin)
+- `devkit plugin install terminal-tools` · [terminal-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/terminal-tools-1.2.0.devkit-plugin)
 
-<a name="category-runtime"></a>
+<a name="category-support.runtime"></a>
 
 ## 运行时与驱动
 

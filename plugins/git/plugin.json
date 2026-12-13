@@ -2,7 +2,15 @@
   "id": "git",
   "name": "Git 仓库管理",
   "nameEn": "Git workbench",
-  "category": "development",
+  "category": "task.manage",
+  "logicalId": "git",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "code",
+    "collaboration"
+  ],
+  "primaryEntry": "workspaces/git",
+  "outcome": "维护代码版本与分支",
   "icon": "code",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

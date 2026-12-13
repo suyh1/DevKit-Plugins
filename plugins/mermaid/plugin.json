@@ -9,7 +9,15 @@
     ]
   },
   "apiVersion": 1,
-  "category": "graphics",
+  "category": "task.create",
+  "logicalId": "mermaid",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "design",
+    "documents"
+  ],
+  "primaryEntry": "tools/mermaid-diagram",
+  "outcome": "生成可导出图表",
   "icon": "diagram",
   "nameEn": "Mermaid diagrams",
   "capability": "mermaid-v1",

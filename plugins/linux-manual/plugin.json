@@ -9,7 +9,15 @@
       "linux-manual"
     ]
   },
-  "category": "collaboration",
+  "category": "task.lookup",
+  "logicalId": "linux-manual",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "documents",
+    "operations"
+  ],
+  "primaryEntry": "features/linux-manual",
+  "outcome": "直接查阅手册",
   "kind": "resource",
   "icon": "book",
   "capability": "linux-manual-v1",

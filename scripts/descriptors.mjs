@@ -1,3 +1,5 @@
+import { classify, checkVocabulary } from './taxonomy.mjs';
+import { groups } from '../sdk/plugin-contract-v2.mjs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +8,7 @@ export const root = fileURLToPath(new URL('../', import.meta.url));
 export const targets = { 'win32-x64': 'Windows x64', 'linux-x64': 'Linux x64', 'linux-arm64': 'Linux ARM64', 'darwin-arm64': 'macOS Apple Silicon' };
 const releases = 'https://github.com/suyh1/DevKit-Plugins/releases/';
 export const legacyTag = 'official-plugins';
-export const catalogTag = 'plugin-catalog';
+export const catalogTag = 'plugin-catalog-v2';
 export const releaseUrl = releases + 'tag/' + catalogTag;
 export const catalogUrl = releases + 'download/' + catalogTag + '/official-plugins.json';
 export const base = releases + 'download/' + legacyTag + '/';
@@ -32,7 +34,7 @@ export function validateContributions(specs) {
   const resolved = new Map();
   for (const { id, kind, capability, tools, contributes, desktop } of specs) {
     if (contributes !== undefined && (!contributes || typeof contributes !== 'object' || Array.isArray(contributes) ||
-        Object.keys(contributes).some(key => !['tools', 'workspaces', 'protocols', 'features'].includes(key))))
+        Object.keys(contributes).some(key => !groups.includes(key))))
       throw new Error('Invalid contributes in ' + id);
     const declarations = {
       ...(kind === 'workspace' && { workspaces: [id] }),
@@ -42,7 +44,8 @@ export function validateContributions(specs) {
     };
     for (const [group, entries] of Object.entries(declarations)) {
       if (!Array.isArray(entries)) throw new Error('Invalid contributes.' + group + ' in ' + id);
-      for (const name of entries) {
+      for (const value of entries) {
+        const name = ['themes','ui'].includes(group) ? value?.id : value;
         if (typeof name !== 'string' || name.length > 64 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name))
           throw new Error('Invalid contributes.' + group + ' entry in ' + id);
         const key = group + '.' + name;
@@ -73,7 +76,12 @@ export function validateContributions(specs) {
 }
 
 export async function descriptors() {
-  const categories = await readJson(path.join(root, 'registry/categories.json'));
+  const vocabulary = {};
+  for (const key of ['categories','domains','tags','entry-groups']) {
+    vocabulary[key] = await readJson(path.join(root,'registry',key+'.json'));
+    checkVocabulary(vocabulary[key],key === 'categories');
+  }
+  const {categories} = vocabulary;
   const pins = await readJson(path.join(root, 'registry/versions.json'));
   const folders = await readdir(path.join(root, 'plugins'), {withFileTypes:true});
   const result = [];
@@ -82,15 +90,19 @@ export async function descriptors() {
     if (spec.id !== id || !Object.hasOwn(categories, spec.category) || ![1,2,3,4].includes(spec.apiVersion))
       throw new Error('Invalid plugin descriptor: ' + id);
     validateGuide(spec);
-    const [categoryName,categoryEn] = categories[spec.category];
+    const {zh:categoryName,en:categoryEn} = categories[spec.category];
     const ids = spec.targets?.map(target => id + '-' + target) ?? [id];
+    if (new Set(ids).size !== ids.length || !ids.length) throw Error(id+': duplicate or missing target');
     const tags = new Set(ids.map(key => pins[key]?.release));
     if (tags.size !== 1 && ids.every(key => pins[key]?.version === spec.version))
       throw new Error('All targets must use one release: ' + id);
-    result.push({ ...spec, categoryName, categoryEn, release: pins[ids[0]]?.release });
+    result.push({ ...spec, format:2, publisher:'suyh1', categoryName, categoryEn, release: pins[ids[0]]?.release });
   }
   const declarations = validateContributions(result);
-  for (const spec of result) spec.contributes = declarations.get(spec.id);
+  for (const spec of result) {
+    spec.contributes = declarations.get(spec.id);
+    spec.translations = classify(spec,vocabulary);
+  }
   const rank = p => Object.keys(categories).indexOf(p.category);
   return result.sort((a,b) => rank(a) - rank(b));
 }

@@ -6,7 +6,14 @@
   "capability": "workspace-ui-v1",
   "components": ["DemoPanel"],
   "desktop": [{ "group": "workspaces", "id": "demo-panel", "component": "DemoPanel", "examples": ["打开示例问候面板"] }],
-  "category": "development",
+  "category": "task.lookup",
+  "logicalId": "demo-panel",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "workspaces/demo-panel",
+  "outcome": "查看示例面板",
   "icon": "code",
   "name": "工作区示例",
   "nameEn": "Workspace example",

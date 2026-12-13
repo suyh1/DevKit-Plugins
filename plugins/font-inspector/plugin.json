@@ -2,7 +2,14 @@
   "id": "font-inspector",
   "name": "字体检查",
   "nameEn": "Font inspector",
-  "category": "graphics",
+  "category": "task.lookup",
+  "logicalId": "font-inspector",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "design"
+  ],
+  "primaryEntry": "tools/font-inspect",
+  "outcome": "查阅字重和字符覆盖",
   "icon": "type",
   "kind": "tool",
   "capability": "tool-worker-v1",

@@ -1,3 +1,5 @@
+import { declaration } from './taxonomy.mjs';
+import { validateVariants } from '../sdk/plugin-contract-v2.mjs';
 import { searchFiles } from '../plugins/task-search/build.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
@@ -10,7 +12,7 @@ export const out = path.join(root, 'dist');
 
 export function verifyPackage(item, bytes, pin, { development = false } = {}) {
   if (item.size !== bytes.length || item.sha256 !== digest(bytes)) throw new Error('Corrupt package: ' + item.filename);
-  if (item.version !== pin.version || (!development && item.sha256 !== pin.sha256))
+  if (pin ? item.version !== pin.version || (!development && item.sha256 !== pin.sha256) : !development)
     throw new Error('Review the version and SHA-256 in registry/versions.json for ' + item.filename + ' (' + item.sha256 + ')');
 }
 
@@ -18,7 +20,9 @@ export function verifyPackage(item, bytes, pin, { development = false } = {}) {
 // satisfy every package, archive and host contract. Publication calls verify()
 // without this option and requires every SHA-256 to match the release lock.
 export async function verify({ development = false } = {}) {
-  const { plugins } = await readJson(path.join(out, 'official-plugins.json'));
+  const { schema, plugins } = await readJson(path.join(out, 'official-plugins.json'));
+  if (schema !== 2) throw Error('Expected schema 2');
+  validateVariants(plugins);
   const pins = await readJson(path.join(root, 'registry/versions.json'));
   const remaining = new Set(Object.keys(pins));
   const categories = await readJson(path.join(root, 'registry/categories.json'));
@@ -26,6 +30,7 @@ export async function verify({ development = false } = {}) {
   for (const spec of await descriptors()) {
     for (const target of spec.targets || [null]) declarations.set(target ? spec.id + '-' + target : spec.id, spec);
   }
+  const expected = new Set(declarations.keys());
   const tools = new Set();
   for (const item of plugins) {
     checkIdentity(item);
@@ -37,12 +42,15 @@ export async function verify({ development = false } = {}) {
         tools.add(tool);
       }
     }
-    if (!Object.hasOwn(categories, item.category) || categories[item.category][0] !== item.categoryName ||
-        categories[item.category][1] !== item.categoryEn || !item.nameEn || !item.icon || !item.kind || !item.capability ||
+    if (!Object.hasOwn(categories, item.category) || categories[item.category].zh !== item.categoryName ||
+        categories[item.category].en !== item.categoryEn || !item.nameEn || !item.icon || !item.kind || !item.capability ||
         item.platforms.length !== 1 || (['runtime','driver'].includes(item.kind) ? !targets[item.platforms[0]] || targets[item.platforms[0]] !== item.targetName : item.platforms[0] !== 'all'))
       throw new Error('Invalid metadata: ' + item.id);
     const { id, filename, version } = item;
-    if (!remaining.delete(id) || filename !== id + '-' + version + '.devkit-plugin' || !pins[id]?.release || item.url !== packageUrl(pins[id].release, filename))
+    if (!expected.delete(id) || (!remaining.delete(id) && !development) ||
+        !isDeepStrictEqual(declaration(item),declaration(declarations.get(id))) ||
+        filename !== id + '-' + version + '.devkit-plugin' || (!pins[id]?.release && !(development && !pins[id])) ||
+        item.url !== packageUrl(pins[id]?.release, filename))
       throw new Error('Unexpected plugin: ' + id);
     const bytes = await readFile(path.join(out, filename));
     verifyPackage(item, bytes, pins[id], { development });
@@ -63,7 +71,9 @@ export async function verify({ development = false } = {}) {
         (item.service && (item.service.version !== 1 || !zip.file('server/service.mjs') ||
           digest(await zip.file('server/service.mjs').async('nodebuffer')) !== item.service.digest)))
       throw new Error('Invalid service module in ' + filename);
-    const required = item.capability === 'workspace-ui-v1' ? ['ui.js', ...(['documents','git'].includes(id) ? ['ui.css'] : [])]
+    const required = item.kind === 'theme' ? item.contributes.themes.flatMap(v=>[v.light,v.dark])
+      : item.kind === 'ui' ? item.contributes.ui.map(v=>v.layout)
+      : item.capability === 'workspace-ui-v1' ? ['ui.js', ...(['documents','git'].includes(id) ? ['ui.css'] : [])]
       : id === 'mock-data' ? ['tool.js','server/mock-service.mjs','package.json']
       : id === 'linux-manual' ? ['manual.json']
       : id === 'project-archive' ? ['ui.js','ui.css','server/project-archive.mjs']
@@ -72,8 +82,8 @@ export async function verify({ development = false } = {}) {
       : item.kind === 'tool' ? ['tool.js'] : id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
       ? ['ui.js','ui.css','server/todo-lists.mjs','shared/todo-text.mjs'] : ['runtime.gz','LICENSE'];
     for (const member of required) if (!zip.file(member)) throw new Error('Missing ' + member);
-    console.log(item.sha256 === pins[id].sha256 ? 'Verified' : 'Development only', filename, item.sha256);
+    console.log(item.sha256 === pins[id]?.sha256 ? 'Verified' : 'Development only', filename, item.sha256);
   }
-  if (remaining.size) throw new Error('Incomplete catalog');
+  if (remaining.size || expected.size) throw new Error('Incomplete catalog');
   return plugins;
 }

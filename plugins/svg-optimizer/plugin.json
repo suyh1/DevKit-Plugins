@@ -2,7 +2,15 @@
   "id": "svg-optimizer",
   "name": "SVG 图像优化",
   "nameEn": "SVG optimizer",
-  "category": "graphics",
+  "category": "task.transform",
+  "logicalId": "svg-optimizer",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "design",
+    "files"
+  ],
+  "primaryEntry": "tools/svg-optimize",
+  "outcome": "优化现有矢量图",
   "icon": "vector",
   "kind": "tool",
   "capability": "tool-worker-v1",

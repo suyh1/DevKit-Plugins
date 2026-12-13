@@ -2,7 +2,15 @@
   "id": "fleet-radar",
   "name": "多机基线",
   "nameEn": "Fleet baselines",
-  "category": "security",
+  "category": "task.verify",
+  "logicalId": "fleet-radar",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "security",
+    "operations"
+  ],
+  "primaryEntry": "workspaces/fleet-radar",
+  "outcome": "核对多机基线",
   "icon": "server",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

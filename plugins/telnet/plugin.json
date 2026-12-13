@@ -2,7 +2,15 @@
   "id": "telnet",
   "name": "Telnet 终端",
   "nameEn": "Telnet terminal",
-  "category": "network",
+  "category": "task.connect",
+  "logicalId": "telnet",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "network",
+    "devices"
+  ],
+  "primaryEntry": "protocols/telnet",
+  "outcome": "打开终端会话",
   "icon": "code",
   "kind": "protocol",
   "capability": "telnet-v1",

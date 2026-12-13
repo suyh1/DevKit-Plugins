@@ -1,42 +1,182 @@
 {
-  "intelligence": [
-    "智能增强",
-    "Intelligence"
-  ],
-  "development": [
-    "开发工具",
-    "Development"
-  ],
-  "data": [
-    "数据处理",
-    "Data processing"
-  ],
-  "databases": [
-    "数据库",
-    "Databases"
-  ],
-  "graphics": [
-    "图形与设计",
-    "Graphics and design"
-  ],
-  "collaboration": [
-    "文档与协作",
-    "Documents and collaboration"
-  ],
-  "network": [
-    "网络与通信",
-    "Networking"
-  ],
-  "operations": [
-    "运维与部署",
-    "Operations and deployment"
-  ],
-  "security": [
-    "安全与审计",
-    "Security and auditing"
-  ],
-  "runtime": [
-    "运行时与驱动",
-    "Runtimes and drivers"
-  ]
+  "task": {
+    "id": "task",
+    "zh": "用户任务",
+    "en": "User tasks",
+    "definition": "用户任务",
+    "boundary": "仅用于分组，不直接上架",
+    "order": 0,
+    "status": "active",
+    "parent": null
+  },
+  "experience": {
+    "id": "experience",
+    "zh": "界面与体验",
+    "en": "Experience",
+    "definition": "界面与体验",
+    "boundary": "仅用于分组，不直接上架",
+    "order": 1,
+    "status": "active",
+    "parent": null
+  },
+  "support": {
+    "id": "support",
+    "zh": "基础支持",
+    "en": "Support",
+    "definition": "基础支持",
+    "boundary": "仅用于分组，不直接上架",
+    "order": 2,
+    "status": "active",
+    "parent": null
+  },
+  "task.lookup": {
+    "id": "task.lookup",
+    "zh": "查找与查阅",
+    "en": "Lookup",
+    "definition": "定位或读取已有资料、记录、文件结构。需要据此得出新结论的归分析。",
+    "boundary": "定位或读取已有资料、记录、文件结构。需要据此得出新结论的归分析。",
+    "order": 3,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.create": {
+    "id": "task.create",
+    "zh": "创作与生成",
+    "en": "Creation",
+    "definition": "产出新的内容、数据、模型或设计。只改变既有材料的表示形式归转换。",
+    "boundary": "产出新的内容、数据、模型或设计。只改变既有材料的表示形式归转换。",
+    "order": 4,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.transform": {
+    "id": "task.transform",
+    "zh": "转换与加工",
+    "en": "Transformation",
+    "definition": "对既有材料做格式化、翻译、压缩、打包、清洗或转换，交付处理后的材料。",
+    "boundary": "对既有材料做格式化、翻译、压缩、打包、清洗或转换，交付处理后的材料。",
+    "order": 5,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.analyze": {
+    "id": "task.analyze",
+    "zh": "计算与诊断",
+    "en": "Analysis",
+    "definition": "交付计算结果、差异、趋势、成因或诊断报告。以明确规则判定是否通过的归验证。",
+    "boundary": "交付计算结果、差异、趋势、成因或诊断报告。以明确规则判定是否通过的归验证。",
+    "order": 6,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.verify": {
+    "id": "task.verify",
+    "zh": "测试与验证",
+    "en": "Verification",
+    "definition": "验证预期、兼容性、质量或基线，或在受控环境模拟行为。",
+    "boundary": "验证预期、兼容性、质量或基线，或在受控环境模拟行为。",
+    "order": 7,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.connect": {
+    "id": "task.connect",
+    "zh": "连接与传输",
+    "en": "Connectivity",
+    "definition": "建立可用会话、传输数据或保持同步。仅借助连接执行作业的归执行。",
+    "boundary": "建立可用会话、传输数据或保持同步。仅借助连接执行作业的归执行。",
+    "order": 8,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.manage": {
+    "id": "task.manage",
+    "zh": "组织与协作",
+    "en": "Management",
+    "definition": "持续维护对象、版本、任务、审批和团队协作状态。独立交付一件作品的归创作。",
+    "boundary": "持续维护对象、版本、任务、审批和团队协作状态。独立交付一件作品的归创作。",
+    "order": 9,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.run": {
+    "id": "task.run",
+    "zh": "执行与自动化",
+    "en": "Execution",
+    "definition": "执行、调度或控制作业、设备和服务，交付运行状态或执行记录。",
+    "boundary": "执行、调度或控制作业、设备和服务，交付运行状态或执行记录。",
+    "order": 10,
+    "status": "active",
+    "parent": "task"
+  },
+  "task.protect": {
+    "id": "task.protect",
+    "zh": "保护与恢复",
+    "en": "Protection",
+    "definition": "对资产、凭据或数据实施保护、备份和恢复。只报告偏差或风险的归验证。",
+    "boundary": "对资产、凭据或数据实施保护、备份和恢复。只报告偏差或风险的归验证。",
+    "order": 11,
+    "status": "active",
+    "parent": "task"
+  },
+  "experience.theme": {
+    "id": "experience.theme",
+    "zh": "外观主题",
+    "en": "Themes",
+    "definition": "改变 DevKit 的公共配色、字体、图标、材质及视觉风格。",
+    "boundary": "改变 DevKit 的公共配色、字体、图标、材质及视觉风格。",
+    "order": 12,
+    "status": "active",
+    "parent": "experience"
+  },
+  "experience.layout": {
+    "id": "experience.layout",
+    "zh": "界面与布局",
+    "en": "Interface and layout",
+    "definition": "重排或增补公共导航、面板、卡片和工作台区域。",
+    "boundary": "重排或增补公共导航、面板、卡片和工作台区域。",
+    "order": 13,
+    "status": "active",
+    "parent": "experience"
+  },
+  "experience.interaction": {
+    "id": "experience.interaction",
+    "zh": "交互与辅助",
+    "en": "Interaction",
+    "definition": "改变 DevKit 的查找、输入、快捷键、读屏、界面语言或操作方式。",
+    "boundary": "改变 DevKit 的查找、输入、快捷键、读屏、界面语言或操作方式。",
+    "order": 14,
+    "status": "active",
+    "parent": "experience"
+  },
+  "support.runtime": {
+    "id": "support.runtime",
+    "zh": "运行时与驱动",
+    "en": "Runtimes and drivers",
+    "definition": "供调用方使用的执行环境、硬件驱动和平台适配。",
+    "boundary": "供调用方使用的执行环境、硬件驱动和平台适配。",
+    "order": 15,
+    "status": "active",
+    "parent": "support"
+  },
+  "support.provider": {
+    "id": "support.provider",
+    "zh": "能力提供方",
+    "en": "Providers",
+    "definition": "向其他功能提供可调用的模型、算法、连接器或公共服务，无独立用户任务。",
+    "boundary": "向其他功能提供可调用的模型、算法、连接器或公共服务，无独立用户任务。",
+    "order": 16,
+    "status": "active",
+    "parent": "support"
+  },
+  "support.resource": {
+    "id": "support.resource",
+    "zh": "资源与内容包",
+    "en": "Resources",
+    "definition": "供其他功能读取的被动资源，如词库、模板、规则、预设和素材。",
+    "boundary": "供其他功能读取的被动资源，如词库、模板、规则、预设和素材。",
+    "order": 17,
+    "status": "active",
+    "parent": "support"
+  }
 }

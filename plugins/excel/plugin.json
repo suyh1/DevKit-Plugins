@@ -2,7 +2,15 @@
   "id": "excel",
   "name": "Excel 工作簿检查",
   "nameEn": "Excel workbook inspector",
-  "category": "data",
+  "category": "task.lookup",
+  "logicalId": "excel",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "data",
+    "documents"
+  ],
+  "primaryEntry": "tools/excel-inspect",
+  "outcome": "查看工作簿结构及内容",
   "icon": "sheet",
   "kind": "tool",
   "capability": "tool-worker-v1",

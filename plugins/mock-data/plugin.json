@@ -2,7 +2,25 @@
   "id": "mock-data",
   "name": "Mock 数据与接口",
   "nameEn": "Mock data and APIs",
-  "category": "data",
+  "category": "task.create",
+  "logicalId": "mock-data",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "data",
+    "api"
+  ],
+  "primaryEntry": "tools/mock-data",
+  "outcome": "生成测试数据",
+  "entryOverrides": {
+    "workspaces/mock": {
+      "category": "task.verify",
+      "domains": [
+        "api",
+        "data"
+      ],
+      "outcome": "模拟接口响应并验证调用行为"
+    }
+  },
   "icon": "mock",
   "kind": "tool",
   "capability": "tool-worker-v1",

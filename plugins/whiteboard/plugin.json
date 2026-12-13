@@ -2,7 +2,15 @@
   "id": "whiteboard",
   "name": "白板",
   "nameEn": "Whiteboard",
-  "category": "collaboration",
+  "category": "task.manage",
+  "logicalId": "whiteboard",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "collaboration",
+    "design"
+  ],
+  "primaryEntry": "workspaces/whiteboard",
+  "outcome": "协同维护共享画布",
   "icon": "vector",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

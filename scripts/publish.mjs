@@ -14,7 +14,7 @@ const digest = data => 'sha256:' + createHash('sha256').update(data).digest('hex
 function verified(bytes, publicKey) {
   const { schema, plugins, signature } = JSON.parse(bytes);
   const data = Buffer.from(JSON.stringify({ schema, plugins }));
-  if (schema !== 1 || !plugins?.length || !verify(null, data, publicKey, Buffer.from(signature, 'base64')))
+  if (![1,2].includes(schema) || !plugins?.length || !verify(null, data, publicKey, Buffer.from(signature, 'base64')))
     throw new Error('Invalid signed catalog');
   return plugins;
 }
@@ -38,9 +38,10 @@ export async function publish({ gh, commit, bytes, publicKey, pins, load = readF
     'repos/' + repo + '/releases/' + data.id + '/assets?per_page=100')).flat();
   latest();
   const plugins = verified(bytes, publicKey);
+  if (JSON.parse(bytes).schema !== 2) throw Error('Expected signed schema 2');
   const index = release(catalogTag);
   const oldIndex = index && assets(index).find(a => a.name === filename);
-  const previousIndex = oldIndex || assets(release(legacyTag)).find(a => a.name === filename);
+  const previousIndex = oldIndex || assets(release('plugin-catalog') ?? release(legacyTag)).find(a => a.name === filename);
   if (!previousIndex) throw new Error('Cannot verify previous catalog');
   const previous = verified(gh('api', 'repos/' + repo + '/releases/assets/' + previousIndex.id,
     '-H', 'Accept: application/octet-stream'), publicKey);

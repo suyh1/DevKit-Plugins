@@ -9,7 +9,14 @@
     "linux-x64",
     "linux-arm64"
   ],
-  "category": "runtime",
+  "category": "support.runtime",
+  "logicalId": "ssh-node",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "operations"
+  ],
+  "primaryEntry": "features/ssh-node-v1",
+  "outcome": "为目标主机提供执行环境，3 个平台包",
   "icon": "server",
   "nameEn": "Remote Node.js runtime",
   "capability": "ssh-node-v1",

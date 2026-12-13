@@ -2,7 +2,15 @@
   "id": "protobuf",
   "name": "Protobuf",
   "nameEn": "Protobuf",
-  "category": "development",
+  "category": "task.verify",
+  "logicalId": "protobuf",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "code",
+    "data"
+  ],
+  "primaryEntry": "tools/proto-diff",
+  "outcome": "检查消息兼容性",
   "icon": "code",
   "kind": "tool",
   "capability": "tool-worker-v1",

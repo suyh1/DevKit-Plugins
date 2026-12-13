@@ -2,7 +2,14 @@
   "id": "cron-jobs",
   "name": "定时任务",
   "nameEn": "Scheduled jobs",
-  "category": "operations",
+  "category": "task.run",
+  "logicalId": "cron-jobs",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "operations"
+  ],
+  "primaryEntry": "workspaces/cron-jobs",
+  "outcome": "按计划执行作业",
   "icon": "checklist",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

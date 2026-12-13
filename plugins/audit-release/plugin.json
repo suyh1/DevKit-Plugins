@@ -2,7 +2,15 @@
   "id": "audit-release",
   "name": "发布单",
   "nameEn": "Release requests",
-  "category": "operations",
+  "category": "task.manage",
+  "logicalId": "audit-release",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "operations",
+    "collaboration"
+  ],
+  "primaryEntry": "workspaces/audit-release",
+  "outcome": "跟踪发布与审批",
   "icon": "checklist",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

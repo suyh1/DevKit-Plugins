@@ -6,6 +6,8 @@ import { digest } from '../sdk/package.mjs';
 test('only a development build may differ from the release digest, never from its own catalog', () => {
   const bytes = Buffer.from('build');
   const item = { filename: 'demo-1.0.0.devkit-plugin', version: '1.0.0', sha256: digest(bytes), size: bytes.length };
+  assert.doesNotThrow(() => verifyPackage(item, bytes, undefined, {development:true}));
+  assert.throws(() => verifyPackage(item, bytes, undefined), /versions.json/);
   const pin = { version: item.version, sha256: digest(Buffer.from('release')) };
   assert.doesNotThrow(() => verifyPackage(item, bytes, item));
   assert.throws(() => verifyPackage(item, bytes, pin), /versions.json/);

@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import path from 'node:path';
@@ -6,6 +7,8 @@ import { readJson, root, targets, validateContributions } from './descriptors.mj
 import { toolContractCases } from '../tests/tool-contract.mjs';
 
 const host = path.resolve(process.env.DEVKIT_HOST_REPO || path.join(root, '../DevKit'));
+assert.equal((await readFile(path.join(host,'shared/plugin-contract-v2.mjs'),'utf8')).replaceAll('\r\n','\n'),
+  await readFile(path.join(root,'sdk/plugin-contract-v2.mjs'),'utf8').then(s=>s.replaceAll('\r\n','\n')), 'SDK contract mismatch');
 const { supportedPlugin, supportedPluginFor, validateCatalog } = await import(
   pathToFileURL(path.join(host, 'server/plugin-catalog.mjs'))
 );

@@ -2,7 +2,15 @@
   "id": "remote-desktop",
   "name": "VNC 与 RDP 远程桌面",
   "nameEn": "VNC and RDP remote desktop",
-  "category": "network",
+  "category": "task.connect",
+  "logicalId": "remote-desktop",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "network",
+    "devices"
+  ],
+  "primaryEntry": "protocols/rdp",
+  "outcome": "打开远程会话",
   "icon": "server",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

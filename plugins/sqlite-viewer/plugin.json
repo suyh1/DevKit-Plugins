@@ -2,7 +2,15 @@
   "id": "sqlite-viewer",
   "name": "SQLite 离线查看器",
   "nameEn": "Offline SQLite viewer",
-  "category": "databases",
+  "category": "task.lookup",
+  "logicalId": "sqlite-viewer",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "database",
+    "files"
+  ],
+  "primaryEntry": "tools/sqlite-inspect",
+  "outcome": "只读查阅本地库",
   "icon": "database",
   "kind": "tool",
   "capability": "tool-worker-v1",

@@ -10,8 +10,8 @@ const template = english => '# DevKit\n\n[' + (english ? 'Downloads' : '下载�
 test('the bilingual index links once to each README category without repeating the package list', async () => {
   const specs = await descriptors();
   const notes = releaseNotes(packages(specs));
-  assert.equal(releaseUrl, repo + 'releases/tag/plugin-catalog');
-  assert.equal(catalogUrl, repo + 'releases/download/plugin-catalog/official-plugins.json');
+  assert.equal(releaseUrl, repo + 'releases/tag/plugin-catalog-v2');
+  assert.equal(catalogUrl, repo + 'releases/download/plugin-catalog-v2/official-plugins.json');
   assert.doesNotMatch(notes, /\.devkit-plugin/);
   for (const english of [true, false]) {
     const suffix = english ? '.md' : '.zh-CN.md';

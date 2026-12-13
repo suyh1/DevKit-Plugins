@@ -2,7 +2,15 @@
   "id": "file-transfer",
   "name": "FTP 与 FTPS",
   "nameEn": "FTP and FTPS",
-  "category": "network",
+  "category": "task.connect",
+  "logicalId": "file-transfer",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "network",
+    "files"
+  ],
+  "primaryEntry": "protocols/ftp",
+  "outcome": "传输文件",
   "icon": "server",
   "kind": "protocol",
   "capability": "file-transfer-v1",

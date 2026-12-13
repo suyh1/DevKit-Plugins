@@ -1,0 +1,74 @@
+{
+  "tools": {
+    "id": "tools",
+    "zh": "工具",
+    "en": "Tools",
+    "definition": "tools",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 0,
+    "status": "active"
+  },
+  "workspaces": {
+    "id": "workspaces",
+    "zh": "工作区",
+    "en": "Workspaces",
+    "definition": "workspaces",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 1,
+    "status": "active"
+  },
+  "protocols": {
+    "id": "protocols",
+    "zh": "协议",
+    "en": "Protocols",
+    "definition": "protocols",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 2,
+    "status": "active"
+  },
+  "features": {
+    "id": "features",
+    "zh": "功能",
+    "en": "Features",
+    "definition": "features",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 3,
+    "status": "active"
+  },
+  "themes": {
+    "id": "themes",
+    "zh": "主题",
+    "en": "Themes",
+    "definition": "themes",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 4,
+    "status": "active"
+  },
+  "ui": {
+    "id": "ui",
+    "zh": "布局",
+    "en": "Ui",
+    "definition": "ui",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 5,
+    "status": "active"
+  },
+  "providers": {
+    "id": "providers",
+    "zh": "提供方",
+    "en": "Providers",
+    "definition": "providers",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 6,
+    "status": "active"
+  },
+  "resources": {
+    "id": "resources",
+    "zh": "资源",
+    "en": "Resources",
+    "definition": "resources",
+    "boundary": "注册入口分组，与业务分类独立",
+    "order": 7,
+    "status": "active"
+  }
+}

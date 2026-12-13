@@ -5,7 +5,15 @@
   "apiVersion": 4,
   "service": {},
   "version": "1.2.0",
-  "category": "development",
+  "category": "task.transform",
+  "logicalId": "project-archive",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "code",
+    "files"
+  ],
+  "primaryEntry": "workspaces/project-archive",
+  "outcome": "将项目转成压缩包",
   "desktop": [
     {
       "group": "workspaces",

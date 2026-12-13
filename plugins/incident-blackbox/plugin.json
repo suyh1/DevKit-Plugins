@@ -2,7 +2,14 @@
   "id": "incident-blackbox",
   "name": "故障复盘",
   "nameEn": "Incident review",
-  "category": "operations",
+  "category": "task.analyze",
+  "logicalId": "incident-blackbox",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "operations"
+  ],
+  "primaryEntry": "workspaces/incident-blackbox",
+  "outcome": "形成故障复盘报告",
   "icon": "checklist",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

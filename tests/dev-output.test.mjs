@@ -43,7 +43,7 @@ test('builds selected adapters and new plugins without changing release files or
 
   const catalog = await readJson(path.join(out, 'dev-plugins.json'));
   assert.deepEqual(Object.keys(catalog), ['schema', 'plugins']);
-  assert.equal(catalog.schema, 1);
+  assert.equal(catalog.schema, 2);
   assert.deepEqual(catalog.plugins.map(p => p.id).sort(), ['cron-jobs', 'demo-panel', 'demo-upper', 'protobuf']);
   assert.deepEqual((await readdir(out)).sort(), ['dev-plugins.json', ...catalog.plugins.map(p => p.filename)].sort());
   for (const item of catalog.plugins) {

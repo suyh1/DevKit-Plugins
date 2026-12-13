@@ -2,7 +2,15 @@
   "id": "env-vault",
   "name": "环境密钥",
   "nameEn": "Environment secrets",
-  "category": "security",
+  "category": "task.protect",
+  "logicalId": "env-vault",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "security",
+    "operations"
+  ],
+  "primaryEntry": "workspaces/env-vault",
+  "outcome": "保护和按授权读取凭据",
   "icon": "server",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

@@ -2,7 +2,15 @@
   "id": "traffic-proxy",
   "name": "HTTP 代理与故障注入",
   "nameEn": "HTTP proxy and fault simulation",
-  "category": "network",
+  "category": "task.verify",
+  "logicalId": "traffic-proxy",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "network",
+    "api"
+  ],
+  "primaryEntry": "workspaces/traffic-proxy",
+  "outcome": "调试请求并模拟故障",
   "icon": "diagram",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

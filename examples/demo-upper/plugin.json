@@ -6,7 +6,36 @@
   "capability": "tool-worker-v1",
   "tools": ["demo-upper"],
   "desktop": [{ "group": "tools", "id": "demo-upper", "sample": "hello", "commands": ["大写示例"], "examples": ["把英文示例改成大写"] }],
-  "category": "development",
+  "category": "task.transform",
+  "logicalId": "demo-upper",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "code"
+  ],
+  "primaryEntry": "tools/demo-upper",
+  "outcome": "转换英文大小写",
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "demo-upper",
+      "sample": "hello",
+      "commands": [
+        "大写示例"
+      ],
+      "examples": [
+        "把英文示例改成大写"
+      ],
+      "fields": [
+        {
+          "key": "count",
+          "label": "重复次数",
+          "default": "1",
+          "min": 1,
+          "max": 5
+        }
+      ]
+    }
+  ],
   "icon": "code",
   "name": "大写转换示例",
   "nameEn": "Uppercase example",

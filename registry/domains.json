@@ -1,0 +1,137 @@
+{
+  "devkit": {
+    "id": "devkit",
+    "zh": "DevKit",
+    "en": "DevKit",
+    "definition": "处理对象为DevKit",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 0,
+    "status": "active"
+  },
+  "code": {
+    "id": "code",
+    "zh": "代码",
+    "en": "Code",
+    "definition": "处理对象为代码",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 1,
+    "status": "active"
+  },
+  "performance": {
+    "id": "performance",
+    "zh": "性能",
+    "en": "Performance",
+    "definition": "处理对象为性能",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 2,
+    "status": "active"
+  },
+  "collaboration": {
+    "id": "collaboration",
+    "zh": "协作",
+    "en": "Collaboration",
+    "definition": "处理对象为协作",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 3,
+    "status": "active"
+  },
+  "files": {
+    "id": "files",
+    "zh": "文件",
+    "en": "Files",
+    "definition": "处理对象为文件",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 4,
+    "status": "active"
+  },
+  "data": {
+    "id": "data",
+    "zh": "数据",
+    "en": "Data",
+    "definition": "处理对象为数据",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 5,
+    "status": "active"
+  },
+  "documents": {
+    "id": "documents",
+    "zh": "文档",
+    "en": "Documents",
+    "definition": "处理对象为文档",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 6,
+    "status": "active"
+  },
+  "geography": {
+    "id": "geography",
+    "zh": "地理",
+    "en": "Geography",
+    "definition": "处理对象为地理",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 7,
+    "status": "active"
+  },
+  "api": {
+    "id": "api",
+    "zh": "接口",
+    "en": "API",
+    "definition": "处理对象为接口",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 8,
+    "status": "active"
+  },
+  "database": {
+    "id": "database",
+    "zh": "数据库",
+    "en": "Database",
+    "definition": "处理对象为数据库",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 9,
+    "status": "active"
+  },
+  "design": {
+    "id": "design",
+    "zh": "设计",
+    "en": "Design",
+    "definition": "处理对象为设计",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 10,
+    "status": "active"
+  },
+  "operations": {
+    "id": "operations",
+    "zh": "运维",
+    "en": "Operations",
+    "definition": "处理对象为运维",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 11,
+    "status": "active"
+  },
+  "network": {
+    "id": "network",
+    "zh": "网络",
+    "en": "Network",
+    "definition": "处理对象为网络",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 12,
+    "status": "active"
+  },
+  "devices": {
+    "id": "devices",
+    "zh": "设备",
+    "en": "Devices",
+    "definition": "处理对象为设备",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 13,
+    "status": "active"
+  },
+  "security": {
+    "id": "security",
+    "zh": "安全",
+    "en": "Security",
+    "definition": "处理对象为安全",
+    "boundary": "仅按处理对象匹配，不代表用途或权限",
+    "order": 14,
+    "status": "active"
+  }
+}

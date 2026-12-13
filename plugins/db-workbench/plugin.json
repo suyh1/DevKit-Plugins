@@ -2,7 +2,14 @@
   "id": "db-workbench",
   "name": "数据库与缓存",
   "nameEn": "Databases and caches",
-  "category": "databases",
+  "category": "task.manage",
+  "logicalId": "db-workbench",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "database"
+  ],
+  "primaryEntry": "workspaces/db-workbench",
+  "outcome": "管理数据库和缓存对象",
   "icon": "database",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

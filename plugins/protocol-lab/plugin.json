@@ -2,7 +2,15 @@
   "id": "protocol-lab",
   "name": "网络协议调试",
   "nameEn": "Protocol lab",
-  "category": "network",
+  "category": "task.verify",
+  "logicalId": "protocol-lab",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "network",
+    "api"
+  ],
+  "primaryEntry": "workspaces/protocol-lab",
+  "outcome": "验证协议收发",
   "icon": "diagram",
   "kind": "workspace",
   "capability": "workspace-ui-v1",

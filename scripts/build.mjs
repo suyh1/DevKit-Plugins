@@ -1,3 +1,5 @@
+import { declaration } from './taxonomy.mjs';
+import { validateVariants } from '../sdk/plugin-contract-v2.mjs';
 import { buildClient } from './build-client.mjs';
 import { buildService } from './build-service.mjs';
 import { buildWorkspace } from './build-workspace.mjs';
@@ -32,7 +34,7 @@ async function buildPackages(directory) {
   async function add(spec, id, version, name, files, extra = {}) {
     const { apiVersion, kind, category, icon, nameEn, capability, description, descriptionEn, tools } = spec;
     const { categoryName, categoryEn } = spec;
-    const metadata = { id, version, apiVersion, kind, category, categoryName, categoryEn, icon, capability,
+    const metadata = { ...declaration(spec), id, version, apiVersion, kind, category, categoryName, categoryEn, icon, capability,
       name, nameEn, description, descriptionEn, tools, contributes: spec.contributes, ...(spec.desktop && { desktop: spec.desktop }), platforms: ['all'], ...extra };
     const { entry, entryEn, input, inputEn, output, outputEn } = spec;
     if (spec.collaboration) metadata.collaboration = true;
@@ -58,7 +60,12 @@ async function buildPackages(directory) {
     const { id } = spec;
     if (selected.length && !selected.includes(id)) continue;
     const { version, name } = spec;
-    if (spec.capability === 'workspace-ui-v1') {
+    if (['theme','ui'].includes(spec.kind)) {
+      const files = {};
+      const assets = spec.kind === 'theme' ? spec.contributes.themes.flatMap(v=>[v.light,v.dark]) : spec.contributes.ui.map(v=>v.layout);
+      for (const file of assets) files[file] = json(await readJson(path.join(root,'plugins',id,file)));
+      await add(spec,id,version,name,files);
+    } else if (spec.capability === 'workspace-ui-v1') {
       await add(spec, id, version, name, await buildWorkspace(spec));
     } else if (spec.apiVersion === 4 || ['protobuf', 'mock-data'].includes(id)) {
       const { buildPlugin } = await import('../plugins/' + id + '/build.mjs');
@@ -98,6 +105,8 @@ async function buildPackages(directory) {
       }
     } else throw new Error('Missing builder for ' + id);
   }
+  validateVariants(plugins);
+  if (Buffer.byteLength(JSON.stringify({schema:2,plugins,signature:'x'.repeat(88)})) > 256*1024) throw Error('Catalog exceeds 256 KiB');
   return plugins;
 }
 
@@ -115,5 +124,5 @@ if (development) {
     } else console.log('No new package versions.');
   }
   await updateGuides();
-  if (!selected.length) await writeOutput(path.join(out, 'official-plugins.json'), json({ schema: 1, plugins }));
+  if (!selected.length) await writeOutput(path.join(out, 'official-plugins.json'), JSON.stringify({ schema: 2, plugins }));
 }

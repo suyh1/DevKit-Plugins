@@ -5,7 +5,14 @@
   "version": "1.2.0",
   "apiVersion": 2,
   "client": true,
-  "category": "intelligence",
+  "category": "experience.interaction",
+  "logicalId": "task-search",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "features/task-search-v1",
+  "outcome": "查找并打开 DevKit 内的操作",
   "icon": "search",
   "nameEn": "Offline smart search",
   "capability": "task-search-v1",

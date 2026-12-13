@@ -2,7 +2,23 @@
   "id": "geography",
   "name": "地理与坐标",
   "nameEn": "Geography and coordinates",
-  "category": "data",
+  "category": "task.analyze",
+  "logicalId": "geography",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "geography",
+    "data"
+  ],
+  "primaryEntry": "tools/geo-coordinates",
+  "outcome": "计算距离与方位",
+  "entryOverrides": {
+    "tools/coord-convert": {
+      "category": "task.transform"
+    },
+    "tools/geojson-map": {
+      "category": "task.lookup"
+    }
+  },
   "icon": "map",
   "kind": "tool",
   "capability": "tool-worker-v1",

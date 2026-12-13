@@ -2,7 +2,14 @@
   "id": "runbooks",
   "name": "运维脚本库",
   "nameEn": "Runbooks",
-  "category": "operations",
+  "category": "task.run",
+  "logicalId": "runbooks",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "operations"
+  ],
+  "primaryEntry": "workspaces/runbooks",
+  "outcome": "运行运维脚本并记录结果",
   "icon": "code",
   "kind": "workspace",
   "capability": "workspace-ui-v1",
