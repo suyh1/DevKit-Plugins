@@ -1,0 +1,4 @@
+rejected terminal-read destroyed false true 1797177121293
+Error occurred in handler for 'devkit:lan-hosts': Error: 拒绝未知页面的请求。
+    at devkit-v31-backup-20261213\freeze-d42\source\artifacts\desktop-runtime\DevKit-win32-x64\resources\app.asar\main.cjs:700:41
+    at devkit-v31-post42\ipc-trace.cjs:19:19

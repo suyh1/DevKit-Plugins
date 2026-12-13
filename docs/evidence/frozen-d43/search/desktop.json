@@ -1,0 +1,77 @@
+{
+  "before": {
+    "app.asar": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601",
+    "DevKit_3.7.0_x64-setup.exe": "44388fd472a207afe95ccbe562215f9bc9d67ed41fcd4e2c13c02c94bd15d7c8",
+    "devkit.exe": "b7a6ffa5beea3b377ee2e89cf68c995cd747ec9dc207794c6f9b60bcbbce2295",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7f38d34bf7d870c5ed88eda5099d8f21d7760909d577dc08c80adbdb25b29dcc"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "project-archive",
+      "sha256": "797f9f9b144b760d69d949a620a83cebef2677f39eb138687cc7478655478df2"
+    },
+    {
+      "width": 1360,
+      "emptyCatalog": true,
+      "installHint": "搜索插件"
+    },
+    {
+      "install": "task-search",
+      "sha256": "2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32"
+    },
+    {
+      "width": 1360,
+      "disabledHint": "离线智能搜索",
+      "uninstalledHint": "搜索插件"
+    },
+    {
+      "width": 1360,
+      "ports": [
+        9020,
+        9031,
+        9017
+      ],
+      "hostname": "localhost",
+      "name": true,
+      "alias": true,
+      "disabledTarget": true,
+      "uninstalledProvider": true
+    },
+    {
+      "width": 390,
+      "emptyCatalog": true,
+      "installHint": "搜索插件"
+    },
+    {
+      "install": "task-search",
+      "sha256": "2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32"
+    },
+    {
+      "width": 390,
+      "disabledHint": "离线智能搜索",
+      "uninstalledHint": "搜索插件"
+    },
+    {
+      "width": 390,
+      "ports": [
+        9020,
+        9031,
+        9017
+      ],
+      "hostname": "localhost",
+      "name": true,
+      "alias": true,
+      "disabledTarget": true,
+      "uninstalledProvider": true
+    }
+  ],
+  "after": {
+    "app.asar": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601",
+    "DevKit_3.7.0_x64-setup.exe": "44388fd472a207afe95ccbe562215f9bc9d67ed41fcd4e2c13c02c94bd15d7c8",
+    "devkit.exe": "b7a6ffa5beea3b377ee2e89cf68c995cd747ec9dc207794c6f9b60bcbbce2295",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7f38d34bf7d870c5ed88eda5099d8f21d7760909d577dc08c80adbdb25b29dcc"
+  }
+}

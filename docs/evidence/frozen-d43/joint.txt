@@ -1,0 +1,91 @@
+> devkit@3.7.0 dev:plugins
+> node scripts/dev-plugins.mjs --smoke --changed
+
+正在从 DevKit-Plugins 构建 audit-release、containers、cron-jobs、db-workbench、documents、env-vault、fleet-radar、git、incident-blackbox、mock-data、project-archive、project-todos、protocol-lab、relay、remote-desktop、runbooks、ssh-node、traffic-proxy、whiteboard。结束时会清理临时包和预览配置。
+临时宿主已启用 mock-data@1.2.0  SHA-256 83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02
+临时宿主已启用 project-archive@1.2.0  SHA-256 797f9f9b144b760d69d949a620a83cebef2677f39eb138687cc7478655478df2
+临时宿主已启用 incident-blackbox@1.2.0  SHA-256 9e2f622e5052c1747cb47cc072081f915c5883f1fa436dd3e8fd996b49f96cbe
+临时宿主已启用 fleet-radar@1.2.0  SHA-256 48afaa51a6bbff8d3b615a81db4ef786fbb923fa7514af526ca4de0e3704620a
+临时宿主已启用 protocol-lab@1.2.0  SHA-256 776229da3bf165983fcee9c7a5433c433506a8e04928a60bdabc24a03f526f18
+临时宿主已启用 traffic-proxy@1.2.0  SHA-256 ccaae6a3964599c19e8d5bd646f72aa16c11031cf4bba0bf954d5a1c83141c81
+临时宿主已启用 relay@1.2.0  SHA-256 58bf492a2356580a5257dead2267fee692eba9e285e48697dda5845f6fd127f7
+临时宿主已启用 remote-desktop@1.2.0  SHA-256 921f593baec1d39203c27caeb1f147c64b1817c4712a35b966d923e3cd886b26
+临时宿主已启用 audit-release@1.2.0  SHA-256 32e298165c553cdc6ec068615d448c437ad4bb97de6cc50b63a52daccf4e6676
+临时宿主已启用 db-workbench@1.2.0  SHA-256 30ba7e28c1710063ca1d02080b0ffb11db0994533ff8fdfe2e616f672687d10c
+临时宿主已启用 documents@1.2.0  SHA-256 5489f986795688e283befe1345d4d43ef36a211ec20f452ddc250327937f85e5
+临时宿主已启用 git@1.2.0  SHA-256 1a0c111c3e99a96413d947216da71e25b3c312199149d08e3754fe712244ecf5
+临时宿主已启用 project-todos@1.2.0  SHA-256 400e43f70c9821b0598d646146c3c5760419e3c0c8e350aab41eefab5660994b
+临时宿主已启用 whiteboard@1.2.0  SHA-256 053eaea96e07ddbe7bb745b0ff8a1ff9f516cb81e9cf69e5931a417d7be01541
+临时宿主已启用 containers@1.2.0  SHA-256 a11a171893b745ae7a6a41ac30c441e32ef2675ac83dda21e7ed3eb5b635a418
+临时宿主已启用 cron-jobs@1.2.0  SHA-256 3a5b36ed0c7d20c9ba3a0a1203fc690102fe13820eb1248086f2e6d86cc905ad
+临时宿主已启用 runbooks@1.2.0  SHA-256 00524254bf4c00de88fe808431f2b90cecbe27487a30d0c1516ccd68c19aa469
+临时宿主已启用 env-vault@1.2.0  SHA-256 69844510fa0e6c46f1131d178a67aed82fc6494187d4d7ad539ebb2513e24527
+临时宿主已启用 ssh-node-win32-x64@1.2.0  SHA-256 0ecd63c5dc06797fd8b4890a42499e619f35d411bf40e961890280ff1e836b05
+临时宿主已启用 ssh-node-linux-x64@1.2.0  SHA-256 acef0463e4ca6b7b83d812dc04b3ae53f27671e2a12ec9fe6e18d8cf9f365015
+临时宿主已启用 ssh-node-linux-arm64@1.2.0  SHA-256 09368e77d1c040f3f3f2cb716bd9eaaa736fbcab470baba150c3b1607d8ab80d
+正在用本次清单构建独立的桌面工作台…
+
+mock-data · 已导入并核对 SHA-256 83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02
+project-archive · 已导入并核对 SHA-256 797f9f9b144b760d69d949a620a83cebef2677f39eb138687cc7478655478df2
+incident-blackbox · 已导入并核对 SHA-256 9e2f622e5052c1747cb47cc072081f915c5883f1fa436dd3e8fd996b49f96cbe
+fleet-radar · 已导入并核对 SHA-256 48afaa51a6bbff8d3b615a81db4ef786fbb923fa7514af526ca4de0e3704620a
+protocol-lab · 已导入并核对 SHA-256 776229da3bf165983fcee9c7a5433c433506a8e04928a60bdabc24a03f526f18
+traffic-proxy · 已导入并核对 SHA-256 ccaae6a3964599c19e8d5bd646f72aa16c11031cf4bba0bf954d5a1c83141c81
+relay · 已导入并核对 SHA-256 58bf492a2356580a5257dead2267fee692eba9e285e48697dda5845f6fd127f7
+remote-desktop · protocols/vnc 已注册，未执行该扩展的功能测试。
+remote-desktop · protocols/rdp 已注册，未执行该扩展的功能测试。
+remote-desktop · 已导入并核对 SHA-256 921f593baec1d39203c27caeb1f147c64b1817c4712a35b966d923e3cd886b26
+audit-release · 已导入并核对 SHA-256 32e298165c553cdc6ec068615d448c437ad4bb97de6cc50b63a52daccf4e6676
+db-workbench · 已导入并核对 SHA-256 30ba7e28c1710063ca1d02080b0ffb11db0994533ff8fdfe2e616f672687d10c
+documents · 已导入并核对 SHA-256 5489f986795688e283befe1345d4d43ef36a211ec20f452ddc250327937f85e5
+git · 已导入并核对 SHA-256 1a0c111c3e99a96413d947216da71e25b3c312199149d08e3754fe712244ecf5
+project-todos · 已导入并核对 SHA-256 400e43f70c9821b0598d646146c3c5760419e3c0c8e350aab41eefab5660994b
+whiteboard · 已导入并核对 SHA-256 053eaea96e07ddbe7bb745b0ff8a1ff9f516cb81e9cf69e5931a417d7be01541
+containers · 已导入并核对 SHA-256 a11a171893b745ae7a6a41ac30c441e32ef2675ac83dda21e7ed3eb5b635a418
+cron-jobs · 已导入并核对 SHA-256 3a5b36ed0c7d20c9ba3a0a1203fc690102fe13820eb1248086f2e6d86cc905ad
+runbooks · 已导入并核对 SHA-256 00524254bf4c00de88fe808431f2b90cecbe27487a30d0c1516ccd68c19aa469
+env-vault · 已导入并核对 SHA-256 69844510fa0e6c46f1131d178a67aed82fc6494187d4d7ad539ebb2513e24527
+ssh-node-win32-x64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-win32-x64 · 已导入并核对 SHA-256 0ecd63c5dc06797fd8b4890a42499e619f35d411bf40e961890280ff1e836b05
+ssh-node-linux-x64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-linux-x64 · 已导入并核对 SHA-256 acef0463e4ca6b7b83d812dc04b3ae53f27671e2a12ec9fe6e18d8cf9f365015
+ssh-node-linux-arm64 · 已启用目标平台运行时，未连接远程主机。
+ssh-node-linux-arm64 · 已导入并核对 SHA-256 09368e77d1c040f3f3f2cb716bd9eaaa736fbcab470baba150c3b1607d8ab80d
+mock-data · 已打开栏目「接口模拟服务」
+mock · 390px 和 1360px 下均可见且无横向溢出
+project-archive · 已打开栏目「代码项目打包」
+project-archive · 390px 和 1360px 下均可见且无横向溢出
+incident-blackbox · 已打开栏目「故障快照与复盘」
+incident-blackbox · 390px 和 1360px 下均可见且无横向溢出
+fleet-radar · 已打开栏目「多机环境基线比对」
+fleet-radar · 390px 和 1360px 下均可见且无横向溢出
+protocol-lab · 已打开栏目「网络协议调试」
+protocol-lab · 390px 和 1360px 下均可见且无横向溢出
+traffic-proxy · 已打开栏目「HTTP 代理与故障注入」
+traffic-proxy · 390px 和 1360px 下均可见且无横向溢出
+relay · 已打开栏目「跨网路由与隧道」
+relay · 390px 和 1360px 下均可见且无横向溢出
+audit-release · 已打开栏目「发布单与操作审计中心」
+audit-release · 390px 和 1360px 下均可见且无横向溢出
+db-workbench · 已打开栏目「数据库与缓存工作台」
+db-workbench · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「团队知识库」
+knowledge · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「开发文档管理」
+dev-docs · 390px 和 1360px 下均可见且无横向溢出
+git · 已打开栏目「Git 仓库管理」
+git · 390px 和 1360px 下均可见且无横向溢出
+project-todos · 已打开栏目「待办清单」
+project-todos · 390px 和 1360px 下均可见且无横向溢出
+whiteboard · 已打开栏目「截图协作白板」
+whiteboard · 390px 和 1360px 下均可见且无横向溢出
+containers · 已打开栏目「容器与 Compose 管理」
+containers · 390px 和 1360px 下均可见且无横向溢出
+cron-jobs · 已打开栏目「定时任务调度中心」
+cron-jobs · 390px 和 1360px 下均可见且无横向溢出
+runbooks · 已打开栏目「运维脚本库与参数化手册」
+runbooks · 390px 和 1360px 下均可见且无横向溢出
+env-vault · 已打开栏目「团队环境配置与密钥中心」
+env-vault · 390px 和 1360px 下均可见且无横向溢出
+mock-data · 已运行「批量 Mock 数据」示例
+mock-data · 390px 和 1360px 下均可见且无横向溢出

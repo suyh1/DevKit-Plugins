@@ -1,0 +1,4 @@
+Authenticated original proof, rows 43 eligible 0 code-format-1.2.0.devkit-plugin f72149d9849fb392a2318a4ab5c4e17ad27952855f9b2e9d3fa521335b31c8d4
+empty 旧版插件无法在此版本运行。请更新插件和配套签名清单后重试。
+with-base 旧版插件无法在此版本运行。请更新插件和配套签名清单后重试。
+PASS no installs, registrations or tool entries.

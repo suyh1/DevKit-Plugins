@@ -1,0 +1,18 @@
+✔ C01 baseline counts and targets (3.0445ms)
+✔ C02 Mock matches the correct entry and is counted once (0.1337ms)
+✔ C06 invalid declarations report the offending field and plugin (0.7355ms)
+✔ C06 descriptor build rejects invalid sources with actionable paths before producing packages (53.6239ms)
+✔ C08 filters must match one visible entry, never different slots (0.8514ms)
+✔ C03 transcription outcome is independent of algorithm, a callable engine is a provider (0.7075ms)
+✔ C04 interaction, transformation, driver and resource are distinct (0.281ms)
+✔ C05 creation, visual customization, layout and business calculations (0.1874ms)
+✔ C09 same source record, different results (0.2366ms)
+✔ C07 a rename, merge and split resolve only the affected entries without reassigning stable keys (0.475ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 163.1754

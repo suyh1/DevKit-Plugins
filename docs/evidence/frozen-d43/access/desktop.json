@@ -1,0 +1,34 @@
+{
+  "before": {
+    "app.asar": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601",
+    "DevKit_3.7.0_x64-setup.exe": "44388fd472a207afe95ccbe562215f9bc9d67ed41fcd4e2c13c02c94bd15d7c8",
+    "devkit.exe": "b7a6ffa5beea3b377ee2e89cf68c995cd747ec9dc207794c6f9b60bcbbce2295",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7f38d34bf7d870c5ed88eda5099d8f21d7760909d577dc08c80adbdb25b29dcc"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "labels": [
+        "访客专用",
+        "湖畔 · palette-5e6ffe3ba37f4eff94b2c2c37abadebf",
+        "湖畔 · palette-8b3c7617095a45cf9d9f6410acbada96"
+      ],
+      "independentNamesakes": {
+        "light": "suyh1/palette-8b3c7617095a45cf9d9f6410acbada96/themes/lake",
+        "dark": "suyh1/palette-5e6ffe3ba37f4eff94b2c2c37abadebf/themes/lake"
+      },
+      "browserOnly": "palette-25bae60afcdd443181f7f99f23b37c9a",
+      "portalOnly": true,
+      "revoked": true,
+      "reEnableLink": true
+    }
+  ],
+  "after": {
+    "app.asar": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601",
+    "DevKit_3.7.0_x64-setup.exe": "44388fd472a207afe95ccbe562215f9bc9d67ed41fcd4e2c13c02c94bd15d7c8",
+    "devkit.exe": "b7a6ffa5beea3b377ee2e89cf68c995cd747ec9dc207794c6f9b60bcbbce2295",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7f38d34bf7d870c5ed88eda5099d8f21d7760909d577dc08c80adbdb25b29dcc"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "before": {
+    "store": "5524cfdb2fee512804fc52740f46efd8ff1a189d3c3207c1e83143ec75baf366",
+    "contract": "552379e8c8a84181977940a907c5a91d0370619eb6ec53559b98032c69575cd6"
+  },
+  "steps": [
+    {
+      "op": "install",
+      "id": "trial-ced91672866e4dec8f8f2b3fb75bbcce",
+      "category": "trial.repeat",
+      "label": "复写",
+      "filters": [
+        "trial.repeat"
+      ],
+      "hash": "6c3905369a9b74484991801e9dab1f3580dcdfd7690a17e1871c3c385a226c4b",
+      "outcomes": [
+        "denied-or-failed"
+      ]
+    },
+    {
+      "op": "runtime",
+      "busyRejected": [
+        "upgrade",
+        "uninstall",
+        "disable"
+      ],
+      "duplicateRejected": true,
+      "damagedRejected": true,
+      "originalRetained": "6c3905369a9b74484991801e9dab1f3580dcdfd7690a17e1871c3c385a226c4b"
+    },
+    {
+      "op": "rename",
+      "id": "trial-ced91672866e4dec8f8f2b3fb75bbcce",
+      "category": "trial.repeat",
+      "label": "重复文本",
+      "filters": [
+        "trial.repeat"
+      ],
+      "hash": "04c8b4870670d10cdcba304b80ddea3f301c4fbf2939810bcde7e1d51d69b7bd",
+      "outcomes": [
+        "denied-or-failed"
+      ]
+    },
+    {
+      "op": "merge",
+      "id": "trial-ced91672866e4dec8f8f2b3fb75bbcce",
+      "category": "trial.unified",
+      "label": "重复与回声",
+      "filters": [
+        "trial.unified",
+        "trial.repeat",
+        "trial.echo"
+      ],
+      "hash": "211b8a2fce8d8ecd7992b1afa06966829e4a26708d88c02f77b913b62c21d74a",
+      "outcomes": [
+        "denied-or-failed"
+      ]
+    },
+    {
+      "op": "reject",
+      "capability": "tool-worker-v99",
+      "signedAndVerified": true,
+      "error": "插件兼容性校验失败。trial-ced91672866e4dec8f8f2b3fb75bbcce 需要插件接口 v99。请更新 DevKit 或选择与当前平台和接口兼容的插件包。",
+      "requiredVersionShown": true
+    },
+    {
+      "op": "previous still active",
+      "id": "trial-ced91672866e4dec8f8f2b3fb75bbcce",
+      "category": "trial.unified",
+      "label": "重复与回声",
+      "filters": [
+        "trial.unified",
+        "trial.repeat",
+        "trial.echo"
+      ],
+      "hash": "211b8a2fce8d8ecd7992b1afa06966829e4a26708d88c02f77b913b62c21d74a",
+      "outcomes": [
+        "denied-or-failed"
+      ]
+    },
+    {
+      "op": "rollback",
+      "id": "trial-ced91672866e4dec8f8f2b3fb75bbcce",
+      "category": "trial.repeat",
+      "label": "重复文本",
+      "filters": [
+        "trial.repeat"
+      ],
+      "hash": "04c8b4870670d10cdcba304b80ddea3f301c4fbf2939810bcde7e1d51d69b7bd",
+      "outcomes": [
+        "denied-or-failed"
+      ]
+    }
+  ],
+  "unsupportedColdInstall": "rejected",
+  "after": {
+    "store": "5524cfdb2fee512804fc52740f46efd8ff1a189d3c3207c1e83143ec75baf366",
+    "contract": "552379e8c8a84181977940a907c5a91d0370619eb6ec53559b98032c69575cd6"
+  }
+}

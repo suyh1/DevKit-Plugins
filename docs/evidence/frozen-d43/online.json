@@ -1,0 +1,104 @@
+{
+  "catalogUrl": "https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json",
+  "transport": "isolated",
+  "downloaded": [
+    [
+      "before",
+      "catalog",
+      "ok"
+    ],
+    [
+      "before",
+      "mock-data-1.2.0.devkit-plugin",
+      "ok"
+    ],
+    [
+      "after",
+      "catalog",
+      "offline"
+    ],
+    [
+      "after",
+      "catalog",
+      "oversize"
+    ],
+    [
+      "after",
+      "catalog",
+      "damage"
+    ],
+    [
+      "after",
+      "catalog",
+      "ok"
+    ],
+    [
+      "after",
+      "mock-data-9.0.0.devkit-plugin",
+      "offline"
+    ],
+    [
+      "after",
+      "mock-data-9.0.0.devkit-plugin",
+      "oversize"
+    ],
+    [
+      "after",
+      "mock-data-9.0.0.devkit-plugin",
+      "damage"
+    ],
+    [
+      "after",
+      "probe-623a6bb5b7d94a1988baa069ed66834d-1.0.0.devkit-plugin",
+      "ok"
+    ],
+    [
+      "after",
+      "mock-data-9.0.0.devkit-plugin",
+      "ok"
+    ]
+  ],
+  "failures": [
+    {
+      "scope": "catalog",
+      "mode": "offline",
+      "reason": "检查插件更新失败，已保留原有版本。isolated offline"
+    },
+    {
+      "scope": "catalog",
+      "mode": "oversize",
+      "reason": "检查插件更新失败，已保留原有版本。下载内容超出大小限制。"
+    },
+    {
+      "scope": "catalog",
+      "mode": "damage",
+      "reason": "检查插件更新失败，已保留原有版本。官方插件清单签名无效。"
+    },
+    {
+      "scope": "archive",
+      "mode": "offline",
+      "reason": "下载「Mock 数据与接口」失败，请重试或离线导入。isolated offline"
+    },
+    {
+      "scope": "archive",
+      "mode": "oversize",
+      "reason": "下载「Mock 数据与接口」失败，请重试或离线导入。下载内容超出大小限制。"
+    },
+    {
+      "scope": "archive",
+      "mode": "damage",
+      "reason": "插件校验失败，请重新下载与当前 DevKit 版本匹配的官方插件包。"
+    }
+  ],
+  "audit": [
+    "success",
+    "denied-or-failed",
+    "denied-or-failed",
+    "success",
+    "success"
+  ],
+  "probe": "probe-623a6bb5b7d94a1988baa069ed66834d",
+  "upgraded": "5b638230a710e30b36f5e010feb210f4f108a7dbdb0ef177dceba6a71df94aab",
+  "rolledBack": "83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02",
+  "uninstalled": true
+}

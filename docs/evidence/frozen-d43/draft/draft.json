@@ -1,0 +1,57 @@
+{
+  "before": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601",
+  "phases": [
+    {
+      "phase": "new",
+      "id": "probe-623a6bb5b7d94a1988baa069ed66834d",
+      "category": "trial.repeat",
+      "sha256": "d80a0b0b6c5f378eb9a8c373be0215501dfdbcd5270976d3a6f4efde7ca55359",
+      "draft": "留存草稿-d38-42",
+      "grantsUnchanged": true
+    },
+    {
+      "phase": "split",
+      "id": "probe-623a6bb5b7d94a1988baa069ed66834d",
+      "category": "trial.write",
+      "sha256": "a852de5f871384c537e1074e4505021467ef867593a2de7791b4d1a2b8e94040",
+      "draft": "留存草稿-d38-42",
+      "grantsUnchanged": true
+    },
+    {
+      "phase": "rollback",
+      "id": "probe-623a6bb5b7d94a1988baa069ed66834d",
+      "category": "trial.repeat",
+      "sha256": "d80a0b0b6c5f378eb9a8c373be0215501dfdbcd5270976d3a6f4efde7ca55359",
+      "draft": "留存草稿-d38-42",
+      "grantsUnchanged": true
+    }
+  ],
+  "executedAfterRollback": true,
+  "styles": [
+    {
+      "step": "install",
+      "revision": "ab0cb3dd88e18fcf206cc319af78c5233677ab4b9f4da6694b5a8a7d3b420df1"
+    },
+    {
+      "step": "upgrade",
+      "revision": "f21937363729f3407fc1feb80b0373c5bab2b3eace90dad9090b6bdafa435b19"
+    },
+    {
+      "step": "disable",
+      "revision": null
+    },
+    {
+      "step": "enable",
+      "revision": "f21937363729f3407fc1feb80b0373c5bab2b3eace90dad9090b6bdafa435b19"
+    },
+    {
+      "step": "rollback",
+      "revision": "ab0cb3dd88e18fcf206cc319af78c5233677ab4b9f4da6694b5a8a7d3b420df1"
+    },
+    {
+      "step": "uninstall",
+      "revision": null
+    }
+  ],
+  "after": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601"
+}

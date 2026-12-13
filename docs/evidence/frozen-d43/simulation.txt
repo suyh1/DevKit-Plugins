@@ -1,0 +1,45 @@
+✔ only a development build may differ from the release digest, never from its own catalog (1.0765ms)
+Verified 62 packages and published 1 batches
+Verified 62 packages and published 0 batches
+Verified 62 packages and published 0 batches
+Verified 62 packages and published 0 batches
+Verified 62 packages and published 1 batches
+Verified 62 packages and published 0 batches
+Verified 62 packages and published 1 batches
+Verified 62 packages and published 0 batches
+Verified 62 packages and published 1 batches
+Verified 62 packages and published 0 batches
+✔ isolated signing, V1 to V2 migration, single-package delivery and rollback (43412.0228ms)
+ℹ Read-only lock d78f3e4b5e5e2c80f138b49523896cd3a453282fed6ca8b62decc7f3a2c57e35. Verified signed V1 fixture (43), development archives (62), rejected same-version changes.
+ℹ {"batch":"plugins-20261214-89c680725296","archived":62,"verified":62,"catalogBytes":209763,"catalogSha256":"29693de3227a5f0899a60a1d514799c2588c5f4af75d826ce4c44f8df46fbe5b","retryWrites":0}
+ℹ Same-version build denied by strict verification. Interrupted upload restored the exact prior catalog and retained the prepared archive.
+ℹ {"batch":"plugins-20261214-89b8f2cc43d5","archived":1,"verified":62,"catalogBytes":209762,"catalogSha256":"f4a5f5ba1417b5f93471d649f19e78322ca814fb236f263c7cfed587d7705efa","retryWrites":0}
+ℹ {"id":"mock-data","version":"1.3.1","sha256":"a716e1364c191a4432f9aaf3863a4650c3bafa3412211899f3ec7d8ae4f5dae7","value":"7","oldArchiveRetained":true}
+ℹ {"batch":"plugins-20261214-7edb45338211","archived":1,"verified":62,"catalogBytes":209762,"catalogSha256":"e153807b556713599316cd2d983a1990d7ca6684de70c9359d6e92e9b430d085","retryWrites":0}
+ℹ {"id":"theme-nord","version":"1.0.1","sha256":"6e9c5ace77a60dfcc9f81697a7442c168e05022698122b165e9f0b86597610f0","value":"#375f78","oldArchiveRetained":true}
+ℹ {"batch":"plugins-20261214-ea044fecdba1","archived":1,"verified":62,"catalogBytes":209762,"catalogSha256":"cbcfb980961627d1a7621b46bdfe4e796baa05d2776767516bf48a690b2d96b6","retryWrites":0}
+ℹ {"id":"ui-side-navigation","version":"1.0.1","sha256":"b080a16a4dea37527f8d72c59cfe6c6d7644777ab79fe9c3986c8a624b7bd51f","value":"spacious","oldArchiveRetained":true}
+ℹ {"batch":"plugins-20261214-de31557d5e84","archived":1,"verified":62,"catalogBytes":209763,"catalogSha256":"0f91b6ab3d1fc547d49202ca2c4371c1ff9fc125a38ca11ea147bc19f1fd5423","retryWrites":0}
+ℹ {"id":"mock-data","version":"1.3.2","sha256":"1bf2b840df459693585161624adcc57010e95d8ab0d7a7805496a2b350fecb0c","value":"10","oldArchiveRetained":true}
+ℹ Function restored through a forward version. Downgrade denied. All release writes were in-memory.
+Verified 1 packages and published 0 batches
+Verified 5 packages and published 1 batches
+Verified 5 packages and published 0 batches
+Verified 5 packages and published 1 batches
+Verified 1 packages and published 1 batches
+Verified 1 packages and published 0 batches
+Verified 1 packages and published 0 batches
+✔ only changed packages join a deterministic dated batch with all platform variants (7.9031ms)
+✔ migration retains legacy downloads, publishes only the index, then appends a batch before updating the index (6.0149ms)
+✔ publishing a complete new batch no longer depends on a retired release (1.2146ms)
+✔ an invalid signature, stale main or damaged build cannot change any release (2.0352ms)
+Verified 5 packages and published 0 batches
+✔ an interrupted catalog replacement restores the signed bytes and retries without republishing the batch (18.5623ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43558.6707

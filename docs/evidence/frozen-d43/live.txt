@@ -1,0 +1,2 @@
+https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json 2026-12-13T16:31:01.356Z
+HTTP 404

@@ -1,0 +1,14 @@
+> devkit-plugins@1.0.0 verify
+> node plugins/task-search/index.mjs --check && node scripts/verify.mjs
+
+Verified 458 cached phrases
+file:///devkit-v31-post42/standalone-d43/source/scripts/catalog.mjs:16
+    throw new Error('Review the version and SHA-256 in registry/versions.json for ' + item.filename + ' (' + item.sha256 + ')');
+          ^
+
+Error: Review the version and SHA-256 in registry/versions.json for excel-1.2.0.devkit-plugin (b6fa13295e870c95bdb990b015fa057f8d72671e8d4a2f60712091d84dbb4523)
+    at verifyPackage (file:///devkit-v31-post42/standalone-d43/source/scripts/catalog.mjs:16:11)
+    at verify (file:///devkit-v31-post42/standalone-d43/source/scripts/catalog.mjs:56:5)
+    at async file:///devkit-v31-post42/standalone-d43/source/scripts/verify.mjs:4:1
+
+Node.js v24.14.1

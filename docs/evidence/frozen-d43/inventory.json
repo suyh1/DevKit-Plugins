@@ -1,0 +1,974 @@
+{
+  "contract": "5369a8a1b820164924d141e45dcc09c2d699757adc9350e10d4d3b4d9040a468",
+  "identicalArchives": 62,
+  "counts": {
+    "packages": 43,
+    "declarations": 58,
+    "logical": 38,
+    "entries": 53
+  },
+  "platforms": [
+    {
+      "platform": "win32-x64",
+      "driver": "serial-driver-win32-x64",
+      "remote": [
+        "linux-arm64",
+        "linux-x64",
+        "win32-x64"
+      ],
+      "logical": 38,
+      "entries": 53
+    },
+    {
+      "platform": "linux-x64",
+      "driver": "serial-driver-linux-x64",
+      "remote": [
+        "linux-arm64",
+        "linux-x64",
+        "win32-x64"
+      ],
+      "logical": 38,
+      "entries": 53
+    },
+    {
+      "platform": "linux-arm64",
+      "driver": "serial-driver-linux-arm64",
+      "remote": [
+        "linux-arm64",
+        "linux-x64",
+        "win32-x64"
+      ],
+      "logical": 38,
+      "entries": 53
+    },
+    {
+      "platform": "darwin-arm64",
+      "driver": "serial-driver-darwin-arm64",
+      "remote": [
+        "linux-arm64",
+        "linux-x64",
+        "win32-x64"
+      ],
+      "logical": 38,
+      "entries": 53
+    }
+  ],
+  "keys": [
+    {
+      "id": "P01",
+      "name": "task-search",
+      "primary": "features/task-search-v1",
+      "category": "experience.interaction",
+      "targets": [
+        "task-search"
+      ],
+      "entries": [
+        "suyh1/task-search/features/task-search-v1"
+      ]
+    },
+    {
+      "id": "P02",
+      "name": "code-format",
+      "primary": "tools/code-format",
+      "category": "task.transform",
+      "targets": [
+        "code-format"
+      ],
+      "entries": [
+        "suyh1/code-format/tools/code-format"
+      ]
+    },
+    {
+      "id": "P03",
+      "name": "frontend-performance",
+      "primary": "tools/cpu-profile",
+      "category": "task.analyze",
+      "targets": [
+        "frontend-performance"
+      ],
+      "entries": [
+        "suyh1/frontend-performance/tools/source-map",
+        "suyh1/frontend-performance/tools/cpu-profile",
+        "suyh1/frontend-performance/tools/bundle-size"
+      ]
+    },
+    {
+      "id": "P04",
+      "name": "git",
+      "primary": "workspaces/git",
+      "category": "task.manage",
+      "targets": [
+        "git"
+      ],
+      "entries": [
+        "suyh1/git/workspaces/git"
+      ]
+    },
+    {
+      "id": "P05",
+      "name": "java-diagnostics",
+      "primary": "tools/thread-dump",
+      "category": "task.analyze",
+      "targets": [
+        "java-diagnostics"
+      ],
+      "entries": [
+        "suyh1/java-diagnostics/tools/thread-dump",
+        "suyh1/java-diagnostics/tools/gc-pauses",
+        "suyh1/java-diagnostics/tools/jar-inspect",
+        "suyh1/java-diagnostics/tools/maven-path"
+      ]
+    },
+    {
+      "id": "P06",
+      "name": "project-archive",
+      "primary": "workspaces/project-archive",
+      "category": "task.transform",
+      "targets": [
+        "project-archive"
+      ],
+      "entries": [
+        "suyh1/project-archive/workspaces/project-archive"
+      ]
+    },
+    {
+      "id": "P07",
+      "name": "protobuf",
+      "primary": "tools/proto-diff",
+      "category": "task.verify",
+      "targets": [
+        "protobuf"
+      ],
+      "entries": [
+        "suyh1/protobuf/tools/proto-diff"
+      ]
+    },
+    {
+      "id": "P08",
+      "name": "excel",
+      "primary": "tools/excel-inspect",
+      "category": "task.lookup",
+      "targets": [
+        "excel"
+      ],
+      "entries": [
+        "suyh1/excel/tools/excel-inspect"
+      ]
+    },
+    {
+      "id": "P09",
+      "name": "geography",
+      "primary": "tools/geo-coordinates",
+      "category": "task.analyze",
+      "targets": [
+        "geography"
+      ],
+      "entries": [
+        "suyh1/geography/tools/geo-coordinates",
+        "suyh1/geography/tools/coord-convert",
+        "suyh1/geography/tools/geojson-map"
+      ]
+    },
+    {
+      "id": "P10",
+      "name": "mock-data",
+      "primary": "tools/mock-data",
+      "category": "task.create",
+      "targets": [
+        "mock-data"
+      ],
+      "entries": [
+        "suyh1/mock-data/tools/mock-data",
+        "suyh1/mock-data/workspaces/mock"
+      ]
+    },
+    {
+      "id": "P11",
+      "name": "parquet",
+      "primary": "tools/parquet-view",
+      "category": "task.lookup",
+      "targets": [
+        "parquet"
+      ],
+      "entries": [
+        "suyh1/parquet/tools/parquet-view"
+      ]
+    },
+    {
+      "id": "P12",
+      "name": "db-workbench",
+      "primary": "workspaces/db-workbench",
+      "category": "task.manage",
+      "targets": [
+        "db-workbench"
+      ],
+      "entries": [
+        "suyh1/db-workbench/workspaces/db-workbench"
+      ]
+    },
+    {
+      "id": "P13",
+      "name": "sql-analysis",
+      "primary": "tools/pg-plan",
+      "category": "task.analyze",
+      "targets": [
+        "sql-analysis"
+      ],
+      "entries": [
+        "suyh1/sql-analysis/tools/mybatis-sql",
+        "suyh1/sql-analysis/tools/pg-plan",
+        "suyh1/sql-analysis/tools/sql-dialect",
+        "suyh1/sql-analysis/tools/ddl-impact"
+      ]
+    },
+    {
+      "id": "P14",
+      "name": "sqlite-viewer",
+      "primary": "tools/sqlite-inspect",
+      "category": "task.lookup",
+      "targets": [
+        "sqlite-viewer"
+      ],
+      "entries": [
+        "suyh1/sqlite-viewer/tools/sqlite-inspect"
+      ]
+    },
+    {
+      "id": "P15",
+      "name": "font-inspector",
+      "primary": "tools/font-inspect",
+      "category": "task.lookup",
+      "targets": [
+        "font-inspector"
+      ],
+      "entries": [
+        "suyh1/font-inspector/tools/font-inspect"
+      ]
+    },
+    {
+      "id": "P16",
+      "name": "image-tools",
+      "primary": "tools/image-compress",
+      "category": "task.transform",
+      "targets": [
+        "image-tools"
+      ],
+      "entries": [
+        "suyh1/image-tools/tools/image-compress",
+        "suyh1/image-tools/tools/pixel-diff",
+        "suyh1/image-tools/tools/favicon-kit"
+      ]
+    },
+    {
+      "id": "P17",
+      "name": "mermaid",
+      "primary": "tools/mermaid-diagram",
+      "category": "task.create",
+      "targets": [
+        "mermaid"
+      ],
+      "entries": [
+        "suyh1/mermaid/tools/mermaid-diagram"
+      ]
+    },
+    {
+      "id": "P18",
+      "name": "svg-optimizer",
+      "primary": "tools/svg-optimize",
+      "category": "task.transform",
+      "targets": [
+        "svg-optimizer"
+      ],
+      "entries": [
+        "suyh1/svg-optimizer/tools/svg-optimize"
+      ]
+    },
+    {
+      "id": "P19",
+      "name": "documents",
+      "primary": "workspaces/knowledge",
+      "category": "task.manage",
+      "targets": [
+        "documents"
+      ],
+      "entries": [
+        "suyh1/documents/workspaces/knowledge",
+        "suyh1/documents/workspaces/dev-docs"
+      ]
+    },
+    {
+      "id": "P20",
+      "name": "linux-manual",
+      "primary": "features/linux-manual",
+      "category": "task.lookup",
+      "targets": [
+        "linux-manual"
+      ],
+      "entries": [
+        "suyh1/linux-manual/features/linux-manual"
+      ]
+    },
+    {
+      "id": "P21",
+      "name": "project-todos",
+      "primary": "workspaces/project-todos",
+      "category": "task.manage",
+      "targets": [
+        "project-todos"
+      ],
+      "entries": [
+        "suyh1/project-todos/workspaces/project-todos"
+      ]
+    },
+    {
+      "id": "P22",
+      "name": "whiteboard",
+      "primary": "workspaces/whiteboard",
+      "category": "task.manage",
+      "targets": [
+        "whiteboard"
+      ],
+      "entries": [
+        "suyh1/whiteboard/workspaces/whiteboard"
+      ]
+    },
+    {
+      "id": "P23",
+      "name": "file-transfer",
+      "primary": "protocols/ftp",
+      "category": "task.connect",
+      "targets": [
+        "file-transfer"
+      ],
+      "entries": [
+        "suyh1/file-transfer/protocols/ftp"
+      ]
+    },
+    {
+      "id": "P24",
+      "name": "protocol-lab",
+      "primary": "workspaces/protocol-lab",
+      "category": "task.verify",
+      "targets": [
+        "protocol-lab"
+      ],
+      "entries": [
+        "suyh1/protocol-lab/workspaces/protocol-lab"
+      ]
+    },
+    {
+      "id": "P25",
+      "name": "relay",
+      "primary": "workspaces/relay",
+      "category": "task.connect",
+      "targets": [
+        "relay"
+      ],
+      "entries": [
+        "suyh1/relay/workspaces/relay"
+      ]
+    },
+    {
+      "id": "P26",
+      "name": "remote-desktop",
+      "primary": "protocols/rdp",
+      "category": "task.connect",
+      "targets": [
+        "remote-desktop"
+      ],
+      "entries": [
+        "suyh1/remote-desktop/protocols/vnc",
+        "suyh1/remote-desktop/protocols/rdp"
+      ]
+    },
+    {
+      "id": "P27",
+      "name": "telnet",
+      "primary": "protocols/telnet",
+      "category": "task.connect",
+      "targets": [
+        "telnet"
+      ],
+      "entries": [
+        "suyh1/telnet/protocols/telnet"
+      ]
+    },
+    {
+      "id": "P28",
+      "name": "traffic-proxy",
+      "primary": "workspaces/traffic-proxy",
+      "category": "task.verify",
+      "targets": [
+        "traffic-proxy"
+      ],
+      "entries": [
+        "suyh1/traffic-proxy/workspaces/traffic-proxy"
+      ]
+    },
+    {
+      "id": "P29",
+      "name": "audit-release",
+      "primary": "workspaces/audit-release",
+      "category": "task.manage",
+      "targets": [
+        "audit-release"
+      ],
+      "entries": [
+        "suyh1/audit-release/workspaces/audit-release"
+      ]
+    },
+    {
+      "id": "P30",
+      "name": "containers",
+      "primary": "workspaces/containers",
+      "category": "task.run",
+      "targets": [
+        "containers"
+      ],
+      "entries": [
+        "suyh1/containers/workspaces/containers"
+      ]
+    },
+    {
+      "id": "P31",
+      "name": "cron-jobs",
+      "primary": "workspaces/cron-jobs",
+      "category": "task.run",
+      "targets": [
+        "cron-jobs"
+      ],
+      "entries": [
+        "suyh1/cron-jobs/workspaces/cron-jobs"
+      ]
+    },
+    {
+      "id": "P32",
+      "name": "incident-blackbox",
+      "primary": "workspaces/incident-blackbox",
+      "category": "task.analyze",
+      "targets": [
+        "incident-blackbox"
+      ],
+      "entries": [
+        "suyh1/incident-blackbox/workspaces/incident-blackbox"
+      ]
+    },
+    {
+      "id": "P33",
+      "name": "runbooks",
+      "primary": "workspaces/runbooks",
+      "category": "task.run",
+      "targets": [
+        "runbooks"
+      ],
+      "entries": [
+        "suyh1/runbooks/workspaces/runbooks"
+      ]
+    },
+    {
+      "id": "P34",
+      "name": "terminal-tools",
+      "primary": "features/terminal-tools",
+      "category": "experience.interaction",
+      "targets": [
+        "terminal-tools"
+      ],
+      "entries": [
+        "suyh1/terminal-tools/features/terminal-tools"
+      ]
+    },
+    {
+      "id": "P35",
+      "name": "env-vault",
+      "primary": "workspaces/env-vault",
+      "category": "task.protect",
+      "targets": [
+        "env-vault"
+      ],
+      "entries": [
+        "suyh1/env-vault/workspaces/env-vault"
+      ]
+    },
+    {
+      "id": "P36",
+      "name": "fleet-radar",
+      "primary": "workspaces/fleet-radar",
+      "category": "task.verify",
+      "targets": [
+        "fleet-radar"
+      ],
+      "entries": [
+        "suyh1/fleet-radar/workspaces/fleet-radar"
+      ]
+    },
+    {
+      "id": "P37",
+      "name": "serial-driver",
+      "primary": "protocols/serial",
+      "category": "support.runtime",
+      "targets": [
+        "serial-driver-win32-x64",
+        "serial-driver-linux-x64",
+        "serial-driver-linux-arm64",
+        "serial-driver-darwin-arm64"
+      ],
+      "entries": [
+        "suyh1/serial-driver/protocols/serial"
+      ]
+    },
+    {
+      "id": "P38",
+      "name": "ssh-node",
+      "primary": "features/ssh-node-v1",
+      "category": "support.runtime",
+      "targets": [
+        "ssh-node-win32-x64",
+        "ssh-node-linux-x64",
+        "ssh-node-linux-arm64"
+      ],
+      "entries": [
+        "suyh1/ssh-node/features/ssh-node-v1"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "excel",
+      "version": "1.2.0",
+      "filename": "excel-1.2.0.devkit-plugin",
+      "sha256": "b6fa13295e870c95bdb990b015fa057f8d72671e8d4a2f60712091d84dbb4523",
+      "kind": "tool"
+    },
+    {
+      "id": "font-inspector",
+      "version": "1.2.0",
+      "filename": "font-inspector-1.2.0.devkit-plugin",
+      "sha256": "e713069062dce3198ccfba541b3eaaa46d0b1ec5a24a979212734b4fe4e9d5de",
+      "kind": "tool"
+    },
+    {
+      "id": "linux-manual",
+      "version": "1.2.0",
+      "filename": "linux-manual-1.2.0.devkit-plugin",
+      "sha256": "0512527d9d5ea4eb05cba99767cf25ed776414f28df24c1ad546cf470640bc7d",
+      "kind": "resource"
+    },
+    {
+      "id": "parquet",
+      "version": "1.2.0",
+      "filename": "parquet-1.2.0.devkit-plugin",
+      "sha256": "1f938acb9dd7931dfcaa2e1a6c869adf6139afccb1980b25b0e4c484bb371d41",
+      "kind": "tool"
+    },
+    {
+      "id": "sqlite-viewer",
+      "version": "1.2.0",
+      "filename": "sqlite-viewer-1.2.0.devkit-plugin",
+      "sha256": "5439c11b61b44ee1fac273b786a008e23375c928acf48f5f52473b848482e1af",
+      "kind": "tool"
+    },
+    {
+      "id": "mermaid",
+      "version": "1.2.0",
+      "filename": "mermaid-1.2.0.devkit-plugin",
+      "sha256": "0079255302bb54eccfe5081c346e531c359c953b4ea25a0568112bcc80b56001",
+      "kind": "renderer"
+    },
+    {
+      "id": "mock-data",
+      "version": "1.2.0",
+      "filename": "mock-data-1.2.0.devkit-plugin",
+      "sha256": "83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02",
+      "kind": "tool"
+    },
+    {
+      "id": "code-format",
+      "version": "1.2.0",
+      "filename": "code-format-1.2.0.devkit-plugin",
+      "sha256": "b4b719bcc2d85e5993c95225cab226a572f978bcea50b3960b9ad658181e4739",
+      "kind": "tool"
+    },
+    {
+      "id": "image-tools",
+      "version": "1.2.0",
+      "filename": "image-tools-1.2.0.devkit-plugin",
+      "sha256": "4d849ef0e47b73ce62656fbb3fb9eddd84ea567ac1f38401ec20d110a8d94e25",
+      "kind": "tool"
+    },
+    {
+      "id": "project-archive",
+      "version": "1.2.0",
+      "filename": "project-archive-1.2.0.devkit-plugin",
+      "sha256": "797f9f9b144b760d69d949a620a83cebef2677f39eb138687cc7478655478df2",
+      "kind": "workspace"
+    },
+    {
+      "id": "svg-optimizer",
+      "version": "1.2.0",
+      "filename": "svg-optimizer-1.2.0.devkit-plugin",
+      "sha256": "a8391e4769883fb8bb7813023c219c3e31ccfebe7c4d7a89f2758fb8a58a20c0",
+      "kind": "tool"
+    },
+    {
+      "id": "frontend-performance",
+      "version": "1.2.0",
+      "filename": "frontend-performance-1.2.0.devkit-plugin",
+      "sha256": "455b024886981835a6918346e831d055e04bd352c9db0238cc6ff73ec3164826",
+      "kind": "tool"
+    },
+    {
+      "id": "geography",
+      "version": "1.2.0",
+      "filename": "geography-1.2.0.devkit-plugin",
+      "sha256": "ab0cb3dd88e18fcf206cc319af78c5233677ab4b9f4da6694b5a8a7d3b420df1",
+      "kind": "tool"
+    },
+    {
+      "id": "incident-blackbox",
+      "version": "1.2.0",
+      "filename": "incident-blackbox-1.2.0.devkit-plugin",
+      "sha256": "9e2f622e5052c1747cb47cc072081f915c5883f1fa436dd3e8fd996b49f96cbe",
+      "kind": "workspace"
+    },
+    {
+      "id": "java-diagnostics",
+      "version": "1.2.0",
+      "filename": "java-diagnostics-1.2.0.devkit-plugin",
+      "sha256": "0a3aa3c13a75d1218e4a4599829300bfee694560969d43c5b0a70bd8eaaa09fe",
+      "kind": "tool"
+    },
+    {
+      "id": "sql-analysis",
+      "version": "1.2.0",
+      "filename": "sql-analysis-1.2.0.devkit-plugin",
+      "sha256": "8515ca9bce3d1d6583ca9b7dafb2c785b98ddf60fce06486a0db77093f5c9143",
+      "kind": "tool"
+    },
+    {
+      "id": "fleet-radar",
+      "version": "1.2.0",
+      "filename": "fleet-radar-1.2.0.devkit-plugin",
+      "sha256": "48afaa51a6bbff8d3b615a81db4ef786fbb923fa7514af526ca4de0e3704620a",
+      "kind": "workspace"
+    },
+    {
+      "id": "protobuf",
+      "version": "1.2.0",
+      "filename": "protobuf-1.2.0.devkit-plugin",
+      "sha256": "759a6043421a5f478b7100b15fa0072261aa4b14a4a089bb7454d99e2dedb06c",
+      "kind": "tool"
+    },
+    {
+      "id": "protocol-lab",
+      "version": "1.2.0",
+      "filename": "protocol-lab-1.2.0.devkit-plugin",
+      "sha256": "776229da3bf165983fcee9c7a5433c433506a8e04928a60bdabc24a03f526f18",
+      "kind": "workspace"
+    },
+    {
+      "id": "traffic-proxy",
+      "version": "1.2.0",
+      "filename": "traffic-proxy-1.2.0.devkit-plugin",
+      "sha256": "ccaae6a3964599c19e8d5bd646f72aa16c11031cf4bba0bf954d5a1c83141c81",
+      "kind": "workspace"
+    },
+    {
+      "id": "file-transfer",
+      "version": "1.2.0",
+      "filename": "file-transfer-1.2.0.devkit-plugin",
+      "sha256": "06cdbe739d3f37991da865b9c4e76fb168555e60779061a230496f796bc3503c",
+      "kind": "protocol"
+    },
+    {
+      "id": "relay",
+      "version": "1.2.0",
+      "filename": "relay-1.2.0.devkit-plugin",
+      "sha256": "58bf492a2356580a5257dead2267fee692eba9e285e48697dda5845f6fd127f7",
+      "kind": "workspace"
+    },
+    {
+      "id": "remote-desktop",
+      "version": "1.2.0",
+      "filename": "remote-desktop-1.2.0.devkit-plugin",
+      "sha256": "921f593baec1d39203c27caeb1f147c64b1817c4712a35b966d923e3cd886b26",
+      "kind": "workspace"
+    },
+    {
+      "id": "telnet",
+      "version": "1.2.0",
+      "filename": "telnet-1.2.0.devkit-plugin",
+      "sha256": "232a5101946f8012d61fc099612e8ead959a8004aef61f0594c703b1dcd3cfe8",
+      "kind": "protocol"
+    },
+    {
+      "id": "audit-release",
+      "version": "1.2.0",
+      "filename": "audit-release-1.2.0.devkit-plugin",
+      "sha256": "32e298165c553cdc6ec068615d448c437ad4bb97de6cc50b63a52daccf4e6676",
+      "kind": "workspace"
+    },
+    {
+      "id": "db-workbench",
+      "version": "1.2.0",
+      "filename": "db-workbench-1.2.0.devkit-plugin",
+      "sha256": "30ba7e28c1710063ca1d02080b0ffb11db0994533ff8fdfe2e616f672687d10c",
+      "kind": "workspace"
+    },
+    {
+      "id": "documents",
+      "version": "1.2.0",
+      "filename": "documents-1.2.0.devkit-plugin",
+      "sha256": "5489f986795688e283befe1345d4d43ef36a211ec20f452ddc250327937f85e5",
+      "kind": "workspace"
+    },
+    {
+      "id": "git",
+      "version": "1.2.0",
+      "filename": "git-1.2.0.devkit-plugin",
+      "sha256": "1a0c111c3e99a96413d947216da71e25b3c312199149d08e3754fe712244ecf5",
+      "kind": "workspace"
+    },
+    {
+      "id": "project-todos",
+      "version": "1.2.0",
+      "filename": "project-todos-1.2.0.devkit-plugin",
+      "sha256": "400e43f70c9821b0598d646146c3c5760419e3c0c8e350aab41eefab5660994b",
+      "kind": "workspace"
+    },
+    {
+      "id": "whiteboard",
+      "version": "1.2.0",
+      "filename": "whiteboard-1.2.0.devkit-plugin",
+      "sha256": "053eaea96e07ddbe7bb745b0ff8a1ff9f516cb81e9cf69e5931a417d7be01541",
+      "kind": "workspace"
+    },
+    {
+      "id": "containers",
+      "version": "1.2.0",
+      "filename": "containers-1.2.0.devkit-plugin",
+      "sha256": "a11a171893b745ae7a6a41ac30c441e32ef2675ac83dda21e7ed3eb5b635a418",
+      "kind": "workspace"
+    },
+    {
+      "id": "cron-jobs",
+      "version": "1.2.0",
+      "filename": "cron-jobs-1.2.0.devkit-plugin",
+      "sha256": "3a5b36ed0c7d20c9ba3a0a1203fc690102fe13820eb1248086f2e6d86cc905ad",
+      "kind": "workspace"
+    },
+    {
+      "id": "runbooks",
+      "version": "1.2.0",
+      "filename": "runbooks-1.2.0.devkit-plugin",
+      "sha256": "00524254bf4c00de88fe808431f2b90cecbe27487a30d0c1516ccd68c19aa469",
+      "kind": "workspace"
+    },
+    {
+      "id": "env-vault",
+      "version": "1.2.0",
+      "filename": "env-vault-1.2.0.devkit-plugin",
+      "sha256": "69844510fa0e6c46f1131d178a67aed82fc6494187d4d7ad539ebb2513e24527",
+      "kind": "workspace"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "1.0.0",
+      "filename": "theme-brutalist-1.0.0.devkit-plugin",
+      "sha256": "77c5efaa3f4174d41db3f1066b08901cada9fb167a4f2c9e0b8f17fcdb11382d",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "1.0.0",
+      "filename": "theme-cyber-1.0.0.devkit-plugin",
+      "sha256": "4db701c3d85c25e8e8e79e49d02f8a3eb47e2ec6d8c33653bc11e99c0c458b9c",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "1.0.0",
+      "filename": "theme-editorial-1.0.0.devkit-plugin",
+      "sha256": "d5a7634825ac453eba72a473950ec100aae7d760981b380c6e0fa5f33e05458c",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-glass",
+      "version": "1.0.0",
+      "filename": "theme-glass-1.0.0.devkit-plugin",
+      "sha256": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "1.0.0",
+      "filename": "theme-gradient-1.0.0.devkit-plugin",
+      "sha256": "821946f9a540dbeee3e003a7538ddd471e4bd5a7a630c2352cf1364009129f11",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "1.0.0",
+      "filename": "theme-minimal-1.0.0.devkit-plugin",
+      "sha256": "2bcfac68f68410e6bd460a19ea02d7a6e85b87524c0ecd8af04c5eb89ac02f1d",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-nord",
+      "version": "1.0.0",
+      "filename": "theme-nord-1.0.0.devkit-plugin",
+      "sha256": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-organic",
+      "version": "1.0.0",
+      "filename": "theme-organic-1.0.0.devkit-plugin",
+      "sha256": "b3c8cc165c93ff90ba10d4fdc59d31df26cb2bb41f29b358ddef9d0ad0631698",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-retro",
+      "version": "1.0.0",
+      "filename": "theme-retro-1.0.0.devkit-plugin",
+      "sha256": "b8411686ef675d555e4104e8399514e3d97c92ca3c4631db9a0d104c57226cc2",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-soft",
+      "version": "1.0.0",
+      "filename": "theme-soft-1.0.0.devkit-plugin",
+      "sha256": "8846dbbf6e5a71b6e036e15e9a7ab12acd40527916498dabb5f9091cf18849a7",
+      "kind": "theme"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "1.0.0",
+      "filename": "theme-sunset-1.0.0.devkit-plugin",
+      "sha256": "e0681ab2e017d4fc0412d34cd0b992a27e63cb00b6d5ad3f21433022805006f2",
+      "kind": "theme"
+    },
+    {
+      "id": "ui-accent-card",
+      "version": "1.0.0",
+      "filename": "ui-accent-card-1.0.0.devkit-plugin",
+      "sha256": "83dd3a7931ba831ff4b059d412ff08621b82b0c6bb7614514f041f48ec813885",
+      "kind": "ui"
+    },
+    {
+      "id": "ui-favorites-widget",
+      "version": "1.0.0",
+      "filename": "ui-favorites-widget-1.0.0.devkit-plugin",
+      "sha256": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583",
+      "kind": "ui"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "1.0.0",
+      "filename": "ui-recent-widget-1.0.0.devkit-plugin",
+      "sha256": "d2fd7cf362cbd07223d03a6d4d548472f7872fcaf62bb2280463198ea1761ffd",
+      "kind": "ui"
+    },
+    {
+      "id": "ui-right-frame",
+      "version": "1.0.0",
+      "filename": "ui-right-frame-1.0.0.devkit-plugin",
+      "sha256": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f",
+      "kind": "ui"
+    },
+    {
+      "id": "ui-roomy-navigation",
+      "version": "1.0.0",
+      "filename": "ui-roomy-navigation-1.0.0.devkit-plugin",
+      "sha256": "5aef0d24c1cb8262c0eb85080ffa92ec774090f89fb8b41a38849516addd491b",
+      "kind": "ui"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "1.0.0",
+      "filename": "ui-side-navigation-1.0.0.devkit-plugin",
+      "sha256": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0",
+      "kind": "ui"
+    },
+    {
+      "id": "ui-stack-overview",
+      "version": "1.0.0",
+      "filename": "ui-stack-overview-1.0.0.devkit-plugin",
+      "sha256": "4e5ed45af5ead2260eb5dfaeb89e4886b8e119621f38fe37acc6ac3d2f0b0858",
+      "kind": "ui"
+    },
+    {
+      "id": "ui-tab-counter",
+      "version": "1.0.0",
+      "filename": "ui-tab-counter-1.0.0.devkit-plugin",
+      "sha256": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e",
+      "kind": "ui"
+    },
+    {
+      "id": "task-search",
+      "version": "1.2.0",
+      "filename": "task-search-1.2.0.devkit-plugin",
+      "sha256": "2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32",
+      "kind": "enhancement"
+    },
+    {
+      "id": "terminal-tools",
+      "version": "1.2.0",
+      "filename": "terminal-tools-1.2.0.devkit-plugin",
+      "sha256": "ff3c36eb525a4ac77112b6a288adbb4204eb5f59e2f18c15f61bccf9b558d700",
+      "kind": "workspace"
+    },
+    {
+      "id": "serial-driver-win32-x64",
+      "version": "1.2.0",
+      "filename": "serial-driver-win32-x64-1.2.0.devkit-plugin",
+      "sha256": "08fc98df0320e509d6cbc816e2cd45d579c3be0c5955df45a4caea7f0294453f",
+      "kind": "driver"
+    },
+    {
+      "id": "serial-driver-linux-x64",
+      "version": "1.2.0",
+      "filename": "serial-driver-linux-x64-1.2.0.devkit-plugin",
+      "sha256": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9",
+      "kind": "driver"
+    },
+    {
+      "id": "serial-driver-linux-arm64",
+      "version": "1.2.0",
+      "filename": "serial-driver-linux-arm64-1.2.0.devkit-plugin",
+      "sha256": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f",
+      "kind": "driver"
+    },
+    {
+      "id": "serial-driver-darwin-arm64",
+      "version": "1.2.0",
+      "filename": "serial-driver-darwin-arm64-1.2.0.devkit-plugin",
+      "sha256": "7047f1010e1f34f59e7e7408c870ecc4dc4e546fd0919dc0749e3de909ac92fb",
+      "kind": "driver"
+    },
+    {
+      "id": "ssh-node-win32-x64",
+      "version": "1.2.0",
+      "filename": "ssh-node-win32-x64-1.2.0.devkit-plugin",
+      "sha256": "0ecd63c5dc06797fd8b4890a42499e619f35d411bf40e961890280ff1e836b05",
+      "kind": "runtime"
+    },
+    {
+      "id": "ssh-node-linux-x64",
+      "version": "1.2.0",
+      "filename": "ssh-node-linux-x64-1.2.0.devkit-plugin",
+      "sha256": "acef0463e4ca6b7b83d812dc04b3ae53f27671e2a12ec9fe6e18d8cf9f365015",
+      "kind": "runtime"
+    },
+    {
+      "id": "ssh-node-linux-arm64",
+      "version": "1.2.0",
+      "filename": "ssh-node-linux-arm64-1.2.0.devkit-plugin",
+      "sha256": "09368e77d1c040f3f3f2cb716bd9eaaa736fbcab470baba150c3b1607d8ab80d",
+      "kind": "runtime"
+    }
+  ],
+  "mock": [
+    "suyh1/mock-data/tools/mock-data",
+    "suyh1/mock-data/workspaces/mock"
+  ]
+}

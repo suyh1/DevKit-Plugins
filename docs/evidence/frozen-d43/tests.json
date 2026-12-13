@@ -1,0 +1,471 @@
+{
+  "frozen": {
+    "access": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "biz": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "build": {
+      "exit": 0
+    },
+    "desktop-build": {
+      "exit": 0
+    },
+    "draft": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "evolution": {
+      "exit": 0
+    },
+    "extract": {
+      "exit": 0
+    },
+    "freeze-end": {
+      "exit": 0
+    },
+    "freeze-start": {
+      "exit": 0
+    },
+    "inventory": {
+      "exit": 0
+    },
+    "layout-bundle": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "layout-restart": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "layout": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "matrix": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "namesakes": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "online": {
+      "exit": 0
+    },
+    "out1": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "pair-restart": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "pair": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "prompts": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "recovery": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "scale1": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "scale2": {
+      "exit": 1,
+      "errBytes": 249,
+      "fatalBytes": 0,
+      "failure": "Error: Timeout",
+      "repeat": "scale3"
+    },
+    "scale3": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "search": {
+      "exit": 1,
+      "errBytes": 281,
+      "fatalBytes": 0,
+      "failure": "offline before install · DevKit.",
+      "repeat": "search2"
+    },
+    "search2": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "selfcheck": {
+      "exit": 0
+    },
+    "service-build": {
+      "exit": 0
+    },
+    "service": {
+      "exit": 0
+    },
+    "ssh": {
+      "exit": 0
+    },
+    "taxonomy": {
+      "exit": 0
+    },
+    "themes": {
+      "exit": 0,
+      "errBytes": 0,
+      "fatalBytes": 0
+    }
+  },
+  "local": {
+    "ind-h-ci": {
+      "exit": 0,
+      "sha256": "e15837e17c89aa11a726f24c4c2b1e7406bd541e10cc089726a42ea38cadb22e",
+      "stats": []
+    },
+    "ind-h-dev": {
+      "exit": 0,
+      "sha256": "19cba2c274ab34e403688e6a627912d397163afd6e86934d5836b9882b77a521",
+      "stats": [
+        "﹣ joint checkout loads new slots and changed source at the same version (0.141ms) # SKIP",
+        "ℹ pass 34",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 1"
+      ]
+    },
+    "ind-h-docs": {
+      "exit": 0,
+      "sha256": "b39c9f0527dad8e6e5cd40ae12e728d71be3cab3c323abcf9d19c943c63e7f33",
+      "stats": [
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-h-tests": {
+      "exit": 0,
+      "sha256": "2d4557b15474bc39e28115bb9f7f63b04a1e5a193093a60725997aba99e5fb6e",
+      "stats": [
+        "Tests  316 passed (316)",
+        "跳过插件联调。没有找到插件仓库。"
+      ]
+    },
+    "ind-h-release": {
+      "exit": 0,
+      "sha256": "08ea09ddab16ec37c86e32a4d0d43a7d7b1f952428f999f26df5a221cfbe0491",
+      "stats": [
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-p-ci": {
+      "exit": 0,
+      "sha256": "09baa59dbf636bf5bf3717e6c0df917165713756b4359436971a1c1272860d99",
+      "stats": []
+    },
+    "ind-p-build": {
+      "exit": 0,
+      "sha256": "44ba7448dac6323c48c11f13c806872aa6ea79a3e6f3a052f5f2fb914a52fb62",
+      "stats": []
+    },
+    "ind-p-tests": {
+      "exit": 0,
+      "sha256": "adfe219ee833c13971644b5471c64e5e3b97fdfa4efed5be6ffcb63d11eed3a3",
+      "stats": [
+        "﹣ Linux installs a more-specific exit for ordinary clients and keeps every equal-cost next hop on its own path (0.0792ms) # SKIP",
+        "﹣ Linux forwarding preflights the tunnel and NAT, then rolls back only changed interfaces on a write failure (0.0788ms) # SKIP",
+        "ℹ pass 159",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2",
+        "Tests  104 passed (104)",
+        "跳过插件联调。../DevKit 未找到宿主目录。../toolkit 未找到宿主目录。"
+      ]
+    },
+    "ind-p-dev": {
+      "exit": 0,
+      "sha256": "07c0d695ae4e35e55b38ed09d7d13b3c466bae63bd2e61414fd4500eef9ece5c",
+      "stats": []
+    },
+    "ind-p-lock": {
+      "exit": 1,
+      "sha256": "0f1defa8009c84591e338aa3f7a711179177a7153ef6809e6ab5a5729d3d83b9",
+      "stats": [
+        "Error: Review the version and SHA-256 in registry/versions.json for excel-1.2.0.devkit-plugin (b6fa13295e870c95bdb990b015fa057f8d72671e8d4a2f60712091d84dbb4523)"
+      ]
+    },
+    "ind-p-docs": {
+      "exit": 0,
+      "sha256": "64bcc0cc2ccab484cbafc9f2cf3a2753379545ece27f74f9ed07190b971ede79",
+      "stats": [
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-p-sim": {
+      "exit": 0,
+      "sha256": "296ef9d4035089d640ec56fdfd4d8572f52b20a1bf71f70554d3030db091de8f",
+      "stats": [
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-fixtures": {
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stats": []
+    },
+    "p-host6": {
+      "exit": 0,
+      "sha256": "b0ab55c6824fc5811555a3789f7eb0a4fb0e59f086db334386e8df219da648a1",
+      "stats": [
+        "Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2",
+        "Tests  483 passed (483)",
+        "ℹ pass 17",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "p-it6": {
+      "exit": 0,
+      "sha256": "75d4d8401ee4723aeb4f183a7f479fd91f63074b3bcd562a1b5ed3f35e528514",
+      "stats": [
+        "ℹ pass 12",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "p-services6": {
+      "exit": 0,
+      "sha256": "34355936a18a1279c331a7aed4ca457814ccd43566edb16dbeea5b1ff896d789",
+      "stats": [
+        "﹣ Linux installs a more-specific exit for ordinary clients and keeps every equal-cost next hop on its own path (0.1052ms) # SKIP",
+        "﹣ Linux forwarding preflights the tunnel and NAT, then rolls back only changed interfaces on a write failure (0.0878ms) # SKIP",
+        "ℹ pass 77",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2"
+      ]
+    },
+    "p-grant6": {
+      "exit": 0,
+      "sha256": "c29b46f237600f34d912faa9233f3597183ab7771573648227b2e8c6a5cf20fa",
+      "stats": [
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "h-all6": {
+      "exit": 0,
+      "sha256": "d9d0fc9d98d092eed4d96a4997b60b8b9e127b78c0cee19c7a5387651b3ff480",
+      "stats": [
+        "Tests  316 passed (316)"
+      ]
+    },
+    "h-joint5": {
+      "exit": 0,
+      "sha256": "5030f8d84a353876510fbf90b7c213234b08147c4ce2db252e3613ab6222bc7f",
+      "stats": [
+        "ℹ pass 35",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "h-broad5": {
+      "exit": 0,
+      "sha256": "6d91fd50bdd26a3a7be316df6d652cadd05df5bb17f5ce9e8cd7c8fa08f81765",
+      "stats": [
+        "﹣ a failed marker commit restores the exact previous extraction and leaves it usable (0.072ms) # SKIP",
+        "﹣ all live official packages form one directly usable offline library (0.3472ms) # SKIP",
+        "ℹ pass 91",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2"
+      ]
+    },
+    "b-desktop": {
+      "exit": 0,
+      "sha256": "137eb500218850fa5b12abb0e7ac5e73c68926c907837c9c753b5361fe3a8871",
+      "stats": [
+        "ℹ pass 23",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "projects2": {
+      "exit": 0,
+      "sha256": "3e7c517fcfacc5bb013a01a074c9c2152df28e3267024511a31b35fbf28d8e65",
+      "stats": [
+        "ℹ pass 38",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "b-hdocs-0": {
+      "exit": 0,
+      "sha256": "90603345c7d477448e71e88f687d1dbac0766efd00598742432d990e7f3b53c7",
+      "stats": []
+    },
+    "b-hdocs-1": {
+      "exit": 0,
+      "sha256": "f3a27cb5399d62640544d4eccd7aad0fa953334c9c31d85b3794eb0156298d5f",
+      "stats": []
+    },
+    "b-hdocs-2": {
+      "exit": 0,
+      "sha256": "54e9744bae3ee25da7baf192870e4c2086fcc8d66d588141b131992277c04e38",
+      "stats": [
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "b-hdocs-3": {
+      "exit": 0,
+      "sha256": "e1c837059d02902a1205911c9319b4b4f5879b0394c69ba5cb58da7a4c431591",
+      "stats": [
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "p-doc6": {
+      "exit": 0,
+      "sha256": "a10c54ca03ceca13d112d9c758070c851e8ac2bb3cced008eece10c2998638d9",
+      "stats": []
+    },
+    "p-tdoc6": {
+      "exit": 0,
+      "sha256": "dda610635a95642d7f87706541899321f36d5b7313fcce2a9fa44a94518bd16b",
+      "stats": [
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "smoke6": {
+      "exit": 0,
+      "sha256": "7c47fcc0a8232ffe48baea7619f0b1272c93f79f6352273e3fea75b1ced2fc43",
+      "stats": []
+    },
+    "a-smoke-full": {
+      "exit": 0,
+      "sha256": "05ae09b8e347262039cf929ec4622007f9ce9c509fd7563e40e0ef1326896529",
+      "stats": []
+    },
+    "live-catalog2": {
+      "exit": 1,
+      "sha256": "7a83e83291ee55d032bfeed9716580de59472cabc5abb88e36202952fb3c85cd",
+      "stats": [
+        "HTTP 404"
+      ]
+    },
+    "boundary-after-push": {
+      "exit": 0,
+      "sha256": "ed5f85e08818af62a6b6cf56688a6deebc9bbc02faeb4cfe6e240701a66c8d2a",
+      "stats": []
+    },
+    "strict-after-push": {
+      "exit": 1,
+      "sha256": "724c771bc9d8667081bd6f623b479a245167d5651e449c1f616a484f88746b95",
+      "stats": [
+        "Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "raw-after-push": {
+      "exit": 1,
+      "sha256": "85fa3aab612dd21ed72c61bbacf0167586253dd1b947cc5f00a99237ef33bb36",
+      "stats": [
+        "Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "increment-after-push": {
+      "exit": 0,
+      "sha256": "edbc5c99a4cc0a3c2850fae4426f5fbb251f1627571dfc62b2031bd22d8c0b6d",
+      "stats": [
+        "Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "first-freeze-start": {
+      "exit": 1,
+      "sha256": "0e6b992a733b8b664a9ec2639d554bc7cd567e188951e89cf6cfc1ba753a3aed",
+      "stats": [
+        "AssertionError [ERR_ASSERTION]: /DevKit.exe"
+      ]
+    },
+    "final-changed": {
+      "exit": 0,
+      "sha256": "057f787f937f50474e81a807627777f4d4fb6e67cc25652bee5cd2e02d4becc4",
+      "stats": [
+        "临时宿主已启用 task-search@1.2.0  SHA-256 2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32"
+      ]
+    },
+    "final-test": {
+      "exit": 0,
+      "sha256": "55ec684fbce06b9ced44f3d4e29709ed88183b8d3f54d8f2fdacb6bd60918377",
+      "stats": [
+        "ℹ pass 159",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2",
+        "      Tests  104 passed (104)",
+        "临时宿主已启用 task-search@1.2.0  SHA-256 2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32"
+      ]
+    },
+    "final-docs": {
+      "exit": 0,
+      "sha256": "a10c54ca03ceca13d112d9c758070c851e8ac2bb3cced008eece10c2998638d9",
+      "stats": []
+    },
+    "final-tdoc": {
+      "exit": 0,
+      "sha256": "f4a3163f6f2fc9d5f54ea31aa217d1a347dd70cbfb1b2e338b4e76f64b0802d5",
+      "stats": [
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    }
+  }
+}

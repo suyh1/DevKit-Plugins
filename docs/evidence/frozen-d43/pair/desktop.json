@@ -1,0 +1,64 @@
+{
+  "before": {
+    "app.asar": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601",
+    "DevKit_3.7.0_x64-setup.exe": "44388fd472a207afe95ccbe562215f9bc9d67ed41fcd4e2c13c02c94bd15d7c8",
+    "devkit.exe": "b7a6ffa5beea3b377ee2e89cf68c995cd747ec9dc207794c6f9b60bcbbce2295",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7f38d34bf7d870c5ed88eda5099d8f21d7760909d577dc08c80adbdb25b29dcc"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "beforeInstall": "offline library",
+      "samples": 4,
+      "legacyFallback": true
+    },
+    {
+      "install": "palette-eabd7054d17a4707923bf3808090ece2",
+      "sha256": "5d67c2c9eeb70e81064f1d3d6c8b1e10a34d58c5be88e4d40388aa59cc896310"
+    },
+    {
+      "install": "palette-c22a414a6dd84263ad77f9089278f931",
+      "sha256": "83a1278a20a47da9b1730e402a2161f681cf5a6987737293bfaead2728155e54"
+    },
+    {
+      "directTrial": "palette-c22a414a6dd84263ad77f9089278f931",
+      "restored": "palette-eabd7054d17a4707923bf3808090ece2"
+    },
+    {
+      "width": 390,
+      "footer": {
+        "bottom": 777.734375,
+        "top": 781.625,
+        "visible": true
+      }
+    },
+    {
+      "pair": {
+        "light": "suyh1/palette-eabd7054d17a4707923bf3808090ece2/themes/palette-eabd7054d17a4707923bf3808090ece2",
+        "dark": "suyh1/palette-c22a414a6dd84263ad77f9089278f931/themes/palette-c22a414a6dd84263ad77f9089278f931"
+      },
+      "undo": true,
+      "cancel": true,
+      "closed": true,
+      "timeoutMs": 30113,
+      "reload": true,
+      "system": true,
+      "widths": [
+        1400,
+        390
+      ]
+    },
+    {
+      "restartPending": true,
+      "pid": 14108
+    }
+  ],
+  "after": {
+    "app.asar": "636f1f58b8952b61739334698ce42b0f7c27ac9cc635dac70edb6bd571fbe601",
+    "DevKit_3.7.0_x64-setup.exe": "44388fd472a207afe95ccbe562215f9bc9d67ed41fcd4e2c13c02c94bd15d7c8",
+    "devkit.exe": "b7a6ffa5beea3b377ee2e89cf68c995cd747ec9dc207794c6f9b60bcbbce2295",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7f38d34bf7d870c5ed88eda5099d8f21d7760909d577dc08c80adbdb25b29dcc"
+  }
+}
