@@ -225,3 +225,16 @@
 .git-clone-dialog .pc-field { min-width: 0; }
 .git-clone-dialog .pc-field > button { min-width: 0; max-width: 100%; justify-content: flex-start; }
 .git-clone-parent { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.workspace-banner :is(.git-heading > div:first-child > svg) {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 5px;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--accent);
+  stroke-width: 1.5;
+}

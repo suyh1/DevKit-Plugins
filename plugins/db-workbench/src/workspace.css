@@ -1,0 +1,5 @@
+.redis-value-toggle { display:block; min-height:32px; }
+.ops-table:has(.redis-value-toggle) { table-layout:fixed;width:100%;min-width:0; }
+.ops-table:has(.redis-value-toggle) th:first-child { width:56%; }
+.ops-table:has(.redis-value-toggle) td { white-space:normal;overflow-wrap:anywhere; }
+.redis-inline-value { white-space:pre-wrap;margin-inline-end:8px; }

@@ -1,3 +1,4 @@
+import './workspace.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { JsonValuePreview } from './JsonViewer';
 import { useConfirmation } from './Confirmation';

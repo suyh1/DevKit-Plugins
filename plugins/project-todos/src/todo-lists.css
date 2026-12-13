@@ -235,3 +235,22 @@ button.td-preview-check:hover { border-color: var(--accent); background: var(--t
   .td-workspace .td-toolbar summary { align-content: center; }
   .td-workspace .td-actions .td-icon { width: 44px; }
 }
+
+.td-outline-details summary {
+  cursor: pointer;
+}
+.td-more fieldset {
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+  margin: 4px;
+}
+.td-more legend {
+  font-size: 12px;
+  color: var(--muted);
+}
+:is(.task-pane, .workspace, .workspace-portal) :is(.td-documents, .td-sheet) {
+  border-radius: var(--work-panel-radius);
+}
+.td-workspace .workspace-banner.td-heading { padding: 8px clamp(10px, 1.5vw, 18px); background: linear-gradient(100deg, color-mix(in srgb, var(--tint) 38%, var(--surface)) 0%, var(--surface) 44%); border: 1px solid var(--line); }
+.td-workspace .workspace-banner.td-heading h1 { font-size: clamp(18px, 2vw, 22px); font-weight: 600; }
