@@ -1,0 +1,31 @@
+{
+  "before": "834025c8ed2075254c22f5c987f716bc077a06e0560b98d7ad2f5dcdb5087989",
+  "phases": [
+    {
+      "phase": "new",
+      "id": "probe-283371ab6d274fd489662d203875a3e6",
+      "category": "trial.repeat",
+      "sha256": "9a5900872cccbf3338b2bcbb4d7d51b937997c83befa3eadc771cae8a41a3165",
+      "draft": "留存草稿-d38-42",
+      "grantsUnchanged": true
+    },
+    {
+      "phase": "split",
+      "id": "probe-283371ab6d274fd489662d203875a3e6",
+      "category": "trial.write",
+      "sha256": "3ee4a04b8372cbadadb371c09efed03865ce866c2a84e959c675ea921d47946b",
+      "draft": "留存草稿-d38-42",
+      "grantsUnchanged": true
+    },
+    {
+      "phase": "rollback",
+      "id": "probe-283371ab6d274fd489662d203875a3e6",
+      "category": "trial.repeat",
+      "sha256": "9a5900872cccbf3338b2bcbb4d7d51b937997c83befa3eadc771cae8a41a3165",
+      "draft": "留存草稿-d38-42",
+      "grantsUnchanged": true
+    }
+  ],
+  "executedAfterRollback": true,
+  "after": "834025c8ed2075254c22f5c987f716bc077a06e0560b98d7ad2f5dcdb5087989"
+}

@@ -35,9 +35,9 @@ async function run(wc){
   };
   const invoke=(op,value)=>js('window.devkitPlugins.request('+JSON.stringify(op)+','+JSON.stringify(value??null)+')');
   const snapshot=()=>invoke('snapshot');
-  const load=async dir=>{
+  const load=async (dir,select=e=>e.id.startsWith('probe-'))=>{
     const source=path.join(packages,dir);
-    const item=JSON.parse(fs.readFileSync(path.join(source,'official-plugins.json'))).plugins.find(e=>e.id.startsWith('probe-'));
+    const item=JSON.parse(fs.readFileSync(path.join(source,'official-plugins.json'))).plugins.find(select);
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(source,item.filename)]});
     const preview=await invoke('preview-import');
     assert.equal(await invoke('import',{...preview,confirmSchedule:true}),item.id);
@@ -76,5 +76,24 @@ async function run(wc){
   await js(run+'.click()');
   await wait('document.querySelector(".task-pane:not([hidden]) .output-card")?.innerText.includes('+JSON.stringify(sample.repeat(2))+')');
   check.executedAfterRollback=true;
+  const styled=e=>e.id==='geography';
+  const links='[...document.querySelectorAll("link[data-revision]")].filter(l=>l.href.includes("/assets/geography/ui.css"))';
+  const verifyStyle=async (step,item)=>{
+    await wait(item ? links+'.length===1 && '+links+'[0].sheet && '+links+'[0].dataset.revision==='+JSON.stringify(item.sha256) :
+      links+'.length===0 && ![...document.styleSheets].some(s=>s.href?.includes("/assets/geography/ui.css"))');
+    (check.styles??=[]).push({step,revision:item?.sha256??null});
+  };
+  const originalStyle=await load('original',styled);
+  await verifyStyle('install',originalStyle);
+  const patch=await load('patch',styled);
+  await verifyStyle('upgrade',patch);
+  await invoke('disable',originalStyle.id);
+  await verifyStyle('disable');
+  await invoke('enable',originalStyle.id);
+  await verifyStyle('enable',patch);
+  await invoke('rollback',(await snapshot()).plugins.find(styled));
+  await verifyStyle('rollback',originalStyle);
+  await invoke('uninstall',originalStyle.id);
+  await verifyStyle('uninstall');
 }
 require(path.join(asar,'main.cjs'));

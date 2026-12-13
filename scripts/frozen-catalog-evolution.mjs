@@ -71,6 +71,26 @@ try {
     steps.push({op,id,category:item.category,label:item.categoryName,filters,hash:item.sha256,outcomes});
   };
   for (const [op,pkg] of [['install',initial],['rename',rename],['merge',merge]]) {
+    if (op==='rename') {
+      await store.withPlugin(id, async () => {
+        for (const change of [()=>store.importFile(pkg.file),()=>store.change(id,'uninstall'),()=>store.change(id,'disable')])
+          await assert.rejects(change(),/正在处理任务/);
+        const fn=await import(pathToFileURL(store.publicFile(id,'tool.js')));
+        assert.equal(fn.default('active'),'activeactive');
+      });
+      const duplicate={schema:2,plugins:[initial.item,initial.item]};
+      const proof={...duplicate,signature:sign(null,Buffer.from(JSON.stringify(duplicate)),privateKey).toString('base64')};
+      assert.throws(()=>validateCatalog(proof,publicKey),/duplicate platform|重复/);
+      const bytes=await readFile(pkg.file);
+      const corrupted=Buffer.from(bytes);
+      corrupted[0]^=1;
+      await writeFile(pkg.file,corrupted);
+      await assert.rejects(store.importFile(pkg.file),/校验失败/);
+      assert.equal(store.current(id).sha256,initial.item.sha256);
+      await writeFile(pkg.file,bytes);
+      steps.push({op:'runtime',busyRejected:['upgrade','uninstall','disable'],duplicateRejected:true,
+        damagedRejected:true,originalRetained:initial.item.sha256});
+    }
     await store.importFile(pkg.file);
     await check(op,pkg,pkg===merge?[merged,original,secondary]:[original]);
   }

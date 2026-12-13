@@ -11,9 +11,14 @@ module.exports=async ({w,js,wait,snapshot,events,capture})=>{
   const click=s=>js(q(s)+'.click()');
   const active='document.documentElement.dataset.themeStyle';
   const prefs='JSON.parse(localStorage.getItem("devkit:preferences"))';
-  async function reload(){
+  async function reload(hasTestDraft=false){
     const loaded=once(w.webContents,'did-finish-load');
     w.webContents.reload();
+    if(hasTestDraft){
+      // Only this disposable profile contains the draft created above.
+      await wait(q('.confirm-dialog[open] .confirm-discard'),'test draft reload guard');
+      await click('.confirm-dialog[open] .confirm-discard');
+    }
     await loaded;
     await wait(q('.smart-open textarea'),'workbench');
   }
@@ -49,17 +54,11 @@ module.exports=async ({w,js,wait,snapshot,events,capture})=>{
   await draft();
   events.push({draft:true,retry:true});
   // A pair of non-clean exits is represented by its persisted startup journal.
-  await js('localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(JSON.stringify({attempts:2,names:[theme.id]}))+')');
   // Clean reload normally clears the marker. Recreate it at document start once.
-  const dbg=w.webContents.debugger;
-  dbg.attach('1.3');
-  try{
-    const source='localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(JSON.stringify({attempts:2,names:[theme.id]}))+')';
-    const {identifier}=await dbg.sendCommand('Page.addScriptToEvaluateOnNewDocument',{source});
-    await reload();
-    await dbg.sendCommand('Page.removeScriptToEvaluateOnNewDocument',{identifier});
-    await wait(status+'?.textContent.includes('+JSON.stringify(theme.id)+') && '+active+'==="default"','interrupted boot fallback');
-  }finally{dbg.detach()}
+  const journal=JSON.stringify({attempts:2,names:[theme.id]});
+  await js('window.addEventListener("pagehide",()=>localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(journal)+'),{once:true})');
+  await reload(true);
+  await wait(status+'?.textContent.includes('+JSON.stringify(theme.id)+') && '+active+'==="default"','interrupted boot fallback');
   await click('.appearance-recovery button:last-child');
   await wait('!'+status+' && '+prefs+'.themeStyle==="default"','permanent disable');
   await reload();
