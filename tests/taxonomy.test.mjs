@@ -84,3 +84,17 @@ test('C09 same source record, different results',()=>{
   checkExamples([['inspect','task.lookup'],['diagnose','task.analyze'],['compliance','task.verify'],['restore','task.protect']],
     {'task.lookup':['inspect'],'task.analyze':['diagnose'],'task.verify':['compliance'],'task.protect':['restore']});
 });
+
+test('C07 a rename, merge and split resolve only the affected entries without reassigning stable keys',()=>{
+  const v=structuredClone(vocabulary);
+  const before=entries(mock).map(e=>e.key);
+  const [a,b]=entries(mock).map(e=>e.category);
+  for (const [id,replacements] of [['task.split',[a,b]],['task.renamed',['task.split']],['task.merged',[a]]])
+    v.categories[id]={...v.categories[a],id,status:'deprecated',replacements};
+  checkVocabulary(v.categories,true);
+  const item={...mock,translations:classify(mock,v)};
+  assert.deepEqual(entries(item).map(e=>e.key),before);
+  for(const previous of ['task.split','task.renamed']) assert.deepEqual(filterCatalog([item],{categories:[previous]})[0].matches.map(e=>e.key),before);
+  assert.deepEqual(filterCatalog([item],{categories:['task.merged']})[0].matches.map(e=>e.key),before.slice(0,1));
+  assert.deepEqual(filterCatalog([mock],{categories:['task.renamed']}),[]);
+});

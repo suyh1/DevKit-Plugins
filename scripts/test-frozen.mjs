@@ -124,7 +124,66 @@ try {
   }
   await store.change(id,'uninstall');
   assert.deepEqual(store.list(),[]);
+  // C07 and C10 use an isolated, signed catalog with no public network.
+  // Keep the same package identity while changing only its display metadata.
+  let catalog;
+  const preview=configureOfficialPlugins(path.join(temp,'catalog-profile'),{catalogFile:undefined,publicKey,
+    fetchPackage:async url=>{
+      assert.ok(url.endsWith('/official-plugins.json'));
+      return new Response(catalog);
+    }});
+  let invoked=false;
+  const outcomes=[];
+  async function checkDenied() {
+    await assert.rejects(preview.invoke(id,'repeat','data',{surface:'portal',
+      session:()=>({principal:'reader',allows:()=>false}),audit:event=>outcomes.push(event.outcome)},
+      ()=>{invoked=true}),/未获授权/);
+    assert.equal(invoked,false);
+  }
+  const classifications=[];
+  async function classify(version,category,name,aliases) {
+    const manifest={...fresh,version,category,name,categoryName:name,categoryEn:category,tags:['example'],
+      translations:{categoryAliases:{[category]:aliases}},
+      permissions:[{id:'repeat',label:'复写',risk:'write'}],actions:[{id:'repeat',permission:'repeat',scope:'own',
+        entry:fresh.primaryEntry,write:true,surfaces:['portal'],maxBytes:100}]};
+    const archive=await pack(temp,manifest,{'tool.js':'export default (text,times)=>text.repeat(times)'});
+    const item={...manifest,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename};
+    const data={schema:2,plugins:[item]};
+    catalog=JSON.stringify({...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')});
+    return item;
+  }
+  const initial=await classify('1.0.0','trial.repeat','复写',['trial.old']);
+  await preview.check();
+  await preview.importFile(path.join(temp,initial.filename));
+  const registration=preview.snapshot().registry;
+  await checkDenied();
+  const updated=await classify('1.0.1','trial.renamed','文本复制',['trial.old','trial.repeat','trial.merged']);
+  const [offer]=await preview.check();
+  assert.equal(offer.category,updated.category);
+  assert.equal(preview.current(id).category,initial.category);
+  assert.deepEqual(preview.snapshot().registry,registration);
+  await checkDenied();
+  await preview.change(id,'disable');
+  await preview.check();
+  assert.equal(preview.current(id),undefined);
+  await preview.importFile(path.join(temp,updated.filename));
+  assert.equal(preview.current(id),undefined);
+  await preview.change(id,'enable');
+  assert.deepEqual(preview.snapshot().registry,registration);
+  const {filterCatalog}=await import(pathToFileURL(path.resolve(runtime,'shared/plugin-contract-v2.mjs')));
+  for(const category of ['trial.renamed','trial.repeat','trial.old','trial.merged']){
+    const matches=filterCatalog([preview.current(id)],{categories:[category]});
+    assert.equal(matches[0].key,'suyh1/'+id);
+    classifications.push({category,key:matches[0].matches[0].key});
+  }
+  await checkDenied();
+  await preview.change(id,'rollback');
+  assert.equal(preview.current(id).sha256,initial.sha256);
+  await checkDenied();
+  await preview.change(id,'uninstall');
+  assert.deepEqual(preview.snapshot().revisions,{});
+  const taxonomy={classifications,outcomes,disabledOnRefresh:true,rollback:initial.sha256};
   const after=await hashes();
   assert.deepEqual(after,before);
-  console.log(JSON.stringify({before,installs,audit,portal,visual,after},null,2));
+  console.log(JSON.stringify({before,installs,audit,portal,visual,taxonomy,after},null,2));
 } finally { await rm(temp,{recursive:true,force:true}); }

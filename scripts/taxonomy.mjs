@@ -33,6 +33,25 @@ export function classify(spec, vocabulary) {
     requireId('categories',entry.category);
     entry.domains.forEach(d=>requireId('domains',d));
   }
+  // Publish only the predecessor keys that resolve to this package's
+  // current entries. A split can resolve to several different leaves.
+  const seen = new Set();
+  function follow(previous, key) {
+    if (seen.has(key)) return;
+    seen.add(key);
+    const record = vocabulary.categories[key];
+    if (!record) throw Error('Unknown replacement: '+key);
+    if (record.status === 'active') {
+      if (Object.hasOwn(translations.categories ?? {}, key))
+        ((translations.categoryAliases ??= {})[key] ??= []).push(previous);
+      return;
+    }
+    for (const next of record.replacements ?? []) follow(previous,next);
+  }
+  for (const row of Object.values(vocabulary.categories)) if (row.status==='deprecated' && row.parent) {
+    seen.clear();
+    follow(row.id,row.id);
+  }
   for (const tag of spec.tags ?? []) requireId('tags',tag);
   for (const group of Object.keys(spec.contributes)) requireId('entry-groups',group);
   return translations;
