@@ -1,0 +1,36 @@
+Windows x64 · Node.js 24.14.1 · DevKit ba7babb + DevKit-Plugins 0a0cd46
+npm run dev:plugins -- --smoke --changed
+code-format · 已运行「前端代码格式化」示例
+code-format · 390px 和 1360px 下均可见且无横向溢出
+svg-optimize · 已运行「SVG 图像优化」示例
+svg-optimize · 390px 和 1360px 下均可见且无横向溢出
+source-map · 已运行「Source Map 堆栈定位」示例
+source-map · 390px 和 1360px 下均可见且无横向溢出
+cpu-profile · 已运行「CPU 采样火焰图」示例
+cpu-profile · 390px 和 1360px 下均可见且无横向溢出
+bundle-size · 已运行「构建体积归因」示例
+bundle-size · 390px 和 1360px 下均可见且无横向溢出
+geo-coordinates · 已运行「经纬度工具」示例
+geo-coordinates · 390px 和 1360px 下均可见且无横向溢出
+coord-convert · 已运行「多坐标系离线转换」示例
+coord-convert · 390px 和 1360px 下均可见且无横向溢出
+geojson-map · 已运行「GeoJSON 离线地图」示例
+geojson-map · 390px 和 1360px 下均可见且无横向溢出
+thread-dump · 已运行「Java 线程栈分析」示例
+thread-dump · 390px 和 1360px 下均可见且无横向溢出
+gc-pauses · 已运行「GC 停顿时间线」示例
+gc-pauses · 390px 和 1360px 下均可见且无横向溢出
+jar-inspect · 已运行「JAR 内容检查」示例
+jar-inspect · 390px 和 1360px 下均可见且无横向溢出
+maven-path · 已运行「Maven 依赖来源」示例
+maven-path · 390px 和 1360px 下均可见且无横向溢出
+mybatis-sql · 已运行「MyBatis 日志还原 SQL」示例
+mybatis-sql · 390px 和 1360px 下均可见且无横向溢出
+pg-plan · 已运行「PostgreSQL 执行计划」示例
+pg-plan · 390px 和 1360px 下均可见且无横向溢出
+sql-dialect · 已运行「多数据库 SQL 方言转换」示例
+sql-dialect · 390px 和 1360px 下均可见且无横向溢出
+ddl-impact · 已运行「DDL 变更风险与锁表评估」示例
+ddl-impact · 390px 和 1360px 下均可见且无横向溢出
+proto-diff · 已运行「Protobuf 字段兼容性」示例
+proto-diff · 390px 和 1360px 下均可见且无横向溢出
