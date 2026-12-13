@@ -18,7 +18,9 @@ export async function exercisePortal(runtime, plugins, temp) {
   const original = path.join(source,'original.txt');
   await writeFile(original,'original');
   const pluginServices = createPluginServices({plugins,directory,managers:{lan:()=>null,profile:true}});
-  const host = await createProjectHost(await createProjectStore(directory), path.join(runtime, 'dist'), {pluginServices});
+  const store = await createProjectStore(directory);
+  try {
+  const host = await createProjectHost(store, path.join(runtime, 'dist'), {pluginServices});
   const listener = createServer();
   listener.listen(0,'127.0.0.1');
   await once(listener,'listening');
@@ -82,5 +84,8 @@ export async function exercisePortal(runtime, plugins, temp) {
     assert.deepEqual(await request(alice,'remove-output',product),{removed:true});
     assert.equal(await readFile(original,'utf8'),'original');
     return report;
-  } finally { await host.stop(); await pluginServices.close(); }
+  } finally { await host.stop(); }
+  } finally {
+    try { await pluginServices.close(); } finally { await store.close(); }
+  }
 }

@@ -29,13 +29,14 @@ try {
     desktop:[{group:'tools',id,commands:['复写'],action:'复写输入',fields:[{key:'times',label:'次数',default:'2',min:1,max:4}]}]};
   const installs=[];
   async function install(manifest, files) {
-    const archive=await pack(temp,manifest,files);
+    const attempt=await mkdtemp(path.join(temp,'attempt-'));
+    const archive=await pack(attempt,manifest,files);
     const {entry,entryEn,input,inputEn,output,outputEn,...summary}=manifest;
     const item={...summary,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename};
     const proof={schema:2,plugins:[item]};
     const signature=sign(null,Buffer.from(JSON.stringify(proof)),privateKey).toString('base64');
-    await writeFile(path.join(temp,'official-plugins.json'),JSON.stringify({...proof,signature}));
-    await store.importFile(path.join(temp,archive.filename));
+    await writeFile(path.join(attempt,'official-plugins.json'),JSON.stringify({...proof,signature}));
+    await store.importFile(path.join(attempt,archive.filename));
     assert.equal(store.current(item.id).sha256,archive.sha256);
     installs.push({id:item.id,version:item.version,sha256:archive.sha256});
   }

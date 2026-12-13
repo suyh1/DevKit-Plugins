@@ -19,6 +19,32 @@ const full=createPluginRegistry(plugins);
 assert.ok(!plain.sharing['dev-docs'].description.includes('Linux'));
 assert.ok(full.sharing['dev-docs'].description.includes('Linux'));
 assert.equal(Object.keys(full.sharing).length,18);
+// Preserve all default-deny assertions formerly embedded in the host's policy test.
+const {emptySharingServices}=await import(pathToFileURL(path.join(host,'shared/sharing.mjs')));
+const grants=emptySharingServices(full.sharing);
+assert.deepEqual(Object.fromEntries(Object.keys(full.sharing).map(id=>[id,grants[id]])),{
+    knowledge: { enabled: false, edit: false },
+    'dev-docs': { enabled: false, edit: false },
+    'project-todos': { enabled: false, edit: false },
+    git: { enabled: false, edit: false, sync: false },
+    'project-archive': {enabled:false,create:false,download:false},
+    mock: { enabled: false, edit: false },
+    relay: { enabled: false, edit: false, control: false },
+    whiteboard: { enabled: false, edit: false },
+    'db-workbench': { enabled: false, edit: false, query: false, write: false },
+    containers: { enabled: false, edit: false, control: false },
+    'cron-jobs': { enabled: false, edit: false, control: false },
+    'env-vault': { enabled: false, edit: false, reveal: false },
+    runbooks: { enabled: false, edit: false, run: false },
+    'audit-release': { enabled: false, edit: false },
+    'traffic-proxy': { enabled: false, edit: false, control: false },
+    'incident-blackbox': { enabled: false, edit: false, capture: false },
+    'protocol-lab': { enabled: false, edit: false, connect: false },
+    'fleet-radar': { enabled: false, edit: false, scan: false },
+});
+const {sharingFromEnvironment}=await import(pathToFileURL(path.join(host,'server/sharing-environment.mjs')));
+const applied=sharingFromEnvironment({DEVKIT_SHARE_PROJECT_TODOS:'true',DEVKIT_PROJECT_TODOS_EDIT:'true'},{},full.sharing);
+assert.deepEqual(applied['project-todos'],{enabled:true,edit:true});
 for(const row of Object.values(full.sharing)) assert.ok(row.readLabel && row.description && row.guide,row.id);
 const ids=new Set([...Object.keys(createPluginRegistry([]).workspaces),...plugins.flatMap(p=>p.contributes.workspaces??[])]);
 for(const p of plugins)for(const e of p.desktop??[])for(const ref of e.guide?.related??[])

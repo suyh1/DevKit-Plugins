@@ -178,3 +178,9 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 - 使用 `useInputSeed` 接收总览带入的文本。自行接收输入的组件应在处理后调用 `seed.consume?.()`，避免取消后重新挂载时再次弹出相同输入。
 
 用 `node --test tests/workspace-draft.test.mjs tests/env-vault.test.mjs` 检查组件替换、权限收回、保存和重试。另在宿主运行 `node scripts/smoke-portal.mjs --plugins-only` 验证共享页在慢网、断连、重登和停用后的状态。
+
+### 共享与宿主边界
+
+共享栏目以签名包的权限和入口授权为准。独立服务将栏目名和权限名转换成大写并将连字符改成下划线，按 `DEVKIT_SHARE_<栏目>` 和 `DEVKIT_<栏目>_<权限>` 读取布尔值。项目打包使用 `DEVKIT_PROJECT_ARCHIVE_CREATE` 与 `DEVKIT_PROJECT_ARCHIVE_DOWNLOAD`。配置变量重名时拒绝启动，无法映射的旧权限保持关闭。
+
+执行 `npm run build` 后设置 `DEVKIT_HOST_REPO` 并执行 `npm run test:host`。它会从候选声明扫描宿主新增的业务分派、资源选择器、权限和反向导入。`npm run audit:host` 会对所有存量命中返回非零状态。迁移基线保存在 tests/host-migration-debt.json，含代码指纹和次数。清除相应代码后缩减指纹，不能通过添加指纹放行新增业务。
