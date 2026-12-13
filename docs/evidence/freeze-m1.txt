@@ -1,0 +1,4 @@
+✓ built in 887ms
+Built DevKit_ProjectCenter_3.7.0_node24.zip: 3205211 bytes, SHA256 ad9c2f615b52f9be06262d6afe4792d82ecbbc5198dac7fd54027a9e6bfe97da
+      Tests  299 passed | 394 skipped (693)
+跳过插件联调。没有找到插件仓库。

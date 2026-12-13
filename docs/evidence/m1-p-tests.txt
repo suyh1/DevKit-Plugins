@@ -1,0 +1,46 @@
+✓ built in 144ms
+ℹ tests 101
+ℹ pass 101
+ℹ fail 0
+ℹ skipped 0
+      Tests  103 passed (103)
+临时宿主已启用 excel@1.2.0  SHA-256 162ae921cc2ed641345a1df6b8e9c56e080a605830cb9397ceb9014548137f5e
+临时宿主已启用 font-inspector@1.2.0  SHA-256 4ba9fd0f073a13e53bfbeef217bdca1975ce4a384d834ad8d3bad2d396f8ea8d
+临时宿主已启用 linux-manual@1.2.0  SHA-256 49160bc8b2c49c5a30c08ddcbca32168e3bde1c12bb0761587956f726caa2432
+临时宿主已启用 parquet@1.2.0  SHA-256 aed41a2fde69684a88939f7cf71fcb3b2e2230bbf5ead396465744c4fd513595
+临时宿主已启用 sqlite-viewer@1.2.0  SHA-256 87b332aa7750366ad7d42563055200c4ad52353466610828cad0ebc552222281
+临时宿主已启用 mermaid@1.2.0  SHA-256 ec9b6d321f1994f91bea7472834b4062d36d096f2c3f91e18e23bacfd818d1f0
+临时宿主已启用 mock-data@1.2.0  SHA-256 6fda70c7145544cd21a7c4517c5675e9fbf7e58e7e107ce3ee4f50e353255922
+临时宿主已启用 code-format@1.2.0  SHA-256 a6d1e054e67937731c86f75f3d1319b2e3b6446ad015fbe932345fbd7a8786e6
+临时宿主已启用 image-tools@1.2.0  SHA-256 6f4aa9886ed3d8ec295428cc06e454a7674a8744bd33a7c557ba18abb00aa257
+临时宿主已启用 project-archive@1.2.0  SHA-256 3517ce2e7a2fdacab88632e9f2b9df86c40e1a966922611bdfd9241029c8ec44
+临时宿主已启用 svg-optimizer@1.2.0  SHA-256 65a8c6d847a7e0a1b6e29b2f6aef1d011c566c829c0a03bd5700c880517191d3
+临时宿主已启用 frontend-performance@1.2.0  SHA-256 465010ab3defddb19d4e654fa82dd8ee79a06b7cf3207d5b47632057525d5480
+临时宿主已启用 geography@1.2.0  SHA-256 ca361e72a40db4a91c92cd4548db39eae45650ee7a150ca670114a0bac5f1d62
+临时宿主已启用 incident-blackbox@1.2.0  SHA-256 a32129d6fe0c4a134648ba603a2ea683fce934bf8201b09ef834121e1e54e7ac
+临时宿主已启用 java-diagnostics@1.2.0  SHA-256 da8d106b3d7f362bae3ac751f38113e4bf4c90958b562601e9665712be5264fc
+临时宿主已启用 sql-analysis@1.2.0  SHA-256 0c6d46bc36b434f0625dc524ed6c0000b38258046df018b9cfc5d8e1990842fa
+临时宿主已启用 fleet-radar@1.2.0  SHA-256 a656410a9230584ecdde8cc80ab8625557371bc0bd42d05471e96c93f5f03be8
+临时宿主已启用 protobuf@1.2.0  SHA-256 0063dc3a5de4eb6682c22eaebbff2a5f3927c5cb078fc3786e03d1f266b9d0f9
+临时宿主已启用 protocol-lab@1.2.0  SHA-256 60631f338f9f06271a9f5bfc4c876bf9c618866f26dc643805323125cf5ff748
+临时宿主已启用 traffic-proxy@1.2.0  SHA-256 1ab294679111d48d96cccd8c0eb1939f2a13181e20486db930308ba9d3ce6619
+临时宿主已启用 file-transfer@1.2.0  SHA-256 ee981ae410ede3e9286a7200f6f73ff9b52d0becc1235c91e263faaf3ca1e781
+临时宿主已启用 relay@1.2.0  SHA-256 8371c6ebe20175f903c35c20dba5fb1aece56d0ff3ed2a4f96d93955a9fce4ec
+临时宿主已启用 remote-desktop@1.2.0  SHA-256 b513efeeda6de07a0d8acb9a793d109f6543d93fe7315c44ff2e29d77ad5a69f
+临时宿主已启用 telnet@1.2.0  SHA-256 38ebc13ca06cfe982b165fdd82bd4a4d293429226b2589a272ece80cd2e80c99
+临时宿主已启用 audit-release@1.2.0  SHA-256 5fba37bd0fccb37c79fed427a787e85da2bd0a78aae60df3de7a26a75efe0647
+临时宿主已启用 db-workbench@1.2.0  SHA-256 fe6e28d6ad62a45246e76808743394e429a5673431f960bf52bd3a1925165891
+临时宿主已启用 documents@1.2.0  SHA-256 94a1a0201579610d056055b4f02dc85793c2d196980c38f9ecb1d72b4c5acad1
+临时宿主已启用 git@1.2.0  SHA-256 45fa2518896801496c6b9bb62677340177946d6a9b49699f81df61c3b72cd7dc
+临时宿主已启用 project-todos@1.2.0  SHA-256 4b157e1523adb80044bd1fe56a05d5cc9112b7377112710558d661ff9b165bc3
+临时宿主已启用 whiteboard@1.2.0  SHA-256 81055b6233d8fe88edbd55a8da752bdcb6e924b39af319e8e2363afb4c0d2625
+临时宿主已启用 containers@1.2.0  SHA-256 01c8b86ad3a92aa4c51dc6b4e50b74422774b888eb4b38adaae8492d8e787bef
+临时宿主已启用 cron-jobs@1.2.0  SHA-256 a8f2e6cf12ebe4969d6c8eb6d185ff73d651cc79068776cf36d2e5b95e26ab98
+临时宿主已启用 runbooks@1.2.0  SHA-256 9b9c7eadc3ebc1f61790355c853fe62192578d91e9f9ce472f5b0d8b02b343bb
+临时宿主已启用 env-vault@1.2.0  SHA-256 98c116559fa03245bb4e9341b7e81b7b1b00fbdfd248ef165099ef6195db0853
+临时宿主已启用 task-search@1.2.0  SHA-256 ababd7efad8996d0bd19e5452f3c6c7a4f287b249f7cbbf47d4e41a714f423e2
+临时宿主已启用 terminal-tools@1.2.0  SHA-256 3a7a1a815b0c05ca0ddf053326e4e7cf37a9162095f118e7af72be74283a7dc5
+临时宿主已启用 serial-driver-win32-x64@1.2.0  SHA-256 abbe796a517f57ef4a2a59ffc27be1c29cb8d916f9c0300298c3f75472e3d49d
+临时宿主已启用 ssh-node-win32-x64@1.2.0  SHA-256 99ff9c3afd4bb55a5c77c8e2b6ba5eba1478090a2c17f04a8471714c0f2a6572
+临时宿主已启用 ssh-node-linux-x64@1.2.0  SHA-256 3085d8822d00961eaade2c79551e47118279c89fd12ad7dcc27ca8dcdc0b40b7
+临时宿主已启用 ssh-node-linux-arm64@1.2.0  SHA-256 b016fe09557f9a6396d63fc2132da861258830b23b530711d5cd255b8f24bbe7

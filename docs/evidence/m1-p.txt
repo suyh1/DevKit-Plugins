@@ -1,0 +1,7 @@
+✓ built in 155ms
+Checked 52 workspace type declarations against DevKit
+DevKit accepted 43 plugin contracts across 4 platforms.
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0

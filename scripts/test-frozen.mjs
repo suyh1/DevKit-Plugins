@@ -1,0 +1,77 @@
+// Use an extracted, read-only standalone service built from the same commit as the desktop.
+import assert from 'node:assert/strict';
+import {generateKeyPairSync, sign, randomUUID} from 'node:crypto';
+import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import JSZip from 'jszip';
+import {digest,pack} from '../sdk/package.mjs';
+
+const [runtime,...artifacts] = process.argv.slice(2);
+if (!runtime || artifacts.length < 3) throw Error('Expected extracted service, setup, app.asar and service ZIP');
+const server = path.resolve(runtime,'server/official-plugins.mjs');
+const hashes = async () => Promise.all([...artifacts,server].map(async f=>({name:path.basename(f),sha256:digest(await readFile(f))})));
+const before = await hashes();
+const {createOfficialPluginStore} = await import(pathToFileURL(server));
+const temp = await mkdtemp(path.join(os.tmpdir(),'devkit-independent-'));
+try {
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+  const store = createOfficialPluginStore({directory:path.join(temp,'profile'),publicKey,
+    fetchPackage:()=>assert.fail('No network allowed')});
+  assert.deepEqual(store.list(),[]);
+  const id = 'proof-'+randomUUID().replaceAll('-','');
+  const fresh = {id,logicalId:id,publisher:'suyh1',format:2,kind:'tool',tools:[id],apiVersion:3,capability:'tool-worker-v1',
+    name:'文本复写',nameEn:'Repeat text',description:'按次数复写输入',descriptionEn:'Repeat input',icon:'code',
+    category:'trial.repeat',categoryName:'复写',categoryEn:'Repeat',taxonomyVersion:'2.0',domains:['text'],
+    primaryEntry:'tools/'+id,contributes:{tools:[id]},outcome:'复写文本',platforms:['all'],
+    desktop:[{group:'tools',id,commands:['复写'],action:'复写输入',fields:[{key:'times',label:'次数',default:'2',min:1,max:4}]}]};
+  const installs=[];
+  async function install(manifest, files) {
+    const archive=await pack(temp,manifest,files);
+    const {entry,entryEn,input,inputEn,output,outputEn,...summary}=manifest;
+    const item={...summary,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename};
+    const proof={schema:2,plugins:[item]};
+    const signature=sign(null,Buffer.from(JSON.stringify(proof)),privateKey).toString('base64');
+    await writeFile(path.join(temp,'official-plugins.json'),JSON.stringify({...proof,signature}));
+    await store.importFile(path.join(temp,archive.filename));
+    assert.equal(store.current(item.id).sha256,archive.sha256);
+    installs.push({id:item.id,version:item.version,sha256:archive.sha256});
+  }
+  await install({...fresh,version:'1.0.0'},{'tool.js':'export default (text,times)=>text.repeat(times)'});
+  assert.equal(store.snapshot().registry.tools[id],id);
+  const tool=await import(pathToFileURL(store.publicFile(id,'tool.js')));
+  assert.equal(tool.default('hi',2),'hihi');
+  const data=JSON.parse(await readFile('dist/official-plugins.json'));
+  for (const key of ['mock-data','project-archive']) {
+    const item=data.plugins.find(p=>p.id===key);
+    const bytes=await readFile(path.join('dist',item.filename));
+    assert.equal(digest(bytes),item.sha256);
+    const zip=await JSZip.loadAsync(bytes,{checkCRC32:true});
+    const manifest=JSON.parse(await zip.file('plugin.json').async('string'));
+    const files={};
+    for (const [name,file] of Object.entries(zip.files)) if (name!=='plugin.json') files[name]=await file.async('nodebuffer');
+    await install(manifest,files);
+    const original=store.current(key);
+    const changed=structuredClone(manifest);
+    changed.version='9.0.0';
+    changed.description+='（隔离升级）';
+    changed.desktop[0].commands=[...(changed.desktop[0].commands??[]),'检查独立升级'];
+    await install(changed,files);
+    assert.ok(store.snapshot().desktop.find(e=>e.provider===key).commands.includes('检查独立升级'));
+    assert.equal(store.current(id).version,'1.0.0');
+    await store.change(key,'disable');
+    assert.equal(store.current(key),undefined);
+    assert.ok(!store.snapshot().desktop.some(e=>e.provider===key));
+    await store.change(key,'enable');
+    await store.change(key,'rollback');
+    assert.equal(store.current(key).sha256,original.sha256);
+    await store.change(key,'uninstall');
+    assert.equal(store.current(key),undefined);
+  }
+  await store.change(id,'uninstall');
+  assert.deepEqual(store.list(),[]);
+  const after=await hashes();
+  assert.deepEqual(after,before);
+  console.log(JSON.stringify({before,installs,after},null,2));
+} finally { await rm(temp,{recursive:true,force:true}); }

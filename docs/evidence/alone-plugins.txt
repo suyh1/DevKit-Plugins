@@ -1,0 +1,8 @@
+✓ built in 177ms
+✓ built in 139ms
+ℹ tests 105
+ℹ pass 105
+ℹ fail 0
+ℹ skipped 0
+      Tests  103 passed (103)
+跳过插件联调。../DevKit 未找到宿主目录。../toolkit 未找到宿主目录。

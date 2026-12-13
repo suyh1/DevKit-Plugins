@@ -1,0 +1,11 @@
+✓ built in 800ms
+      Tests  693 passed (693)
+﹣ a failed marker commit restores the exact previous extraction and leaves it usable (0.1245ms) # SKIP
+ℹ tests 29
+ℹ pass 28
+ℹ fail 0
+ℹ skipped 1
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+ℹ skipped 0

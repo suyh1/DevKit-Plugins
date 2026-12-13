@@ -43,7 +43,67 @@
         "项目文件打包",
         "把代码目录打成压缩包",
         "选个项目压缩成 ZIP"
-      ]
+      ],
+      "readLabel": "已有打包任务与成品信息",
+      "guide": {
+        "id": "project-archive",
+        "tagline": "按项目和排除范围生成归档",
+        "summary": "选择共享主机或远程主机上的代码项目，预览排除项并合并打包或为每个项目生成独立压缩包。",
+        "scenarios": [
+          "将六个前端项目合成一个归档，递归排除依赖。",
+          "只排除各项目根层的构建产物，并保存为可重复执行的规则。"
+        ],
+        "prerequisites": [
+          "网页访客使用管理员已授权的来源目录。SSH/SFTP 档案需要已确认的主机指纹。"
+        ],
+        "steps": [
+          {
+            "title": "新建规则",
+            "detail": "新规则的来源为空。在左侧填写规则名称。点「选择目录」，在弹窗中打开授权文件夹，进入项目目录后点「选择此文件夹」。"
+          },
+          {
+            "title": "配置规则",
+            "detail": "选择子项目、格式及排除项，按需选择此规则的成品保存目录。新规则默认保留点目录。"
+          },
+          {
+            "title": "查看成品",
+            "detail": "执行后在同页查看保存位置或下载成品。整体打包直接保存压缩包；分别打包新建一层文件夹，里面的压缩包以项目名命名。压缩包或文件夹名称中的时间采用发起打包时的本地时区。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "复用六项目规则",
+            "summary": "在规则中保存选择、排除深度和格式。",
+            "steps": [
+              "勾选六个项目并保存命名规则。",
+              "下次点运行；加密任务需输入本次密码。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "create",
+            "detail": "创建打包、预览和管理自己的规则。"
+          },
+          {
+            "key": "download",
+            "detail": "下载所属任务的成品。"
+          }
+        ],
+        "storage": "规则随主机配置保存，临时成品保留 24 小时。",
+        "tips": [
+          "分卷 ZIP 须收齐所有卷并从 .zip 打开。"
+        ],
+        "related": [
+          "file-shares",
+          "lan-hosts"
+        ],
+        "keywords": [
+          "源码",
+          "分卷",
+          "加密 ZIP"
+        ]
+      }
     }
   ],
   "kind": "workspace",
@@ -56,5 +116,19 @@
   "input": "本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置",
   "inputEn": "Authorized local or remote directories, projects, exclusions, archive format and destination",
   "output": "文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包",
-  "outputEn": "A file and size preview, plus ZIP or tar.gz archives for saving or authorized download"
+  "outputEn": "A file and size preview, plus ZIP or tar.gz archives for saving or authorized download",
+  "permissions": [
+    {
+      "id": "create",
+      "label": "创建打包",
+      "detail": "浏览项目、保存规则和执行打包。",
+      "risk": "write"
+    },
+    {
+      "id": "download",
+      "label": "下载成品",
+      "detail": "下载所属任务生成的归档或分卷。",
+      "risk": "read"
+    }
+  ]
 }

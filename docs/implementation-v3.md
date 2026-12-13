@@ -12,19 +12,19 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 
 |编号|章节与任务|责任仓库|负责人|依赖|状态|代码 SHA|环境|实测|证据|阻塞|
 |---|---|---|---|---|---|---|---|---|---|---|
-| C01 | 附录 B 导入完整基线，按四个平台和远程目标切换 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| C02 | 附录 B 在“创作与生成”和“测试与验证”分别检索 Mock，再同时选择两项 | 插件 | Codex | M02 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| C01 | 附录 B 导入完整基线，按四个平台和远程目标切换 | 插件 | Codex | M04 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 43/58/38/53 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
+| C02 | 附录 B 在“创作与生成”和“测试与验证”分别检索 Mock，再同时选择两项 | 插件 | Codex | M02 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 生成、模拟、合并去重 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
 | C03 | 附录 B 录入以 AI 或普通算法实现的两个语音转文字插件，另录入一个仅供调用的识别引擎 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | C04 | 附录 B 录入屏幕朗读扩展、音频文件转写工具、设备驱动、离线词典资源 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | C05 | 附录 B 录入生成设计图的工具、配色主题、侧边导航和只显示业务指标的卡片 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| C06 | 附录 B 输入未登记领域、错误分类、重复平台包、无效主入口、未声明的入口覆盖、循环替代关系 | 插件 | Codex | M01 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| C06 | 附录 B 输入未登记领域、错误分类、重复平台包、无效主入口、未声明的入口覆盖、循环替代关系 | 插件 | Codex | M01 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 非法领域、分类、入口、重复平台及替代环 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
 | C07 | 附录 B 在冻结的旧宿主中安装带新分类的签名离线包，执行改名、合并、拆分和回退 | 插件 | Codex | M01 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| C08 | 附录 B 同一插件的两个入口分别声明不同领域和不同类别，交叉选择不在同一入口上的条件 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| C08 | 附录 B 同一插件的两个入口分别声明不同领域和不同类别，交叉选择不在同一入口上的条件 | 插件 | Codex | M04 | 待验收 | b6d666c | Windows x64 · Node 24.14.1 | 同入口交叉筛选与可见性 | [用例](../tests/taxonomy.test.mjs) | 待最终冻结版本重验，含商店及深链接 |
 | C09 | 附录 B 用相同输入分别查阅记录、诊断成因、验证合规、执行恢复 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | C10 | 附录 B 仅更换分类、标签和商店展示名，再尝试调用未授权操作 | 插件 | Codex | M01 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M00 | 七 建立台账 | 插件 | Codex | 不适用，首项 | 待验收 | d5ab44cdaee118d4030ff98b817e92d40de2bb8c | Windows x64 | 43/58/38/53，11 可选 | [归属](v3-ownership.md) | 词法扫描需逐项排除普通词 |
-| M01 | 七 统一注册 | 两仓 | Codex | M00 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| M02 | 七 打通两个代表插件 | 两仓 | Codex | M01 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| M01 | 七 统一注册 | 两仓 | Codex | M00 | 进行中 | DevKit 26bbd08 / 插件 b6d666c | Windows x64 · Node 24.14.1 | 目录、离线、回滚、跨仓与界面分项通过 | [联调](evidence/m1-smoke.txt) | 权限端到端、依赖图、同名入口与完整 SDK 仍待验证 |
+| M02 | 七 打通两个代表插件 | 两仓 | Codex | M01 | 进行中 | 待填 | Windows x64 · Node 24.14.1 | 临时版升级与回退已运行 | [冻结记录](evidence/frozen-m01.json) | 待验收业务权限与访客界面 |
 | M03 | 七 试点主题和 UI | 两仓 | Codex | M02 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
@@ -79,7 +79,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | T09 | 六 北欧极光 | 插件 | Codex | M03 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | T10 | 六 赛博终端 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | T11 | 六 落日余晖 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待验收 | 26bbd08 / b6d666c | Windows x64 · Node 24.14.1 | 服务 ZIP 内加载随机新工具，复写文本成功，升级前后五份 SHA-256 相同 | [冻结记录](evidence/frozen-m01.json) | 独立桌面安装和访客网页闭环待验 |
 | V02 | 八 打包插件增加删除成品权限 | 两仓 | Codex | M02 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V03 | 八 Mock 修改条数，图片插件增加格式 | 两仓 | Codex | M02/M05 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V04 | 八 搜索和跨插件跳转 | 两仓 | Codex | M05 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
@@ -89,3 +89,14 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | V08 | 八 异常与授权 | 两仓 | Codex | M03 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V09 | 八 完整生命周期 | 两仓 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V10 | 八 界面和平台 | 两仓 | Codex | M07 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+
+## M01 检查点
+
+- 已核对 [宿主 26bbd08](https://github.com/suyh1/DevKit/commit/26bbd08efe79effc6e08e02e2d60304c33cc4b5e) 与 [插件 b6d666c](https://github.com/suyh1/DevKit-Plugins/commit/b6d666c49880e73c90a779a48a58def586c7aa81)。公共声明 SDK 2.0、签名格式 2 与词表 1.0。保留旧目录兼容路径，私有 SDK 仍待替换。
+- 宿主 npm run build、npm test 693 通过。node --test server/official-plugins.check.mjs server/offline-plugins.check.mjs server/plugin-contract-v2.check.mjs 通过 28，Windows 跳过 1 次标记提交失败模拟。npm run test:release 16 通过。[输出](evidence/m1-h.txt)。两仓 docs:update、docs:check 已执行。宿主首次 test:docs 因夹具漏带公共契约失败 1，修正后通过 8。DEVKIT_TEST_CROSS_REPO 和 DEVKIT_TEST_CROSS_REPO_UI 均设为 1 后 npm run test:dev-plugins 通过 14，无跳过。[输出](evidence/m1-docs2.txt)
+- 插件 npm test 101+103 通过，[posttest](evidence/m1-p-tests.txt) 实际启用 40 包。npm run build、verify -- --development、test:host（DEVKIT_HOST_REPO 指向 toolkit）、test:docs 4 项通过。[四平台契约](evidence/m1-p.txt)。正式校验如期拒绝开发摘要，未写锁。宿主 npm run dev:plugins -- --smoke --changed 启用 40 包，44 个入口通过 390/1360 宽度检查。Linux 两架构和 macOS 仅接口，未作实机结论。
+- 回退目录下 freeze-m1/source 与 alone-plugins/source 由 git archive 分别导出后 npm ci --ignore-scripts。独立构建均成功。[插件](evidence/alone-plugins.txt) 105+103 通过。[宿主](evidence/freeze-m1.txt) 仅 299 通过，394 跳过，两边 posttest 无相邻仓库均跳过。不能认定 M07 通过。
+- 使用同一份 3.7.0 隔离构建。freeze-m1/source/artifacts 下 windows-x64 安装包、desktop-runtime/DevKit-win32-x64 运行目录及 release-3.7.0 服务 ZIP。ZIP 解压至 freeze-m1/extracted。在插件仓库运行 node scripts/test-frozen.mjs <解压目录> <安装包> <app.asar> <服务ZIP> <DevKit.exe>。首次缺少新 Mock 声明，重建插件后完成。直接使用 ZIP 内的 store 和进程内临时公钥，未运行安装向导或用桌面加载此次升级。两个业务包只改变临时版本、说明和命令，尚不能证明删除操作和 Mock 上限变化。
+- M02 首轮出现结果状态初始化顺序错误，宿主构建失败、2 个前端测试失败、Mock Electron 打开失败。修正后复跑。下一步核对两仓 git status，补完动态权限及冻结场景。
+
+首轮云端 [主构建](https://github.com/suyh1/DevKit/actions/runs/49084799083) 与 [四平台](https://github.com/suyh1/DevKit/actions/runs/49084799019) 的 CLI 副本漏带新契约，修正见 DevKit 896aea5efa618e34ff2e9be2ff1b794efa6f183b。node --test server/desktop-plugin-cli.check.mjs 本机复跑 2 项通过。插件[构建](https://github.com/suyh1/DevKit-Plugins/actions/runs/49084818408)成功，发布跳过。M02 修正后主程序 npm run build、npm test 693 和插件 npm test 105+103 通过，双方 posttest 核对 mock-data、project-archive，--smoke --changed 实测 3 个入口通过。

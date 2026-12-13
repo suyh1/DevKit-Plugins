@@ -1,0 +1,73 @@
+{
+  "before": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "c02355076c26f84b2dfe7e60a3a3131299a50778b06086cb5f65a938f5900a5f"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "2114113fb51d14e5a197ab5ef930dbefa771a162ed50058d1e64464f65088ca8"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "ad9c2f615b52f9be06262d6afe4792d82ecbbc5198dac7fd54027a9e6bfe97da"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "bfbf0538bffd7b19290df8717b9a08d22d2a06e45c07228019cb70731f59debb"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "9e443dd0abce453f11c6d64239270a17adfff066a74c993978627c45453054df"
+    }
+  ],
+  "installs": [
+    {
+      "id": "proof-826cfcd6821845799875345552d65384",
+      "version": "1.0.0",
+      "sha256": "ed043cffa4fa04e03107c6a43f79cec9ecc7c75c386077900477941ef450ef4a"
+    },
+    {
+      "id": "mock-data",
+      "version": "1.2.0",
+      "sha256": "84d87c25f85ac92a725415ac984323523a027c276ea8e0fbfadae7828999b626"
+    },
+    {
+      "id": "mock-data",
+      "version": "9.0.0",
+      "sha256": "d790f7ed143bb5b3bc814f4d732f212a6d8fd2254cd09a571dbf583b9bc648c0"
+    },
+    {
+      "id": "project-archive",
+      "version": "1.2.0",
+      "sha256": "4bab772f11ab994185bd3c04996a08600cea657d8d00d7e3960710eaac11ed30"
+    },
+    {
+      "id": "project-archive",
+      "version": "9.0.0",
+      "sha256": "7b54d2ed33c5bf5046567563445cc00b93f90e21e94644d216fb10a0a21027ed"
+    }
+  ],
+  "after": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "c02355076c26f84b2dfe7e60a3a3131299a50778b06086cb5f65a938f5900a5f"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "2114113fb51d14e5a197ab5ef930dbefa771a162ed50058d1e64464f65088ca8"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "ad9c2f615b52f9be06262d6afe4792d82ecbbc5198dac7fd54027a9e6bfe97da"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "bfbf0538bffd7b19290df8717b9a08d22d2a06e45c07228019cb70731f59debb"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "9e443dd0abce453f11c6d64239270a17adfff066a74c993978627c45453054df"
+    }
+  ]
+}

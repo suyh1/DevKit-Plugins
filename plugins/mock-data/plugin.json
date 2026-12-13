@@ -26,8 +26,12 @@
   "capability": "tool-worker-v1",
   "apiVersion": 3,
   "collaboration": true,
-  "service": { "publicRoute": true },
-  "components": ["MockService"],
+  "service": {
+    "publicRoute": true
+  },
+  "components": [
+    "MockService"
+  ],
   "version": "1.2.0",
   "contributes": {
     "workspaces": [
@@ -47,5 +51,157 @@
   "outputEn": "Reproducible Chinese test data as JSON or CSV. APIs use the host’s shared port and permissions, serve matching responses and log calls. Disabling pauses published URLs and keeps routes and datasets.",
   "libraries": [
     "@faker-js/faker"
-  ]
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "编辑与发布模拟接口",
+      "detail": "可维护响应场景、发布或撤下接口，以及更换调用地址。",
+      "risk": "write"
+    }
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "mock-data",
+      "name": "批量 Mock 数据",
+      "description": "从 JSON 示例或常用 Schema 子集生成 1–1,000 份中文测试数据，支持字段规则、固定随机种子和 JSON/CSV 导出。纯本地生成，不是完整 Schema 校验器；规则优先于样本/Schema，最多 100,000 节点、20 层。",
+      "sample": "{\"id\":1,\"name\":\"张三\",\"email\":\"demo@example.com\",\"city\":\"北京\",\"active\":true}",
+      "input": "JSON 示例 / Schema",
+      "output": "批量测试数据",
+      "action": "生成 Mock 数据",
+      "fields": [
+        {
+          "key": "source",
+          "label": "输入来源",
+          "entries": [
+            [
+              "example",
+              "JSON 示例"
+            ],
+            [
+              "schema",
+              "Schema 子集"
+            ]
+          ],
+          "default": "example"
+        },
+        {
+          "key": "count",
+          "label": "记录数量",
+          "min": 1,
+          "max": 1000,
+          "default": "10"
+        },
+        {
+          "key": "seed",
+          "label": "随机种子",
+          "placeholder": "devkit",
+          "default": "devkit"
+        },
+        {
+          "key": "format",
+          "label": "输出格式",
+          "entries": [
+            [
+              "json",
+              "JSON"
+            ],
+            [
+              "csv",
+              "CSV"
+            ]
+          ],
+          "default": "json"
+        },
+        {
+          "key": "rules",
+          "label": "字段规则 JSON",
+          "placeholder": "{\"id\":\"sequence\",\"name\":\"name\"}",
+          "default": "{}"
+        }
+      ],
+      "commands": [
+        "生成 Mock 数据",
+        "生成模拟数据"
+      ]
+    },
+    {
+      "group": "workspaces",
+      "id": "mock",
+      "name": "接口模拟服务",
+      "description": "多场景响应与调用记录",
+      "readLabel": "模拟接口、调用地址和近期记录",
+      "guide": {
+        "id": "mock",
+        "tagline": "局域网 HTTP 接口模拟服务、多场景匹配与共享数据集 CRUD",
+        "summary": "在局域网提供真实可调用的 HTTP Mock 地址。支持手写 JSON、按 Schema/内置业务模板自动生成多条中文测试数据、按请求参数动态切换不同场景，以及共享数据集的增删改查联调。",
+        "scenarios": [
+          "后端接口尚未开发完成，前端先按约定 Schema 配置模拟接口并发起真实 HTTP 请求联调。",
+          "同一接口按请求参数（如 `userId=0` 返回空、`amount>9999` 返回余额不足）切换多套响应场景。",
+          "多个列表/详情/创建/编辑接口共享同一份项目数据集，实现有状态的完整页面联调。"
+        ],
+        "prerequisites": [
+          "发布接口后，客户端直接调用页面展示的局域网 HTTP 地址即可，无需额外配置。"
+        ],
+        "steps": [
+          {
+            "title": "新建或导入模拟接口",
+            "detail": "点击「新建接口」填写路径、方法与响应体，或从「HTTP 调试」直接导入接口定义与响应 Schema，也可以从「HTTP 代理与故障注入」一键转存真实抓包。"
+          },
+          {
+            "title": "配置自动生成或场景分支",
+            "detail": "可在「自动生成」选择订单/用户/商品模板每次动态生成 1–100 条数据；在「场景设置」按路径参数、Query、请求头或请求体字段配置命中条件、状态码和响应延迟。"
+          },
+          {
+            "title": "启用共享数据集（可选）",
+            "detail": "给同一项目的多个接口填相同项目名，启用项目数据集后即可用同一组内存/持久化记录联调增删改查。"
+          },
+          {
+            "title": "发布并观察调用记录",
+            "detail": "勾选发布后复制调用地址给前端/App 使用；在「调用与记录」查看每次请求的耗时与命中原因，支持一键带入「HTTP 调试」重放。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "一键把线上/测试真实接口冻结为离线 Mock",
+            "badge": "高效技巧",
+            "summary": "测试环境经常不稳定或下班关机时，用真实抓包快速生成本地替身。",
+            "steps": [
+              "在「HTTP 代理与故障注入」走一遍正常业务流程。",
+              "在「实时流量」中点选关键接口，点击右上角「一键转存 Mock」。",
+              "回到「接口模拟服务」发布该接口，前端改指向 Mock 地址即可彻底摆脱后端依赖。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看模拟接口与记录",
+            "detail": "浏览已配置接口、调用地址与近期请求命中记录。"
+          },
+          {
+            "key": "编辑与发布模拟接口",
+            "detail": "允许新建、修改、发布/撤下、轮换地址及管理项目数据集。"
+          }
+        ],
+        "storage": "configs/collaboration/ 目录下的模拟接口与数据集文件。",
+        "tips": [
+          "「接口模拟服务」是**直接替代后端**返回预设响应；如果你想保留真实后端、仅对其中个别请求做延迟/报错/字段改写，应使用「HTTP 代理与故障注入」。"
+        ],
+        "related": [
+          "http",
+          "traffic-proxy",
+          "projects"
+        ],
+        "keywords": [
+          "mock",
+          "接口模拟",
+          "场景",
+          "数据集",
+          "联调"
+        ]
+      }
+    }
+  ],
+  "client": true
 }
