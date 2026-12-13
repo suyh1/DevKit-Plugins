@@ -31,12 +31,21 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
   const password = randomUUID();
   const section = 'project-archive';
   const panel=probe && probe.id+'-panel';
+  const entryKey=panel && [probe.publisher,probe.logicalId,'workspaces',panel].join('/');
   const rights = allowed => ({...host.status().services,...(panel && {[panel]:{enabled:true,repeat:allowed}}),[section]:{enabled:true,create:true,download:true,'delete-own':allowed}});
-  const publish = allowed => host.start({host:'127.0.0.1',port,allowDefault:false,services:rights(true),
-    visitors:['alice','bob',...(panel ? ['limited'] : [])].map(name=>({
-      name,password:host.status().running ? undefined : password,
-      services:name==='limited' ? {...rights(false),[panel]:{enabled:false,repeat:false}} : rights(name==='bob'||allowed)
-    }))});
+  const publish = (allowed,legacy=false) => {
+    const visitors=['alice','bob',...(panel ? ['limited'] : [])].map(name=>{
+      const services=name==='limited' ? {...rights(false),[panel]:{enabled:false,repeat:false}} : rights(name==='bob'||allowed);
+      // Before the upgrade the visitor could create and download, but the
+      // delete permission did not exist. Revocation below sends explicit false.
+      if(legacy && name==='alice')services[section]={enabled:true,create:true,download:true};
+      return {name,password:host.status().running ? undefined : password,services};
+    });
+    const alice=visitors.find(v=>v.name==='alice').services[section];
+    assert.equal(Object.hasOwn(alice,'delete-own'),!legacy);
+    if(!legacy)assert.equal(alice['delete-own'],allowed);
+    return host.start({host:'127.0.0.1',port,allowDefault:false,services:rights(true),visitors});
+  };
   const report=[];
   async function render(cookie,mode) {
     const output=process.env.DEVKIT_PORTAL_EVIDENCE;
@@ -44,7 +53,7 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
     const profile=path.join(temp,'browser-'+mode);
     await mkdir(profile);
     await mkdir(output,{recursive:true});
-    const env={...process.env,DEVKIT_PORTAL_CASE:JSON.stringify({origin,cookie,mode,output,profile,panel})};
+    const env={...process.env,DEVKIT_PORTAL_CASE:JSON.stringify({origin,cookie,mode,output,profile,panel,entryKey})};
     delete env.ELECTRON_RUN_AS_NODE;
     const child=spawn(process.env.DEVKIT_TEST_ELECTRON,[path.join(import.meta.dirname,'frozen-portal-ui.cjs')],{
       env,windowsHide:true,stdio:['ignore','ignore','inherit'],timeout:60000
@@ -52,12 +61,16 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
     const [code]=await once(child,'exit');
     assert.equal(code,0,mode+' portal UI');
     report.push([mode,'1360 and 390']);
+    if(panel && ['hidden','granted'].includes(mode))
+      report.push(['C08',entryKey,mode,'deep links and command palette']);
   }
   const post = (url,body,cookie='') => fetch(origin+'/api/'+url,{method:'POST',headers:{cookie,origin,'content-type':'application/json'},body:JSON.stringify(body)});
   async function login(visitor,expected) {
     const response = await post('projects/login',{visitor,password});
     const access=await response.json();
     assert.equal(response.status,200,access.error);
+    assert.equal(access.services[section].create,true);
+    assert.equal(access.services[section].download,true);
     assert.equal(access.services[section]['delete-own'],expected);
     const cookie=response.headers.get('set-cookie').split(';')[0];
     const snapshot=await (await fetch(origin+'/api/official-plugins',{headers:{cookie}})).json();
@@ -66,6 +79,9 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
       assert.equal(items.some(p=>p.key==='delete-own'),expected);
     if(panel && visitor==='limited'){
       assert.ok(!snapshot.registry.sharing[panel]);
+      assert.ok(!snapshot.registry.workspaces[panel]);
+      assert.ok(!snapshot.registry.entries[entryKey]);
+      assert.ok(!snapshot.revisions[probe.id]);
       const res=await post(panel+'/repeat',{text:'test'},cookie);
       assert.equal(res.status,404);
       report.push([panel,'hidden',res.status]);
@@ -73,6 +89,7 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
     }
     if(panel){
       const entry=snapshot.registry.sharing[panel];
+      assert.deepEqual(snapshot.registry.entries[entryKey],{route:panel,provider:probe.id});
       assert.equal(entry.guide.summary,'将原文连续输出两次。');
       assert.equal(entry.permissions.some(p=>p.key==='repeat'),expected);
       const result=await post(panel+'/repeat',{text:'sample'},cookie);
@@ -95,7 +112,7 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
       assert.deepEqual(await pluginServices.command(panel,['abc']),{output:'abcabc'});
       report.push([panel,'command','abcabc']);
     }
-    await publish(false);
+    await publish(false,true);
     let alice=await login('alice',false);
     const bob=await login('bob',true);
     if(panel)await render(await login('limited',false),'hidden');
@@ -111,6 +128,7 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
     await render(alice,'denied');
     await request(alice,'remove-output',product,403);
     assert.equal((await request(alice,'download',product)).readUInt32LE(0),0x04034b50);
+    report.push(['V02','missing delete-own','create and download allowed','remove denied']);
     await publish(true);
     await request(alice,'remove-output',product,401);
     alice=await login('alice',true);
@@ -123,6 +141,7 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
     await request(alice,'remove-output',product,401);
     if(panel)assert.equal((await post(panel+'/repeat',{text:'abc'},alice)).status,401);
     await request(await login('alice',false),'remove-output',product,403);
+    report.push(['V02','explicit delete-own=false','prior session invalid','remove denied']);
     await publish(true);
     alice=await login('alice',true);
     assert.deepEqual(await request(alice,'remove-output',product),{removed:true});

@@ -155,7 +155,8 @@
       "id": "edit",
       "label": "编辑仓库",
       "detail": "暂存、提交、创建和切换分支、打标签、保存与应用贮藏。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     },
     {
       "id": "sync",

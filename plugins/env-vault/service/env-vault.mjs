@@ -65,6 +65,7 @@ export async function createOpsHub(directory) {
 
   function updateEnv(action, payload, access, actor, recordAudit) {
     const result = envWrite.then(async () => {
+      access.authorize?.();
       if (!access.edit) throw fail('未授予环境配置编辑权限。', 403);
       if (action === 'restore-revision' && !payload.revisionId && Object.hasOwn(payload, 'index'))
         throw fail('旧版历史列表无法确认所选版本。请更新环境密钥插件，刷新后重新选择。', 409);
@@ -135,6 +136,7 @@ export async function createOpsHub(directory) {
       await modules.get(module)?.load();
       const actor = context.actor || '本机';
       const access = context.access || { edit: true, reveal: true, run: true, control: true };
+      access.authorize?.();
       const audit = context.audit || localAudit;
       const recordAudit = (visitor, section, method, detail, outcome = 'ok') =>
         audit.record(visitor, `${section}.${method}`, outcome, String(detail || '').slice(0, 200));
@@ -142,7 +144,10 @@ export async function createOpsHub(directory) {
       if (module === 'env-vault') {
         if (action === 'get') {
           const reveal = payload.reveal === true && access.reveal === true;
-          if (reveal) await recordAudit(actor, 'env-vault', 'reveal', payload.setId || 'all');
+          if (reveal) {
+            await recordAudit(actor, 'env-vault', 'reveal', payload.setId || 'all');
+            access.authorize?.();
+          }
           return { sets: envSets.map((s) => sanitizeEnvSet(s, reveal && (!payload.setId || payload.setId === s.id), payload.key, payload.entryId)), canReveal: access.reveal === true };
         }
         if (['upsert', 'remove', 'restore-revision'].includes(action))
@@ -155,6 +160,7 @@ export async function createOpsHub(directory) {
           const includeSecrets = payload.includeSecrets === true;
           if (includeSecrets && !access.reveal) throw fail('导出明文密钥需要查看敏感值权限。', 403);
           if (includeSecrets) await recordAudit(actor, 'env-vault', 'export-secrets', `${set.name} (${set.env})`);
+          access.authorize?.();
           const rows = set.entries.map((e) => [e.key, e.secret && !includeSecrets ? '***' : e.value]);
           if (payload.format === 'json') return { text: JSON.stringify(Object.fromEntries(rows), null, 2) };
           return { text: rows.map(([k, v]) => `${k}=${/[\s#"'$]/.test(v) ? JSON.stringify(v) : v}`).join('\n') };

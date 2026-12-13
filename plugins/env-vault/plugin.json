@@ -163,7 +163,8 @@
       "id": "edit",
       "label": "编辑环境变量",
       "detail": "新增、修改或删除环境配置集并自动保存历史快照。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     },
     {
       "id": "reveal",

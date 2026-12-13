@@ -154,7 +154,8 @@
       "id": "edit",
       "label": "维护端点档案、帧模板与自动应答",
       "detail": "创建或修改协议连接档案、位域模板及自动回复规则。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "connect",

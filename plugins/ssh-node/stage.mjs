@@ -40,7 +40,10 @@ async function prepare(cache, target, release) {
     if (archiveName.endsWith('.zip') && process.platform !== 'win32') {
       await execute('unzip', ['-qq', archive, ...entries, '-d', scratch]);
     } else {
-      await execute('tar', ['-xf', archive, '-C', scratch, ...entries], { windowsHide: true });
+      // Git Bash may prepend GNU tar, which treats drive letters as remote
+      // hosts. Windows ships bsdtar with support for ZIP and tar.xz.
+      const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
+      await execute(tar, ['-xf', archive, '-C', scratch, ...entries], { windowsHide: true });
     }
     const executable = path.join(scratch, folder, release.binary);
     const extractedLicense = path.join(scratch, folder, 'LICENSE');

@@ -7,6 +7,7 @@ import {createThemeFixtures} from './theme-fixtures.mjs';
 import {createLayoutFixtures} from './layout-fixtures.mjs';
 import JSZip from 'jszip';
 import {pack,digest} from '../sdk/package.mjs';
+import {themePreview} from '../sdk/plugin-contract-v2.mjs';
 import {serviceFixtures} from './service-fixtures.mjs';
 import {base} from './descriptors.mjs';
 
@@ -69,7 +70,8 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
       primaryEntry:'tools/'+id,contributes:{tools:[id],workspaces:[section]},outcome:'复写文本',platforms:['all'],version:'1.0.0',
       service:{version:1,digest:digest(Buffer.from(service))},panels:true,assets:{files:Object.keys(files).sort(),web:['ui.js']},
       permissions:[{id:'repeat',label:'复写文字',detail:'只处理本次输入。',risk:'read'}],
-      actions:[{id:'repeat',permission:'repeat',scope:'own',write:false,entry:'workspaces/'+section,surfaces:['portal','cli'],maxBytes:1024}],
+      actions:[{id:'repeat',permission:'repeat',scope:'own',write:false,entry:'workspaces/'+section,surfaces:['portal','cli'],maxBytes:1024},
+        {id:'command',permission:'repeat',scope:'own',write:false,entry:'workspaces/'+section,surfaces:['cli'],maxBytes:1024}],
       desktop:[{group:'workspaces',id:section,name:'复写工作区',description:guide.summary,guide,component:'RepeatPanel',readLabel:'查看使用说明'},
         {group:'tools',id,name:'复写样本',description:'把输入复写两次',sample:'hello',commands:['复写样本'],action:'复写输入'}]};
     manifest.translations={categories:{'trial.repeat':['复写','Repeat']},domains:{text:['文本','Text']},
@@ -87,7 +89,7 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
         'server/service.mjs':service.replace('body.text.repeat(2)',JSON.stringify(name+' ')+'+body.text')};
       const variant={...manifest,id:identity,logicalId:identity,tools:['mirror'],name:name+' 样本',nameEn:name,
         primaryEntry:'tools/mirror',contributes:{tools:['mirror'],workspaces:['mirror']},
-        actions:[{...manifest.actions[0],entry:'workspaces/mirror'}],
+        actions:manifest.actions.map(action=>({...action,entry:'workspaces/mirror'})),
         service:{version:1,digest:digest(Buffer.from(code['server/service.mjs']))},
         desktop:[{...manifest.desktop[0],id:'mirror',name:name+' 工作区',guide:{...guide,id:'mirror',summary:name+' 说明'}},
           {...manifest.desktop[1],id:'mirror',name:name+' 样本',commands:[name+' 样本','镜像']}]};
@@ -112,7 +114,9 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
 // Test-only patch versions. No source version or release registry is modified.
 if (process.argv.includes('--matrix')) {
   await serviceFixtures(destination,seal);
-  const runtimes=(await read('dist/official-plugins.json')).plugins.filter(p=>p.logicalId==='ssh-node');
+  const candidate=await read('dist/official-plugins.json');
+  await save('candidate.json',seal(candidate));
+  const runtimes=candidate.plugins.filter(p=>p.logicalId==='ssh-node');
   await mkdir(path.join(destination,'runtimes'));
   for(const item of runtimes) await copyFile(path.join('dist',item.filename),path.join(destination,'runtimes',item.filename));
   await save('runtimes/official-plugins.json',seal({schema:2,plugins:runtimes}));
@@ -125,7 +129,7 @@ if (process.argv.includes('--matrix')) {
   const patchDir = path.join(destination,'patch');
   await mkdir(originalDir);
   await mkdir(patchDir);
-  for (const item of (await read('dist/official-plugins.json')).plugins) {
+  for (const item of candidate.plugins) {
     if (item.kind==='ui' ||
         (!item.platforms.includes('all') && !item.platforms.includes(target))) continue;
     const bytes = await readFile(path.join('dist',item.filename));
@@ -142,9 +146,15 @@ if (process.argv.includes('--matrix')) {
     const version = '9.1.0';
     if(item.kind==='theme'){
       const file=manifest.contributes.themes[0].light;
-      files[file]=JSON.stringify({...JSON.parse(files[file]),'panel-radius':'17px'});
+      const light={...JSON.parse(files[file]),'panel-radius':'17px'};
+      // Keep the same active ID and mode while the monitor and live SSH session repaint.
+      if(item.id==='theme-nord'){
+        Object.assign(light,{accent:'#763053',chart:'#763053','terminal-bg':'#ffedf3','terminal-text':'#301023'});
+        manifest.themePreviews[0].light=themePreview(light);
+      }
+      files[file]=JSON.stringify(light);
       const archive=await pack(themeDir,{...manifest,version},files);
-      themes.push({...item,version,...archive,url:item.url.replace(item.filename,archive.filename)});
+      themes.push({...item,themePreviews:manifest.themePreviews,version,...archive,url:item.url.replace(item.filename,archive.filename)});
       continue;
     }
     const archive = await pack(patchDir,{...manifest,version},files);

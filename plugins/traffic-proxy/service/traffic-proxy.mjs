@@ -171,6 +171,7 @@ export async function createTrafficProxy(directory, { collab, plugins } = {}) {
   }
 
   async function request(action, payload, access, actor) {
+    access.ensureCurrentSession?.();
     const first = proxies.values().next().value;
     const proxy = payload.proxyId === undefined ? first : proxies.get(payload.proxyId);
     if (action === 'get') return summary(proxy ?? first, payload.view);
@@ -447,7 +448,7 @@ function createListener(state, collab, update, plugins) {
     await release();
   }
 
-  async function startServer() {
+  async function startServer(access) {
     await stopServer();
     let target;
     try {
@@ -467,11 +468,14 @@ function createListener(state, collab, update, plugins) {
     });
     release = await acquireWorkspaceLease('traffic-proxy', plugins);
     try {
+      access.ensureCurrentSession?.();
       await new Promise((resolve, reject) => {
         srv.once('error', (err) => reject(fail(`代理端口 ${port} 启动失败：${err.message}`, 409)));
         srv.listen(port, host, () => resolve());
       });
+      access.ensureCurrentSession?.();
     } catch (error) {
+      if (srv.listening) srv.close();
       await release();
       throw error;
     }
@@ -514,7 +518,7 @@ function createListener(state, collab, update, plugins) {
 
       if (action === 'start') {
         if (!access.control) throw fail('未授予代理启停控制权限。', 403);
-        await startServer();
+        await startServer(access);
         return;
       }
 

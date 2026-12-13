@@ -1,0 +1,11 @@
+{
+  "workspaces/relay": {
+    "list": {"surfaces":["desktop","portal"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
+    "gateway discover": {"surfaces":["desktop","portal"],"permission":["edit","control"],"write":false,"scope":"shared","maxBytes":4100000},
+    "save remove": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
+    "detect verify": {"surfaces":["desktop","portal"],"permission":"control","write":false,"scope":"shared","maxBytes":4100000},
+    "start stop": {"surfaces":["desktop","portal"],"permission":"control","write":true,"scope":"shared","maxBytes":4100000},
+    "gateway-status": {"surfaces":["desktop"],"permission":"control","write":false,"scope":"shared","maxBytes":4100000},
+    "apply rollback gateway-start gateway-cancel exportgateway": {"surfaces":["desktop"],"permission":"control","write":true,"scope":"shared","maxBytes":4100000}
+  }
+}

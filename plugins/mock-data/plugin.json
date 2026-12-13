@@ -57,7 +57,8 @@
       "id": "edit",
       "label": "编辑与发布模拟接口",
       "detail": "可维护响应场景、发布或撤下接口，以及更换调用地址。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     }
   ],
   "desktop": [

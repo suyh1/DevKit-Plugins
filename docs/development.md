@@ -158,6 +158,27 @@ The offline SDK is pinned in this repository. For a platform API change, run `np
 
 A signed service's `open` receives its local `section`, stable `entryKey`, storage directory, package reader and restricted service adapters. Export `dependencies` as a mapping from target workspaces to allowed request operations. Check the current visitor's permissions before each cross-workspace call and again before committing a write. A service may read its own signed assets and data-only resource packages. It cannot use the reader to administer installations or read another service's private module. The protocol driver receives the selected endpoint fields and its own session options. Never log session credentials. Signed Node services remain trusted code with operating-system access.
 
+### Declaring service operations
+
+Put the operation table in `plugins/<id>/service/actions.json`. A workspace called `notes` with a `review` permission can expose these three operations.
+
+~~~json
+{
+  "workspaces/notes": {
+    "list read": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 8192 },
+    "save": { "surfaces": ["desktop", "portal"], "permission": "review", "write": true, "scope": "own", "maxBytes": 65536 }
+  }
+}
+~~~
+
+The builder signs a private `server/actions.json` member through the package inventory and `service.actionsDigest`. Its compact JSON may occupy up to 128 KiB. The catalog limit stays at 256 KiB. The host verifies the digest, exact entry and complete policy before activation. The signed manifest may also add distinct `actions` under its existing 1 MiB input limit. Duplicate operations and missing permissions stop the build or installation.
+
+Use a space between operation names only when all their rules match. `permission` accepts one declared grant, a list requiring every grant, or `enabled` for the base access check. `anyPermission` adds a requirement to hold at least one listed grant. A portal or cross-plugin write always requires a specific grant. Set `scope` to `own` for per-user data or `shared` for shared data. The plugin checks resource ownership using the authenticated principal. `maxBytes` limits each input to 1–16,100,000 bytes. Bound uploads separately through the host transfer API.
+
+Choose the smallest set of `surfaces` from `desktop`, `portal`, `service`, `plugin` and `cli`. Sign `command` and each delegated CLI operation. The default HTTP method is POST. Declare `methods` with both POST and GET only for a read-only download. An anonymous handler needs `service.publicRoute` and a separate `public` rule with only the `anonymous` surface, explicit HTTP methods and shared scope. A display protocol also declares local operations in `sessionProfiles` and browser operations in `portalAccess`. Keep its limits and grants consistent across the two declarations.
+
+Use full entry keys in `dependencies`. The target must sign the `plugin` surface. In a shared service call `requireTargetPermission(key, permission, label)` before writing across packages. Check `access.authorize()` again immediately before replacing files or committing an asynchronous operation. A panel can query `workspaceGranted(key, permission)` to decide whether to offer the operation. Host authorization still runs on every request. Never log payloads, URL keys or access tokens. Run `node --test tests/service-actions.test.mjs` and the host integration suite after a policy change.
+
 Only approved UI assets are available to signed-in visitors with the corresponding workspace grant. Keep data, credentials and scheduler state in host storage. Private server modules and native binaries are never browser assets. Use a lease for a running operation and release it on completion, failure, cancellation and disconnect. The two document libraries use one editor package with separate grants. The optional Linux manual is read-only. The Mock tool and service share one generator.
 
 Specialized adapters export `buildPlugin(target)` from build.mjs. It returns a map of package paths to bytes. For a serial driver, select the platform of the running host, including Apple Silicon, and verify the native module in an isolated process. SSH runtimes follow the remote machine instead. Check that an uninstalled, disabled or incompatible driver leaves SSH and SFTP available.
@@ -214,3 +235,5 @@ Bind protocol slots to lan-hosts through portalAccess. Declare additional grants
 Run `npm run test:services` with a prepared DevKit checkout in DEVKIT_HOST_REPO for service regressions. Use `npm run test:git` or `npm run test:archive` to select a suite. The live and privileged network fixtures belong on disposable CI runners.
 
 [Plugin guides](guides/README.md) describe package features, permissions and setup.
+
+Only signed write permissions that opt into `presets` are included when the host operator selects a bulk preset. Use `["edit"]` for editing and `["edit","collab"]` for both presets in a workspace that also declares `collaborationPreset`. Omit this field to keep a permission off in both presets. A permission name alone never opts in.

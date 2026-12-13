@@ -202,8 +202,8 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
                           {canControl && <button className="text-button" disabled={busy || job.running} aria-label={'立即执行「' + job.name + '」'} onClick={() => void runNow(job.id)}><Play size={13} />立即执行</button>}
                           {canControl && job.running && <button className="text-button" disabled={busy} aria-label={'停止「' + job.name + '」'} onClick={() => void stopRun(job)}><Square size={13} />停止</button>}
                           <button className="text-button" title="导出 Linux、Windows 或 macOS 的系统定时片段" onClick={() => void showSnippets(job.id)}><Code2 size={13} />系统片段</button>
-                          {canEdit && <button className="text-button" onClick={() => { setEditing({ ...job }); setPreviewRuns([]); }}>编辑</button>}
-                          {canEdit && <button className="text-button" onClick={() => void removeItem(job)}><Trash2 size={13} />移除定时任务</button>}
+                          {canEdit && (canControl || !job.enabled) && <button className="text-button" onClick={() => { setEditing({ ...job }); setPreviewRuns([]); }}>编辑</button>}
+                          {canEdit && (canControl || !job.enabled) && <button className="text-button" onClick={() => void removeItem(job)}><Trash2 size={13} />移除定时任务</button>}
                         </div>
                       </td>
                     </tr>

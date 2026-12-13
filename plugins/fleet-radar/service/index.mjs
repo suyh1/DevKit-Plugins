@@ -6,6 +6,7 @@ export async function open({ directory, section, managers, plugins, roots }) {
   return createFleetRadar(directory, managers);
 }
 
-export async function shared(mgr, action, payload, { section: module, session, token, access, audit, services, requireTargetEdit }) {
-  return mgr.request(action, payload, { ...access, allowSsh: services['lan-hosts'].enabled && services['lan-hosts'].diagnose });
+export async function shared(mgr, action, payload, { access, services }) {
+  return mgr.request(action, payload, { ...access,
+    allowSsh: services['lan-hosts']?.enabled === true && services['lan-hosts'].diagnose === true });
 }

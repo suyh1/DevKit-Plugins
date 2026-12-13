@@ -27,6 +27,11 @@ test('a failed pause shows the host warning until a durable retry, and history r
   });
   const button = text => [...container.querySelectorAll('button')].find(entry => entry.textContent === text);
   const click = text => act(async () => button(text).click());
+  await render({ canEdit: true, canControl: false });
+  assert.equal(button('编辑'), undefined);
+  assert.equal(button('移除定时任务'), undefined);
+  await render({ canEdit: true, canControl: true });
+  assert.ok(button('编辑'));
   await click('暂停');
   assert.match(container.querySelector('[role=alert]').textContent, /重启后可能恢复调度/);
   assert.match(container.querySelector('tbody').textContent, /临时停调，未保存/);

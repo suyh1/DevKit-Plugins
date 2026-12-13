@@ -1,0 +1,7 @@
+{
+  "workspaces/env-vault": {
+    "get": { "surfaces": ["desktop", "portal", "plugin"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "export revisions": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "upsert remove restore-revision": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

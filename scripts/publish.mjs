@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, verify } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { batchNotes, releaseNotes } from './downloads.mjs';
 import { catalogTag, legacyTag, readJson } from './descriptors.mjs';
@@ -40,11 +42,17 @@ export async function publish({ gh, commit, bytes, publicKey, pins, load = readF
   const plugins = verified(bytes, publicKey);
   if (JSON.parse(bytes).schema !== 2) throw Error('Expected signed schema 2');
   const index = release(catalogTag);
-  const oldIndex = index && assets(index).find(a => a.name === filename);
-  const previousIndex = oldIndex || assets(release('plugin-catalog') ?? release(legacyTag)).find(a => a.name === filename);
+  const catalogAsset = data => data && assets(data).find(a => a.name === filename);
+  const oldIndex = catalogAsset(index);
+  const previousIndex = oldIndex || catalogAsset(release('plugin-catalog') ?? release(legacyTag));
   if (!previousIndex) throw new Error('Cannot verify previous catalog');
-  const previous = verified(gh('api', 'repos/' + repo + '/releases/assets/' + previousIndex.id,
-    '-H', 'Accept: application/octet-stream'), publicKey);
+  const previousBytes = gh('api', 'repos/' + repo + '/releases/assets/' + previousIndex.id,
+    '-H', 'Accept: application/octet-stream');
+  const previous = verified(previousBytes, publicKey);
+  if (oldIndex && oldIndex.digest !== digest(previousBytes)) throw new Error('Previous index digest mismatch');
+  const ids = new Set(plugins.map(p => p.id));
+  if (ids.size !== plugins.length || Object.keys(pins).some(id => !ids.has(id)))
+    throw new Error('Duplicate or incomplete catalog');
   const batches = planReleases(plugins, pins, previous);
   const pending = [];
   for (const [tag, items] of batches) {
@@ -74,15 +82,43 @@ export async function publish({ gh, commit, bytes, publicKey, pins, load = readF
   latest();
   const title = 'Plugin downloads by category / 官方插件分类下载';
   const notes = releaseNotes(plugins);
-  if (!index) {
-    gh('release', 'create', catalogTag, catalog, '--latest', '--target', commit, '--title', title, '--notes', notes);
-  } else {
-    if (oldIndex?.digest !== digest(bytes)) gh('release', 'upload', catalogTag, '--clobber', catalog);
-    if (index.body?.trim() !== notes.trim() || index.name !== title)
-      gh('release', 'edit', catalogTag, '--latest', '--title', title, '--notes', notes);
+  const currentIndex = () => catalogAsset(release(catalogTag));
+  const replacing = oldIndex && oldIndex.digest !== digest(bytes);
+  if (index && currentIndex()?.id !== oldIndex?.id) throw new Error('Catalog changed during publication');
+  try {
+    if (!index) {
+      gh('release', 'create', catalogTag, catalog, '--latest', '--target', commit, '--title', title, '--notes', notes);
+    } else {
+      if (!oldIndex || replacing) gh('release', 'upload', catalogTag, '--clobber', catalog);
+      if (index.body?.trim() !== notes.trim() || index.name !== title)
+        gh('release', 'edit', catalogTag, '--latest', '--title', title, '--notes', notes);
+    }
+    if (currentIndex()?.digest !== digest(bytes)) throw new Error('Published index digest mismatch');
+  } catch (error) {
+    // --clobber can remove the old asset before uploading the new one. Restore
+    // the exact verified bytes, never a newly signed or reconstructed index.
+    if (replacing) {
+      try {
+        const current = currentIndex();
+        if (current?.digest !== oldIndex.digest) {
+          if (current && current.digest !== digest(bytes))
+            throw new Error('Catalog changed during recovery. Refusing to overwrite an unknown asset');
+          const folder = await mkdtemp(path.join(tmpdir(), 'devkit-catalog-'));
+          try {
+            const backup = path.join(folder, filename);
+            await writeFile(backup, previousBytes, { flag: 'wx' });
+            gh('release', 'upload', catalogTag, ...(current ? ['--clobber'] : []), backup);
+            if (currentIndex()?.digest !== oldIndex.digest) throw new Error('Restored index digest mismatch');
+          } finally {
+            await rm(folder, { recursive: true, force: true, maxRetries: 3 });
+          }
+        }
+      } catch (recovery) {
+        throw new AggregateError([error, recovery], 'Catalog update and recovery both failed');
+      }
+    }
+    throw error;
   }
-  const published = assets(release(catalogTag)).find(item => item.name === filename);
-  if (published?.digest !== digest(bytes)) throw new Error('Published index digest mismatch');
   console.log('Verified', plugins.length, 'packages and published', pending.length, 'batches');
 }
 
@@ -91,7 +127,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   if (GITHUB_REPOSITORY !== repo || GITHUB_REF !== 'refs/heads/main' ||
       !['push','workflow_dispatch'].includes(GITHUB_EVENT_NAME)) throw new Error('Publish from main in GitHub Actions');
   await publish({
-    gh: (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).trim(),
+    gh: (...args) => execFileSync('gh', args, { maxBuffer: 16 * 1024 * 1024 }),
     commit: GITHUB_SHA, bytes: await readFile(catalog), pins: await readJson('registry/versions.json'),
     publicKey: (await readJson('registry/catalog-key.json')).publicKey,
   });

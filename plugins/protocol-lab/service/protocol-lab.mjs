@@ -197,11 +197,13 @@ export async function createProtocolLab(directory, plugins) {
     await closeProfile(id);
   }
 
-  async function connectProfile(profile) {
+  async function connectProfile(profile, access) {
     await closeProfile(profile.id);
     const release = await acquireWorkspaceLease('protocol-lab', plugins);
     try {
+      access.ensureCurrentSession?.();
       await openProfile(profile, release);
+      access.ensureCurrentSession?.();
       sessions.get(profile.id).release = release;
     } catch (error) {
       await closeProfile(profile.id);
@@ -442,11 +444,13 @@ export async function createProtocolLab(directory, plugins) {
       }
 
       if (action === 'list-serial-ports') {
+        if (!access.edit) throw fail('未授予协议档案编辑权限。', 403);
         return { ports: await protocolDevices('serial', plugins) };
       }
 
       if (action === 'save-profile') {
         const reconfigured = await updates.update(draft => {
+          access.ensureCurrentSession?.();
           if (!access.edit) throw fail('未授予协议档案编辑权限。', 403);
           const name = String(payload.name || '').trim().slice(0, 80);
           const protocol = payload.protocol;
@@ -497,6 +501,7 @@ export async function createProtocolLab(directory, plugins) {
 
       if (action === 'remove-profile') {
         await updates.update(draft => {
+          access.ensureCurrentSession?.();
           if (!access.edit) throw fail('未授予协议档案删除权限。', 403);
           if (!access.connect && (sessions.has(payload.id) || connecting.has(payload.id)))
             throw fail('移除已连接端点需要断开权限。', 403);
@@ -510,6 +515,7 @@ export async function createProtocolLab(directory, plugins) {
 
       if (action === 'save-spec') {
         await updates.update(draft => {
+          access.ensureCurrentSession?.();
           if (!access.edit) throw fail('未授予帧模板编辑权限。', 403);
           const name = String(payload.name || '').trim().slice(0, 80);
           if (!name || !Array.isArray(payload.fields) || !payload.fields.length) throw fail('请填写帧模板名称与字段数组。');
@@ -523,6 +529,7 @@ export async function createProtocolLab(directory, plugins) {
 
       if (action === 'remove-spec') {
         await updates.update(draft => {
+          access.ensureCurrentSession?.();
           if (!access.edit) throw fail('未授予帧模板删除权限。', 403);
           draft.specs = draft.specs.filter((s) => s.id !== payload.id);
           for (const profile of draft.profiles) if (profile.specId === payload.id) profile.specId = '';
@@ -530,13 +537,16 @@ export async function createProtocolLab(directory, plugins) {
         return { specs: state.specs, profiles: state.profiles.map(profileStatus) };
       }
 
-      if (['connect', 'disconnect', 'send'].includes(action)) await updates.flush();
+      if (['connect', 'disconnect', 'send'].includes(action)) {
+        await updates.flush();
+        access.ensureCurrentSession?.();
+      }
       if (action === 'connect') {
         if (!access.connect) throw fail('未授予实时协议连接权限。', 403);
         const profile = state.profiles.find((p) => p.id === payload.id);
         if (!profile) throw fail('未找到协议档案。', 404);
         if (connecting.has(profile.id)) throw fail('端点正在连接，请稍后重试。', 409);
-        const opening = connectProfile(profile);
+        const opening = connectProfile(profile, access);
         connecting.set(profile.id, opening);
         try { await opening; }
         finally { connecting.delete(profile.id); }
@@ -568,6 +578,7 @@ export async function createProtocolLab(directory, plugins) {
 
       if (action === 'clear-frames') {
         if (!access.connect) throw fail('未授予清空报文流权限。', 403);
+        access.ensureCurrentSession?.();
         framesByProfile.set(payload.id, []);
         return { frames: [] };
       }

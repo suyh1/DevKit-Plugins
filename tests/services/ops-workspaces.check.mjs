@@ -256,3 +256,60 @@ serviceTest('ops-hub covers env-vault masking/reveal, runbooks execution, audit-
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+serviceTest('operations reject revoked sessions again when queued, before dispatch or after a reveal audit', async t => {
+  const dir=await mkdtemp(path.join(os.tmpdir(),'devkit-ops-policy-'));
+  const opened=[];
+  t.after(async()=>{
+    for (const mgr of opened) await mgr.close();
+    await rm(dir,{recursive:true,force:true,maxRetries:3});
+  });
+  const revoked=()=>{throw Object.assign(new Error('Session revoked'),{status:403})};
+  const once=()=>{
+    let fresh=true;
+    return ()=>{if(!fresh)revoked();fresh=false};
+  };
+  const cron=await createCronManager(dir);
+  opened.push(cron);
+  const input={name:'Sample',schedule:'0 0 1 1 *',timezone:'UTC',command:'echo ready',enabled:false};
+  await assert.rejects(cron.request('upsert',input,{edit:true,authorize:once()}),/Session revoked/);
+  assert.deepEqual((await cron.request('get')).jobs,[]);
+  const [job]=(await cron.request('upsert',{...input,enabled:true})).jobs;
+  const editor={edit:true,control:false};
+  await assert.rejects(cron.request('upsert',{...job,command:'echo changed'},editor),/运行控制权限/);
+  assert.equal((await cron.request('get')).jobs[0].command,input.command);
+  await assert.rejects(cron.request('run-now',{id:job.id},{control:true,authorize:once()}),/Session revoked/);
+  assert.deepEqual((await cron.request('get')).history,[]);
+  const manager=await createContainersManager(dir);
+  opened.push(manager);
+  await assert.rejects(manager.request('save-project',{name:'A',directory:dir},{edit:true,authorize:once()}),/Session revoked/);
+  const db=await createDbWorkbench(dir);
+  opened.push(db);
+  await assert.rejects(db.request('save-query',{title:'Test',sql:'SELECT 1'},{edit:true,authorize:once()}),/Session revoked/);
+  assert.deepEqual((await db.request('get')).savedQueries,[]);
+  const hub=await createOpsHub(dir);
+  opened.push(hub);
+  for(const id of ['audit-release','env-vault','runbooks']){
+    await assert.rejects(hub.request(id,'upsert',{},{access:{edit:true,authorize:revoked}}),/Session revoked/);
+  }
+  await assert.rejects(hub.request('env-vault','upsert',{},{access:{edit:true,authorize:once()}}),/Session revoked/);
+  await assert.rejects(hub.request('env-vault','get',{reveal:true},{access:{reveal:true,authorize:once()}}),/Session revoked/);
+});
+
+serviceTest('plugin dependencies receive only the approved read projection', async ()=>{
+  const sample={
+    sets:[{name:'A',env:'dev',project:'P',updatedAt:'now',entries:[{key:'NAME',value:'hidden',secret:false},{key:'SECRET',value:'hidden',secret:true}]}],
+    audit:[{action:'event'}],releases:[{notes:'hidden'}],
+    projects:[{directory:'hidden'}],containers:[{name:'demo'}],
+  };
+  for(const provider of ['containers','env-vault','audit-release']){
+    const {dependency}=await serviceFixture(provider);
+    const manager={request:async()=>sample};
+    const read=await dependency(manager,'get',{reveal:true},{access:{edit:true,reveal:true}});
+    assert.ok(!JSON.stringify(read).includes('hidden'));
+    if(provider==='env-vault')assert.deepEqual(read.sets[0].entries,[{key:'NAME',secret:false},{key:'SECRET',secret:true}]);
+    if(provider==='containers')assert.deepEqual(read,{containers:sample.containers});
+    if(provider==='audit-release')assert.deepEqual(read,{audit:sample.audit});
+    await assert.rejects(dependency(manager,'remove'),{status:403});
+  }
+});

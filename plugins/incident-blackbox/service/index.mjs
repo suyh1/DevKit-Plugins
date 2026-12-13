@@ -28,8 +28,8 @@ export async function desktop(manager, action, value, { dialog, window, section 
   return { data: await manager.request(action, value, { edit: true, capture: true }, '本机') };
 }
 
-export async function shared(mgr, action, payload, { section: module, session, token, access, audit, services, requireTargetEdit }) {
-  const authorize = () => requireTargetEdit(targets.knowledge, '团队知识库');
+export async function shared(mgr, action, payload, { session, access, services, requireTargetPermission }) {
+  const authorize = () => requireTargetPermission(targets.knowledge, 'edit', '团队知识库编辑');
   if (action === 'save-to-knowledge') authorize();
   const sources = { ...services };
   for (const [id, key] of Object.entries(targets)) sources[id] = services[key];

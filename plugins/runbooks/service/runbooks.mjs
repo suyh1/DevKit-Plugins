@@ -84,6 +84,7 @@ export async function createOpsHub(directory) {
       await modules.get(module)?.load();
       const actor = context.actor || '本机';
       const access = context.access || { edit: true, reveal: true, run: true, control: true };
+      access.authorize?.();
       const audit = context.audit || localAudit;
       const recordAudit = (visitor, section, method, detail, outcome = 'ok') =>
         audit.record(visitor, `${section}.${method}`, outcome, String(detail || '').slice(0, 200));

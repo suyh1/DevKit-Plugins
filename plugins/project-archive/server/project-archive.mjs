@@ -67,11 +67,13 @@ export async function createProjectArchive(directory, lan, bindings) {
   const rootsLifetime = new Map(state.roots.map((r) => [r.id, new AbortController()]));
   let mutations = Promise.resolve(),
     closed = false;
-  function change(update) {
+  function change(update, context) {
     const next = mutations.then(async () => {
+      const authorize = context && (() => validateSession(context));
+      authorize?.();
       const draft = structuredClone(state);
       const result = await update(draft);
-      await atomicFile(configPath, JSON.stringify(draft));
+      await atomicFile(configPath, JSON.stringify(draft), 0o600, { beforeReplace: authorize });
       state = draft;
       return result;
     });
@@ -474,7 +476,7 @@ export async function createProjectArchive(directory, lan, bindings) {
     if (action === 'add-root') {
       if (!ctx.admin) denied();
       const root = await prepareRoot(v);
-      await change((draft) => insertRoot(draft, root));
+      await change((draft) => insertRoot(draft, root), ctx);
       rootsLifetime.set(root.id, new AbortController());
       return summary(root, true);
     }
@@ -508,7 +510,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       await change((s) => {
         s.roots = s.roots.filter((r) => r.id !== v.id);
         s.presets = s.presets.filter((p) => p.rule.rootId !== v.id);
-      });
+      }, ctx);
       rootsLifetime.get(v.id)?.abort();
       rootsLifetime.delete(v.id);
       for (const j of jobs.values())
@@ -546,7 +548,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       return change((s) => {
         s.presets = s.presets.filter((p) => !(p.id === v.id && p.owner === presetOwner));
         return true;
-      });
+      }, ctx);
     if (action === 'save-preset' || action === 'create-preset') {
       if (!v.name?.trim() || v.name.length > 100) throw new Error('请输入 1–100 字的规则名称。');
       if (!ctx.admin && !ctx.named && !ctx.presetOwner?.startsWith('device:'))
@@ -584,7 +586,7 @@ export async function createProjectArchive(directory, lan, bindings) {
         const id = randomUUID();
         s.presets.push({ id, owner: presetOwner, name: v.name.trim(), rule, destination });
         return id;
-      });
+      }, ctx);
       if (addingSource) rootsLifetime.set(root.id, new AbortController());
       return action === 'create-preset'
         ? visiblePreset({ id, name: v.name.trim(), rule, owner: presetOwner, destination }, ctx)

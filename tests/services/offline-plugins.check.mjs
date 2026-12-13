@@ -20,6 +20,9 @@ async function pack(version, metadata = {}, content = version, background = fals
   if (background && version === '1.1.0') {
     const source = 'export const register = () => ({});';
     zip.file('server/service.mjs', source, { createFolders: false });
+    metadata.permissions = [{ id: 'view', label: '查看', risk: 'read' }];
+    metadata.actions = [{ entry: 'workspaces/' + id, id: 'get', permission: 'view', surfaces: ['service'],
+      maxBytes: 64, scope: 'shared', write: false }];
     metadata.service = { version: 1, digest: createHash('sha256').update(source).digest('hex'),
       background: true, consent: { enable: '启用后执行计划', disable: '停用后暂停计划' } };
   }

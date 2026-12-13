@@ -1,0 +1,7 @@
+{
+  "workspaces/traffic-proxy": {
+    "get capture-detail export-har": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "create-proxy remove-proxy mark-capture unmark-capture save-config upsert-rule remove-rule save-to-mock": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "start stop clear": { "surfaces": ["desktop", "portal"], "permission": "control", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

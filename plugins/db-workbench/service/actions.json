@@ -1,0 +1,9 @@
+{
+  "workspaces/db-workbench": {
+    "get": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "pick-sqlite": { "surfaces": ["desktop"], "permission": "edit", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "save-connection remove-connection save-query remove-query": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "test schema table-details redis-get": { "surfaces": ["desktop", "portal"], "permission": "query", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "query": { "surfaces": ["desktop", "portal"], "permission": "query", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

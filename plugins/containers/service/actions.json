@@ -1,0 +1,9 @@
+{
+  "workspaces/containers": {
+    "get": { "surfaces": ["desktop", "portal", "plugin"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "logs read-compose": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "pick-directory": { "surfaces": ["desktop"], "permission": "edit", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "save-project remove-project save-compose restore-compose": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "container-action compose-action": { "surfaces": ["desktop", "portal"], "permission": "control", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

@@ -120,6 +120,17 @@ module.exports=async function themePairReview({w,js,wait,request,snapshot,events
       await wait(prefs+'.themePair.dark==='+JSON.stringify(owner(b)),'reapply');
       await size(390);
       await open();
+      const footer=await js(`(()=>{
+        const body=document.querySelector('.theme-picker-scroll'),bar=document.querySelector('.theme-picker .theme-actions');
+        const end=body.querySelector('.theme-option:last-child');
+        body.scrollTop=body.scrollHeight;
+        const bottom=end.getBoundingClientRect().bottom,top=bar.getBoundingClientRect().top;
+        const result={bottom,top,visible:bar.checkVisibility()&&bar.getBoundingClientRect().bottom<=innerHeight};
+        body.scrollTop=0;
+        return result;
+      })()`);
+      assert.ok(footer.visible&&footer.bottom<=footer.top+1,JSON.stringify(footer));
+      events.push({width:390,footer});
       await capture('pair-picker-mobile');
       assert.ok(await js(q(panel)+'.scrollWidth<='+q(panel)+'.clientWidth+1'),'mobile picker overflow');
       await size(1400);

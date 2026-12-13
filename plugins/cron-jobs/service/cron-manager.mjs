@@ -279,7 +279,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
   const unsubscribe = plugins?.onChange(refreshSchedule);
   refreshSchedule();
 
-  function runJob(job, trigger) {
+  function runJob(job, trigger, authorize) {
     if (closed) throw fail('定时任务中心已经停止。', 503);
     if (running.has(job.id)) throw fail('该任务正在执行中，请等待完成或先停止。', 409);
     // Reserve the job synchronously, before the store acquires its file lock.
@@ -295,6 +295,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
           if (!enabled || !job.enabled || pendingPauses.has(job.id) || nextTime(job) !== due) throw fail('计划已变更。', 409);
           nextTimes.set(job.id, computeNextRuns(job.schedule, job.timezone, 1)[0]);
         }
+        authorize?.();
         const child = launch(job, trigger);
         run.record = child.record;
         run.stop = child.stop;
@@ -393,10 +394,11 @@ export async function createCronManager(directory, plugins = officialPlugins) {
   return {
     get pausedJobCount() { return pausedCount(); },
     async request(action, payload = {}, access = { edit: true, control: true }) {
+      access.authorize?.();
       if (action === 'get') return snapshot();
       if (action === 'retry-history') {
         if (!access.control) throw fail('未授予任务运行控制权限。', 403);
-        return enqueue(async () => { await saveHistory(); return snapshot(); });
+        return enqueue(async () => { access.authorize?.(); await saveHistory(); return snapshot(); });
       }
       if (action === 'preview') {
         const schedule = String(payload.schedule || '').trim();
@@ -413,6 +415,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
         return buildPlatformSnippets(job);
       }
       if (action === 'upsert') return enqueue(() => {
+        access.authorize?.();
         if (!access.edit) throw fail('未授予定时任务编辑权限。', 403);
         const name = String(payload.name || '').trim().slice(0, 80);
         const schedule = String(payload.schedule || '').trim();
@@ -424,8 +427,8 @@ export async function createCronManager(directory, plugins = officialPlugins) {
         const existing = payload.id ? state.jobs.find((j) => j.id === payload.id) : null;
         if (payload.id && !existing) throw fail('任务已移除，请刷新后重试。', 409);
         const enabled = payload.enabled === true;
-        if ((enabled || existing?.enabled) && existing?.enabled !== enabled && !access.control) {
-          throw fail('启用或停用定时调度需要运行控制权限。', 403);
+        if ((enabled || existing?.enabled) && !access.control) {
+          throw fail('启停或修改已启用的定时任务需要运行控制权限。', 403);
         }
         const job = {
           id: existing?.id || randomUUID(),
@@ -445,12 +448,14 @@ export async function createCronManager(directory, plugins = officialPlugins) {
         return saveJob(job.id, job);
       });
       if (action === 'remove') return enqueue(() => {
+        access.authorize?.();
         if (!access.edit) throw fail('未授予定时任务编辑权限。', 403);
         const job = state.jobs.find((j) => j.id === payload.id);
         if (job?.enabled && !access.control) throw fail('删除启用中的任务需要运行控制权限。', 403);
         return saveJob(payload.id, null);
       });
       if (action === 'toggle') return enqueue(() => {
+        access.authorize?.();
         if (!access.control) throw fail('未授予任务启停权限。', 403);
         const job = state.jobs.find((j) => j.id === payload.id);
         if (!job) throw fail('未找到定时任务。', 404);
@@ -462,7 +467,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
         if (!access.control) throw fail('未授予立即执行权限。', 403);
         const job = state.jobs.find((j) => j.id === payload.id);
         if (!job) throw fail('未找到定时任务。', 404);
-        const { record, done } = await runJob(job, 'manual');
+        const { record, done } = await runJob(job, 'manual', access.authorize);
         if (payload.background !== true) await done;
         return { record: { ...record }, ...snapshot() };
       }

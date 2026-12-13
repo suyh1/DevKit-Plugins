@@ -1,4 +1,16 @@
+const catalogModes = ['archive', 'workspace-pages', 'mermaid', 'todo-plugin', 'geography'];
+export function selectedSuite(mode) {
+  if (mode === 'vnc') return { DEVKIT_TEST_SESSIONS_ONLY:'1' };
+  if (!catalogModes.includes(mode)) return;
+  const id = mode === 'mermaid' ? 'DIAGRAM' : mode.toUpperCase().replaceAll('-', '_');
+  return { DEVKIT_TEST_CATALOG_ONLY:'1', DEVKIT_TEST_CATALOG_MODE:mode, ['DEVKIT_TEST_' + id + '_ONLY']:'1' };
+}
+
 export async function prepare(environment, packages, supportedPlugin) {
+  for (const arg of process.argv.slice(2)) {
+    const match = /^--([a-z-]+)-only$/.exec(arg);
+    if (match) Object.assign(environment, selectedSuite(match[1]));
+  }
   const full = !process.argv.some(arg => arg.endsWith('-only'));
   const toolTests = full || ['geography','analysis','features','basic-tools','tool-plugins','workbench','design'].some(scope => process.argv.includes('--' + scope + '-only'));
   const diagramTests = full || ['analysis','basic-tools','mermaid','workbench'].some(scope => process.argv.includes('--' + scope + '-only'));
@@ -9,12 +21,13 @@ export async function prepare(environment, packages, supportedPlugin) {
     await Promise.all(ids.map(id => testPackage(id)));
     environment.DEVKIT_TEST_TOOL_PACKAGES = JSON.stringify(ids);
   }
-  const workspaceScopes = ['workspace-plugins','dev-docs','logs','git','archive','workspace-pages','shared-flows','collaboration','vnc','inventory','design','sharing-settings','workbench','navigation','search','features'];
+  const workspaceScopes = ['workspace-plugins','dev-docs','logs','git','archive','workspace-pages','shared-flows','collaboration','sessions','vnc','inventory','design','sharing-settings','workbench','navigation','search','features'];
   environment.DEVKIT_TEST_WORKSPACE_PLUGINS_ONLY = process.argv.includes('--workspace-plugins-only') ? '1' : '';
   if (full || workspaceScopes.some(scope => process.argv.includes('--' + scope + '-only'))) {
     const { testPackage } = await packages();
     const {catalog}=await packages();
-    const ids = catalog.filter(p => (p.apiVersion === 4 || p.contributes.workspaces?.length && p.kind === 'tool') && supportedPlugin(p)).map(p => p.id);
+    const ids = catalog.filter(p => (p.apiVersion === 4 || p.contributes.workspaces?.length && p.kind === 'tool' ||
+      environment.DEVKIT_TEST_SESSIONS_ONLY === '1' && (p.contributes.protocols?.length || p.featureViews?.length)) && supportedPlugin(p)).map(p => p.id);
     for (let start=0; start<ids.length; start+=5) await Promise.all(ids.slice(start,start+5).map(id => testPackage(id)));
     environment.DEVKIT_TEST_WORKSPACE_PACKAGES = JSON.stringify(ids);
   }

@@ -144,6 +144,7 @@ export async function createContainersManager(directory) {
 
   return {
     async request(action, payload = {}, access = { edit: true, control: true }) {
+      access.authorize?.();
       if (action === 'get') {
         const runtime = await runtimeInfo(payload.refresh === true);
         let containers = [];
@@ -167,6 +168,7 @@ export async function createContainersManager(directory) {
           if (!name || !dir || !path.isAbsolute(dir)) throw fail('请填写项目名称和 Compose 绝对目录路径。');
           const fileName = String(payload.file || 'docker-compose.yml').trim().slice(0, 120);
           await assertInsideDirectory(dir, fileName);
+          access.authorize?.();
           const existing = payload.id ? draft.projects.find((p) => p.id === payload.id) : null;
           const item = {
             id: existing?.id || randomUUID(),
@@ -181,6 +183,7 @@ export async function createContainersManager(directory) {
                 await accessFile(path.join(folder, `${existing.id}.bak.yml`))) {
               item.legacyBackupTarget = await resolveComposeFile(existing);
             }
+            access.authorize?.();
             Object.assign(existing, item);
           } else draft.projects.unshift(item);
         });
@@ -190,6 +193,7 @@ export async function createContainersManager(directory) {
       if (action === 'remove-project') {
         await updates.update(draft => {
           if (!access.edit) throw fail('未授予容器编排编辑权限。', 403);
+          access.authorize?.();
           draft.projects = draft.projects.filter((p) => p.id !== payload.id);
         });
         return { projects: state.projects };
@@ -220,6 +224,7 @@ export async function createContainersManager(directory) {
             throw err;
           }) : String(payload.content ?? '');
           if (content.length > 2_000_000) throw fail('Compose 文件超过 2 MB 限制。');
+          access.authorize?.();
           await mkdir(path.dirname(target), { recursive: true });
           const previous = await readFile(target, 'utf8').catch(err => {
             if (err.code === 'ENOENT') return null;
@@ -228,7 +233,9 @@ export async function createContainersManager(directory) {
           if (typeof payload.original === 'string' && (previous ?? '') !== payload.original) {
             throw fail('编排文件已在其他位置修改。请重新读取后核对并重试。', 409);
           }
+          access.authorize?.();
           if (action === 'save-compose' && previous !== null && previous !== content) await atomicFile(backup, previous);
+          access.authorize?.();
           await atomicFile(target, content, 0o644);
           const available = await composeBackup(project, target);
           return { path: target, saved: true, content, backupPath: await accessFile(available) ? available : '' };
@@ -252,6 +259,7 @@ export async function createContainersManager(directory) {
         const containerId = String(payload.containerId || '').trim();
         const op = String(payload.op || '');
         if (!/^[a-zA-Z0-9_.-]{1,128}$/.test(containerId) || !['start', 'stop', 'restart'].includes(op)) throw fail('无效的容器操作。');
+        access.authorize?.();
         const { stdout, stderr } = await execFileAsync(runtime.binary, [op, containerId], { timeout: 30000 });
         return { ok: true, output: (stdout || stderr || '已执行').trim() };
       }
@@ -271,7 +279,8 @@ export async function createContainersManager(directory) {
           restart: ['compose', '-f', target, 'restart'],
           pull: ['compose', '-f', target, 'pull'],
         };
-        if (!argMap[op]) throw fail('不支持的 Compose 操作。');
+        if (!Object.hasOwn(argMap,op)) throw fail('不支持的 Compose 操作。');
+        access.authorize?.();
         const { stdout, stderr } = await execFileAsync(runtime.binary, argMap[op], { cwd: project.directory, timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
         return { ok: true, output: (stdout + (stderr ? '\n' + stderr : '')).trim() || '执行成功' };
       }

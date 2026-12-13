@@ -5,7 +5,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { dialog } = require('electron');
 
-module.exports = async function review({ w, js, wait, request, snapshot, fixtures, events, capture }) {
+module.exports = async function review({ w, js, wait, request, snapshot, fixtures, events, capture, checkpoint }) {
   const wc = w.webContents;
   const q = selector => 'document.querySelector(' + JSON.stringify(selector) + ')';
   const click = async selector => {
@@ -88,12 +88,9 @@ module.exports = async function review({ w, js, wait, request, snapshot, fixture
     await js(editor + '.scrollTop=180');
   };
   const draft = async () => js(`({rows:${editor}.value.split("\\n").length,scroll:${editor}.scrollTop,focused:document.activeElement===${editor}})`);
-  wc.debugger.attach('1.3');
-  try {
-    await wc.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
-    await viewport(1360);
-    for (const id of ['theme-nord','theme-glass','ui-side-navigation','ui-right-frame','ui-tab-counter','ui-favorites-widget'])
-      await install('before',id);
+  const baseline = ['theme-nord','theme-glass','ui-side-navigation','ui-right-frame','ui-tab-counter','ui-favorites-widget'];
+  async function applyAndRecover() {
+    for (const id of baseline) await install('before',id);
     await install('layout-bundle');
     await openDraft();
     const initial = await draft();
@@ -184,10 +181,35 @@ module.exports = async function review({ w, js, wait, request, snapshot, fixture
     wc.reload();
     await confirm();
     await loaded;
-    await wait(q('.app[data-frame=right][data-overview=columns][data-card=plain] .extension-status'), 'restart');
+    return remaining;
+  }
+  wc.debugger.attach('1.3');
+  try {
+    await wc.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
+    await viewport(1360);
+    const remaining = checkpoint ? checkpoint.remaining : await applyAndRecover();
+    const revisions = Object.fromEntries([...baseline.map(id => item('before',id)),bundle].map(p => [p.id,p.sha256]));
+    if (checkpoint) assert.deepEqual(checkpoint.revisions,revisions);
+    assert.deepEqual((await snapshot()).revisions,revisions);
+    await wait(q('.app[data-frame=right][data-overview=columns][data-card=plain] .extension-status'), 'restored healthy layout');
+    await wait('!' + nav + ' && ' + theme + '==="nord" && document.querySelectorAll("[data-layout-widget]").length===2', 'base navigation, theme and both widgets');
+    assert.deepEqual(remaining['shell.navigation'],[]);
+    assert.equal(remaining['shell.status'].length,2);
     assert.deepEqual(JSON.parse(await state()),remaining);
     assert.equal(await js(theme),'nord');
     assert.equal(await js('!!' + q('.appearance-recovery')),false);
+    if (checkpoint) {
+      await capture('layout-restart');
+      events.push({restarted:true,pid:process.pid,previousPid:checkpoint.pid,remaining,revisions,theme:'nord',widgets:2});
+    } else {
+      events.push({rendererReload:true,onlyFaultDisabled:true,theme:'nord',widgets:2});
+      if (process.argv.includes('--pause-layout-bundle')) {
+        await capture('layout-before-restart');
+        wc.session.flushStorageData();
+        events.push({scenario:'layout-bundle',restartPending:true,pid:process.pid,remaining,revisions});
+        return;
+      }
+    }
     await click(settings);
     await click(input('floating'));
     await confirm();

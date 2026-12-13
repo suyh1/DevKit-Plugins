@@ -1,0 +1,6 @@
+{
+  "workspaces/audit-release": {
+    "get": { "surfaces": ["desktop", "portal", "plugin"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "upsert remove": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

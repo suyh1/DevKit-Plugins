@@ -1,0 +1,8 @@
+{
+  "workspaces/fleet-radar": {
+    "get export-report": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "export-baseline": { "surfaces": ["desktop", "portal"], "permission": "scan", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "scan": { "surfaces": ["desktop", "portal"], "permission": "scan", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "remove-invalid-scans save-profile remove-profile": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

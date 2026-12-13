@@ -241,6 +241,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       sections,
     };
 
+    access.ensureCurrentSession?.();
     await saveSnapshot(snap);
     const meta = {
       id: snap.id, title: snap.title, severity: snap.severity, project: snap.project,
@@ -297,6 +298,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
         }
         snap.clockOffsets = { ...snap.clockOffsets, ...clean };
       }
+      access.ensureCurrentSession?.();
       await saveSnapshot(snap);
       const entry = index.find((i) => i.id === snap.id);
       if (entry) Object.assign(entry, { title: snap.title, severity: snap.severity, project: snap.project });
@@ -316,6 +318,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
         tag: ['线索', '根因', '止血', '待跟进'].includes(payload.tag) ? payload.tag : '线索',
         text,
       });
+      access.ensureCurrentSession?.();
       await saveSnapshot(snap);
       return { snapshot: present(snap, access) };
     }
@@ -323,6 +326,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
     if (action === 'remove') {
       if (!access.edit) throw fail('未授予删除故障快照权限。', 403);
       const snap = await loadSnapshot(payload.id);
+      access.ensureCurrentSession?.();
       index = index.filter((i) => i.id !== snap.id);
       await saveIndex();
       await unlink(path.join(folder, `snapshot-${snap.id}.json`)).catch(() => {});
@@ -352,6 +356,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
         tags: ['故障复盘', snap.severity],
         project: snap.project || '',
       }, { actor, authorize: access.authorize });
+      access.authorize?.();
       const created = await (plugins ? plugins.withPlugin('documents', create) : create());
       return { documentId: created.id, title: created.title, folder: created.folder };
     }

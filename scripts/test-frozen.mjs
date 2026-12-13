@@ -50,7 +50,8 @@ try {
       assert.ok(format.entries.some(([value])=>value==='avif'));
       assert.ok(store.current(key).desktop[0].description.includes('PNG'));
     } else {
-      audit=await exerciseArchive(store,temp);
+      const {atomicFile}=await import(pathToFileURL(path.resolve(runtime,'server/atomic-file.mjs')));
+      audit=await exerciseArchive(store,temp,atomicFile);
       if(process.argv.includes('--portal')) portal=await (await import('./frozen-portal.mjs')).exercisePortal(runtime,store,temp,probe);
     }
     assert.equal(store.current(id).version,'1.0.0');
@@ -155,6 +156,12 @@ try {
   const registration=preview.snapshot().registry;
   await checkDenied();
   const second=await fixture('taxonomy/1.0.1',id),updated=second.item;
+  assert.notEqual(updated.category,initial.category);
+  assert.notEqual(updated.name,initial.name);
+  assert.notDeepEqual(updated.tags,initial.tags);
+  assert.deepEqual(updated.actions,initial.actions);
+  assert.deepEqual(updated.permissions,initial.permissions);
+  const metadata=[initial,updated].map(({version,category,tags,name})=>({version,category,tags,name}));
   catalog=second.catalog;
   const [offer]=await preview.check();
   assert.equal(offer.category,updated.category);
@@ -180,7 +187,7 @@ try {
   await checkDenied();
   await preview.change(id,'uninstall');
   assert.deepEqual(preview.snapshot().revisions,{});
-  const taxonomy={classifications,outcomes,disabledOnRefresh:true,rollback:initial.sha256};
+  const taxonomy={classifications,metadata,outcomes,disabledOnRefresh:true,rollback:initial.sha256};
   const matrix=[];
   if (process.env.DEVKIT_MATRIX_PACKAGES) {
     const {catalogKey}=await import(pathToFileURL(path.resolve(runtime,'server/plugin-catalog.mjs')));

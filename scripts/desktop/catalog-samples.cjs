@@ -2,7 +2,61 @@
 const assert = require('node:assert/strict');
 
 exports.restoreId = 'excel';
+exports.sidebarSamples = async ({ sidebarModules }) => {
+  assert.ok(sidebarModules.includes('Git 仓库管理') && sidebarModules.includes('服务管理'));
+};
+exports.formatSample = async ({ window, openTool, waitFor, fs, path, output }) => {
+  await openTool('前端代码格式化');
+  await waitFor('document.querySelector(".task-pane:not([hidden]) h1")?.textContent === "前端代码格式化"');
+  await window.webContents.executeJavaScript('[...document.querySelectorAll(".task-pane:not([hidden]) .editor-footer button")].find(button => button.textContent.includes("示例")).click()');
+  await window.webContents.executeJavaScript('document.querySelector(".task-pane:not([hidden]) .run-button").click()');
+  await waitFor('document.querySelector(".task-pane:not([hidden]) .status-success") !== null');
+  await waitFor('document.querySelector(".task-pane:not([hidden]) .output-card .cm-content")?.textContent.includes("const users")');
+  await fs.writeFile(path.join(output, 'preview-developer-tools.png'), (await window.webContents.capturePage()).toPNG());
+};
+exports.pasteSample = async ({ paste, wait, js }) => {
+  await paste('- [ ] 核对输入');
+  await wait('[...document.querySelectorAll(".smart-open-results[aria-label=共享栏目] button")].some(el => el.textContent.includes("待办清单"))');
+  await js('[...document.querySelectorAll(".smart-open-results[aria-label=共享栏目] button")].find(el => el.textContent.includes("待办清单")).click()');
+  await wait('!!document.querySelector(".workspace:not([hidden]) .td-heading")');
+  await wait('document.querySelector("dialog[open] .td-settings input")?.value === "待办清单"');
+  await js('document.querySelector(\'dialog[open] [aria-label="关闭清单设置"]\').click()');
+};
 exports.logs = () => require('./knowledge-smoke.cjs');
+exports.focused = async ({ window, output, installation, waitFor }) => {
+  switch (process.env.DEVKIT_TEST_CATALOG_MODE) {
+    case 'workspace-pages':
+      await require('./workspace-pages-smoke.cjs')(window, output);
+      return require('./archive-rules-smoke.cjs')(window, installation, waitFor);
+    case 'archive': return require('./archive-rules-smoke.cjs')(window, installation, waitFor);
+    case 'geography': return require('./geography-smoke.cjs').standalone(window, output, waitFor);
+    case 'mermaid': return require('./analysis-workflows-smoke.cjs')(window);
+    case 'todo-plugin': return require('./sharing-settings-smoke.cjs')(window, output);
+    default: throw Error('Unknown catalog regression');
+  }
+};
+exports.inventory = async ({ count, openWorkspace, wait, js, hostCount, resize, checkDisclosure, visible, click, element }) => {
+  await openWorkspace(count === 2 ? '团队知识库' : '开发文档管理');
+  const create = '[...document.querySelectorAll(".kb-header button")].find(button => button.checkVisibility() && button.textContent.trim() === "新建文档")';
+  await wait(create + ' && !' + create + '.disabled');
+  await js(create + '.click()');
+  const picker = '[...document.querySelectorAll(".kb-writing-tools button")].find(button => button.checkVisibility() && button.textContent.trim() === "插入资源")';
+  await wait(picker);
+  await js(picker + '.click()');
+  await js("[...document.querySelectorAll('.kb-filters label')].find(label => label.textContent === '远程主机与终端').click()");
+  const choices = "[...document.querySelectorAll('.kb-choices label')].filter(label => label.querySelector('small').textContent.startsWith('远程主机与终端'))";
+  await wait(choices + '.length === ' + hostCount());
+  await js(choices + ".forEach(label => label.querySelector('input').click())");
+  for (const width of [1340, 390]) {
+    await resize(width);
+    await checkDisclosure('.kb-selected', 'div', hostCount());
+    await wait(visible('.kb-resource-dialog footer .run-button'));
+  }
+  await click('.kb-selected summary');
+  await click('.kb-selected button:last-child');
+  await wait(element('.kb-resource-dialog footer .run-button') + '.textContent === "插入 ' + (hostCount() - 1) + ' 项"');
+  await click('.kb-resource-dialog footer .secondary-button');
+};
 exports.features = async ({ openTool, click, pane, fill, wait, js, snap }) => {
   await openTool('批量 Mock 数据'); await click('示例', `${pane} .input-card`); await fill(`${pane} .field-rules input`, '{"id":"sequence","name":"name"}');
   await click('生成 Mock 数据', pane); await wait(`!!document.querySelector('${pane} .status-success')`);

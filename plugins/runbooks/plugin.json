@@ -146,7 +146,8 @@
       "id": "edit",
       "label": "维护脚本模板",
       "detail": "创建、编辑与删除运维脚本模板与参数定义。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     },
     {
       "id": "run",

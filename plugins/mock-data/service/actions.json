@@ -1,0 +1,8 @@
+{
+  "workspaces/mock": {
+    "list read preview": {"surfaces":["desktop","portal"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
+    "create": {"surfaces":["desktop","portal","plugin"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
+    "save reset remove rotate": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
+    "public": {"surfaces":["anonymous"],"permission":"enabled","write":true,"scope":"shared","maxBytes":4100000,"methods":["GET","POST","PUT","DELETE","OPTIONS","PATCH","HEAD"]}
+  }
+}

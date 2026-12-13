@@ -137,7 +137,8 @@
       "id": "edit",
       "label": "创建与编辑白板",
       "detail": "可上传截图、添加与移除标注，以及重命名或删除画板。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     }
   ],
   "configGuide": [

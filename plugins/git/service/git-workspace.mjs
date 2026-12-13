@@ -428,7 +428,7 @@ export async function createGitWorkspace(directory) {
                         : { ...r, published: value.published },
                   );
           }
-          await atomicFile(filename, JSON.stringify(next, null, 2));
+          await atomicFile(filename, JSON.stringify(next, null, 2), 0o600, {beforeReplace:authorize});
           repositories = next;
           return list(actor);
         } finally {

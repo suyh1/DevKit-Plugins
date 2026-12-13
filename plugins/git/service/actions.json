@@ -1,0 +1,12 @@
+{
+  "workspaces/git": {
+    "command": {"surfaces":["cli"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
+    "choose choose-parent": {"surfaces":["desktop"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
+    "register policy publish": {"surfaces":["desktop","cli"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
+    "clone remove": {"surfaces":["desktop"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
+    "list": {"surfaces":["desktop","portal","cli"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
+    "state patch review show stash-show conflict history compare push-plan head-commit discard-plan workspace-resources": {"surfaces":["desktop","portal"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
+    "merge merge-abort merge-continue resolve stage unstage discard undo-commit commit create-branch switch tag stash-save stash-apply stash-pop stash-drop": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
+    "fetch pull push": {"surfaces":["desktop","portal"],"permission":"sync","write":true,"scope":"shared","maxBytes":4100000}
+  }
+}

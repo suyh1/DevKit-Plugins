@@ -72,6 +72,6 @@ E116°23'28.68"            N39°54'27"
 
 ## 实现与验证
 
-[地理与坐标插件](https://github.com/suyh1/DevKit-Plugins/tree/main/plugins/geography)依赖 geographiclib-geodesic / geographiclib-dms 2.2.0，均为 MIT、无运行时依赖。球面公式参考 [Movable Type](https://www.movable-type.co.uk/scripts/latlong.html)，球面半径与 [Turf helpers](https://github.com/Turfjs/turf/tree/master/packages/turf-helpers) 一致。许可见 [GeographicLib 许可](https://github.com/suyh1/DevKit/blob/41571f8ca9c617f3ad969f6ea61f4aa35e5ecefb/docs/geographiclib-license.txt)。
+[地理与坐标插件](https://github.com/suyh1/DevKit-Plugins/tree/main/plugins/geography)依赖 geographiclib-geodesic / geographiclib-dms 2.2.0，均为 MIT、无运行时依赖。球面公式参考 [Movable Type](https://www.movable-type.co.uk/scripts/latlong.html)，球面半径与 [Turf helpers](https://github.com/Turfjs/turf/tree/master/packages/turf-helpers) 一致。许可见 [GeographicLib 许可](geographiclib-license.txt)。
 
 验证包含官方测地线测试向量、赤道解析结果、精度往返、日期变更线、非法输入、提取与去重、复制格式、工作区恢复；Electron 验证实际运行两个模型和三个页签，读取系统剪贴板核对内容，检查深浅主题及窄屏。

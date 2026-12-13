@@ -160,7 +160,8 @@
       "id": "edit",
       "label": "协作批注、编辑根因与写入知识库",
       "detail": "追加复盘批注、校准时钟偏移、删除快照或推送到知识库。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     }
   ],
   "configGuide": [

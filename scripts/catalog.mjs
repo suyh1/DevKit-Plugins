@@ -1,5 +1,5 @@
 import { declaration } from './taxonomy.mjs';
-import { entryKey, validateVariants, themePreview } from '../sdk/plugin-contract-v2.mjs';
+import { serviceActions, entryKey, validateVariants, themePreview } from '../sdk/plugin-contract-v2.mjs';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -76,6 +76,13 @@ export async function verify({ development = false } = {}) {
         (item.service && (item.service.version !== 1 || !zip.file('server/service.mjs') ||
           digest(await zip.file('server/service.mjs').async('nodebuffer')) !== item.service.digest)))
       throw new Error('Invalid service module in ' + filename);
+    if (item.service) {
+      const actions = await zip.file('server/actions.json')?.async('nodebuffer');
+      const source = await readJson(path.join(root, 'plugins', declarations.get(id).id, 'service/actions.json'));
+      if (!actions || actions.length > 128 * 1024 || digest(actions) !== item.service.actionsDigest ||
+          actions.toString() !== JSON.stringify(source)) throw Error('Invalid service policy in ' + filename);
+      serviceActions(item, source);
+    }
     const required = item.kind === 'theme' ? item.contributes.themes.flatMap(v=>[v.light,v.dark])
       : item.kind === 'ui' ? item.contributes.ui.map(v=>v.layout)
       : item.kind === 'workspace' ? ['ui.js']

@@ -70,7 +70,11 @@ module.exports=async function check({w,js,wait,request,snapshot,events,fixtures,
   await request('disable',b.id);
   await wait(active+'==="default"','withdrawn theme');
   await click('.settings-page [aria-label="明暗模式"] button[value="light"]');
-  await wait(active+'==='+JSON.stringify(key(a)),'first still active');
+  const first=(await snapshot()).extensions.find(e=>e.key===key(a));
+  assert.equal(first.provider,a.id);
+  await wait(active+'==='+JSON.stringify(first.id),'first still active');
+  assert.equal(await js('getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()'),a.themePreviews[0].light.bg);
+  assert.deepEqual(await js(saved),{light:key(a),dark:key(b)});
   await click('.theme-missing button');
   await wait(q('[data-plugin-id="'+b.id+'"] [data-plugin-action="enable"]'),'disabled link to local settings');
   events.push({labels,independentNamesakes:await js(saved),browserOnly:guest.id,portalOnly:true,revoked:true,reEnableLink:true});

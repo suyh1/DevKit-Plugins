@@ -17,6 +17,33 @@ const { createKnowledgeBase } = await serviceFixture('documents');
 const { createOfficialPluginStore }=await fromHost("server/official-plugins.mjs");
 import { mockFixture } from './service-fixture.mjs';
 
+serviceTest('queued workspace mutations recheck grants before committing and leave the prior records intact', async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'devkit-revoked-'));
+  t.after(() => rm(directory, { recursive:true, force:true, maxRetries:3 }));
+  const revoked = () => { throw Object.assign(Error('session revoked'), {status:403}); };
+  const access = { edit:true, control:true, connect:true, ensureCurrentSession:revoked };
+  const incident = await createIncidentBlackbox(directory);
+  const proxy = await createTrafficProxy(directory);
+  const protocol = await createProtocolLab(directory);
+  const fleet = await createFleetRadar(directory);
+  try {
+    const {snapshot} = await incident.request('capture', { title:'Original' });
+    for (const [manager, action, payload] of [
+      [incident, 'update-meta', {id:snapshot.id, title:'Changed'}],
+      [fleet, 'save-profile', {name:'review'}],
+      [protocol, 'save-profile', {name:'review', protocol:'tcp-client', host:'127.0.0.1', port:9200}],
+      [proxy, 'create-proxy', {name:'review', targetOrigin:'http://127.0.0.1:9080'}],
+    ]) {
+      const before = await manager.request('get');
+      await assert.rejects(manager.request(action, payload, access), {status:403, message:'session revoked'});
+      assert.deepEqual(await manager.request('get'), before);
+    }
+    await assert.rejects(protocol.request('list-serial-ports',{}, { edit:false }), { status:403 });
+  } finally {
+    await Promise.all([incident.close(), fleet.close(), protocol.close(), proxy.close()]);
+  }
+});
+
 serviceTest('W01 traffic-proxy forwards live HTTP, injects chaos status & JSON patch, and exports HAR', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'devkit-proxy-'));
   const upstream = http.createServer((req, res) => {

@@ -1,0 +1,15 @@
+{
+  "protocols/rdp": {
+    "open-rdp": {"surfaces":["desktop"],"permission":"rdp","write":true,"scope":"own","maxBytes":4100000},
+    "rdp-open": {"surfaces":["portal"],"permission":"rdp","write":true,"scope":"own","maxBytes":16000},
+    "rdp-input": {"surfaces":["portal"],"permission":"rdp","write":true,"scope":"own","maxBytes":80000},
+    "rdp-clipboard": {"surfaces":["portal"],"permission":"rdp","write":true,"scope":"own","maxBytes":1600000},
+    "rdp-close rdp-file-upload": {"surfaces":["portal"],"permission":"rdp","write":true,"scope":"own","maxBytes":4100000}
+  },
+  "protocols/vnc": {
+    "vnc-open": {"surfaces":["desktop","portal"],"permission":"rdp","write":true,"scope":"own","maxBytes":16000},
+    "vnc-input": {"surfaces":["portal"],"permission":"rdp","write":true,"scope":"own","maxBytes":90000},
+    "vnc-read vnc-password-read": {"surfaces":["desktop"],"permission":"rdp","write":false,"scope":"own","maxBytes":4100000},
+    "vnc-write vnc-password-save vnc-close": {"surfaces":["desktop"],"permission":"rdp","write":true,"scope":"own","maxBytes":16100000}
+  }
+}

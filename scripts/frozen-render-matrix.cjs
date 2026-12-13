@@ -1,5 +1,5 @@
 // Frozen app, real monitor and xterm, disposable local loopback peers only.
-const {app,dialog,ipcMain}=require('electron');
+const {app,dialog,ipcMain,nativeTheme}=require('electron');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -9,7 +9,7 @@ const {setTimeout:delay}=require('node:timers/promises');
 const [fixtures,asar,installer,runtime,zip,output,host]=process.argv.slice(2);
 const hashes=()=>Object.fromEntries([asar,installer,runtime,zip].map(file=>[path.basename(file),createHash('sha256').update(require('original-fs').readFileSync(file)).digest('hex')]));
 app.disableHardwareAcceleration();
-const before=hashes(), events=[];
+const before=hashes(), events=[], hot=[];
 // Observe the real handler. Never bypass origin checks or retain payloads.
 const terminal={reads:0,closed:0,pending:0,rejected:0,connections:0};
 const register=ipcMain.handle.bind(ipcMain);
@@ -30,7 +30,7 @@ app.setPath('userData',profile);app.setPath('sessionData',profile);
 process.env.DEVKIT_PREVIEW_PROFILE=profile;process.env.DEVKIT_DEV_ROOT=output;
 function finish(error){
   const after=hashes();
-  fs.writeFileSync(path.join(output,'matrix.json'),JSON.stringify({before,events,terminal,after,error:error?.message},null,2));
+  fs.writeFileSync(path.join(output,'matrix.json'),JSON.stringify({before,events,hot,terminal,after,error:error?.message},null,2));
   if(error)console.error(error.stack);
   assert.deepEqual(after,before);
   app.exit(error?1:0);
@@ -62,6 +62,80 @@ async function run(w){
   assert.equal(themes.length,11);
   const active=[{id:'default'},...themes];
   const rgb=hex=>'rgb('+hex.slice(1).match(/../g).map(s=>parseInt(s,16)).join(', ')+')';
+  const light=themes.find(e=>e.id==='nord'),dark=themes.find(e=>e.id==='glass');
+  const updated=path.join(fixtures,'theme-update');
+  const patch=JSON.parse(fs.readFileSync(path.join(updated,'official-plugins.json'))).plugins.find(p=>p.id===light.provider);
+  assert.notEqual(patch.themePreviews[0].light.accent,light.light.accent);
+  const prefs='JSON.parse(localStorage.getItem("devkit:preferences"))';
+  const click=async selector=>{
+    const el='document.querySelector('+JSON.stringify(selector)+')';
+    await wait(el);
+    await js(el+'.click()');
+  };
+  nativeTheme.themeSource='light';
+  await click('.sidebar button[title="设置"]');
+  await click('.settings-page [aria-label="明暗模式"] button[value="system"]');
+  for(const [mode,theme] of [['light',light],['dark',dark]]){
+    if(!await js('document.querySelector(".setting-theme-library [popover]")?.matches(":popover-open")'))
+      await click('.setting-theme-library summary');
+    await wait('document.querySelector(".setting-theme-library [popover]")?.matches(":popover-open")');
+    await click('.theme-picker [aria-label="应用范围"] button[value="'+mode+'"]');
+    await click('input[name=theme-style][value="'+theme.id+'"]');
+    await click('.theme-picker .primary-button');
+    await wait(prefs+'.themePair?.'+mode+'==='+JSON.stringify(theme.key));
+  }
+  await click('.setting-theme-library summary');
+  await click('.sidebar .brand');
+  const pair={light:light.key,dark:dark.key};
+  assert.deepEqual(await js(prefs+'.themePair'),pair);
+  // Exercise the real preference and native system path before the independent
+  // 72-case CSS matrix. An attribute write would hide a stale xterm palette.
+  async function hotUpdate(view){
+    const tty=view==='terminal';
+    const selector=tty?'.xterm-rows':'.monitor-chart polyline';
+    const element='document.querySelector('+JSON.stringify(selector)+')';
+    const colors=tty?'[getComputedStyle('+element+').color,getComputedStyle(document.querySelector(".xterm-scrollable-element")).backgroundColor]'
+      :'[getComputedStyle('+element+').stroke]';
+    const expected=t=>tty?[rgb(t['terminal-text']),rgb(t['terminal-bg'])]:[rgb(t.accent)];
+    const measure=async (phase,mode,theme)=>{
+      const wanted=expected(theme[mode]);
+      await wait('document.documentElement.dataset.theme==='+JSON.stringify(mode)+' && document.documentElement.dataset.themeStyle==='+JSON.stringify(theme.id));
+      await wait('JSON.stringify('+colors+')==='+JSON.stringify(JSON.stringify(wanted)));
+      assert.deepEqual(await js(colors),wanted);
+      assert.deepEqual(await js(prefs+'.themePair'),pair);
+      if(tty){
+        assert.ok(await js(element+'.textContent.includes("theme session ready")'));
+        assert.equal(terminal.connections,1);
+        assert.equal(terminal.closed,0);
+      }else assert.ok(await js(element+'.points.length>=2'));
+      hot.push({view,phase,mode,key:theme.key,revision:theme.revision,colors:wanted});
+    };
+    nativeTheme.themeSource='dark';
+    await measure('system','dark',dark);
+    nativeTheme.themeSource='light';
+    await measure('original','light',light);
+    await js(`(()=>{
+      const attrs=[],observer=new MutationObserver(records=>attrs.push(...records.map(r=>r.attributeName)));
+      observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-theme-style']});
+      window.finishPaletteCheck=()=>{observer.disconnect();return attrs};
+    })()`);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(updated,patch.filename)]});
+    assert.equal(await req('import',await req('preview-import')),light.provider);
+    const next=(await req('snapshot')).extensions.find(e=>e.key===light.key);
+    assert.equal(next.revision,patch.sha256);
+    for(const key of ['accent','terminal-bg','terminal-text'])assert.notEqual(next.light[key],light.light[key]);
+    await measure('upgrade','light',next);
+    await delay(250);
+    fs.writeFileSync(path.join(output,view+'-updated.png'),(await screen()).resize({width:1100}).toPNG());
+    await req('rollback',(await req('list')).find(p=>p.id===light.provider));
+    assert.equal((await req('snapshot')).revisions[light.provider],light.revision);
+    await measure('rollback','light',light);
+    const writes=await js('window.finishPaletteCheck()');
+    assert.deepEqual(writes,[]);
+    hot.at(-1).themeAttributeWrites=writes.length;
+    await js('delete window.finishPaletteCheck');
+    console.log(view,'hot upgrade and rollback passed');
+  }
   async function matrix(view){
     for(const theme of active)for(const mode of ['light','dark','system']){
       const actual=mode==='system'?await js('matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"'):mode;
@@ -104,6 +178,7 @@ async function run(w){
   for(let i=0;i<3;i++){await delay(100);await monitor('check',{id});}
   await openWorkspace('监控中心');
   await wait('document.querySelector(".monitor-chart polyline")');
+  await hotUpdate('chart');
   await matrix('chart');
   const {Server}=require(path.join(host,'node_modules/ssh2'));
   const password=randomUUID(),{privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs1',format:'pem'}});
@@ -128,7 +203,10 @@ async function run(w){
   await wait('document.querySelector(".confirm-dialog[open] .confirm-discard")');
   await js('document.querySelector(".confirm-dialog[open] .confirm-discard").click()');
   await wait('document.querySelector(".xterm-rows")?.textContent.includes("theme session ready")');
+  await hotUpdate('terminal');
   await matrix('terminal');
+  assert.equal(events.length,72);
+  assert.equal(hot.length,8);
   assert.ok(terminal.reads>0&&terminal.connections>0);
   await js('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="断开连接").click()');
   await wait('!document.querySelector(".xterm-rows")');

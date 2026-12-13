@@ -10,6 +10,8 @@
 
 - [跨网路由](service-relay.md)
 
+- [待办清单与扩展语法](project-todos.md)
+
 ## 工具与工作区
 
 ### 经纬度处理
@@ -34,7 +36,7 @@ HAR、CPU Profile、Source Map 和构建体积工具还提供「直接分析大�
 
 - **共享栏目的窄屏导航**：数据库连接、环境配置集、容器项目、Hosts 方案、发布单、运维手册、HTTP 代理抓包、故障快照、协议调试端点与多机环境基线方案在窄屏上从目录进入详情。使用详情上沿的返回按钮可回到刚才的条目。环境配置按字段显隐、支持历史版本查看与恢复，导出前可单独选择是否包含明文密钥。系统 Hosts 写入前会显示当前内容与目标内容的差异，确认后备份再写入。
 
-- **批量 Mock**：安装「Mock 数据与接口」后从 JSON 示例或常用 Schema 子集生成 1–1,000 份中文数据，支持固定种子、字段规则与 JSON/CSV 导出。规则、支持的 Schema 范围与资源限制见 [数据对比与 Mock](https://github.com/suyh1/DevKit/blob/41571f8ca9c617f3ad969f6ea61f4aa35e5ecefb/docs/data-workbench.md)。
+- **批量 Mock**：安装「Mock 数据与接口」后从 JSON 示例或常用 Schema 子集生成 1–1,000 份中文数据，支持固定种子、字段规则与 JSON/CSV 导出。规则、支持的 Schema 范围与资源限制见 [批量 Mock 数据](mock-data.md)。
 
 ## 开发文档管理
 

@@ -4,6 +4,7 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { catalogTag, legacyTag, packageUrl } from '../scripts/descriptors.mjs';
 import { prepareVersions, planReleases, missingAssets } from '../scripts/release-plan.mjs';
 import { publish } from '../scripts/publish.mjs';
+import { releaseRepository } from './fixtures/release-repository.mjs';
 
 const hash = data => createHash('sha256').update(data).digest('hex');
 function plugin(id, version, tag) {
@@ -40,41 +41,12 @@ function repository() {
     const signature = sign(null, Buffer.from(JSON.stringify(data)), privateKey).toString('base64');
     return JSON.stringify({...data, signature});
   }
-  const releases = new Map();
-  const files = new Map();
-  const writes = [];
-  function add(tag, file, bytes) {
-    const id = files.size + 1;
-    files.set(id,bytes);
-    releases.get(tag).assets.set(file, {id,name:file,digest:'sha256:' + hash(bytes)});
-  }
-  releases.set(legacyTag,{assets:new Map(),body:'old notes'});
+  const repo = releaseRepository(file => file.endsWith('.json') ? options.bytes : file.slice(5));
+  const { add, commit, gh } = repo;
   add(legacyTag,'official-plugins.json',catalog([first]));
   add(legacyTag,first.filename,first.filename);
-  const options = {publicKey,pins,commit:'main-sha',bytes:catalog(plugins),load:async file=>file.slice(5),gh};
-  function gh(command, action, tag, ...args) {
-    if (command === 'api') {
-      if (action === '--paginate') {
-        const id = args[0].split('/').at(-2);
-        return JSON.stringify([[...releases.get(id).assets.values()]]);
-      }
-      if (action.endsWith('/commits/main')) return JSON.stringify({sha:'main-sha'});
-      const key = action.split('/').at(-1);
-      if (action.includes('/assets/')) return files.get(Number(key));
-      if (!releases.has(key)) throw Object.assign(new Error('Missing release'),{stderr:'HTTP 404'});
-      return JSON.stringify({...releases.get(key),tag_name:key,id:key});
-    }
-    assert.equal(command,'release');
-    writes.push([action,tag]);
-    if (action==='create') releases.set(tag, {assets:new Map()});
-    const current = releases.get(tag);
-    if (args.includes('--notes')) current.body = args[args.indexOf('--notes') + 1];
-    if (args.includes('--title')) current.name = args[args.indexOf('--title') + 1];
-    for (const file of args.filter(arg=>arg.startsWith('dist/'))) {
-      add(tag,file.slice(5),file.endsWith('.json') ? options.bytes : file.slice(5));
-    }
-  }
-  return {options,catalog,releases,writes};
+  const options = {publicKey,pins,commit,bytes:catalog(plugins),load:async file=>file.slice(5),gh};
+  return {options,catalog,...repo};
 }
 
 test('migration retains legacy downloads, publishes only the index, then appends a batch before updating the index', async () => {
@@ -115,9 +87,35 @@ test('publishing a complete new batch no longer depends on a retired release', a
 });
 
 test('an invalid signature, stale main or damaged build cannot change any release', async () => {
-  const {options,writes} = repository();
+  const {options,writes,catalog} = repository();
+  await assert.rejects(publish({...options,bytes:catalog(plugins.slice(1))}),/incomplete catalog/);
+  await assert.rejects(publish({...options,bytes:catalog([...plugins,first])}),/Duplicate/);
   await assert.rejects(publish({...options,bytes:options.bytes.replace('1.0.0','1.1.0')}),/Invalid signed/);
   await assert.rejects(publish({...options,commit:'old'}),/newer/);
   await assert.rejects(publish({...options,load:async ()=>'bad'}),/Checksum/);
   assert.deepEqual(writes,[]);
+});
+
+test('an interrupted catalog replacement restores the signed bytes and retries without republishing the batch', async () => {
+  const {options, catalog, releases, download, gh, writes} = repository();
+  const firstBytes = catalog([first]) + '\n';
+  options.bytes = firstBytes;
+  await publish({...options, pins:previous});
+  options.bytes = catalog(plugins);
+  const name = 'official-plugins.json';
+  let failed = false;
+  await assert.rejects(publish({...options, gh(command, action, tag, ...args) {
+    if (!failed && command === 'release' && action === 'upload' && tag === catalogTag) {
+      assert.ok(args.includes('--clobber'));
+      releases.get(tag).assets.delete(name);
+      failed = true;
+      throw new Error('Interrupted index upload');
+    }
+    return gh(command, action, tag, ...args);
+  }}), /Interrupted index upload/);
+  assert.equal(download(catalogTag, name)?.toString(), firstBytes);
+  writes.length = 0;
+  await publish(options);
+  assert.deepEqual(writes, [['upload', catalogTag]]);
+  assert.equal(download(catalogTag, name).toString(), options.bytes);
 });

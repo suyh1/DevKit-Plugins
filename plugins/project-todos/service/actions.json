@@ -1,0 +1,7 @@
+{
+  "workspaces/project-todos": {
+    "get workspace-resources": {"surfaces":["desktop","portal"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
+    "create save": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":16100000},
+    "settings remove": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000}
+  }
+}

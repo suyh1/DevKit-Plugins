@@ -10,8 +10,8 @@ export async function open({ directory, section, managers, plugins, roots }) {
   });
 }
 
-export async function shared(mgr, action, payload, { section: module, session, token, access, audit, services, requireTargetEdit }) {
-  const authorize = () => requireTargetEdit(target, '接口模拟服务');
+export async function shared(mgr, action, payload, { session, access, requireTargetPermission }) {
+  const authorize = () => requireTargetPermission(target, 'edit', '接口模拟服务编辑');
   if (action === 'save-to-mock') authorize();
   return await mgr.request(action, payload, { ...access, authorize }, session.visitor || '共享访客');
 }

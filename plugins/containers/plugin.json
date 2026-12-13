@@ -143,7 +143,8 @@
       "id": "edit",
       "label": "编辑 Compose 编排",
       "detail": "登记编排项目目录、编辑并自动备份 Compose YAML。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "control",

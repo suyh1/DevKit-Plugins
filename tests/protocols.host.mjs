@@ -395,5 +395,6 @@ serviceTest('browser RDP selects only saved targets, relays display and input, a
   await assert.rejects(readFile(path.join(drive, '传输.bin')), { code: 'ENOENT' });
   const audit = await host.audit();
   assert.ok(audit.some(item => item.action === 'lan-hosts.rdp-open' && item.visitor === 'rdp-visitor' && item.outcome === 'ok'));
+  assert.ok(audit.some(item => item.action === 'lan-hosts.rdp-open' && item.detail === 'suyh1/remote-desktop/protocols/rdp'));
   assert.equal(JSON.stringify(audit).includes(credentials.password), false);
 });

@@ -147,7 +147,8 @@
       "id": "edit",
       "label": "编辑待办清单",
       "detail": "允许在网页创建共享清单，以及编辑和删除已共享的清单。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     }
   ],
   "configGuide": [

@@ -6,6 +6,20 @@ import { descriptors, validateContributions } from '../scripts/descriptors.mjs';
 import { packages } from '../scripts/downloads.mjs';
 import { validateDeclaration } from '../sdk/plugin-contract-v2.mjs';
 
+test('signed sharing presets require explicit write rights and cannot select a dangerous operation', async () => {
+  const grants = packages(await descriptors()).flatMap(p => p.permissions ?? []);
+  assert.equal(grants.filter(g => g.presets?.includes('edit')).length, 17);
+  const item = packages([(await descriptors()).find(p => p.id === 'project-todos')])[0];
+  const update = (risk, presets) => validateDeclaration({
+    ...item, permissions: item.permissions.map(p => ({ ...p, risk, presets })),
+  });
+  assert.doesNotThrow(() => update('write', ['edit','collab']));
+  for (const risk of ['read','destructive',undefined])
+    assert.throws(() => update(risk, ['edit']), /permissions/);
+  for (const selection of ['edit', [], ['full'], ['edit','edit']])
+    assert.throws(() => update('write', selection), /permissions/);
+});
+
 test('workspace audit labels are bounded and scoped to the declaring entry', async () => {
   const workspace = (await descriptors()).find(p => p.id === 'traffic-proxy');
   const sample = packages([workspace])[0];
@@ -72,11 +86,27 @@ test('the host must advertise each entry and independently grant writes to the t
   for (const providers of [undefined, {}, Object.create({serial:'driver'})]) assert.equal(available(providers, 'serial'), false);
   assert.equal(available({ serial:'serial-driver-darwin-arm64' }, 'serial'), true);
   for (const target of ['knowledge','mock']) {
-    const workspaces = { [target]:'plugin' };
-    assert.equal(canWriteTo({workspaces}, target), false);
-    assert.equal(canWriteTo({workspaces, editableWorkspaces:['other']}, target), false);
-    assert.equal(canWriteTo({workspaces, editableWorkspaces:[target]}, target), true);
-    assert.equal(canWriteTo({workspaces:{}, editableWorkspaces:[target]}, target), false);
+    const key = 'suyh1/plugin/workspaces/' + target, other = 'suyh1/other/workspaces/' + target;
+    const workspaces = { [target]: 'plugin' };
+    const workspaceEntries = { [key]: { provider: 'plugin', route: target } };
+    const view = { workspaces, workspaceEntries };
+    let allowed = other;
+    const workspaceGranted = (id, grant) => id === allowed && grant === 'edit';
+    assert.equal(canWriteTo(view, key), false);
+    assert.equal(canWriteTo({ ...view, workspaceGranted }, key), false);
+    allowed = key;
+    assert.equal(canWriteTo({ ...view, workspaceGranted }, key), true);
+    assert.equal(canWriteTo({ ...view, workspaceGranted, workspaces: {} }, key), false);
+    assert.equal(canWriteTo({ ...view, workspaceGranted }, target), false);
+    assert.equal(canWriteTo({ ...view, workspaceGranted, workspaces: { [target]: 'other' } }, key), false);
+    const paired = { workspaces: { [key]: 'plugin', [other]: 'other' }, workspaceEntries: {
+      [key]: { provider: 'plugin', route: key }, [other]: { provider: 'other', route: other },
+    }, workspaceGranted };
+    assert.equal(canWriteTo(paired, key), true);
+    assert.equal(canWriteTo(paired, other), false);
+    allowed = other;
+    assert.equal(canWriteTo(paired, key), false);
+    assert.equal(canWriteTo(paired, other), true);
   }
 });
 

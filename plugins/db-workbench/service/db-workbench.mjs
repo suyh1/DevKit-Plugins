@@ -259,6 +259,7 @@ export async function createDbWorkbench(directory) {
 
   return {
     async request(action, payload = {}, access = { edit: true, query: true, write: true }) {
+      access.authorize?.();
       if (action === 'get') {
         return {
           connections: state.connections.map(publicConnection),
@@ -267,6 +268,7 @@ export async function createDbWorkbench(directory) {
       }
       if (action === 'save-connection') {
         await updates.update(draft => {
+          access.authorize?.();
           if (!access.edit) throw fail('未授予数据库连接编辑权限。', 403);
           const engine = payload.engine;
           if (!['redis', 'sqlite', 'mysql', 'postgresql'].includes(engine)) throw fail('仅支持 Redis、SQLite、MySQL 或 PostgreSQL。');
@@ -297,6 +299,7 @@ export async function createDbWorkbench(directory) {
       }
       if (action === 'remove-connection') {
         await updates.update(draft => {
+          access.authorize?.();
           if (!access.edit) throw fail('未授予数据库连接编辑权限。', 403);
           draft.connections = draft.connections.filter((c) => c.id !== payload.id);
         });
@@ -304,6 +307,7 @@ export async function createDbWorkbench(directory) {
       }
       if (action === 'save-query') {
         await updates.update(draft => {
+          access.authorize?.();
           if (!access.edit) throw fail('未授予保存查询权限。', 403);
           const title = String(payload.title || '').trim().slice(0, 80);
           const sql = String(payload.sql || '').slice(0, 50_000);
@@ -317,6 +321,7 @@ export async function createDbWorkbench(directory) {
       }
       if (action === 'remove-query') {
         await updates.update(draft => {
+          access.authorize?.();
           if (!access.edit) throw fail('未授予删除查询权限。', 403);
           draft.savedQueries = draft.savedQueries.filter((q) => q.id !== payload.id);
         });

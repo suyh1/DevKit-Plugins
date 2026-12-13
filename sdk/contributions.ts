@@ -7,14 +7,11 @@ export function available(providers: Providers | undefined, id: string): boolean
 export type WorkspaceAccess = {
   workspaces?: Providers;
   workspaceEntries?: Readonly<Record<string, { provider: string; route: string }>>;
-  editableWorkspaces?: readonly string[];
+  workspaceGranted?: (key: string, permission: string) => boolean;
 };
 
-export function canWriteTo({ workspaces, workspaceEntries, editableWorkspaces }: WorkspaceAccess, id: string): boolean {
-  if (id.includes('/')) {
-    const entry = workspaceEntries?.[id];
-    if (!entry || workspaces?.[entry.route] !== entry.provider) return false;
-    id = entry.route;
-  }
-  return available(workspaces, id) && !!editableWorkspaces?.includes(id);
+export function canWriteTo({ workspaces, workspaceEntries, workspaceGranted }: WorkspaceAccess, key: string): boolean {
+  const entry = workspaceEntries?.[key];
+  return !!entry && key.split('/')[2] === 'workspaces' && available(workspaces, entry.route) &&
+    workspaces?.[entry.route] === entry.provider && workspaceGranted?.(key, 'edit') === true;
 }

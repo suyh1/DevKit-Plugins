@@ -155,7 +155,8 @@
       "id": "edit",
       "label": "维护巡检方案与关注项",
       "detail": "新增、编辑或删除多机巡检方案、关注环境变量与目录。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "scan",

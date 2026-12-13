@@ -1,0 +1,8 @@
+{
+  "workspaces/cron-jobs": {
+    "get preview snippet": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "pick-cwd": { "surfaces": ["desktop"], "permission": "edit", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "upsert remove": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "retry-history toggle run-now stop-run": { "surfaces": ["desktop", "portal"], "permission": "control", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

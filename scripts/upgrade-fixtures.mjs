@@ -111,7 +111,7 @@ export async function exerciseMock(store) {
   } finally { delete globalThis.self; }
 }
 
-export async function exerciseArchive(store,temp) {
+export async function exerciseArchive(store,temp,atomicFile) {
   const id='project-archive';
   const {createProjectArchive}=await import(pathToFileURL(store.file(id,'server/project-archive.mjs')));
   const source=path.join(temp,'app'),config=path.join(temp,'config');
@@ -120,7 +120,7 @@ export async function exerciseArchive(store,temp) {
   await writeFile(file,'owned');
   const manager=await createProjectArchive(config,null,{
     configGroup:async (dir,name)=>{const f=path.join(dir,name);await mkdir(f,{recursive:true});return f},
-    isInside:(dir,f)=>f===dir||f.startsWith(dir+path.sep),atomicFile:writeFile,openSharedFile:async f=>({handle:await open(f)}),
+    isInside:(dir,f)=>f===dir||f.startsWith(dir+path.sep),atomicFile,openSharedFile:async f=>({handle:await open(f)}),
     localFileTimestamp:()=> '20261213093000',zip:{ZipFile,ZipWriter,SplitDataWriter}
   });
   try {

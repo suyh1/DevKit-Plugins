@@ -5,8 +5,23 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { atomicFile } from 'devkit:service';
 import { displayLocalTimestamp, localFileTimestamp } from 'devkit:service';
 
-import { collectBaseline } from 'devkit:service';
-import { readSshBaseline } from 'devkit:service';
+import { collectBaseline } from './fleet-baseline.mjs';
+import { prepareSshModule, sshExec } from 'devkit:service';
+
+async function readSshBaseline(client, preferred, input, access) {
+  const check = () => access.ensureCurrentSession?.();
+  const { filename, command } = await prepareSshModule(client, preferred, 'inventory', check);
+  check();
+  const before = Date.now();
+  const sample = Number(await sshExec(client, command(['-p', 'Date.now()'])));
+  const after = Date.now();
+  if (!Number.isSafeInteger(sample) || sample <= 0) throw new Error('目标主机未返回有效的时钟时间。');
+  const encoded = Buffer.from(JSON.stringify(input), 'utf8').toString('base64url');
+  check();
+  const baseline = await sshExec(client, command([filename, encoded]), { timeout: 20_000, maxOutput: 96_000 });
+  check();
+  return { ...JSON.parse(baseline), clockOffsetMs: Math.round(sample - (before + after) / 2) };
+}
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
 const metricLabels = [
@@ -203,10 +218,11 @@ export async function createFleetRadar(directory, { lan } = {}) {
   }
 
   let writes = Promise.resolve();
-  function commit(update) {
+  function commit(access, update) {
     const result = writes.then(async () => {
       // Updates replace arrays and never mutate a published object. Long scans
       // run outside the queue and recheck their chosen profile when committing.
+      access.ensureCurrentSession?.();
       const next = { ...state, ...update() };
       await atomicFile(file, JSON.stringify(next, null, 2));
       state = next;
@@ -252,7 +268,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
 
       if (action === 'remove-invalid-scans') {
         if (!access.edit) throw fail('未授予扫描历史删除权限。', 403);
-        await commit(() => {
+        await commit(access, () => {
           if (payload.count !== state.invalidScans.length) throw fail('异常记录数量已变化，请刷新后重试。', 409);
           return { invalidScans: [] };
         });
@@ -270,7 +286,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
           .map((k) => String(k).trim()).filter(Boolean).slice(0, 30);
         if (envKeys.some(key => key.length > 512)) throw fail('单个环境变量名长度不能超过 512。');
         const id = payload.id === undefined ? randomUUID() : payload.id;
-        await commit(() => {
+        await commit(access, () => {
           const existing = payload.id === undefined ? null : profileFor(payload);
           const item = {
             id, name, hostIds,
@@ -288,7 +304,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
 
       if (action === 'remove-profile') {
         if (!access.edit) throw fail('未授予巡检方案删除权限。', 403);
-        await commit(() => {
+        await commit(access, () => {
           const profile = profileFor(payload);
           return { profiles: state.profiles.filter(p => p.id !== profile.id) };
         });
@@ -305,6 +321,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
         const hosts = [];
 
         for (const hostId of profile.hostIds) {
+          access.ensureCurrentSession?.();
           if (hostId === 'local') {
             hosts.push(await collectBaseline({ envKeys: profile.envKeys, watchDir: profile.watchDir }));
             continue;
@@ -316,7 +333,8 @@ export async function createFleetRadar(directory, { lan } = {}) {
             if (access.allowSsh === false) throw new Error('未授予远程主机诊断权限。');
             const { client, platform } = await lan().openManagedSsh(hostId);
             try {
-              const baseline = await readSshBaseline(client, platform, { envKeys: profile.envKeys, watchDir: profile.watchDir });
+              access.ensureCurrentSession?.();
+              const baseline = await readSshBaseline(client, platform, { envKeys: profile.envKeys, watchDir: profile.watchDir }, access);
               validateBaseline(baseline);
               hosts.push({ ...baseline, ...identity, error: '' });
             } finally { client.destroy(); }
@@ -350,7 +368,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
           hosts,
           matrix: buildDriftMatrix(hosts, refId),
         };
-        await commit(() => {
+        await commit(access, () => {
           profileFor(profile);
           return { scans: [scan, ...state.scans].slice(0, 20) };
         });
@@ -360,6 +378,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
       if (action === 'export-baseline') {
         if (!access.scan) throw fail('未授予采集环境基线的权限。', 403);
         await writes;
+        access.ensureCurrentSession?.();
         const profile = profileFor(payload, true);
         const baseline = await collectBaseline({ envKeys: profile.envKeys, watchDir: profile.watchDir });
         await writes;

@@ -39,7 +39,8 @@ async function fixture(t, overrides = {}, lan) {
       await mkdir(folder, { recursive: true });
       return folder;
     },
-    atomicFile: writeFile, localFileTimestamp: () => '20261212123000',
+    atomicFile: (file,bytes,mode,{beforeReplace}={}) => {beforeReplace?.();return writeFile(file,bytes,{mode});},
+    localFileTimestamp: () => '20261212123000',
     isInside: (dir, file) => file === dir || file.startsWith(dir + path.sep),
     openSharedFile: async file => ({ handle: await open(file) }),
     zip: { ZipFile, ZipWriter, SplitDataWriter }, ...overrides,
@@ -50,6 +51,29 @@ async function fixture(t, overrides = {}, lan) {
   });
   return { service, source, config, parent };
 }
+
+test('a revoked preset write never reaches the configuration or the published state',async t=>{
+  let revoked=false,interrupt=false;
+  const {service,source}=await fixture(t,{
+    async atomicFile(file,data,mode,{beforeReplace}={}){
+      if(interrupt)revoked=true;
+      beforeReplace?.();
+      await writeFile(file,data,{mode});
+    }
+  });
+  const root=await service.request('add-root',{path:source});
+  const visitor={owner:'visitor:writer',create:true,named:true,authorize(){if(revoked)throw Error('revoked')}};
+  const rule={rootId:root.id,mode:'current',format:'zip',name:'private preset',excludes:[]};
+  await service.request('save-preset',rule,visitor);
+  const [item]=(await service.request('get',{},visitor)).presets;
+  interrupt=true;
+  await assert.rejects(service.request('delete-preset',{id:item.id},visitor),/revoked/);
+  revoked=false;
+  assert.deepEqual((await service.request('get',{},visitor)).presets,[item]);
+  interrupt=false;
+  await service.request('delete-preset',{id:item.id},visitor);
+  assert.deepEqual((await service.request('get',{},visitor)).presets,[]);
+});
 
 test('archives only approved files and refuses other visitors access to products', async t => {
   const { service, source, config } = await fixture(t);

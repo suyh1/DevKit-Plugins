@@ -213,7 +213,8 @@
       "id": "edit",
       "label": "管理上游配置、混沌规则与抓包标记",
       "detail": "修改上游目标、增删故障规则、维护共享抓包标记以及转存 Mock。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "control",

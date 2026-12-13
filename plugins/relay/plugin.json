@@ -165,7 +165,8 @@
       "id": "edit",
       "label": "维护转发规则",
       "detail": "保存和移除已停止的规则。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "control",

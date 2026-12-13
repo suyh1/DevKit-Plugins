@@ -1,5 +1,5 @@
 import { declaration } from './taxonomy.mjs';
-import { validateVariants, themePreview, validateLayout } from '../sdk/plugin-contract-v2.mjs';
+import { serviceActions, validateVariants, themePreview, validateLayout } from '../sdk/plugin-contract-v2.mjs';
 import { buildClient } from './build-client.mjs';
 import { buildService } from './build-service.mjs';
 import { buildWorkspace } from './build-workspace.mjs';
@@ -7,7 +7,7 @@ import { buildTool } from './build-tool.mjs';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pack, json, writeOutput } from '../sdk/package.mjs';
+import { pack, digest as checksum, json, writeOutput } from '../sdk/package.mjs';
 import { out } from './catalog.mjs';
 import { buildDevOutput } from './dev-output.mjs';
 import { packageUrl, descriptors, readJson, root, targets } from './descriptors.mjs';
@@ -47,8 +47,12 @@ async function buildPackages(directory) {
     }
     if (spec.service) {
       const { source, digest } = await buildService(spec.id);
-      files = { ...files, 'server/service.mjs': source };
-      metadata.service = { version: 1, digest, ...spec.service };
+      const policy = await readJson(path.join(root, 'plugins', spec.id, 'service/actions.json'));
+      const actions = JSON.stringify(policy);
+      if (Buffer.byteLength(actions) > 128 * 1024) throw Error(spec.id + ': oversized service policy');
+      files = { ...files, 'server/service.mjs': source, 'server/actions.json': actions };
+      metadata.service = { ...spec.service, version: 1, digest, actionsDigest: checksum(actions) };
+      serviceActions(metadata, policy);
     }
     if (!['theme','ui'].includes(spec.kind)) {
       metadata.assets = {files:Object.keys(files).sort(), web:spec.webAssets ?? []};

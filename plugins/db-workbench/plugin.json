@@ -156,13 +156,15 @@
       "id": "edit",
       "label": "管理连接档案与收藏查询",
       "detail": "新增、编辑、删除连接档案及保存查询；密码仅留在共享主机。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "query",
       "label": "浏览结构与只读查询",
       "detail": "允许测试连通、扫描 Redis Key、浏览表结构及执行只读 SQL/命令。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "write",

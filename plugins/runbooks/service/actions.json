@@ -1,0 +1,7 @@
+{
+  "workspaces/runbooks": {
+    "get": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "upsert remove": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "run cancel-run": { "surfaces": ["desktop", "portal"], "permission": "run", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

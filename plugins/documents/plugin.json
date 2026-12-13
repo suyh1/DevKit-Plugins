@@ -260,7 +260,8 @@
       "id": "edit",
       "label": "编辑团队文档",
       "detail": "可创建、编辑、恢复历史版本和删除文档。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     }
   ],
   "configGuide": [

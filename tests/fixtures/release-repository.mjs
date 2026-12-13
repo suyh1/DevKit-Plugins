@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+// Local model of the commands used by publish(). There is no gh subprocess.
+export function releaseRepository(load) {
+  const releases = new Map();
+  const files = new Map();
+  const writes = [];
+  const commit = 'main-sha';
+  function add(tag, name, bytes) {
+    const id = files.size + 1;
+    const digest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+    files.set(id, bytes);
+    if (!releases.has(tag)) releases.set(tag, { assets: new Map() });
+    releases.get(tag).assets.set(name, { id, name, digest });
+  }
+  function download(tag, name) {
+    const asset = releases.get(tag)?.assets.get(name);
+    return asset && files.get(asset.id);
+  }
+  function gh(command, action, tag, ...args) {
+    if (command === 'api') {
+      if (action === '--paginate') {
+        const id = args[0].split('/').at(-2);
+        return JSON.stringify([[...releases.get(id).assets.values()]]);
+      }
+      if (action.endsWith('/commits/main')) return JSON.stringify({ sha: commit });
+      const key = action.split('/').at(-1);
+      if (action.includes('/assets/')) return files.get(Number(key));
+      if (!releases.has(key)) throw Object.assign(new Error('Missing release'), { stderr: 'HTTP 404' });
+      return JSON.stringify({ ...releases.get(key), tag_name: key, id: key });
+    }
+    assert.equal(command, 'release');
+    assert.ok(['create', 'edit', 'upload'].includes(action), action);
+    writes.push([action, tag]);
+    if (action === 'create') {
+      assert.equal(releases.has(tag), false);
+      releases.set(tag, { assets: new Map() });
+    }
+    const current = releases.get(tag);
+    if (args.includes('--notes')) current.body = args[args.indexOf('--notes') + 1];
+    if (args.includes('--title')) current.name = args[args.indexOf('--title') + 1];
+    for (const file of args.filter(arg => arg.startsWith('dist/') || path.isAbsolute(arg))) {
+      const name = path.basename(file);
+      if (current.assets.has(name)) assert.ok(args.includes('--clobber'), name);
+      add(tag, name, path.isAbsolute(file) ? readFileSync(file) : load(file));
+    }
+  }
+  return { releases, writes, add, download, gh, commit };
+}

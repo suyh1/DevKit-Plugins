@@ -133,7 +133,8 @@
       "id": "edit",
       "label": "维护发布单与核查项",
       "detail": "创建、编辑发布单，勾选核查清单及更新发布/回滚状态。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit", "collab"]
     }
   ],
   "configGuide": [

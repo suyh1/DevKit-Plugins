@@ -1,0 +1,10 @@
+{
+  "workspaces/project-archive": {
+    "get status": {"surfaces":["desktop","portal"],"permission":"enabled","write":false,"scope":"own","maxBytes":4100000},
+    "choose-directory browse-host-directory peer-roots": {"surfaces":["desktop"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
+    "add-root remove-root": {"surfaces":["desktop"],"permission":"create","write":true,"scope":"shared","maxBytes":4100000},
+    "browse preview": {"surfaces":["desktop","portal"],"permission":"create","write":false,"scope":"shared","maxBytes":4100000},
+    "start cancel retry-output save-preset create-preset delete-preset": {"surfaces":["desktop","portal"],"permission":"create","write":true,"scope":"own","maxBytes":4100000},
+    "download": {"surfaces":["desktop","portal"],"permission":"download","write":false,"scope":"own","maxBytes":4100000,"methods":["GET","POST"]}
+  }
+}

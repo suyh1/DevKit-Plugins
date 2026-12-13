@@ -25,15 +25,15 @@ export async function serviceFixtures(root,seal){
     primaryEntry:'tools/'+id,contributes:{tools:[id]},outcome:'复写文本',platforms:['all'],
     desktop:[{group:'tools',id,commands:['复写'],action:'复写输入',fields:[{key:'times',label:'次数',default:'2',min:1,max:4}]}]};
   await save('proof',{...fresh,version:'1.0.0'},{'tool.js':'export default (text,times)=>text.repeat(times)'});
-  async function classify(version,category,name,aliases) {
-    const manifest={...fresh,version,category,name,categoryName:name,categoryEn:category,tags:['example'],
+  async function classify(version,category,name,tag,aliases) {
+    const manifest={...fresh,version,category,name,categoryName:name,categoryEn:category,tags:[tag],
       translations:{categoryAliases:{[category]:aliases}},
       permissions:[{id:'repeat',label:'复写',risk:'write'}],actions:[{id:'repeat',permission:'repeat',scope:'own',
         entry:fresh.primaryEntry,write:true,surfaces:['portal'],maxBytes:100}]};
     await save('taxonomy/'+version,manifest,{'tool.js':'export default (text,times)=>text.repeat(times)'});
   }
-  await classify('1.0.0','trial.repeat','复写',['trial.old']);
-  await classify('1.0.1','trial.renamed','文本复制',['trial.old','trial.repeat','trial.merged']);
+  await classify('1.0.0','trial.repeat','复写','example',['trial.old']);
+  await classify('1.0.1','trial.renamed','文本复制','renamed',['trial.old','trial.repeat','trial.merged']);
   const {plugins}=JSON.parse(await readFile(path.join(root,'before','official-plugins.json')));
   for (const item of plugins.filter(p=>['theme','ui'].includes(p.kind))) {
     const zip=await JSZip.loadAsync(await readFile(path.join(root,'before',item.filename)),{checkCRC32:true});

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {setTimeout:delay}=require('node:timers/promises');
-const {origin,cookie,mode,output,profile,panel}=JSON.parse(process.env.DEVKIT_PORTAL_CASE);
+const {origin,cookie,mode,output,profile,panel,entryKey}=JSON.parse(process.env.DEVKIT_PORTAL_CASE);
 delete process.env.DEVKIT_PORTAL_CASE;
 assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
 app.setPath('userData',profile);
@@ -21,21 +21,48 @@ app.whenReady().then(async()=>{
   };
   const eq=cookie.indexOf('=');
   await wc.session.cookies.set({url:origin,name:cookie.slice(0,eq),value:cookie.slice(eq+1),path:'/',httpOnly:true});
-  if(mode==='hidden'){
-    await win.loadURL(origin+'/#'+panel);
-    await wait('document.querySelector("button[data-search-capsule]") && document.querySelector(".portal-current")','accessible fallback');
-    assert.ok(!await js('document.querySelector("[data-test-repeat]") || document.body.innerText.includes("复写工作区")'));
+  const url=origin+'/#'+entryKey+'/sample';
+  const openSearch=async()=>{
     await js('document.querySelector("button[data-search-capsule]").click()');
     await wait('document.activeElement.matches(".command-dialog input")','search focus');
+  };
+  const search=async term=>{
+    await js('(()=>{const el=document.querySelector(".command-dialog input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,'+JSON.stringify(term)+');el.dispatchEvent(new Event("input",{bubbles:true}))})()');
+    await wait('!document.querySelector(".command-section-label").textContent.includes("正在读取资源")','search not ready');
+    await delay(550);
+    assert.equal(await js('document.querySelector(".command-dialog input").value'),term);
+  };
+  const enter=()=>js('document.querySelector(".command-dialog input").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))');
+  if(mode==='hidden'){
+    await win.loadURL(origin+'/#'+panel);
+    await wait('document.querySelector("button[data-search-capsule]") && document.querySelector(".portal-current") && !location.hash.includes('+JSON.stringify(panel)+')','accessible fallback');
+    const fallback=await js('location.hash');
+    const hidden=async()=>{
+      assert.equal(await js('location.hash'),fallback);
+      assert.ok(!await js('document.querySelector("[data-test-repeat]") || document.body.innerText.includes("复写工作区")'));
+    };
+    await hidden();
+    wc.debugger.attach();
     for (const width of [1360,390]) {
       win.setContentSize(width,860);
-      for(const term of ['复写工作区','#'+panel]){
-        await js('(()=>{const el=document.querySelector(".command-dialog input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,'+JSON.stringify(term)+');el.dispatchEvent(new Event("input",{bubbles:true}))})()');
-        await delay(550);
-        assert.equal(await js('document.querySelector(".command-dialog input").value'),term);
+      await wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride',{width,height:860,deviceScaleFactor:1,mobile:false});
+      await wait('innerWidth==='+width,'hidden size');
+      for(const target of [entryKey,entryKey+'/sample']){
+        await js('location.hash='+JSON.stringify('#'+target));
+        await wait('location.hash==='+JSON.stringify(fallback),'hidden route '+target);
+        await hidden();
+      }
+      await openSearch();
+      for(const term of ['复写工作区','#'+panel,'#'+entryKey,url]){
+        await search(term);
+        await wait('document.querySelector(".command-empty strong")?.textContent.includes("暂时没有匹配结果")','empty search '+term);
         assert.equal(await js('document.querySelectorAll(".command-results [role=option]").length'),0);
+        await enter();
+        await hidden();
       }
       fs.writeFileSync(path.join(output,'hidden-'+width+'.png'),(await wc.capturePage()).toPNG());
+      await js('document.querySelector(".command-dialog button[aria-label=关闭搜索]").click()');
+      await wait('!document.querySelector(".command-dialog[open]")','close search');
     }
     app.exit(0);
     return;
@@ -90,6 +117,14 @@ app.whenReady().then(async()=>{
     await wait('!document.querySelector(".confirm-dialog[open]")&&!'+product,'product still exists');
   }
   if(panel && mode!=='confirm'){
+    if(mode==='granted'){
+      await openSearch();
+      await search(url);
+      assert.equal(await js('document.querySelectorAll(".command-results [role=option]").length'),1);
+      assert.ok(await js('document.querySelector(".command-result").textContent.includes("复写工作区")'));
+      await enter();
+      await wait('location.href==='+JSON.stringify(url)+' && document.querySelector("[data-test-repeat]")?.checkVisibility()','authorized search link');
+    }
     await win.loadURL(origin+'/#'+panel);
     const root='document.querySelector("[data-test-repeat]")';
     await wait(root+'?.checkVisibility({opacityProperty:true})','missing visible probe workspace');

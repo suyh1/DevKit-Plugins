@@ -1,0 +1,8 @@
+{
+  "workspaces/protocol-lab": {
+    "get frames": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "list-serial-ports": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "save-profile remove-profile save-spec remove-spec": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "connect disconnect send clear-frames": { "surfaces": ["desktop", "portal"], "permission": "connect", "write": true, "scope": "shared", "maxBytes": 4100000 }
+  }
+}

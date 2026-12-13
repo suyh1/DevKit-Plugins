@@ -158,7 +158,8 @@
       "id": "edit",
       "label": "维护任务配置",
       "detail": "创建、编辑或删除暂停中的定时任务。",
-      "risk": "write"
+      "risk": "write",
+      "presets": ["edit"]
     },
     {
       "id": "control",

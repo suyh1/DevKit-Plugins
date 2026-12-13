@@ -170,6 +170,27 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 
 已签名的服务在 `open` 接收局部 `section`、完整 `entryKey`、存储目录、包读取接口和受限的服务接口。跨栏目调用时，在 `dependencies` 中按目标栏目列出允许的操作，调用前和写入前复核当前访客权限。包读取接口可读取本包签名文件和纯资料包，不能管理安装状态或读取其他服务的私有模块。协议驱动接收所选端点字段和自身会话选项。禁止记录会话凭据。签名 Node 服务仍属可信代码，可直接使用操作系统提供的能力。
 
+### 声明后台操作
+
+把操作表放在 `plugins/<id>/service/actions.json`。假设工作区 `notes` 已声明 `review` 权限，下例开放列表、查看和保存三项操作。
+
+~~~json
+{
+  "workspaces/notes": {
+    "list read": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 8192 },
+    "save": { "surfaces": ["desktop", "portal"], "permission": "review", "write": true, "scope": "own", "maxBytes": 65536 }
+  }
+}
+~~~
+
+构建器把私有文件 `server/actions.json` 列入签名包清单，并写入 `service.actionsDigest`。操作表压缩为紧凑 JSON 后最多 128 KiB，目录上限仍为 256 KiB。主程序在启用前校验摘要、入口及全部规则。签名清单还可通过 `actions` 增加其他操作，沿用每次输入 1 MiB 上限。重复操作或未声明的权限会阻止构建或安装。
+
+只有规则完全一致的操作才能用空格合并。`permission` 可以填写单个权限、必须全部具备的权限数组，或表示栏目基础访问权的 `enabled`。`anyPermission` 额外要求至少具备所列权限之一。网页和跨插件的写入操作必须指定具体权限。`scope` 的 `own` 表示个人数据，`shared` 表示共享数据。业务插件根据经过验证的身份核对对象归属。`maxBytes` 约束单次输入，范围是 1 至 16,100,000 字节。文件上传另受主程序传输接口限制。
+
+在 `surfaces` 中按需选择 `desktop`、`portal`、`service`、`plugin` 和 `cli`。命令行入口 `command` 和它转调的每个操作都需要声明。HTTP 默认使用 POST，只读下载可以在 `methods` 同时声明 POST 和 GET。匿名服务必须开启 `service.publicRoute` 并单独声明 `public` 操作，只允许 `anonymous` 端，列出 HTTP 方法并使用共享范围。显示协议还要在 `sessionProfiles` 列出本机动作，在 `portalAccess` 列出网页动作，保持权限和输入上限一致。
+
+跨插件调用在 `dependencies` 使用完整入口键，目标操作须开放 `plugin` 端。共享服务跨包写入前调用 `requireTargetPermission(key, permission, label)`，替换文件或提交异步操作前再次调用 `access.authorize()`。界面通过 `workspaceGranted(key, permission)` 查询能否展示操作，服务端每次请求仍会校验。日志中禁止记录输入正文、URL 密钥和会话令牌。修改操作后执行 `node --test tests/service-actions.test.mjs` 及跨仓联调。
+
 共享访客登录后只能读取获授权栏目的界面资源。数据、凭据和调度状态留在主机，服务模块与原生文件不开放给浏览器。运行中的操作需占用插件，完成、失败、取消或断开后释放。两个文档栏目共用编辑器，分别授权。Linux 手册按需只读挂载。Mock 工具和接口共用一个生成器。
 
 专用适配器通过 build.mjs 导出的 `buildPlugin(target)` 返回包内路径与文件内容。串口驱动按运行主机选择，含 Apple Silicon，在独立进程验证原生模块。SSH 运行时按远程机器选择。检查未安装、停用和不兼容时仍能用基础 SSH 和 SFTP。
@@ -238,3 +259,5 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 将 DEVKIT_HOST_REPO 指向已安装依赖的 DevKit 检出目录后，运行 `npm run test:services` 做服务回归。也可用 `npm run test:git` 或 `npm run test:archive` 单测对应功能。真实数据库、容器与高权限网络测试在一次性 CI 环境执行。
 
 [插件操作指南](guides/README.zh-CN.md)涵盖安装后使用入口、配置、权限和业务示例。
+
+只有声明了 `presets` 的签名写权限才参与编辑与协作预设。仅参加编辑时填 `["edit"]`，同时参加两种预设时填 `["edit","collab"]`，对应栏目还须声明 `collaborationPreset`。省略该字段时这两种预设都不会授予该权限。权限名不参与判断。
