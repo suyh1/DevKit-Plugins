@@ -77,7 +77,7 @@ try {
   await assert.rejects(store.importFile(unsupported.file),error=>{
     steps.push({op:'reject',capability:unsupported.item.capability,signedAndVerified:true,error:error.message,
       requiredVersionShown:error.message.includes('99')});
-    return true;
+    return /插件接口 v99/.test(error.message);
   });
   await check('previous still active',merge,[merged,original,secondary]);
   await store.change(id,'rollback');

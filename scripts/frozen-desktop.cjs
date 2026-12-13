@@ -247,6 +247,7 @@ async function check(w) {
       events.push({install:item.id,version:item.version,sha256:item.sha256});
       console.log(item.id,item.version);
     }
+    if(process.argv.includes('--recovery'))return require('./frozen-recovery.cjs')({w,js,wait,snapshot,events,capture});
     if(process.argv.includes('--layout-review'))return require('./frozen-layout-review.cjs')({w,js,wait,snapshot,request,events,capture,appearance});
     if(prompts){
       await require('./frozen-prompts.cjs')({js,snapshot,request,output,events});
