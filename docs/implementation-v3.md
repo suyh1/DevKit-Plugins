@@ -29,29 +29,29 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | 5c5cd90 / 69fcecc / 927b5dd | Windows x64 · Node 24.14.1 | 八个界面包和十一主题在冻结宿主上完成生命周期及访客主题控制。 | [冻结及跨端实测](evidence/frozen-d26/README.md) | 检查提示窗口和异常恢复。 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 进行中 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 18 个栏目动态注册，25 个普通工具及绘图实测。441 项跨仓回归通过 | [入口及回归](evidence/client-registration.txt) | 尚有固定跨栏操作和协议。严格扫描 840 行候选，不能判定通过 |
 | M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | ecb566f / ea4b9c7 | Windows x64 · Node 24.14.1 | 17 个包维护目录说明，历史数据归属回迁。配置恢复和协作界面已复测。 | [配置与协作](evidence/config-guides/README.md) | 继续清理专属测试及构建，逐插件最终冻结重测 |
-| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 69b0218 / 70e366e | Windows x64 · Node 24.14.1 | 主程序独立构建 298 项、文档 8、打包 16 通过。隔离 ZIP 独立及带插件两轮均通过。 | [构建记录](evidence/core-build.md) | 桌面用例、严格扫描和最终冻结验收待完成 |
+| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | ab28a03 / 842a56f / c6cfb01 / a58e136 | Windows x64 · Node 24.14.1 | 运行时按清单打包。桌面、读屏、布局场景归入插件仓库，6 个插件负责编译专属样式。 | [操作与布局](evidence/desktop-34.md) | 剩余 193 行候选需复核，冻结和平台验收待完成 |
 | P01 | 附录 A task-search | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 移入协议识别和总览匹配清单。62 题、真实包回归与模型试运行通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P02 | 附录 A code-format | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 独立识别 TS，验证五种模式、撤销、复制、导出和转发 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P03 | 附录 A frontend-performance | 插件 | Codex | M06 | 进行中 | ba7babb / 0a0cd46 | Windows x64 · Node 24.14.1 | 插件客户端接管格式化跳转、报告或模式，实际示例及两档宽度通过 | [报告及编辑器](evidence/reports.txt) | 仍需逐包冻结回归、测试归属和平台核验 |
-| P04 | 附录 A git | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
+| P04 | 附录 A git | 插件 | Codex | M06 | 待验收 | ab28a03 / 842a56f / a58e136 | Windows x64 · Node 24.14.1 | Git样式随包。390/1360 真实入口、布局回归通过。 | [操作与布局](evidence/desktop-34.md) | 待冻结包生命周期及剩余业务权限复核 |
 | P05 | 附录 A java-diagnostics | 插件 | Codex | M06 | 进行中 | ba7babb / 0a0cd46 | Windows x64 · Node 24.14.1 | 插件客户端接管格式化跳转、报告或模式，实际示例及两档宽度通过 | [报告及编辑器](evidence/reports.txt) | 仍需逐包冻结回归、测试归属和平台核验 |
 | P06 | 附录 A project-archive | 插件 | Codex | M02 | 待验收 | f8f0308 / e466682 | Windows x64 · Node 24.14.1 | 已核对访客按钮、确认、撤权、跨用户和真实文件。窄屏避免覆盖配置切换 | [冻结与布局](evidence/frozen-d9/README.md) | 待验收桌面管理员入口与平台差异 |
 | P07 | 附录 A protobuf | 插件 | Codex | M06 | 进行中 | ba7babb / 0a0cd46 | Windows x64 · Node 24.14.1 | 插件客户端接管格式化跳转、报告或模式，实际示例及两档宽度通过 | [报告及编辑器](evidence/reports.txt) | 仍需逐包冻结回归、测试归属和平台核验 |
 | P08 | 附录 A excel | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 工作表选择器移入插件，真实 Excel 工作簿检查通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
-| P09 | 附录 A geography | 插件 | Codex | M06 | 进行中 | 0992597 / beb9bdd | Windows x64 · Node 24.14.1 | 动态分析定义，实际执行、390 和 1360 像素检查通过，原业务断言随包联调 | [实测](evidence/analysis-entries.txt) | 专属渲染、模式或跨平台验收尚未清零 |
+| P09 | 附录 A geography | 插件 | Codex | M06 | 待验收 | ab28a03 / 842a56f / a58e136 | Windows x64 · Node 24.14.1 | 经纬度、坐标转换和地图样式随包。390/1360 真实入口、布局回归通过。 | [操作与布局](evidence/desktop-34.md) | 待冻结包生命周期及剩余业务权限复核 |
 | P10 | 附录 A mock-data | 插件 | Codex | M02 | 进行中 | 911765b / 43c78e6 | Windows x64 · Node 24.14.1 | 移除宿主 Mock 静态工具定义，CSV 和规则可恢复，草稿绑定原提供方 | [测试及限制](evidence/frozen-d9/README.md) | 共享界面的分支和业务配置仍需核对 |
 | P11 | 附录 A parquet | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 列筛选和窄屏样式移入插件，真实 Parquet 文件通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
-| P12 | 附录 A db-workbench | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
+| P12 | 附录 A db-workbench | 插件 | Codex | M06 | 待验收 | ab28a03 / 842a56f / a58e136 | Windows x64 · Node 24.14.1 | 数据库和 Redis样式随包。390/1360 真实入口、布局回归通过。检查 2/150 项首末焦点和延迟响应。 | [操作与布局](evidence/desktop-34.md) | 待冻结包生命周期及剩余业务权限复核 |
 | P13 | 附录 A sql-analysis | 插件 | Codex | M06 | 进行中 | ba7babb / 0a0cd46 | Windows x64 · Node 24.14.1 | 插件客户端接管格式化跳转、报告或模式，实际示例及两档宽度通过 | [报告及编辑器](evidence/reports.txt) | 仍需逐包冻结回归、测试归属和平台核验 |
 | P14 | 附录 A sqlite-viewer | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 工作表和筛选控件随包，真实虚拟列与导出 CSV 检查通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P15 | 附录 A font-inspector | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 预览随包，Arial 文件及样字渲染通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P16 | 附录 A image-tools | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 比较、应用名和图标预览随包，真实导出 PNG、WebP、ICO 和清单 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P17 | 附录 A mermaid | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 离线绘图、资源加载及缩放随包，真实示例与离线源拒绝检查通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P18 | 附录 A svg-optimizer | 插件 | Codex | M06 | 进行中 | ba7babb / 0a0cd46 | Windows x64 · Node 24.14.1 | 插件客户端接管格式化跳转、报告或模式，实际示例及两档宽度通过 | [报告及编辑器](evidence/reports.txt) | 仍需逐包冻结回归、测试归属和平台核验 |
-| P19 | 附录 A documents | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
+| P19 | 附录 A documents | 插件 | Codex | M06 | 待验收 | ab28a03 / 842a56f / a58e136 | Windows x64 · Node 24.14.1 | 知识库与开发文档样式随包。390/1360 真实入口、布局回归通过。 | [操作与布局](evidence/desktop-34.md) | 待冻结包生命周期及剩余业务权限复核 |
 | P20 | 附录 A linux-manual | 插件 | Codex | M06 | 进行中 | 805560c / 0748c51 | Windows x64 · Node 24.14.1 | 手册扩展已注册，未走完整阅读路径 | [逐项日志](evidence/m07-first.txt) | 尚需逐插件最终冻结验证及专属分支核查 |
-| P21 | 附录 A project-todos | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
-| P22 | 附录 A whiteboard | 插件 | Codex | M06 | 进行中 | f8f0308 / e466682 | Windows x64 · Node 24.14.1 | 已随包提供样式，390 与 1360 桌面入口实测通过 | [冻结与布局](evidence/frozen-d9/README.md) | 服务及设备完整流程仍待迁移与验证 |
+| P21 | 附录 A project-todos | 插件 | Codex | M06 | 待验收 | ab28a03 / 842a56f / a58e136 | Windows x64 · Node 24.14.1 | 待办样式随包。390/1360 真实入口、布局回归通过。 | [操作与布局](evidence/desktop-34.md) | 待冻结包生命周期及剩余业务权限复核 |
+| P22 | 附录 A whiteboard | 插件 | Codex | M06 | 待验收 | ab28a03 / 842a56f / a58e136 | Windows x64 · Node 24.14.1 | 白板样式随包。390/1360 真实入口、布局回归通过。80 张画板末行完整可见。 | [操作与布局](evidence/desktop-34.md) | 待冻结包生命周期及剩余业务权限复核 |
 | P23 | 附录 A file-transfer | 插件 | Codex | M06 | 进行中 | 972a8b3 / f272ccf | Windows x64 · Node 24.14.1 | FTP 目录、上传、下载、重名拒绝、运行中阻止卸载，新表单及授权回归通过 | [会话实测](evidence/display-grants.md) | 仍需最终冻结复验，未连接外部设备 |
 | P24 | 附录 A protocol-lab | 插件 | Codex | M06 | 进行中 | 3270784 / afa44ff / 1018dde / 4801f02 | Windows x64 · Node 24.14.1 | 协议调试工作区签名导入并打开，390 和 1360 像素通过，新表单及授权回归通过 | [冻结和联调](evidence/frozen-d21/README.md) | 仍需最终冻结复验，未连接外部设备 |
 | P25 | 附录 A relay | 插件 | Codex | M06 | 进行中 | f8f0308 / e466682 | Windows x64 · Node 24.14.1 | 已随包提供样式，390 与 1360 桌面入口实测通过 | [冻结与布局](evidence/frozen-d9/README.md) | 服务及设备完整流程仍待迁移与验证 |
@@ -88,7 +88,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | V07 | 八 界面扩展组合 | 两仓 | Codex | M03 | 进行中 | 9d2f242 / 17955d6 | Windows x64 · Node 24.14.1 | 六插槽八包联调。确认替换、排序、试用与撤销、保存失败回退通过。 | [布局验证](evidence/layout-slots.md) | 跨端主题、草稿、升级与异常恢复待复验。 |
 | V08 | 八 异常与授权 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | V09 | 八 完整生命周期 | 两仓 | Codex | M06 | 待验收 | 5c5cd90 / 69fcecc / 927b5dd | Windows x64 · Node 24.14.1 | 26 次桌面安装，46 次服务安装，19 包故障及回退，四项构建哈希不变。 | [冻结及跨端实测](evidence/frozen-d26/README.md) | 待运行中任务与未保存草稿联测。 |
-| V10 | 八 界面和平台 | 两仓 | Codex | M07 | 待验收 | 5c5cd90 / 69fcecc / 927b5dd | Windows x64 · Node 24.14.1 | Windows 双宽实测，四平台 CI 六包及共享流程通过。 | [冻结及跨端实测](evidence/frozen-d26/README.md) | 仍需各插件平台和数据上限验证。 |
+| V10 | 八 界面和平台 | 两仓 | Codex | M07 | 待验收 | db7eb1d / e669085 | Windows x64 · Node 24.14.1 | 四平台 CI 布局实测和三种原生读屏通过。本地实际查看 Redis 与 80 项白板末行，已修复裁切。 | [操作与布局](evidence/desktop-34.md) | 迁出剩余样式后四平台重跑及分插件业务上限待复核 |
 
 ## M01 检查点
 
@@ -205,3 +205,5 @@ M06 · ecb566f / ea4b9c7 已核对远端。[配置与协作](evidence/config-gui
 M07 · DevKit 4f8b22f / DevKit-Plugins 70e366e 两远端 main 已核实。主程序 ecb566f 的构建、边界和跨仓回归通过，插件 [49115776454](https://github.com/suyh1/DevKit-Plugins/actions/runs/49115776454) 四平台通过。文档迁移后原始扫描剩 211 个候选行，仍需逐处确认。
 
 M07 · 主程序 69b0218b3c807fbc48d52f98350fb49fa1441691 已推送并核实。独立构建、检查结果和失败重试见 [构建记录](evidence/core-build.md)。接续迁移集成场景。
+
+M07 · 读屏、工具和布局分批关联提交 fccd37e / 797739c、db7eb1d / e669085、2fbf584 / 2c4f714、ab28a03 / 842a56f + a58e136 均已推送核实。c6cfb01 增加 38 项矩阵，预检首次直接调用冻结入口因缺少构建文件参数被拒绝，单独调用矩阵脚本在源码环境 38/38 通过。接续在 ab28a03 的隔离冻结构建使用 --matrix。不得以预检替代冻结实测。
