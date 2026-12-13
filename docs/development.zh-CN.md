@@ -184,3 +184,9 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 共享栏目以签名包的权限和入口授权为准。独立服务将栏目名和权限名转换成大写并将连字符改成下划线，按 `DEVKIT_SHARE_<栏目>` 和 `DEVKIT_<栏目>_<权限>` 读取布尔值。项目打包使用 `DEVKIT_PROJECT_ARCHIVE_CREATE` 与 `DEVKIT_PROJECT_ARCHIVE_DOWNLOAD`。配置变量重名时拒绝启动，无法映射的旧权限保持关闭。
 
 执行 `npm run build` 后设置 `DEVKIT_HOST_REPO` 并执行 `npm run test:host`。它会从候选声明扫描宿主新增的业务分派、资源选择器、权限和反向导入。`npm run audit:host` 会对所有存量命中返回非零状态。迁移基线保存在 tests/host-migration-debt.json，含代码指纹和次数。清除相应代码后缩减指纹，不能通过添加指纹放行新增业务。
+
+### 资源和能力依赖
+
+非外观包的构建器把实际文件列表写入签名字段 `assets.files`，插件在 `webAssets` 显式列出浏览器要加载的额外文件。不能公开服务端代码、原生模块、包元数据或包外路径。声明文件和解包结果不一致时拒绝安装。
+
+提供方可声明 `"provides":[{"id":"palette","version":3}]`。消费方通过 `"requires":[{"id":"palette","min":2,"max":3,"optional":false}]` 声明支持的整数接口版本闭区间。必需依赖缺失、冲突、版本不符或循环时不能激活。停用提供方前先停用必需的消费方。可选依赖使用 `"optional":true,"entries":["tools/preview"]`，仅引用本包次级工具或栏目。提供方暂不可用时，宿主隐藏这些入口并保留其标识，主功能照常工作。可用后自动恢复。
