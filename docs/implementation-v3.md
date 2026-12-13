@@ -24,7 +24,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | C10 | 附录 B 仅更换分类、标签和商店展示名，再尝试调用未授权操作 | 插件 | Codex | M01 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M00 | 七 建立台账 | 插件 | Codex | 不适用，首项 | 待验收 | d5ab44cdaee118d4030ff98b817e92d40de2bb8c | Windows x64 | 43/58/38/53，11 可选 | [归属](v3-ownership.md) | 词法扫描需逐项排除普通词 |
 | M01 | 七 统一注册 | 两仓 | Codex | M00 | 进行中 | DevKit 26bbd08 / 插件 b6d666c | Windows x64 · Node 24.14.1 | 目录、离线、回滚、跨仓与界面分项通过 | [联调](evidence/m1-smoke.txt) | 权限端到端、依赖图、同名入口与完整 SDK 仍待验证 |
-| M02 | 七 打通两个代表插件 | 两仓 | Codex | M01 | 进行中 | 待填 | Windows x64 · Node 24.14.1 | 临时版升级与回退已运行 | [冻结记录](evidence/frozen-m01.json) | 待验收业务权限与访客界面 |
+| M02 | 七 打通两个代表插件 | 两仓 | Codex | M01 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 动态参数与说明、隔离升级包、服务调用通过 | [冻结测试](evidence/frozen-v02.json) | 尚有静态分支和授权界面未切换 |
 | M03 | 七 试点主题和 UI | 两仓 | Codex | M02 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
@@ -35,11 +35,11 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | P03 | 附录 A frontend-performance | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P04 | 附录 A git | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P05 | 附录 A java-diagnostics | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| P06 | 附录 A project-archive | 插件 | Codex | M02 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| P06 | 附录 A project-archive | 插件 | Codex | M02 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 打包、帮助和隔离服务扩展 | [冻结测试](evidence/frozen-v02.json) | 需移除宿主专属权限和入口 |
 | P07 | 附录 A protobuf | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P08 | 附录 A excel | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P09 | 附录 A geography | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| P10 | 附录 A mock-data | 插件 | Codex | M02 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| P10 | 附录 A mock-data | 插件 | Codex | M02 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | Mock 参数、结果及隔离更新 | [冻结测试](evidence/frozen-v02.json) | 共享设置和宿主专属代码仍待迁移 |
 | P11 | 附录 A parquet | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P12 | 附录 A db-workbench | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P13 | 附录 A sql-analysis | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
@@ -80,8 +80,8 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | T10 | 六 赛博终端 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | T11 | 六 落日余晖 | 插件 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待验收 | 26bbd08 / b6d666c | Windows x64 · Node 24.14.1 | 服务 ZIP 内加载随机新工具，复写文本成功，升级前后五份 SHA-256 相同 | [冻结记录](evidence/frozen-m01.json) | 独立桌面安装和访客网页闭环待验 |
-| V02 | 八 打包插件增加删除成品权限 | 两仓 | Codex | M02 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| V03 | 八 Mock 修改条数，图片插件增加格式 | 两仓 | Codex | M02/M05 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| V02 | 八 打包插件增加删除成品权限 | 两仓 | Codex | M02 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 同名成品隔离、撤权等反例 7 项和删除 1 项 | [冻结测试](evidence/frozen-v02.json) | 调用层通过，未实测访客授权界面 |
+| V03 | 八 Mock 修改条数，图片插件增加格式 | 两仓 | Codex | M02/M05 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | Mock 7/37/38 边界 | [冻结测试](evidence/frozen-v02.json) | 图片与多端界面未验收 |
 | V04 | 八 搜索和跨插件跳转 | 两仓 | Codex | M05 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V05 | 八 分类与目录 | 两仓 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V06 | 八 主题切换 | 两仓 | Codex | M04 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
@@ -100,3 +100,8 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 - M02 首轮出现结果状态初始化顺序错误，宿主构建失败、2 个前端测试失败、Mock Electron 打开失败。修正后复跑。下一步核对两仓 git status，补完动态权限及冻结场景。
 
 首轮云端 [主构建](https://github.com/suyh1/DevKit/actions/runs/49084799083) 与 [四平台](https://github.com/suyh1/DevKit/actions/runs/49084799019) 的 CLI 副本漏带新契约，修正见 DevKit 896aea5efa618e34ff2e9be2ff1b794efa6f183b。node --test server/desktop-plugin-cli.check.mjs 本机复跑 2 项通过。插件[构建](https://github.com/suyh1/DevKit-Plugins/actions/runs/49084818408)成功，发布跳过。M02 修正后主程序 npm run build、npm test 693 和插件 npm test 105+103 通过，双方 posttest 核对 mock-data、project-archive，--smoke --changed 实测 3 个入口通过。
+
+## M02 · 2026-12-13
+- 两仓 main 远端已核对。DevKit 262c7370b07fa10e0829f91a2c386bbcfcf4f1f4，DevKit-Plugins ea751dba0da6e86cfe7f01cef20a122ca275cde5，0405eff854cdd5a6d37391e664481350108e5be0。修复结果视图初始化顺序后两仓 npm test 693 与 105 + 103 通过，两插件 dev:plugins -- --smoke --changed 实际运行，三个界面核对两档宽度。
+- 使用 M01 同一份解压服务 ZIP 的实际插件存储，进程内临时信任根，运行 scripts/test-frozen.mjs。首次升级样本缺失 excludes，修复样本后通过，5 份文件均未变化。仅临时包增加测试权限。未在打包版 Electron、HTTP 授权设置和访客页面完成全链路。
+- [四平台 CI](https://github.com/suyh1/DevKit/actions/runs/49085427581) 成功，[主构建](https://github.com/suyh1/DevKit/actions/runs/49085427550) HTTP 测试失败。DevKit 44efbbc682d6d263796dbd8e0b53be2eaf33e328 修正禁用路由、测试签名与网关夹具。test:http 两仓联调通过 61 跳过 3，隔离通过 24 跳过 39，隔离 test:ops 失败 7，通过 2 跳过 36。迁移全部 11 个持久化断言，补齐 Windows 后台辅助脚本后独立通过 11。网关断言在插件仓库通过 7，Windows 跳过 shell 2。继续按入口补齐缺失授权，复核隔离回归。
