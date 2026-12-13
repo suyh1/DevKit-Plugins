@@ -5,7 +5,7 @@ import path from 'node:path';
 import {upgradeFixtures} from './upgrade-fixtures.mjs';
 import {pack} from '../sdk/package.mjs';
 
-const [destination,baseline]=process.argv.slice(2);
+const [destination]=process.argv.slice(2);
 if(!path.isAbsolute(destination))throw Error('Use an empty absolute test directory');
 await mkdir(destination);
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
@@ -15,7 +15,7 @@ function seal({schema,plugins}) {
   const data={schema,plugins};
   return {...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')};
 }
-await save('trust.json',{key:publicKey.export({type:'spki',format:'pem'}),catalog:seal(await read(baseline))});
+await save('trust.json',{key:publicKey.export({type:'spki',format:'pem'})});
 const changed=await upgradeFixtures(destination);
 for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['after',changed,'dev-plugins.json']]) {
   const out=path.join(destination,dir);

@@ -2,7 +2,7 @@ import {
   TextInput, SegmentedControl, workspaceModules, RelatedLink, useWorkspaceGuard, fileShareRequest,
   publishedShares, Modal, ModalCancel, ModalForm,
 } from './todo-plugin-api';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, useLayoutEffect, useRef } from 'react';
 import { CalendarDays, GitBranch, Layers, LayoutList, Link2, ListChecks, Play, Repeat2 } from 'lucide-react';
 import { todoGroupAt, todoTaskTitle } from '../shared/todo-text.mjs';
 import type { TodoModel } from '../shared/todo-text.mjs';
@@ -22,6 +22,15 @@ type Props = { active: boolean; model: TodoModel; editor: TodoEditorHandle | nul
 export default function TodoSyntaxActions({ active, model, editor, line, locked, portal, workspaces }: Props) {
   const modules = workspaceModules.filter(item => available(workspaces, item.id));
   const [draft, setDraft] = useState<{ action: TodoSyntaxAction; fields: TodoSyntaxFields; model: TodoModel } | null>(null);
+  const plannedFocus = useRef<number | null>(null);
+  // Apply the edit target when the dialog closes, before another outline
+  // click can move the selection. A delayed frame could undo that click.
+  useLayoutEffect(() => {
+    if (draft || plannedFocus.current === null) return;
+    const target = plannedFocus.current;
+    plannedFocus.current = null;
+    editor?.jump(target);
+  }, [draft, editor]);
   const [error, setError] = useState('');
   const [shares, setShares] = useState<{ id: string; name: string }[]>();
   const peopleList = useId();
@@ -56,8 +65,8 @@ export default function TodoSyntaxActions({ active, model, editor, line, locked,
     try {
       const plan = planTodoSyntax(draft.model, draft.action, draft.fields);
       if (!editor.applySyntax(draft.model.lines.join('\n'), plan.edits)) throw new Error('清单已变更，请关闭窗口后重试。');
+      plannedFocus.current = plan.focus;
       setDraft(null);
-      requestAnimationFrame(() => editor.jump(plan.focus));
     } catch (failure) {
       setError((failure as Error).message);
     }

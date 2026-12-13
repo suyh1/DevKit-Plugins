@@ -1,9 +1,8 @@
-import { workspaceProvider } from 'devkit:service';
 import { pathToFileURL } from 'node:url';
 import { officialPlugins } from 'devkit:service';
 
 export function createTodoPluginHost(directory, plugins = officialPlugins) {
-  const id = workspaceProvider('project-todos');
+  const id = 'project-todos';
   const requests = new Set();
   let loading, loadedFile, closed = false;
   const unsubscribe = plugins.onChange(() => {

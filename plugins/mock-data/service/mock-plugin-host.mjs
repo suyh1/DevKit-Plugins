@@ -1,4 +1,3 @@
-import { workspaceProvider } from 'devkit:service';
 import { pathToFileURL } from 'node:url';
 import { officialPlugins } from 'devkit:service';
 import { fail } from 'devkit:service';
@@ -7,7 +6,7 @@ import { fail } from 'devkit:service';
 // existing HTTP listener and acquires a lease for the whole request, including
 // simulated delays and any queued dataset writes.
 export function createMockHost(current, mutate, plugins = officialPlugins) {
-  const id = workspaceProvider('mock'), pending = new Set();
+  const id = 'mock-data', pending = new Set();
   let loaded, file, closed = false;
   function available(publicRequest = false) {
     if (closed || !plugins?.has(id))

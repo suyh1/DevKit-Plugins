@@ -1,5 +1,4 @@
 import { zipBindings } from 'devkit:service';
-import { workspaceProvider } from 'devkit:service';
 import { finished } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 import { officialPlugins } from 'devkit:service';
@@ -10,7 +9,7 @@ import { sshCall } from 'devkit:service';
 import { useSftp } from 'devkit:service';
 import { localFileTimestamp } from 'devkit:service';
 
-const id = workspaceProvider('project-archive');
+const id = 'project-archive';
 async function load(file, directory, lan, roots) {
   const [{ createProjectArchive }, { ZipFile }, { ZipWriter, SplitDataWriter }] = await Promise.all([
     import(pathToFileURL(file).href), zipBindings('zip'), zipBindings('split'),

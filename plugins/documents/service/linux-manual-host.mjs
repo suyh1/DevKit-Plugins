@@ -1,7 +1,6 @@
-import { pluginContract } from 'devkit:service';
 import { readFile } from 'node:fs/promises';
 
-const { id } = pluginContract('features', 'linux-manual');
+const id = 'linux-manual';
 const folder = 'Linux 命令大全';
 
 // 3.5.0 copied every bundled chapter into the document store on the first save.
