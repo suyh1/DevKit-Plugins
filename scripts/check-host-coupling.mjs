@@ -1,4 +1,5 @@
 // Cross-repository audit only. Never imported into the host or its build.
+import { adapterTypes } from '../sdk/plugin-contract-v2.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -70,11 +71,32 @@ export function newBindings(findings, baseline) {
   });
 }
 
+// Keep every hit in the strict report. An SDK interface declaration is not
+// executable routing. Only accept the exact exported constant in both trees.
+export function publicAdapterDeclarations(host, plugins) {
+  const file = 'shared/plugin-contract-v2.mjs';
+  const lines = readFileSync(path.join(host,file),'utf8').replaceAll('\r\n','\n').split('\n');
+  const identifiers = new Set(plugins.flatMap(p=>[p.id,p.logicalId,...(p.permissions??[]).map(v=>v.id)]));
+  const block = ['export const adapterTypes = Object.freeze({', ...Object.entries(adapterTypes)
+    .map(([k,v])=>"  "+k+": '"+v+"',"), '});'];
+  const start = lines.indexOf(block[0]);
+  const exact = start>=0 && block.every((row,i)=>lines[start+i]===row);
+  return hit=>{
+    const key = Object.values(adapterTypes)[hit.line-start-2];
+    return exact && hit.file===file && key && !identifiers.has(key) && /-v[1-9]\d*$/.test(key) &&
+      hit.codes.length===1 && hit.codes[0]==='binding:'+key;
+  };
+}
+
 if (import.meta.main) {
   const host = path.resolve(process.env.DEVKIT_HOST_REPO || path.join(root,'../DevKit'));
-  const findings = scanHost(host, auditRules(await descriptors()));
+  const plugins = await descriptors();
+  const findings = scanHost(host, auditRules(plugins));
   const baseline = JSON.parse(readFileSync(new URL('../tests/host-migration-debt.json',import.meta.url)));
-  const added = newBindings(findings,baseline.hashes);
+  const candidates = newBindings(findings,baseline.hashes);
+  const declaration = publicAdapterDeclarations(host,plugins);
+  for(const hit of candidates.filter(declaration)) console.log('SDK declaration',hit.file+':'+hit.line,hit.codes.join(', '));
+  const added = candidates.filter(hit=>!declaration(hit));
   console.log('Host scan:',findings.length,'candidate lines in',new Set(findings.map(x=>x.file)).size,'files,',added.length,'new relative to',baseline.host);
   for (const {file,line,codes} of added.slice(0,40)) console.error(file+':'+line,codes.join(', '));
   if (added.length || (process.argv.includes('--strict') && findings.length)) process.exitCode=1;

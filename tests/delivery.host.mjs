@@ -103,3 +103,19 @@ test('the offline catalog is signed and contains all supported adapters', async 
   doc.plugins[0].version = '99.0.0';
   assert.throws(() => validateCatalog(doc), /签名/);
 });
+
+const {descriptors}=await import('../scripts/descriptors.mjs');
+const driver=(await descriptors()).find(p=>p.id==='serial-driver');
+const {compareRestoredPlugins}=await load('shared/plugin-recovery');
+test('serial backup suggests the driver for the receiving platform while SSH targets remain unchanged', () => {
+  const drivers = ['win32-x64','linux-x64','linux-arm64','darwin-arm64'];
+  assert.deepEqual([...driver.targets].sort(), [...drivers].sort());
+  for (const target of drivers) {
+    const local = 'serial-driver-' + target;
+    const rows = compareRestoredPlugins(['serial-driver-win32-x64','ssh-node-linux-arm64'].map(id =>
+      ({id,version:'1.0.1',enabled:false})), catalog.filter(p=>p.id===local).map(p=>({...p,logicalId:driver.logicalId,name:target,status:'available'})));
+    assert.deepEqual(rows.map(row=>row.id), [local,'ssh-node-linux-arm64']);
+    assert.equal(rows[0].issue, 'missing');
+    assert.equal(rows[1].issue, 'unknown');
+  }
+});

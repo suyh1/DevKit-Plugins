@@ -22,3 +22,27 @@ test('candidate extensions cannot add host routing, imports, CSS or permission c
 test('duplicate and moved violations cannot consume a historic fingerprint twice',()=>{
   assert.deepEqual(newBindings([{hash:'a'},{hash:'b'},{hash:'a'}],['a']),[{hash:'b'},{hash:'a'}]);
 });
+
+import { publicAdapterDeclarations } from '../scripts/check-host-coupling.mjs';
+import { adapterTypes } from '../sdk/plugin-contract-v2.mjs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+test('only a literal SDK block qualifies, never a provider, permission, branch or another file', t=>{
+  const host=mkdtempSync(path.join(tmpdir(),'contract-audit-'));
+  t.after(()=>rmSync(host,{recursive:true,force:true}));
+  mkdirSync(path.join(host,'shared'));
+  const file='shared/plugin-contract-v2.mjs';
+  const source=['export const adapterTypes = Object.freeze({',...Object.entries(adapterTypes)
+    .map(([k,v])=>"  "+k+": '"+v+"',"),'});'].join('\n');
+  writeFileSync(path.join(host,file), source);
+  const hit={file,line:2,codes:['binding:'+adapterTypes.worker]};
+  const declaration=publicAdapterDeclarations(host,[]);
+  assert.ok(declaration(hit));
+  assert.ok(!declaration({...hit,file:'src/provider.ts'}));
+  assert.ok(!declaration({...hit,line:3}));
+  assert.ok(!publicAdapterDeclarations(host,[{id:adapterTypes.worker}])(hit));
+  assert.ok(!publicAdapterDeclarations(host,[{permissions:[{id:adapterTypes.worker}]}])(hit));
+  writeFileSync(path.join(host,file),source.replace('worker:',"worker: id ==="));
+  assert.ok(!publicAdapterDeclarations(host,[])(hit));
+});

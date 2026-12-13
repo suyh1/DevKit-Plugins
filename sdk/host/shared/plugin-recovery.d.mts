@@ -7,3 +7,4 @@ export type PluginComparison = PluginBackupRecord & {
   issue: 'missing' | 'unknown' | 'incompatible' | 'version' | 'state' | 'matched' | 'review';
   detail: string;
 };
+type LocalPlugin = {id:string; kind?:string; logicalId?:string; localOnly?:boolean};
