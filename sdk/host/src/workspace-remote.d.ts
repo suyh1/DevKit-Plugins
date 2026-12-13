@@ -8,4 +8,6 @@ export type RemoteAccess = {
 };
 export declare const remoteAccess: () => RemoteAccess | null;
 export declare function remoteResponse(path: string, options: RequestInit): Promise<Response>;
-export declare function remoteRequest<T>(module: string, action: string, payload?: unknown, signal?: AbortSignal): Promise<T>;
+export declare function remoteRequest<T>(module: string, action: string, payload?: unknown, signal?: AbortSignal, options?: {
+    keepalive?: boolean;
+}): Promise<T>;

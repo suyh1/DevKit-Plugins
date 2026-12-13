@@ -99,7 +99,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
     resize.disconnect();
     display.onresize = null;
     viewport.replaceChildren();
-    if (sessionId) void remoteRequest('lan-hosts', 'rdp-close', { id: sessionId }).catch(() => {});
+    if (sessionId) void remoteRequest('lan-hosts', 'rdp-close', { id: sessionId }, undefined, {keepalive:true}).catch(() => {});
     tunnel.setState(Guacamole.Tunnel.State.CLOSED);
   }
 
@@ -117,8 +117,8 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
           width: viewport.clientWidth || window.innerWidth - 48, height: viewport.clientHeight || window.innerHeight - 170 }),
       });
       if (disposed) return;
-      drivePermitted = response.headers.get('X-DevKit-RDP-Drive') === '1';
-      sessionId = response.headers.get('X-DevKit-RDP-Session') || '';
+      drivePermitted = response.headers.get('X-DevKit-File-Access') === '1';
+      sessionId = response.headers.get('X-DevKit-Session') || '';
       if (!sessionId || !response.body) throw new Error('远程桌面显示通道不可用。');
       tunnel.setState(Guacamole.Tunnel.State.OPEN);
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

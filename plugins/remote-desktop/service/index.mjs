@@ -32,7 +32,7 @@ export async function open({ managers, plugins }) {
       }
       return sockets.request(action, value);
     },
-    async shared(action, payload, { coordinator, access, file, token, rdpStream, manage, ensureCurrentSession }) {
+    async shared(action, payload, { coordinator, access, file, token, sessionStream, manage, ensureCurrentSession }) {
       if (action === 'rdp-file-upload') {
         if (!access.rdp) fail(403, '未授予远程桌面权限。');
         return rdpSessions.upload(payload, file, token);
@@ -42,10 +42,10 @@ export async function open({ managers, plugins }) {
       if (action === 'rdp-input') return rdpSessions.input(payload, token);
       if (action === 'rdp-close') return rdpSessions.disconnect(payload, token);
       if (action === 'rdp-open' || action === 'vnc-open') {
-        if (!rdpStream) fail(400, '缺少远程桌面显示通道。');
+        if (!sessionStream) fail(400, '缺少远程桌面显示通道。');
         const target = coordinator.rdpTarget(payload?.id);
         const hostId = payload.id;
-        return manage(token, session => rdpSessions.open(target, payload, { token, stream: rdpStream, direct: action === 'vnc-open', allowFiles: access.files && access.terminal, verify() {
+        return manage(token, session => rdpSessions.open(target, payload, { token, stream: sessionStream, direct: action === 'vnc-open', allowFiles: access.files && access.terminal, verify() {
           if (session.closed) fail(401, '请先登录共享工作台。');
           ensureCurrentSession();
           const current = coordinator.rdpTarget(hostId);

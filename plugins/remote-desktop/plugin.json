@@ -46,8 +46,39 @@
       ],
       "routes": [
         "open-rdp",
-        "rdp-open"
-      ]
+        "rdp-open",
+        "rdp-input",
+        "rdp-clipboard",
+        "rdp-close",
+        "rdp-file-upload"
+      ],
+      "operations": {
+        "rdp-open": {
+          "mode": "text",
+          "maxBytes": 16000,
+          "audit": true
+        },
+        "rdp-input": {
+          "mode": "json",
+          "maxBytes": 80000
+        },
+        "rdp-clipboard": {
+          "mode": "json",
+          "maxBytes": 1600000
+        },
+        "rdp-close": {
+          "mode": "json",
+          "maxBytes": 4100000
+        },
+        "rdp-file-upload": {
+          "mode": "upload",
+          "grants": [
+            "terminal",
+            "files"
+          ],
+          "audit": true
+        }
+      }
     },
     {
       "group": "protocols",
@@ -57,8 +88,20 @@
         "rdp"
       ],
       "routes": [
-        "vnc-open"
-      ]
+        "vnc-open",
+        "vnc-input"
+      ],
+      "operations": {
+        "vnc-open": {
+          "mode": "binary",
+          "maxBytes": 16000,
+          "audit": true
+        },
+        "vnc-input": {
+          "mode": "json",
+          "maxBytes": 90000
+        }
+      }
     }
   ],
   "sessionProfiles": [

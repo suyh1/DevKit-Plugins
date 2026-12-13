@@ -1,5 +1,8 @@
 import { remoteRequest, remoteResponse } from './workspace-remote';
-import { lanRequest, type LanHost } from './lan-api';
+import { lanRequest as send, type LanHost } from './lan-api';
+
+const lanRequest=<T>(action:string, payload:unknown) =>
+  send<T>('protocol-call',{slot:'vnc',action,payload});
 
 function bytesToBase64(bytes: Uint8Array) {
   let binary = '';
@@ -54,9 +57,9 @@ export class VncChannel {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: this.hostId }), signal: this.controller.signal,
     });
-    this.id = response.headers.get('X-DevKit-RDP-Session') || '';
+    this.id = response.headers.get('X-DevKit-Session') || '';
     if (!this.id || !response.body) throw new Error('VNC 显示通道不可用。');
-    if (this.controller.signal.aborted) { void remoteRequest('lan-hosts', 'rdp-close', { id: this.id }).catch(() => {}); return; }
+    if (this.controller.signal.aborted) { void remoteRequest('lan-hosts', 'rdp-close', { id: this.id }, undefined, {keepalive:true}).catch(() => {}); return; }
     const reader = response.body.getReader();
     this.readyState = 'open';
     this.onopen();
@@ -95,7 +98,7 @@ export class VncChannel {
     this.readyState = 'closed';
     this.controller.abort();
     if (this.id) {
-      const close = this.portal ? remoteRequest('lan-hosts', 'rdp-close', { id: this.id }) : lanRequest('vnc-close', { id: this.id });
+      const close = this.portal ? remoteRequest('lan-hosts', 'rdp-close', { id: this.id }, undefined, {keepalive:true}) : lanRequest('vnc-close', { id: this.id });
       void close.catch(() => {});
     }
     queueMicrotask(() => this.onclose({ code: 1000, reason: '', wasClean: true }));

@@ -39,6 +39,10 @@ async function displayFixture(t, lan) {
   return runtime;
 }
 
+function local(lan,action,payload,file,web) {
+  return lan.hostRequest('protocol-call',{slot:'vnc',action,payload},file,web);
+}
+
 async function setup(t) {
   const dir = await mkdtemp(path.join(tmpdir(), 'devkit-session-'));
   const catalogFile=path.join(dir,'catalog.json');
@@ -65,22 +69,22 @@ serviceTest('VNC remembers passwords per endpoint across restarts and protects n
   await displayFixture(t, lan);
   const port = await listen(t, socket => socket.resume());
   const [host] = await lan.hostRequest('save', { name: 'fixture', mode: 'vnc', address: '127.0.0.1', port });
-  const session = await lan.hostRequest('vnc-open', host);
-  assert.equal(await lan.hostRequest('vnc-password-read', session), '');
-  const [saved] = await lan.hostRequest('vnc-password-save', { ...session, password: 'fixture-secret' });
+  const session = await local(lan,'vnc-open', host);
+  assert.equal(await local(lan,'vnc-password-read', session), '');
+  const [saved] = await local(lan,'vnc-password-save', { ...session, password: 'fixture-secret' });
   assert.equal(saved.hasPassword, true);
   assert.equal(saved.secret, undefined);
   assert.ok(!(await readFile(path.join(dir, 'lan-hosts', 'connections.json'), 'utf8')).includes('fixture-secret'));
-  await assert.rejects(lan.hostRequest('vnc-password-save', { ...session, password: '' }), /变更/);
+  await assert.rejects(local(lan,'vnc-password-save', { ...session, password: '' }), /变更/);
   lan.close();
 
   const next = await createLanWorkspaces(dir,undefined,createOfficialPluginStore({directory:path.join(dir,'drivers'),catalogFile:path.join(dir,'catalog.json'),publicKey}));
   await displayFixture(t, next);
   try {
-    const reopened = await next.hostRequest('vnc-open', host);
-    assert.equal(await next.hostRequest('vnc-password-read', reopened), 'fixture-secret');
-    await assert.rejects(next.hostRequest('vnc-password-read', reopened, undefined, { token: 'visitor', ensureCurrent() {} }));
-    await next.hostRequest('vnc-password-save', { ...reopened, password: '' });
+    const reopened = await local(next,'vnc-open', host);
+    assert.equal(await local(next,'vnc-password-read', reopened), 'fixture-secret');
+    await assert.rejects(local(next,'vnc-password-read', reopened, undefined, { token: 'visitor', ensureCurrent() {} }));
+    await local(next,'vnc-password-save', { ...reopened, password: '' });
     const [cleared] = await next.hostRequest('list');
     assert.equal(cleared.hasPassword, false);
     const [edited] = await next.hostRequest('save', { ...host, password: 'edited-secret' });
@@ -167,7 +171,13 @@ test('passive FTP sessions save login, start directory and transfer files throug
   await lan.hostRequest('file-download', { ...session, path: listing.entries[0].path }, dest);
   assert.equal(await readFile(dest, 'utf8'), 'hello');
   const signal = AbortSignal.timeout(2000);
-  const web = { token: 'visitor', ensureCurrent() {} };
+  lan.bindProtocolServices({registry:()=>plugins.snapshot().registry,signalProtocol(){}});
+  const web = { token: 'visitor', access:{terminal:true,files:true}, ensureCurrent() {} };
+  await assert.rejects(lan.hostRequest('file-open', {id:host.id}, undefined, {...web,access:{terminal:true}}),{status:403});
+  await assert.rejects(lan.hostRequest('remove',host,undefined,{...web,access:{edit:true}}),{status:403});
+  await assert.rejects(lan.hostRequest('import-preview',[host],undefined,{...web,access:{edit:true}}),{status:403});
+  assert.deepEqual(lan.sharedHosts({}, {terminal:true}),[]);
+  assert.equal(lan.sharedHosts({},web.access).length,1);
   const webFile = await lan.hostRequest('file-open', { id: host.id }, undefined, web);
   let downloaded;
   await lan.hostRequest('file-download', { ...webFile, path: listing.entries[0].path }, { signal, async download(name, stream) {
@@ -277,7 +287,7 @@ serviceTest('browser RDP selects only saved targets, relays display and input, a
   assert.equal(fixture.connections.length, 0);
   const response = await post('lan-hosts/rdp-open', credentials, allowed);
   assert.equal(response.status, 200);
-  const id = response.headers.get('x-devkit-rdp-session'), reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  const id = response.headers.get('x-devkit-session'), reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   cleanup.push(() => reader.cancel().catch(() => {}));
   assert.ok(id);
   let output = '';
@@ -290,7 +300,7 @@ serviceTest('browser RDP selects only saved targets, relays display and input, a
   assert.deepEqual([upstream.hostname, upstream.port, upstream.username, upstream.password, upstream.domain, upstream['cert-tofu']],
     ['192.0.2.32', '3390', credentials.username, credentials.password, 'FIXTURE', 'true']);
   assert.deepEqual([upstream['disable-copy'], upstream['disable-paste']], ['false', 'false']);
-  assert.equal(response.headers.get('x-devkit-rdp-drive'), '1');
+  assert.equal(response.headers.get('x-devkit-file-access'), '1');
   const drive = upstream['drive-path'];
   assert.equal(upstream['drive-name'], 'DevKit');
   const bytes = Buffer.from([0,255,0,78,13,10]);
@@ -322,7 +332,7 @@ serviceTest('browser RDP selects only saved targets, relays display and input, a
   const vnc = (await lan.hostRequest('save', { mode: 'vnc', name: 'VNC', address: '192.0.2.44', port: 5901 })).at(-1);
   const vncResponse = await post('lan-hosts/rdp-open', { id: vnc.id, password: 'test-vnc', protocol: 'rdp' }, allowed);
   assert.equal(vncResponse.status, 200);
-  assert.equal(vncResponse.headers.get('x-devkit-rdp-drive'), '0');
+  assert.equal(vncResponse.headers.get('x-devkit-file-access'), '0');
   assert.deepEqual(fixture.messages.filter(([command]) => command === 'select').at(-1), ['select', 'vnc']);
   assert.equal(fixture.connections.at(-1).port, '5901');
   await vncResponse.body.cancel();
@@ -345,7 +355,7 @@ serviceTest('browser RDP selects only saved targets, relays display and input, a
   const direct = await openDirect(directHost.id, directLogin);
   assert.equal(direct.status, 200);
   assert.equal(direct.headers.get('content-type'), 'application/octet-stream');
-  const directId = direct.headers.get('x-devkit-rdp-session');
+  const directId = direct.headers.get('x-devkit-session');
   const directReader = direct.body.getReader();
   cleanup.push(() => directReader.cancel().catch(() => {}));
   let greeting = '';
