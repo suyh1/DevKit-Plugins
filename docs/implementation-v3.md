@@ -28,14 +28,14 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M03 | 七 试点主题和 UI | 两仓 | Codex | M02 | 待验收 | 1fda5ba / 2af9251 | Windows x64 · Node 24.14.1 | 试用取消、明暗切换、授权拒绝和恢复默认，390/1360px 组合 | [Electron](evidence/m03-smoke.txt) | 缺冻结桌面、冲突、故障和草稿恢复验证 |
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 进行中 | 65d7e13 / a5b5011 | Windows x64 · Node 24.14.1 | 26 工具及 18 工作区声明，28 包联调，695 项宿主测试通过 | [日志](evidence/m05.txt) | 仍需迁出旧结果页、图标和搜索分支 |
-| M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
-| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 待实施 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | 84c88f2 / e01865c | Windows x64 · Node 24.14.1 | 按已签名权限配置访客，HTTP 请求实时复核，31 次安装 | [HTTP 及哈希](evidence/frozen-m06.json) | 协议、计划任务、旧权限字段和后台适配待继续迁移 |
+| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 84c88f2 / e01865c | Windows x64 · Node 24.14.1 | 独立构建、空仓测试和冻结升级基线 | [HTTP 及哈希](evidence/frozen-m06.json) | 静态清单和构建依赖尚在，继续迁移 |
 | P01 | 附录 A task-search | 插件 | Codex | M06 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | P02 | 附录 A code-format | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P03 | 附录 A frontend-performance | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P04 | 附录 A git | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P05 | 附录 A java-diagnostics | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
-| P06 | 附录 A project-archive | 插件 | Codex | M02 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 打包、帮助和隔离服务扩展 | [冻结测试](evidence/frozen-v02.json) | 需移除宿主专属权限和入口 |
+| P06 | 附录 A project-archive | 插件 | Codex | M02 | 进行中 | 84c88f2 / e01865c | Windows x64 · Node 24.14.1 | 验收包独立升级，实名访客授权、下载、本人删除及撤权通过 | [HTTP 及哈希](evidence/frozen-m06.json) | 仍需清理宿主旧分支及检查新增按钮界面 |
 | P07 | 附录 A protobuf | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P08 | 附录 A excel | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
 | P09 | 附录 A geography | 插件 | Codex | M06 | 进行中 | 65d7e13 | Windows x64 · Node 24.14.1 | 声明检查及临时签名加载通过，详见日志逐项 UI 范围 | [联调](evidence/m05.txt) | 需核对专属分支、撤权及最终冻结测试 |
@@ -80,7 +80,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | T10 | 六 赛博终端 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/cyber-light.png) [深色](evidence/themes/cyber-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
 | T11 | 六 落日余晖 | 插件 | Codex | M04 | 待验收 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 明暗与跟随系统、取消、应用；冻结服务升级拒绝、启停、回退、卸载 | [浅色](evidence/themes/sunset-light.png) [深色](evidence/themes/sunset-dark.png) [冻结](evidence/frozen-m04.json) | 待验证访客、快传、提示窗口及跨平台 |
 | V01 | 八 冻结宿主，安装全新插件 | 两仓 | Codex | M01 | 待验收 | 6895a89 / 4258dc7 | Windows x64 · Node 24.14.1 | 冻结应用内安装随机 ID，hello 输出 hellohello，启停卸载、Mock 和打包升级回退通过 | [界面及哈希](evidence/frozen-desktop/desktop.json) | 共享权限和访客端未闭环 |
-| V02 | 八 打包插件增加删除成品权限 | 两仓 | Codex | M02 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | 同名成品隔离、撤权等反例 7 项和删除 1 项 | [冻结测试](evidence/frozen-v02.json) | 调用层通过，未实测访客授权界面 |
+| V02 | 八 打包插件增加删除成品权限 | 两仓 | Codex | M02 | 待验收 | 84c88f2 / e01865c | Windows x64 · Node 24.14.1 | 实际 HTTP 创建及下载 200，越权 403，撤权旧会话 401，授权本人删除 200 | [HTTP 及哈希](evidence/frozen-m06.json) | 待验证新权限勾选界面及最终冻结版本 |
 | V03 | 八 Mock 修改条数，图片插件增加格式 | 两仓 | Codex | M02/M05 | 进行中 | 262c737 / ea751db / 0405eff | Windows x64 · Node 24.14.1 | Mock 7/37/38 边界 | [冻结测试](evidence/frozen-v02.json) | 图片与多端界面未验收 |
 | V04 | 八 搜索和跨插件跳转 | 两仓 | Codex | M05 | 待核验 | 待填 | 待填 | 待填 | 待填 | 待填 |
 | V05 | 八 分类与目录 | 两仓 | Codex | M04 | 进行中 | fe7ba1e / 53bda81 / 4258dc7 | Windows x64 · Node 24.14.1 | 11 套主题和两个 UI 实际加载，服务层回退通过，分类自动化 8 项 | [桌面](evidence/m04-appearance.txt) [服务](evidence/frozen-m04.json) | 分类迁移与权限检查、冲突、故障恢复、各端检查未全部通过 |
@@ -127,3 +127,9 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 ## M05 · 首批声明与帮助
 
 插件 65d7e13，主程序 a5b5011 已核对远端。插件 56 包开发构建、校验及跨仓检查通过。白板截图一致性首轮失败，调整画布读取后，独立运行的设计及共享设置回归均通过。主程序首次构建因帮助 ID 类型失败，收窄类型后通过。后台 33 通过 1 跳过，发行检查 16 通过，开发联调单测 13 通过 1 跳过，文档 7 通过 1 跳过。插件 28 包联调只对日志列出的入口完成渲染或示例，其他入口未逐一确认。冻结桌面证据由 df3baf8 归档。下一步按 M06 动态权限接口补齐 M02 访客端验证。
+
+## M06 · 访客与独立服务
+
+主程序 84c88f288c2a9b8ed5b16fbb2c560d2a76d788f2，插件 e01865cda67983deaec3cad11f9847ad481ca449。已核对远端。用 git archive 隔离宿主，npm ci、build、Windows x64 NSIS、独立服务 ZIP 通过，独立 npm test 301 通过 394 跳过，posttest 无邻仓。插件在解压服务中执行 test-frozen.mjs --appearance --portal，31 次安装，五个 SHA-256 前后一致。流程验证接口及真实 HTTP，未运行安装器。一次 Node 文件句柄回收警告待定位。
+
+跨仓宿主 695 通过，HTTP 61 通过 3 跳过（Linux 两项、TLS），项目 39 通过 1 跳过，后台 33 通过 1 跳过，文档 8、发行 16、开发联调 14 通过，新增权限契约单测单跑通过。插件 131 通过 2 跳过，文档 4 通过，SDK 重建后 56 包四平台接口通过。Mock、文档和打包 Electron 宽窄屏通过。首次共享回归停用后丢失草稿提示，修复会话范围后完整重跑通过。仍需移除宿主静态业务引用、单独验证权限 UI 和平台，不作为 M07 最终证据。
