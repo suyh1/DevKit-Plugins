@@ -15,7 +15,9 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "service": {"resources":true},
+  "service": {
+    "resources": true
+  },
   "version": "1.2.0",
   "description": "查看分支历史与差异，按授权管理仓库和评审变更。",
   "descriptionEn": "Inspect history and diffs, review changes and manage repositories with the granted access.",
@@ -27,5 +29,130 @@
   "outputEn": "Commit graph, diff previews and operation results",
   "components": [
     "GitWorkspace"
+  ],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "git",
+      "name": "Git 仓库管理",
+      "description": "选择文件批量暂存或按差异块暂存，提交并预览推送，在提交图查看分叉、合并、分支与标签。支持克隆、冲突处理和逐仓库授权。",
+      "section": "dev",
+      "readLabel": "审阅已发布仓库的工作区、代码差异和历史",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "编辑仓库",
+          "detail": "暂存、提交、创建和切换分支、打标签、保存与应用贮藏。"
+        },
+        {
+          "key": "sync",
+          "label": "同步远端",
+          "detail": "使用主机凭据获取、快进拉取和推送至已配置的上游。"
+        }
+      ],
+      "collaborationPreset": true,
+      "guide": {
+        "id": "git",
+        "tagline": "可视化暂存、按块审阅差异、分支合并与逐仓库共享授权",
+        "summary": "管理本机已登记的 Git 仓库工作树，提供文件/差异块（Hunk）级暂存、提交与修改上次提交、带分支连线的提交图、分支合并冲突处理、贮藏（Stash）与远程推送预览。",
+        "scenarios": [
+          "代码提交前逐行/逐块核对改动，只把相关修改加入暂存区，避免误提交调试代码。",
+          "在提交图中直观查看分叉、合并与标签，并追溯单个文件的历史变更。",
+          "局域网内只读共享某个仓库的提交历史给评审同事，或按仓库授予同步权限。"
+        ],
+        "prerequisites": [
+          "主机需已安装 Git CLI 且在系统 PATH 中可用（Windows / Linux / macOS 均支持）。",
+          "推送/拉取私有远程仓库复用本机已配置的 Git 凭据管理器或 SSH 密钥。"
+        ],
+        "steps": [
+          {
+            "title": "登记或克隆仓库",
+            "detail": "在桌面端点击「登记仓库」选择本地已有 Git 目录，或点击「克隆仓库」填写远端地址与本地保存路径。"
+          },
+          {
+            "title": "审阅差异与精准暂存",
+            "detail": "在「改动」页选中文件查看行级差异；可按文件批量暂存，或在差异预览中按单个改动块（Hunk）暂存/取消暂存/放弃未暂存更改。"
+          },
+          {
+            "title": "提交与推送预览",
+            "detail": "打开「提交」窗口填写提交信息（支持暂存全部并提交、修改上次提交 --amend）；推送前先预览即将发往远端的提交列表与分支关系。"
+          },
+          {
+            "title": "分支、标签、合并与冲突处理",
+            "detail": "在「分支与同步」切换/新建/合并分支或管理标签；发生合并冲突时可在界面内查看冲突文件并处理，或使用「贮藏」暂存未完成改动。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "在共享网页开放只读代码评审",
+            "badge": "团队协作",
+            "summary": "新登记的仓库发布时默认仅共享提交历史，主机可按仓库、按访客独立放开工作区或同步权限。",
+            "steps": [
+              "在「局域网共享」开启「Git 仓库管理」。",
+              "回到 Git 仓库管理点击「仓库访问权限」，仅勾选需要共享的仓库及对应访客权限。",
+              "评审同事登录共享网页即可查阅提交图、差异与单文件历史，且无法接触其他私有仓库。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看提交历史",
+            "detail": "新发布仓库默认最低权限，仅浏览提交记录与差异。"
+          },
+          {
+            "key": "编辑工作区（暂存/提交）",
+            "detail": "允许暂存、提交、切换分支与贮藏操作。"
+          },
+          {
+            "key": "远程同步（拉取/推送）",
+            "detail": "允许 fetch / pull / push 等与远端交互的操作。"
+          }
+        ],
+        "storage": "仓库登记清单位于 configs/sharing/，代码和凭据均保留在原仓库目录与本机 Git 配置中。",
+        "tips": [
+          "工作区与暂存区每页按 50 个文件分页展示，支持跨页勾选批量操作。",
+          "查看文件或切换栏目后，可在同一会话回到原仓库和分支继续编辑提交说明。普通提交和修改上次提交分别保留草稿。",
+          "可在工作台总览直接粘贴 `git status`、`git log`、`git merge topic` 等命令直达对应视图。"
+        ],
+        "related": [
+          "audit-release",
+          "projects",
+          "knowledge"
+        ],
+        "keywords": [
+          "git",
+          "暂存",
+          "hunk",
+          "提交图",
+          "分支",
+          "合并",
+          "stash"
+        ]
+      },
+      "commands": [
+        "Git 仓库管理",
+        "git",
+        "暂存",
+        "hunk",
+        "提交图",
+        "分支",
+        "合并",
+        "stash"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "编辑仓库",
+      "detail": "暂存、提交、创建和切换分支、打标签、保存与应用贮藏。",
+      "risk": "write"
+    },
+    {
+      "id": "sync",
+      "label": "同步远端",
+      "detail": "使用主机凭据获取、快进拉取和推送至已配置的上游。",
+      "risk": "destructive"
+    }
   ]
 }

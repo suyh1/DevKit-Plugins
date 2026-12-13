@@ -2,7 +2,9 @@
   "id": "project-todos",
   "name": "待办清单",
   "kind": "workspace",
-  "service": {"resources":true},
+  "service": {
+    "resources": true
+  },
   "version": "1.2.0",
   "apiVersion": 1,
   "category": "task.manage",
@@ -23,5 +25,113 @@
   "input": "任务文本、清单文件、完成状态",
   "inputEn": "Task text, list files and completion status",
   "output": "可编辑、归档和导出的清单",
-  "outputEn": "Editable lists with archiving and export"
+  "outputEn": "Editable lists with archiving and export",
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "project-todos",
+      "name": "待办清单",
+      "description": "像编辑文本文件一样管理待办，支持分组、标签、快捷键、归档、清单导入导出及局域网共享。",
+      "section": "dev",
+      "readLabel": "查看已发布的纯文本待办清单",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "编辑待办清单",
+          "detail": "允许在网页创建共享清单，以及编辑和删除已共享的清单。"
+        }
+      ],
+      "collaborationPreset": true,
+      "guide": {
+        "id": "project-todos",
+        "tagline": "Todo+ 风格的纯文本任务清单，支持分组、验收子项、续做点与周期任务",
+        "summary": "像编辑代码一样高效管理开发与发版待办：用冒号分组、用 `☐` 写任务，支持多层验收子项、续做点、截止/回访日期、前置依赖、周期重复与局域网多人共享编辑。",
+        "scenarios": [
+          "需求拆解与提测自查，把每条功能的验收条件写成可勾选子项，进度实时汇总。",
+          "跨天开发记录「续做点」（做到哪、下次从哪接上），打开清单直接跳转到上次断点。",
+          "团队共享迭代待办或值班巡检清单，支持导出 `.todo` 纯文本文件留档。"
+        ],
+        "prerequisites": [
+          "开箱即用；共享网页按「编辑清单」权限决定访客是只读导出还是协同勾选与编辑。"
+        ],
+        "steps": [
+          {
+            "title": "新建或导入清单",
+            "detail": "点击「新建清单」或导入本地 `.todo` / Markdown 复选框文件，可一键勾选发布到局域网。"
+          },
+          {
+            "title": "纯文本高效编排",
+            "detail": "在编辑模式使用分组标题（行尾加冒号）、任务行（`☐`）、多层子项和续做点；工具栏随光标提供快捷插入验收条件、标签与日期。"
+          },
+          {
+            "title": "阅读态勾选与大纲导航",
+            "detail": "切回阅读态直接点击复选框更新状态；右侧大纲可展开验收子项并定位原文，也能前后浏览所有续做点。"
+          },
+          {
+            "title": "归档与导出",
+            "detail": "已完成事项可一键归档保留历史，清单支持随时导出为标准 `.todo` 文件。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "需求开发与发版待办常用语法模板",
+            "badge": "语法速查",
+            "summary": "复制下方纯文本结构即可立刻获得分组、验收子项、标签与周期任务能力。",
+            "steps": [
+              "新建一份清单并切到源码/编辑视图，粘贴下方模板。",
+              "切回阅读视图后可直接点方框完成任务；完成带周期规则的任务会自动生成下一期。"
+            ],
+            "code": {
+              "label": "Todo+ 模板示例",
+              "content": "支付重构:\n  ☐ 补齐回调幂等校验 @后端 @高优\n    ☐ 重复回调返回 200 且不重复入账\n    ☐ 压测并发回调无死锁\n  ☐ 核对灰度监控告警 @发版前"
+            }
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看与导出清单",
+            "detail": "浏览已发布清单、查看进度与导出 `.todo` 文件。"
+          },
+          {
+            "key": "编辑与导入清单",
+            "detail": "允许新建、编辑、勾选任务状态、导入或删除已发布清单。"
+          }
+        ],
+        "storage": "configs/planning/ 目录下的待办清单文件。",
+        "tips": [
+          "支持全角与简写语法，并可写入工作台资源引用链接，直接关联具体服务或文档。"
+        ],
+        "related": [
+          "projects",
+          "knowledge",
+          "audit-release"
+        ],
+        "keywords": [
+          "待办",
+          "todo",
+          "清单",
+          "任务",
+          "验收",
+          "续做点"
+        ]
+      },
+      "commands": [
+        "待办清单",
+        "待办",
+        "todo",
+        "清单",
+        "任务",
+        "验收",
+        "续做点"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "编辑待办清单",
+      "detail": "允许在网页创建共享清单，以及编辑和删除已共享的清单。",
+      "risk": "write"
+    }
+  ]
 }

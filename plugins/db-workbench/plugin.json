@@ -26,5 +26,141 @@
   "outputEn": "Paged query results and exports",
   "components": [
     "DbWorkbench"
+  ],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "db-workbench",
+      "name": "数据库与缓存工作台",
+      "description": "管理 Redis、SQLite、MySQL 与 PostgreSQL 连接档案，支持前缀 Key 浏览、表结构检查、只读 SQL/命令执行、结果分页与查询收藏，写操作独立授权。",
+      "section": "api-data",
+      "readLabel": "数据库与缓存连接档案",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "管理连接档案与收藏查询",
+          "detail": "新增、编辑、删除连接档案及保存查询；密码仅留在共享主机。"
+        },
+        {
+          "key": "query",
+          "label": "浏览结构与只读查询",
+          "detail": "允许测试连通、扫描 Redis Key、浏览表结构及执行只读 SQL/命令。"
+        },
+        {
+          "key": "write",
+          "label": "允许数据写入命令",
+          "detail": "仅对关闭“只读保护”的连接放行写入命令与非只读 SQL。"
+        }
+      ],
+      "collaborationPreset": false,
+      "guide": {
+        "id": "db-workbench",
+        "tagline": "集中管理 Redis、SQLite、MySQL、PostgreSQL 连接，默认只读安全查询",
+        "summary": "在工作台内直接浏览 Redis 前缀 Key 与值、查看关系型数据库表结构与索引、执行分页查询并收藏常用 SQL/命令；默认强只读拦截，写操作需连接配置与共享权限双重放行。",
+        "scenarios": [
+          "排障时快速核对数据库字段、索引或 Redis 缓存内容，无需在每台机器另装重型数据库客户端。",
+          "团队共享只读查库能力：连接密码始终留在共享主机，访客仅能执行只读查询，彻底避免误删表或外泄密码。",
+          "沉淀高频排障 SQL 和 Redis 命令到「查询收藏」，全队复用。"
+        ],
+        "prerequisites": [
+          "SQLite 与 Redis 使用 Node.js 24 原生能力与内置 RESP 客户端，零外部依赖开箱即用。",
+          "MySQL / PostgreSQL 复用主机已安装的 `mysql` / `psql` 命令行客户端（未安装时会给出明确提示）。"
+        ],
+        "steps": [
+          {
+            "title": "新增连接档案并测试",
+            "detail": "点击「新建连接」，选择引擎（Redis / SQLite / MySQL / PostgreSQL），填写地址、端口、库名或文件路径与凭据，点「测试连接」验证连通性。"
+          },
+          {
+            "title": "浏览结构或 Key",
+            "detail": "选中连接后左侧展开表清单（点击表可查看列类型与索引）或 Redis 前缀 Key 列表（短值就地展开，长 JSON 值可在独立面板完整查看和复制）。"
+          },
+          {
+            "title": "执行查询与收藏",
+            "detail": "在查询区编写 SQL 或 Redis 命令运行，结果自动分页展示并标注来源连接；常用排障语句可一键加入收藏。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "为团队开放安全的只读查库权限",
+            "badge": "安全实践",
+            "summary": "连接级「只读保护」与共享级「写操作权限」双重把关，确保查库不误改数据。",
+            "steps": [
+              "登记生产/测试库连接时保持勾选「默认只读模式」。",
+              "在「局域网共享 → 数据库与缓存工作台」只勾选「执行只读查询」，不勾选「允许写操作」。",
+              "后端词法级只读校验会安全放行含 REPLACE() 函数或字符串内带关键字的 SELECT，同时严格拦截 INSERT / UPDATE / DELETE / DDL 及写 PRAGMA，PostgreSQL 自动启用 READ ONLY 事务。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看连接清单与收藏",
+            "detail": "查看不含明文密码的连接摘要与收藏查询。"
+          },
+          {
+            "key": "管理连接档案",
+            "detail": "允许新增、编辑、测试、移除数据库连接与收藏。"
+          },
+          {
+            "key": "执行只读查询",
+            "detail": "允许查看表结构、浏览 Key 及执行只读 SQL/Redis 读命令。"
+          },
+          {
+            "key": "允许写操作",
+            "detail": "高危权限，仅在连接自身取消只读且显式授予此权限时才放行写语句。"
+          }
+        ],
+        "storage": "configs/db-workbench/state.json。连接密码以明文存于主机配置及配置备份，浏览器接口隐藏密码。",
+        "tips": [
+          "切换或移除连接档案时会自动清空上一个连接的查询结果，防止看混不同环境的数据。"
+        ],
+        "related": [
+          "env-vault",
+          "projects",
+          "logs"
+        ],
+        "keywords": [
+          "数据库",
+          "redis",
+          "sqlite",
+          "mysql",
+          "postgresql",
+          "sql",
+          "查库",
+          "缓存"
+        ]
+      },
+      "commands": [
+        "数据库与缓存工作台",
+        "数据库",
+        "redis",
+        "sqlite",
+        "mysql",
+        "postgresql",
+        "sql",
+        "查库",
+        "缓存"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "管理连接档案与收藏查询",
+      "detail": "新增、编辑、删除连接档案及保存查询；密码仅留在共享主机。",
+      "risk": "write"
+    },
+    {
+      "id": "query",
+      "label": "浏览结构与只读查询",
+      "detail": "允许测试连通、扫描 Redis Key、浏览表结构及执行只读 SQL/命令。",
+      "risk": "write"
+    },
+    {
+      "id": "write",
+      "label": "允许数据写入命令",
+      "detail": "仅对关闭“只读保护”的连接放行写入命令与非只读 SQL。",
+      "risk": "destructive"
+    }
   ]
 }

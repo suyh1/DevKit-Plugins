@@ -280,7 +280,8 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     for (const mark of board.marks) drawMark(ctx, mark);
   }
   useEffect(() => {
-    const ctx = canvas.current?.getContext('2d');
+    // Keep antialiasing stable across comparison, pixel reads and export.
+    const ctx = canvas.current?.getContext('2d', {willReadFrequently:true});
     if (!ctx || !board) return;
     drawBoard(ctx, board, image);
     if (preview) drawMark(ctx, preview);

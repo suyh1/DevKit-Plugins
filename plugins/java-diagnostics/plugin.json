@@ -40,5 +40,97 @@
   "outputEn": "Review grouped stacks and lock owners, pause percentiles, dependency paths, manifests and duplicate resource names. Export CSV without starting a JVM.",
   "libraries": [
     "@zip.js/zip.js"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "thread-dump",
+      "name": "Java 线程栈分析",
+      "english": "Java Thread Dump",
+      "description": "按状态和调用栈归组，列出线程名、等待对象和持锁线程。",
+      "section": "code",
+      "input": "线程转储",
+      "output": "线程状态与调用栈",
+      "action": "分析线程",
+      "hint": "按状态和调用栈归组，列出线程名、等待对象和持锁线程。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "\"worker-1\" #1\n   java.lang.Thread.State: BLOCKED (on object monitor)\n\tat demo.Worker.run(Worker.java:12)\n\t- waiting to lock <0x01>\n\"worker-2\" #2\n   java.lang.Thread.State: RUNNABLE\n\tat demo.Worker.call(Worker.java:18)\n\t- locked <0x01>",
+      "commands": [
+        "Java 线程栈分析",
+        "Java Thread Dump"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "gc-pauses",
+      "name": "GC 停顿时间线",
+      "english": "JVM GC Pauses",
+      "description": "解析统一日志和传统 GC 停顿，按时间列出堆变化、最长停顿及分位数。",
+      "section": "code",
+      "input": "GC 日志",
+      "output": "停顿时间线",
+      "action": "分析停顿",
+      "hint": "解析统一日志和传统 GC 停顿，按时间列出堆变化、最长停顿及分位数。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "[0.125s][info][gc] GC(0) Pause Young (Normal) 12M->3M(64M) 4.321ms\n[2.020s][info][gc] GC(1) Pause Full 32M->4M(64M) 17.2ms",
+      "commands": [
+        "GC 停顿时间线",
+        "JVM GC Pauses"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "jar-inspect",
+      "name": "JAR 内容检查",
+      "english": "Java Archive",
+      "description": "读取 Manifest、嵌套依赖和重名资源，保留完整路径。",
+      "section": "code",
+      "input": "JAR 或 WAR 文件",
+      "output": "归档目录与清单",
+      "action": "检查归档",
+      "hint": "读取 Manifest、嵌套依赖和重名资源，保留完整路径。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "JAR 内容检查",
+        "Java Archive"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "maven-path",
+      "name": "Maven 依赖来源",
+      "english": "Maven Dependency Tree",
+      "description": "从 dependency:tree 找出依赖路径和冲突，保留同一组件的多个引入来源。",
+      "section": "code",
+      "input": "依赖树",
+      "output": "版本与引入路径",
+      "action": "查找依赖来源",
+      "hint": "从 dependency:tree 找出依赖路径和冲突，保留同一组件的多个引入来源。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "query",
+          "label": "筛选坐标或冲突说明",
+          "default": ""
+        }
+      ],
+      "defaults": {},
+      "aliases": [],
+      "sample": "[INFO] demo:app:jar:1.0\n[INFO] +- org.demo:api:jar:2.0:compile\n[INFO] |  \\- org.demo:core:jar:1.0:compile",
+      "commands": [
+        "Maven 依赖来源",
+        "Maven Dependency Tree"
+      ]
+    }
   ]
 }

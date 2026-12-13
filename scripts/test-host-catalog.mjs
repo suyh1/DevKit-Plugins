@@ -13,6 +13,10 @@ const { supportedPlugin, supportedPluginFor, validateCatalog } = await import(
   pathToFileURL(path.join(host, 'server/plugin-catalog.mjs'))
 );
 const { schema, plugins } = await readJson(process.argv[2] || path.join(root, 'dist/official-plugins.json'));
+const {createPluginRegistry}=await import(pathToFileURL(path.join(host,'shared/workspace-plugins.mjs')));
+const ids=new Set([...Object.keys(createPluginRegistry([]).workspaces),...plugins.flatMap(p=>p.contributes.workspaces??[])]);
+for(const p of plugins)for(const e of p.desktop??[])for(const ref of e.guide?.related??[])
+  assert.ok(ids.has(ref) && ref!==e.id,'Broken related workspace: '+e.id+' -> '+ref);
 // Validate the pre-release catalog in memory, without access to a signing secret.
 // Neither the host trust root nor the artifact is modified.
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');

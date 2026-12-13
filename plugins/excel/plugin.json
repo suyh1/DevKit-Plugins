@@ -29,5 +29,28 @@
   "outputEn": "Formula list and CSV data for the selected sheet",
   "libraries": [
     "exceljs"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "excel-inspect",
+      "name": "Excel 工作簿检查",
+      "english": "Excel Workbook",
+      "description": "浏览工作表和隐藏状态，检查合并区域及公式缓存，导出 CSV。",
+      "section": "data",
+      "input": "工作簿",
+      "output": "工作表与单元格",
+      "action": "检查工作簿",
+      "hint": "浏览工作表和隐藏状态，检查合并区域及公式缓存，导出 CSV。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "Excel 工作簿检查",
+        "Excel Workbook"
+      ]
+    }
   ]
 }

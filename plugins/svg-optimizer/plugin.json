@@ -29,5 +29,28 @@
   "outputEn": "Before and after previews and optimized SVG",
   "libraries": [
     "svgo"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "svg-optimize",
+      "name": "SVG 图像优化",
+      "english": "SVG Optimizer",
+      "description": "对照原图与优化结果，默认保留 ID、标题和 viewBox。",
+      "section": "color",
+      "input": "原始 SVG",
+      "output": "优化图与源码",
+      "action": "优化 SVG",
+      "hint": "对照原图与优化结果，默认保留 ID、标题和 viewBox。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\"><title>示例</title><circle id=\"dot\" cx=\"10\" cy=\"10\" r=\"8\" fill=\"#ff0000\"/></svg>",
+      "commands": [
+        "SVG 图像优化",
+        "SVG Optimizer"
+      ]
+    }
   ]
 }

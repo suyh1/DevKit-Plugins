@@ -26,5 +26,38 @@
   "inputEn": "TTF, OTF, TTC, WOFF or WOFF2",
   "output": "多字号预览和元数据表",
   "outputEn": "Multi-size preview and metadata table",
-  "libraries": []
+  "libraries": [],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "font-inspect",
+      "name": "字体文件检查器",
+      "english": "Font TTF OTF WOFF2 Inspector",
+      "description": "离线检查 TTF、OTF、WOFF、WOFF2 字体元数据、字重度量、OpenType 特性与中英文字符覆盖，并实时预览排版。",
+      "section": "color",
+      "input": "字体文件",
+      "output": "字体信息与样字",
+      "action": "检查字体",
+      "hint": "离线检查 TTF、OTF、WOFF、WOFF2 字体元数据、字重度量、OpenType 特性与中英文字符覆盖，并实时预览排版。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [
+        "字体",
+        "ttf",
+        "otf",
+        "woff",
+        "woff2",
+        "字符覆盖",
+        "opentype",
+        "cmap",
+        "预览"
+      ],
+      "sample": "",
+      "commands": [
+        "字体文件检查器",
+        "Font TTF OTF WOFF2 Inspector"
+      ]
+    }
+  ]
 }

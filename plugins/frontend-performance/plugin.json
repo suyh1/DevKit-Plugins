@@ -33,5 +33,106 @@
     "@jridgewell/trace-mapping",
     "@jridgewell/resolve-uri",
     "@jridgewell/sourcemap-codec"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "source-map",
+      "name": "Source Map 堆栈定位",
+      "english": "Source Map Stacktrace",
+      "description": "用本地映射解析浏览器堆栈，保留未命中帧并展示原文件、位置和附近源码。",
+      "section": "code",
+      "input": "本地 Source Map",
+      "output": "原始帧与映射位置",
+      "action": "映射堆栈",
+      "hint": "用本地映射解析浏览器堆栈，保留未命中帧并展示原文件、位置和附近源码。",
+      "workflow": "compare",
+      "fields": [],
+      "defaults": {
+        "target": ""
+      },
+      "aliases": [],
+      "sample": "{\"version\":3,\"file\":\"app.js\",\"sources\":[\"src/main.ts\"],\"names\":[],\"mappings\":\"AAAA\",\"sourcesContent\":[\"console.log(1);\"]}",
+      "commands": [
+        "Source Map 堆栈定位",
+        "Source Map Stacktrace"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "cpu-profile",
+      "name": "CPU 采样火焰图",
+      "english": "V8 CPU Profile",
+      "description": "从采样分析调用栈、时间线和自身耗时。",
+      "section": "code",
+      "input": "V8 CPU 采样",
+      "output": "调用栈与采样耗时",
+      "action": "分析采样",
+      "hint": "从采样分析调用栈、时间线和自身耗时。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "mode",
+          "label": "视图",
+          "entries": [
+            [
+              "rank",
+              "自身耗时"
+            ],
+            [
+              "timeline",
+              "采样时间线"
+            ]
+          ],
+          "default": "rank"
+        }
+      ],
+      "defaults": {},
+      "aliases": [],
+      "sample": "{\"nodes\":[{\"id\":1,\"callFrame\":{\"functionName\":\"main\"}}],\"samples\":[1],\"timeDeltas\":[1500]}",
+      "commands": [
+        "CPU 采样火焰图",
+        "V8 CPU Profile"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "bundle-size",
+      "name": "构建体积归因",
+      "english": "Webpack esbuild Stats",
+      "description": "按依赖或产物比较两次构建的字节增减。",
+      "section": "code",
+      "input": "基准构建统计",
+      "output": "构建体积差异",
+      "action": "比较构建体积",
+      "hint": "按依赖或产物比较两次构建的字节增减。",
+      "workflow": "compare",
+      "fields": [
+        {
+          "key": "mode",
+          "label": "视图",
+          "entries": [
+            [
+              "package",
+              "依赖"
+            ],
+            [
+              "output",
+              "产物"
+            ]
+          ],
+          "default": "package"
+        }
+      ],
+      "defaults": {
+        "target": ""
+      },
+      "aliases": [],
+      "sample": "{\"outputs\":{\"app.js\":{\"bytes\":100,\"inputs\":{\"src/app.ts\":{\"bytesInOutput\":100}}}}}",
+      "commands": [
+        "构建体积归因",
+        "Webpack esbuild Stats"
+      ]
+    }
   ]
 }

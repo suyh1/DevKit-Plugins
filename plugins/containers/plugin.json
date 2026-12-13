@@ -26,5 +26,122 @@
   "outputEn": "Runtime state, logs and control results",
   "components": [
     "ContainersWorkspace"
+  ],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "containers",
+      "name": "容器与 Compose 管理",
+      "description": "登记 Docker / Podman Compose 项目目录，编辑与备份编排 YAML，查看容器状态与限量日志，按授权执行启停、重建与拉取。",
+      "section": "ops",
+      "readLabel": "容器状态和 Compose 项目",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "编辑 Compose 编排",
+          "detail": "登记编排项目目录、编辑并自动备份 Compose YAML。"
+        },
+        {
+          "key": "control",
+          "label": "容器与栈运行控制",
+          "detail": "允许启停/重启容器及执行 compose up / down / pull / config。"
+        }
+      ],
+      "collaborationPreset": false,
+      "guide": {
+        "id": "containers",
+        "tagline": "Docker / Podman 容器状态观测、Compose YAML 编辑备份与受控启停重建",
+        "summary": "集中登记本机 Docker / Podman Compose 项目目录，安全编辑并自动备份编排 YAML，实时查看容器运行状态与限量日志，并按授权执行 up / stop / restart / pull 操作。",
+        "scenarios": [
+          "本地或测试机维护多套中间件 Compose（MySQL / Redis / MinIO / RabbitMQ），无需反复 cd 切目录敲命令。",
+          "修改 `compose.yml` 前自动留存备份，保存失败或误改可快速恢复。",
+          "局域网共享给同事查看容器健康状态与实时日志，控制启停权限独立授予。"
+        ],
+        "prerequisites": [
+          "Windows 需 Docker Desktop 或 Podman，Linux 需 docker / podman CLI，macOS 需 Docker / OrbStack / Podman；未安装时仍可正常登记和编辑 Compose YAML。"
+        ],
+        "steps": [
+          {
+            "title": "登记 Compose 项目",
+            "detail": "点击「登记项目」，填写项目名、Compose 目录绝对路径与相对文件名（如 compose.yml，严禁路径穿越）。"
+          },
+          {
+            "title": "编辑与备份编排文件",
+            "detail": "在详情区编辑并保存 YAML。覆盖已有文件时，主机在 DevKit 配置目录保留原文件备份，可从详情选择「恢复上次备份」。读取失败可就地重试。"
+          },
+          {
+            "title": "查看容器与限量日志",
+            "detail": "实时列出当前项目/本机的容器状态与端口映射，点击任意容器可拉取最近 N 行日志排查启动报错。"
+          },
+          {
+            "title": "执行编排动作",
+            "detail": "具备运行控制权限时可执行启动重建（up -d）、停止（stop）、重启（restart）或拉取最新镜像（pull）。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "同一目录管理多环境 Compose 文件",
+            "badge": "实用技巧",
+            "summary": "在同一项目目录下分别登记基础编排与测试/覆盖编排，互不干扰。",
+            "steps": [
+              "分别登记 compose.yml 与 compose.prod.yml 两条项目记录，显式指定各自的相对文件名。",
+              "编辑并保存其中任意一份时，系统严格写入指定文件并单独备份，不会覆盖同目录其他 YAML。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看容器与日志",
+            "detail": "查看已登记项目、Compose YAML、容器列表与限量日志。"
+          },
+          {
+            "key": "编辑项目与 YAML",
+            "detail": "允许登记/移除项目与保存 Compose 编排文件。"
+          },
+          {
+            "key": "执行容器操作",
+            "detail": "允许启动、停止、重启与拉取镜像。"
+          }
+        ],
+        "storage": "configs/containers/projects.json 保存项目登记，编排文件保留在项目原目录内。",
+        "tips": [
+          "兼容 Docker NDJSON 与 Podman JSON 数组输出，Windows / Linux / macOS 四平台通用。"
+        ],
+        "related": [
+          "logs",
+          "incident-blackbox",
+          "fleet-radar"
+        ],
+        "keywords": [
+          "docker",
+          "podman",
+          "compose",
+          "容器",
+          "yaml"
+        ]
+      },
+      "commands": [
+        "容器与 Compose 管理",
+        "docker",
+        "podman",
+        "compose",
+        "容器",
+        "yaml"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "编辑 Compose 编排",
+      "detail": "登记编排项目目录、编辑并自动备份 Compose YAML。",
+      "risk": "write"
+    },
+    {
+      "id": "control",
+      "label": "容器与栈运行控制",
+      "detail": "允许启停/重启容器及执行 compose up / down / pull / config。",
+      "risk": "destructive"
+    }
   ]
 }

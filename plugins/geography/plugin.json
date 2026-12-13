@@ -42,5 +42,178 @@
   "libraries": [
     "geographiclib-dms",
     "geographiclib-geodesic"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "geo-coordinates",
+      "name": "经纬度工具",
+      "english": "Geographic Coordinates",
+      "description": "十进制度与度分秒互转；按圆心、半径及四方向计算椭球/球面圆周点；从文本提取度分秒坐标对。结果可逐项、整列或 CSV/TSV 复制，全部离线处理。支持两点 WGS84 距离和初始方位反算。",
+      "section": "utility",
+      "input": "经纬度与文本",
+      "output": "坐标结果",
+      "action": "处理坐标",
+      "hint": "格式互转、椭球/球面圆周点和度分秒文本提取，共享精度与复制格式。",
+      "workflow": "geography",
+      "fields": [],
+      "defaults": {},
+      "aliases": [
+        "地图",
+        "经纬度",
+        "坐标",
+        "度分秒",
+        "DMS",
+        "GPS",
+        "圆心",
+        "半径",
+        "圆周",
+        "四方向",
+        "geographic",
+        "latitude",
+        "longitude",
+        "WGS84",
+        "提取",
+        "清洗"
+      ],
+      "sample": "116.3913,39.9075",
+      "commands": [
+        "经纬度工具",
+        "Geographic Coordinates"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "coord-convert",
+      "name": "多坐标系离线转换",
+      "english": "WGS84 GCJ02 BD09 WKT Polyline",
+      "description": "离线互转 WGS84、GCJ-02（火星）与 BD-09（百度）坐标并计算偏移距离，支持 WKT 与 Google Polyline 编解码。",
+      "section": "utility",
+      "input": "来源坐标",
+      "output": "目标坐标",
+      "action": "转换坐标",
+      "hint": "离线互转 WGS84、GCJ-02（火星）与 BD-09（百度）坐标并计算偏移距离，支持 WKT 与 Google Polyline 编解码。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "from",
+          "label": "源坐标系",
+          "entries": [
+            [
+              "wgs84",
+              "源：WGS84 (GPS)"
+            ],
+            [
+              "gcj02",
+              "源：GCJ-02 (高德/腾讯)"
+            ],
+            [
+              "bd09",
+              "源：BD-09 (百度)"
+            ]
+          ],
+          "default": "wgs84"
+        },
+        {
+          "key": "to",
+          "label": "目标坐标系",
+          "entries": [
+            [
+              "gcj02",
+              "目标：GCJ-02 (高德/腾讯)"
+            ],
+            [
+              "wgs84",
+              "目标：WGS84 (GPS)"
+            ],
+            [
+              "bd09",
+              "目标：BD-09 (百度)"
+            ]
+          ],
+          "default": "gcj02"
+        },
+        {
+          "key": "format",
+          "label": "输出格式",
+          "entries": [
+            [
+              "auto",
+              "自动识别坐标/WKT"
+            ],
+            [
+              "pairs",
+              "批量坐标对 (CSV)"
+            ],
+            [
+              "wkt",
+              "WKT 转 GeoJSON"
+            ],
+            [
+              "polyline-encode",
+              "编码为 Polyline"
+            ],
+            [
+              "polyline-decode",
+              "解码 Polyline"
+            ]
+          ],
+          "default": "auto"
+        },
+        {
+          "key": "order",
+          "label": "坐标顺序",
+          "entries": [
+            [
+              "lnglat",
+              "经度,纬度"
+            ],
+            [
+              "latlng",
+              "纬度,经度"
+            ]
+          ],
+          "default": "lnglat"
+        }
+      ],
+      "defaults": {},
+      "aliases": [
+        "坐标系",
+        "wgs84",
+        "gcj02",
+        "bd09",
+        "火星",
+        "百度",
+        "wkt",
+        "polyline",
+        "地图"
+      ],
+      "sample": "116.3912757,39.906217\n121.473701,31.230416",
+      "commands": [
+        "多坐标系离线转换",
+        "WGS84 GCJ02 BD09 WKT Polyline"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "geojson-map",
+      "name": "GeoJSON 离线地图",
+      "english": "GeoJSON Viewer",
+      "description": "离线绘制要素并核对闭环、经纬顺序、面积和长度。",
+      "section": "utility",
+      "input": "地理要素",
+      "output": "地图与几何检查",
+      "action": "绘制地图",
+      "hint": "离线绘制要素并核对闭环、经纬顺序、面积和长度。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "{\"type\":\"Polygon\",\"coordinates\":[[[120,30],[120.1,30],[120.1,30.1],[120,30]]]}",
+      "commands": [
+        "GeoJSON 离线地图",
+        "GeoJSON Viewer"
+      ]
+    }
   ]
 }

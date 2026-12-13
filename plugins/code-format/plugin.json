@@ -15,7 +15,9 @@
   "capability": "tool-worker-v1",
   "apiVersion": 3,
   "version": "1.2.0",
-  "tools": ["code-format"],
+  "tools": [
+    "code-format"
+  ],
   "description": "使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。",
   "descriptionEn": "Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.",
   "entry": "代码与查询 → 前端代码格式化",
@@ -24,5 +26,103 @@
   "inputEn": "Up to 200,000 characters of source code. Choose the language, two or four spaces and the JavaScript quote style.",
   "output": "可复制或导出的格式化源码。HTML 内嵌脚本和样式不单独格式化。",
   "outputEn": "Formatted source ready to copy or export. Scripts and styles embedded in HTML are left unformatted.",
-  "libraries": ["prettier"]
+  "libraries": [
+    "prettier"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "code-format",
+      "name": "前端代码格式化",
+      "english": "Code Formatter",
+      "description": "按需安装官方插件，用 Prettier 在本地整理 JS / JSX、TS / TSX、CSS / SCSS 和 HTML。每次最多 200,000 字符，不执行代码。",
+      "section": "code",
+      "input": "源代码",
+      "output": "格式化代码",
+      "action": "格式化代码",
+      "hint": "选择实际源码语言，再统一缩进和引号。",
+      "workflow": "format",
+      "fields": [
+        {
+          "key": "language",
+          "label": "语言",
+          "entries": [
+            [
+              "babel",
+              "JavaScript / JSX"
+            ],
+            [
+              "typescript",
+              "TypeScript / TSX"
+            ],
+            [
+              "css",
+              "CSS"
+            ],
+            [
+              "scss",
+              "SCSS"
+            ],
+            [
+              "html",
+              "HTML"
+            ]
+          ],
+          "default": "babel"
+        },
+        {
+          "key": "indent",
+          "label": "缩进",
+          "entries": [
+            [
+              "2",
+              "2 空格"
+            ],
+            [
+              "4",
+              "4 空格"
+            ]
+          ],
+          "default": "2"
+        },
+        {
+          "key": "quotes",
+          "label": "JS 引号",
+          "entries": [
+            [
+              "single",
+              "单引号"
+            ],
+            [
+              "double",
+              "双引号"
+            ]
+          ],
+          "default": "single"
+        }
+      ],
+      "defaults": {},
+      "aliases": [
+        "前端",
+        "格式化",
+        "美化",
+        "排版",
+        "prettier",
+        "javascript",
+        "typescript",
+        "js",
+        "jsx",
+        "ts",
+        "tsx",
+        "html",
+        "css",
+        "scss"
+      ],
+      "sample": "const users=[{name:\"Alice\",active:true}];const names=users.map(user=>user.name)",
+      "commands": [
+        "前端代码格式化",
+        "Code Formatter"
+      ]
+    }
+  ]
 }

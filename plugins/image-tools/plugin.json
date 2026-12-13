@@ -40,5 +40,70 @@
   "libraries": [
     "jszip",
     "pixelmatch"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "image-compress",
+      "name": "图片压缩对照",
+      "english": "Image Compression",
+      "description": "对照不同编码质量的实际图像、字节大小和细节，下载选中版本。",
+      "section": "color",
+      "input": "源图片",
+      "output": "压缩图片与体积",
+      "action": "压缩图片",
+      "hint": "对照不同编码质量的实际图像、字节大小和细节，下载选中版本。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "图片压缩对照",
+        "Image Compression"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "pixel-diff",
+      "name": "截图像素对比",
+      "english": "Screenshot Pixel Diff",
+      "description": "比较两幅图像的像素，调节容差、滑动覆盖层并下载差异热图。",
+      "section": "color",
+      "input": "原始截图",
+      "output": "像素差异与热图",
+      "action": "比较截图",
+      "hint": "比较两幅图像的像素，调节容差、滑动覆盖层并下载差异热图。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "截图像素对比",
+        "Screenshot Pixel Diff"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "favicon-kit",
+      "name": "站点图标包",
+      "english": "Favicon ICO PWA",
+      "description": "从一张母图生成多尺寸 PNG、ICO、manifest 与 HTML 引用片段。",
+      "section": "color",
+      "input": "图标母图",
+      "output": "图标与打包清单",
+      "action": "生成图标包",
+      "hint": "从一张母图生成多尺寸 PNG、ICO、manifest 与 HTML 引用片段。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "站点图标包",
+        "Favicon ICO PWA"
+      ]
+    }
   ]
 }

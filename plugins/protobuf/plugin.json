@@ -31,5 +31,70 @@
     "protobufjs",
     "long",
     "@bufbuild/protobuf"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "proto-diff",
+      "name": "Protobuf 字段兼容性",
+      "english": "Protobuf Wire Compatibility",
+      "description": "按消息全名和字段号核对两版 .proto 定义，或按消息定义在 JSON 与 Protobuf Base64 之间编解码。",
+      "section": "code",
+      "input": "基准消息定义",
+      "output": "字段兼容性报告",
+      "action": "检查字段兼容性",
+      "hint": "按消息全名和字段号核对两版 .proto 定义，或按消息定义在 JSON 与 Protobuf Base64 之间编解码。",
+      "workflow": "compare",
+      "fields": [
+        {
+          "key": "mode",
+          "label": "视图",
+          "entries": [
+            [
+              "diff",
+              "检查兼容性"
+            ],
+            [
+              "encode",
+              "编码"
+            ],
+            [
+              "decode",
+              "解码"
+            ]
+          ],
+          "default": "diff"
+        },
+        {
+          "key": "messageType",
+          "label": "消息全名（单个消息可留空）",
+          "default": ""
+        }
+      ],
+      "defaults": {
+        "target": "",
+        "draft-diff": "",
+        "draft-encode": "",
+        "draft-decode": ""
+      },
+      "aliases": [
+        "protobuf",
+        "proto2",
+        "proto3",
+        "protoc",
+        "消息",
+        "编码",
+        "解码",
+        "序列化",
+        "反序列化",
+        "描述符",
+        "FileDescriptorSet"
+      ],
+      "sample": "syntax=\"proto3\"; message User { string name=1; int32 age=2; }",
+      "commands": [
+        "Protobuf 字段兼容性",
+        "Protobuf Wire Compatibility"
+      ]
+    }
   ]
 }

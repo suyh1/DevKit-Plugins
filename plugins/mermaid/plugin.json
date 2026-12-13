@@ -28,5 +28,28 @@
   "input": "Mermaid 源码或 .mmd 文件",
   "inputEn": "Mermaid source or an .mmd file",
   "output": "图形预览和 SVG",
-  "outputEn": "Diagram preview and SVG"
+  "outputEn": "Diagram preview and SVG",
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "mermaid-diagram",
+      "name": "Mermaid 离线绘图",
+      "english": "Mermaid Diagram",
+      "description": "使用 Mermaid 插件离线绘制流程图、时序图、ER 图和状态图，导出 SVG。",
+      "section": "color",
+      "input": "Mermaid 图表定义",
+      "output": "图表预览",
+      "action": "绘制图表",
+      "hint": "使用 Mermaid 插件离线绘制流程图、时序图、ER 图和状态图，导出 SVG。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "flowchart LR\n  A[导入] --> B[校验]\n  B --> C[导出]",
+      "commands": [
+        "Mermaid 离线绘图",
+        "Mermaid Diagram"
+      ]
+    }
+  ]
 }

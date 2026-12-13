@@ -27,5 +27,105 @@
   "outputEn": "Release record and approval history",
   "components": [
     "AuditReleaseWorkspace"
+  ],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "audit-release",
+      "name": "发布单与操作审计中心",
+      "description": "汇总跨模块共享与运维操作审计时间线，维护包含核查清单、关联模块与回滚预案的团队发布单。",
+      "section": "dev",
+      "readLabel": "发布检查单与审计记录",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "维护发布单与核查项",
+          "detail": "创建、编辑发布单，勾选核查清单及更新发布/回滚状态。"
+        }
+      ],
+      "collaborationPreset": true,
+      "guide": {
+        "id": "audit-release",
+        "tagline": "团队发布单核查清单、回滚预案与跨模块操作审计时间线",
+        "summary": "将发版流程标准化：在发布单中管理版本号、关联 Git Ref、逐项核查清单与回滚预案，同时在同一页面检索跨模块共享访问与运维操作审计日志。",
+        "scenarios": [
+          "发版前逐项核对「数据库 DDL 变更、配置更新、服务重启、监控检查」，避免漏步。",
+          "事后追溯某次配置修改、密钥查看、脚本执行或共享登录是由哪位访客在何时操作。",
+          "发布异常时迅速翻看当前发布单登记的回滚步骤与关联模块。"
+        ],
+        "prerequisites": [
+          "桌面端与共享网页均可使用；审计日志自动聚合共享访问审计（sharing-audit.jsonl）与运维操作审计（ops-audit.jsonl）。"
+        ],
+        "steps": [
+          {
+            "title": "创建发布单",
+            "detail": "点击「新建发布单」，填写标题、版本号、所属项目、Git 分支/Tag、当前状态（草稿 / 待发布 / 已发布 / 已回滚）及回滚预案。"
+          },
+          {
+            "title": "维护核查清单",
+            "detail": "在弹窗内添加多条核查项并标明关联模块（如 nginx / jar / db-workbench），发版过程中在详情区直接勾选完成状态。"
+          },
+          {
+            "title": "实时检索审计时间线",
+            "detail": "切换到「操作审计」页签，按操作人、模块名、动作或关键词防抖搜索，快速回溯每一次编辑、执行、明文查看和发布记录。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "标准生产发版五步核查流",
+            "badge": "规范流程",
+            "summary": "将发布单与团队其他栏目串联，形成「变更前备份 → 执行发布 → 验证留痕」闭环。",
+            "steps": [
+              "新建状态为「待发布」的发布单，列出配置核对、DDL 锁表评估、服务备份、健康检查四条核查项。",
+              "在回滚预案写明上一版本备份包路径与配置恢复步骤。",
+              "逐项在对应栏目执行并回来勾选，全部通过后将发布单改为「已发布」。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看发布单与审计",
+            "detail": "浏览团队发布单记录及跨模块操作审计时间线。"
+          },
+          {
+            "key": "维护发布单",
+            "detail": "允许新建、编辑、勾选核查项、变更状态与删除发布单。"
+          }
+        ],
+        "storage": "configs/ops-hub/releases.json 与 configs/ops-hub/ops-audit.jsonl（同时汇聚 configs/sharing/sharing-audit.jsonl）。",
+        "tips": [
+          "所有敏感操作（环境变量明文查看/导出、运维脚本执行、Hosts 写入、进程终止）都会自动记录到此审计时间线。"
+        ],
+        "related": [
+          "git",
+          "env-vault",
+          "runbooks",
+          "incident-blackbox"
+        ],
+        "keywords": [
+          "发布单",
+          "审计",
+          "核查清单",
+          "回滚预案",
+          "audit"
+        ]
+      },
+      "commands": [
+        "发布单与操作审计中心",
+        "发布单",
+        "审计",
+        "核查清单",
+        "回滚预案",
+        "audit"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "维护发布单与核查项",
+      "detail": "创建、编辑发布单，勾选核查清单及更新发布/回滚状态。",
+      "risk": "write"
+    }
   ]
 }

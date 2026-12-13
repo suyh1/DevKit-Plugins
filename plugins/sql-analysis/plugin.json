@@ -37,5 +37,227 @@
   "input": "MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。",
   "inputEn": "Paste MyBatis logs, EXPLAIN JSON or SQL. Include the original table definition for a more specific DDL review.",
   "output": "还原或转换后的 SQL、执行计划树、变更风险报告或回滚草案。生成的语句需人工复核。",
-  "outputEn": "Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use."
+  "outputEn": "Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use.",
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "mybatis-sql",
+      "name": "MyBatis 日志还原 SQL",
+      "english": "MyBatis SQL",
+      "description": "配对 Preparing 与 Parameters，保留 SQL 字符串和注释，按参数类型生成可读查询。",
+      "section": "code",
+      "input": "MyBatis 日志",
+      "output": "还原查询",
+      "action": "还原查询",
+      "hint": "配对 Preparing 与 Parameters，保留 SQL 字符串和注释，按参数类型生成可读查询。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "==> Preparing: SELECT * FROM orders WHERE id = ? AND note <> '?'\n==> Parameters: 001(String)",
+      "commands": [
+        "MyBatis 日志还原 SQL",
+        "MyBatis SQL"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "pg-plan",
+      "name": "PostgreSQL 执行计划",
+      "english": "PostgreSQL EXPLAIN",
+      "description": "从 EXPLAIN (ANALYZE, FORMAT JSON) 展开计划树，定位耗时节点和行数估计偏差。",
+      "section": "code",
+      "input": "EXPLAIN JSON",
+      "output": "执行计划与耗时",
+      "action": "分析执行计划",
+      "hint": "从 EXPLAIN (ANALYZE, FORMAT JSON) 展开计划树，定位耗时节点和行数估计偏差。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "[{\"Plan\":{\"Node Type\":\"Seq Scan\",\"Relation Name\":\"orders\",\"Plan Rows\":12,\"Actual Rows\":300,\"Actual Total Time\":2.7,\"Actual Loops\":1}}]",
+      "commands": [
+        "PostgreSQL 执行计划",
+        "PostgreSQL EXPLAIN"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "sql-dialect",
+      "name": "多数据库 SQL 方言转换",
+      "english": "SQL Dialect Converter",
+      "description": "在 MySQL、PostgreSQL、Oracle、达梦 DM8、人大金仓与 SQLite 间转换 DDL、分页与常用函数并提示兼容差异。",
+      "section": "code",
+      "input": "源方言 SQL",
+      "output": "目标 SQL 与待核对项",
+      "action": "转换方言",
+      "hint": "在 MySQL、PostgreSQL、Oracle、达梦 DM8、人大金仓与 SQLite 间转换 DDL、分页与常用函数并提示兼容差异。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "source",
+          "label": "源方言",
+          "entries": [
+            [
+              "mysql",
+              "MySQL"
+            ],
+            [
+              "postgresql",
+              "PostgreSQL"
+            ],
+            [
+              "oracle",
+              "Oracle"
+            ],
+            [
+              "dm8",
+              "达梦 DM8"
+            ],
+            [
+              "kingbase",
+              "人大金仓 KingbaseES"
+            ],
+            [
+              "sqlite",
+              "SQLite"
+            ]
+          ],
+          "default": "mysql"
+        },
+        {
+          "key": "targetDialect",
+          "label": "目标方言",
+          "entries": [
+            [
+              "dm8",
+              "目标：达梦 DM8"
+            ],
+            [
+              "kingbase",
+              "目标：人大金仓 KingbaseES"
+            ],
+            [
+              "postgresql",
+              "目标：PostgreSQL"
+            ],
+            [
+              "oracle",
+              "目标：Oracle"
+            ],
+            [
+              "mysql",
+              "目标：MySQL"
+            ],
+            [
+              "sqlite",
+              "目标：SQLite"
+            ]
+          ],
+          "default": "dm8"
+        }
+      ],
+      "defaults": {},
+      "aliases": [
+        "sql",
+        "方言",
+        "达梦",
+        "dm8",
+        "金仓",
+        "kingbase",
+        "oracle",
+        "mysql",
+        "postgresql",
+        "迁移",
+        "ddl"
+      ],
+      "sample": "CREATE TABLE `orders` (\n  `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,\n  `title` VARCHAR(120),\n  `enabled` TINYINT(1) DEFAULT 1,\n  `created_at` DATETIME DEFAULT NOW()\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\nSELECT id, IFNULL(title, '-') FROM orders LIMIT 20, 10;",
+      "commands": [
+        "多数据库 SQL 方言转换",
+        "SQL Dialect Converter"
+      ]
+    },
+    {
+      "group": "tools",
+      "id": "ddl-impact",
+      "name": "DDL 变更风险与锁表评估",
+      "english": "DDL Migration Impact Analyzer",
+      "description": "离线评估 MySQL、PostgreSQL、Oracle、达梦 DM8、人大金仓与 SQLite 的 ALTER/INDEX/DROP 锁表和数据截断风险，并生成回滚 SQL 草案。",
+      "section": "code",
+      "input": "DDL 变更脚本",
+      "output": "锁表风险与回滚草案",
+      "action": "评估变更风险",
+      "hint": "离线评估 MySQL、PostgreSQL、Oracle、达梦 DM8、人大金仓与 SQLite 的 ALTER/INDEX/DROP 锁表和数据截断风险，并生成回滚 SQL 草案。",
+      "workflow": "compare",
+      "fields": [
+        {
+          "key": "dialect",
+          "label": "数据库方言",
+          "entries": [
+            [
+              "mysql",
+              "MySQL (InnoDB)"
+            ],
+            [
+              "postgresql",
+              "PostgreSQL"
+            ],
+            [
+              "dm8",
+              "达梦 DM8"
+            ],
+            [
+              "kingbase",
+              "人大金仓 KingbaseES"
+            ],
+            [
+              "oracle",
+              "Oracle"
+            ],
+            [
+              "sqlite",
+              "SQLite"
+            ]
+          ],
+          "default": "mysql"
+        },
+        {
+          "key": "outputMode",
+          "label": "结果类型",
+          "entries": [
+            [
+              "report",
+              "风险评估报告"
+            ],
+            [
+              "rollback",
+              "回滚 SQL 草案"
+            ]
+          ],
+          "default": "report"
+        }
+      ],
+      "defaults": {
+        "target": ""
+      },
+      "aliases": [
+        "ddl",
+        "alter",
+        "锁表",
+        "变更",
+        "风险",
+        "迁移",
+        "回滚",
+        "达梦",
+        "金仓",
+        "mysql",
+        "postgresql"
+      ],
+      "sample": "ALTER TABLE orders MODIFY COLUMN amount DECIMAL(8,2) NOT NULL;\nALTER TABLE orders ADD COLUMN channel VARCHAR(32) NOT NULL;\nCREATE INDEX idx_orders_user ON orders (user_id);",
+      "commands": [
+        "DDL 变更风险与锁表评估",
+        "DDL Migration Impact Analyzer"
+      ]
+    }
+  ]
 }

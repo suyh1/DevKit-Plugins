@@ -27,5 +27,132 @@
   "outputEn": "Connection status and message history",
   "components": [
     "ProtocolLabWorkspace"
+  ],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "protocol-lab",
+      "name": "网络与串口协议调试",
+      "description": "统一调试 WebSocket、SSE、TCP 客户端/模拟服务端、UDP 与本机串口，内置声明式二进制帧位域解码与非 HTTP 自动应答 Mock 引擎。",
+      "section": "api-data",
+      "readLabel": "协议端点和收发记录",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "维护端点档案、帧模板与自动应答",
+          "detail": "创建或修改协议连接档案、位域模板及自动回复规则。"
+        },
+        {
+          "key": "connect",
+          "label": "建立连接、监听端口与发送帧",
+          "detail": "允许发起实时连接、启动 TCP 模拟服务端或发送数据帧。"
+        }
+      ],
+      "collaborationPreset": false,
+      "guide": {
+        "id": "protocol-lab",
+        "tagline": "统一调试 WebSocket、SSE、TCP 客户端/服务端、UDP 与本机串口，内置二进制帧解码与自动应答",
+        "summary": "针对非 HTTP 实时长连接与硬件/工业协议的一站式调试工作台：保存连接端点，收发 UTF-8 或 HEX 报文，使用声明式 JSON 位域模板实时解析二进制帧，并配置规则引擎实现 TCP/UDP/串口自动应答 Mock。",
+        "scenarios": [
+          "联调 WebSocket 推送、大模型/日志 SSE 事件流，实时观察帧内容与时间线。",
+          "调试工业/物联网/私有 TCP、UDP 或本机 RS-232/RS-485 串口协议（如 Modbus RTU），自动拆解字段并校验 CRC。",
+          "硬件设备尚未到位时，用 TCP 模拟服务端 + 自动应答规则充当设备模拟器供业务系统联调。"
+        ],
+        "prerequisites": [
+          "WebSocket / SSE / TCP / UDP 四平台开箱即用。",
+          "请按运行主机安装串口驱动插件（Windows x64 / Linux amd64 / Linux ARM64 / macOS ARM64）；Linux 使用串口需将当前用户加入 dialout 组。"
+        ],
+        "steps": [
+          {
+            "title": "登记协议端点",
+            "detail": "点击「新增端点」，选择协议类型（WebSocket / SSE / TCP 客户端 / TCP 模拟服务端 / UDP / 本机串口），填写地址、端口或串口号与波特率。"
+          },
+          {
+            "title": "（可选）绑定二进制帧模板或自动应答规则",
+            "detail": "在「二进制位域模板」中配置内置 Modbus RTU 或自定义 JSON 字段偏移模板；在「自动应答 Mock」按文本/HEX 匹配规则配置收到后自动回发的内容。"
+          },
+          {
+            "title": "建立连接与收发报文",
+            "detail": "点击「连接/监听」，在下方输入 UTF-8 文本或空格分隔的十六进制字节（HEX 模式）发送，右侧实时滚动显示收发方向、时间戳、原始字节和位域解码结果。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "自定义二进制帧位域解码模板",
+            "badge": "二进制协议",
+            "summary": "无需写代码，直接用 JSON 描述帧头、长度、大/小端整型与载荷字段，实时自动解析收到的每一帧。",
+            "steps": [
+              "点击顶部「位域模板」新建模板，填入字段列表（支持 u8 / u16be / u16le / u32be / i16be / bytes / ascii）。",
+              "在端点编辑弹窗中关联该模板，连接后每帧都会自动展开结构化字段值。"
+            ],
+            "code": {
+              "label": "自定义二进制帧模板 JSON",
+              "content": "[\n  { \"name\": \"magic\", \"type\": \"u16be\" },\n  { \"name\": \"cmd\", \"type\": \"u8\" },\n  { \"name\": \"length\", \"type\": \"u16be\" },\n  { \"name\": \"payload\", \"type\": \"ascii\", \"length\": 8 }\n]"
+            }
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看端点与收发帧",
+            "detail": "浏览已登记端点、模板及当前活跃会话的实时收发日志。"
+          },
+          {
+            "key": "编辑端点与模板",
+            "detail": "允许新增、修改、删除端点、二进制位域模板与自动应答规则。"
+          },
+          {
+            "key": "建立连接与发送报文",
+            "detail": "允许在共享主机上发起真实网络连接/监听或向远端发送数据帧。"
+          }
+        ],
+        "storage": "configs/protocol-lab/state.json 保存端点、位域模板与自动应答规则；实时收发帧仅保留在内存（单会话自动限额滚动）。",
+        "tips": [
+          "可在工作台总览直接粘贴 `ws://127.0.0.1:8080/ws` 或 `udp://...` 快速进入本栏目。",
+          "如果只需离线解析一段已有的二进制报文/文件（ELF/PE/PNG/Modbus），可使用编码与解析分类中的「二进制结构解析」。"
+        ],
+        "related": [
+          "lan-hosts",
+          "traffic-proxy",
+          "logs"
+        ],
+        "keywords": [
+          "websocket",
+          "ws",
+          "sse",
+          "tcp",
+          "udp",
+          "串口",
+          "modbus",
+          "hex",
+          "协议工坊"
+        ]
+      },
+      "commands": [
+        "网络与串口协议调试",
+        "websocket",
+        "ws",
+        "sse",
+        "tcp",
+        "udp",
+        "串口",
+        "modbus",
+        "hex",
+        "协议工坊"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "维护端点档案、帧模板与自动应答",
+      "detail": "创建或修改协议连接档案、位域模板及自动回复规则。",
+      "risk": "write"
+    },
+    {
+      "id": "connect",
+      "label": "建立连接、监听端口与发送帧",
+      "detail": "允许发起实时连接、启动 TCP 模拟服务端或发送数据帧。",
+      "risk": "destructive"
+    }
   ]
 }

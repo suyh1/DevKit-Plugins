@@ -16,7 +16,9 @@
   "capability": "tool-worker-v1",
   "apiVersion": 3,
   "version": "1.2.0",
-  "libraries": ["sql.js"],
+  "libraries": [
+    "sql.js"
+  ],
   "tools": [
     "sqlite-inspect"
   ],
@@ -27,5 +29,36 @@
   "input": "SQLite 3 数据库文件",
   "inputEn": "SQLite 3 database file",
   "output": "结构清单、分页记录和 CSV",
-  "outputEn": "Schema report, paged rows and CSV"
+  "outputEn": "Schema report, paged rows and CSV",
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "sqlite-inspect",
+      "name": "SQLite 数据库离线查看器",
+      "english": "SQLite Browser",
+      "description": "纯本地解析 SQLite 3 数据库的表结构、索引、DDL 与分页数据，支持按关键词筛选并导出 CSV。",
+      "section": "data",
+      "input": "数据库文件",
+      "output": "表结构与行数据",
+      "action": "读取数据表",
+      "hint": "纯本地解析 SQLite 3 数据库的表结构、索引、DDL 与分页数据，支持按关键词筛选并导出 CSV。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [
+        "sqlite",
+        "db",
+        "sqlite3",
+        "数据库",
+        "离线",
+        "表结构",
+        "查看"
+      ],
+      "sample": "",
+      "commands": [
+        "SQLite 数据库离线查看器",
+        "SQLite Browser"
+      ]
+    }
+  ]
 }

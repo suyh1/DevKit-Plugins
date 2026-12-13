@@ -31,5 +31,28 @@
     "hyparquet",
     "hyparquet-compressors",
     "fzstd"
+  ],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "parquet-view",
+      "name": "Parquet 数据查看",
+      "english": "Apache Parquet",
+      "description": "离线读取列类型与行数据，选择字段并导出 CSV。",
+      "section": "data",
+      "input": "Parquet 文件",
+      "output": "列结构与记录",
+      "action": "读取所选列",
+      "hint": "离线读取列类型与行数据，选择字段并导出 CSV。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "Parquet 数据查看",
+        "Apache Parquet"
+      ]
+    }
   ]
 }

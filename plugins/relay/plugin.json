@@ -14,7 +14,9 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "service": {"background":true},
+  "service": {
+    "background": true
+  },
   "collaboration": true,
   "version": "1.2.0",
   "description": "查看和管理已授权的转发任务与网关状态。",
@@ -27,5 +29,127 @@
   "outputEn": "Job status, connection history and stop results",
   "components": [
     "RelayWorkspace"
+  ],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "relay",
+      "name": "跨网路由与隧道",
+      "description": "填写跳板机 A 的 IPv4，一键为访问设备配置网段路由或 WireGuard 隧道，用原 IP 访问局域网服务。可取消部署并恢复网络设置。也支持双主机路由和指定服务转发。",
+      "section": "ops",
+      "readLabel": "查看 A 可达的网段、主机路由与服务转发规则",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "维护转发规则",
+          "detail": "保存和移除已停止的规则。"
+        },
+        {
+          "key": "control",
+          "label": "检测与启停转发",
+          "detail": "从本机检测指定服务、建立和停止转发。使用 SSH 档案还需远程主机与终端授权。"
+        }
+      ],
+      "collaborationPreset": false,
+      "guide": {
+        "id": "relay",
+        "tagline": "基于跳板机 A 一键配置网段路由、WireGuard 隧道、双主机原 IP 互通或单服务转发",
+        "summary": "解决跨网段、内网隔离环境下访问目标服务或双机互访的痛点：只需填写跳板机 A 的 IPv4 即可自动发现可达网段，支持网段路由/WireGuard 一键接入（失败自动回滚、用完一键撤回）、原 IP 双向互通以及单服务 TCP 转发（SSH/HTTP CONNECT/SOCKS5）。",
+        "scenarios": [
+          "办公机无法直连机房业务网段，通过同时能连两侧的跳板机 A 一键打通，继续用原内网 IP 访问所有服务。",
+          "两台分处不同网段的机器 B 和 C 需要以原 IP 互相访问，自动检测路由并生成部署方案。",
+          "只需临时访问某个单一端口（如数据库或 FTP），使用「服务转发」模式快速探测可用通道并建立入口。"
+        ],
+        "prerequisites": [
+          "一键部署网段路由或 WireGuard 隧道需在桌面端操作并具备对应系统网络配置权限；远程跳板机 A 复用「远程主机与终端」中已确认指纹的 SSH 档案。"
+        ],
+        "steps": [
+          {
+            "title": "选择互联模式",
+            "detail": "顶部切换「网段互联」（默认，用原 IP 访问整段内网）、「原 IP 双向互通」（B↔C 经 A 双向路由）或「服务转发」（单端口转发）。"
+          },
+          {
+            "title": "读取跳板机 A 的网段与能力",
+            "detail": "填写 A 的 IPv4 点击「读取 A 的网段」，DevKit 自动识别本机接口或通过已信任的 SSH 档案读取 A 的直连网段与路由表。"
+          },
+          {
+            "title": "一键部署或导出手工配置",
+            "detail": "核对网段无误后在桌面点击「一键接入」自动配置直连路由或 WireGuard 隧道（失败自动回滚）；也可导出配置手工部署。"
+          },
+          {
+            "title": "验证与用后还原",
+            "detail": "用原 IP 和端口测试服务连通性；使用完毕点击「取消部署」完整恢复原有网络设置。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "在总览用一句话快速带入拓扑参数",
+            "badge": "快捷入口",
+            "summary": "支持直接从工作台总览输入拓扑地址直达对应模式并自动预填。",
+            "steps": [
+              "输入 `A=192.0.2.1` 或 `跨网路由 192.0.2.1`：直接进入网段互联并预填跳板机 A。",
+              "输入 `A=192.0.2.1 B=192.0.2.2 C=192.0.2.6`：直接进入双主机方案并带入三台设备地址。",
+              "输入 `跨网转发 10.0.1.8:3306`：直接进入服务转发并预填目标地址和端口。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看方案与规则",
+            "detail": "浏览网段说明、双主机方案与服务规则。"
+          },
+          {
+            "key": "维护规则",
+            "detail": "允许新建、编辑已停止的转发规则，配合检测权限读取 A 的网段。"
+          },
+          {
+            "key": "检测与启停转发",
+            "detail": "允许检测路径、启停服务转发（使用远程 SSH 档案另需「远程主机与终端」SSH 权限；一键接入/取消部署仅限桌面端）。"
+          }
+        ],
+        "storage": "configs/collaboration/ 保存路由方案与服务规则（WireGuard 私钥等敏感项独立隔离）。",
+        "tips": [
+          "「网段互联」在退出或取消部署后会严格回滚本次新增的路由与隧道，不会破坏宿主机原有网络。"
+        ],
+        "related": [
+          "lan-hosts",
+          "net-diag",
+          "projects"
+        ],
+        "keywords": [
+          "跨网",
+          "路由",
+          "wireguard",
+          "隧道",
+          "跳板机",
+          "端口转发",
+          "跨网互联"
+        ]
+      },
+      "commands": [
+        "跨网路由与隧道",
+        "跨网",
+        "路由",
+        "wireguard",
+        "隧道",
+        "跳板机",
+        "端口转发",
+        "跨网互联"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "维护转发规则",
+      "detail": "保存和移除已停止的规则。",
+      "risk": "write"
+    },
+    {
+      "id": "control",
+      "label": "检测与启停转发",
+      "detail": "从本机检测指定服务、建立和停止转发。使用 SSH 档案还需远程主机与终端授权。",
+      "risk": "destructive"
+    }
   ]
 }

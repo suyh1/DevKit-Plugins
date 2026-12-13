@@ -26,5 +26,124 @@
   "outputEn": "Run output, cancellation status and history",
   "components": [
     "RunbooksWorkspace"
+  ],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "runbooks",
+      "name": "运维脚本库与参数化手册",
+      "description": "沉淀团队排障与巡检模板，使用 {{参数}} 表单动态生成最终命令并标注风险等级，支持授权后在主机执行并记录结果。",
+      "section": "collab",
+      "readLabel": "运维脚本与参数模板",
+      "grants": [
+        {
+          "key": "edit",
+          "label": "维护脚本模板",
+          "detail": "创建、编辑与删除运维脚本模板与参数定义。"
+        },
+        {
+          "key": "run",
+          "label": "在共享主机执行脚本",
+          "detail": "允许将渲染后的命令直接发送到共享主机执行并留痕。"
+        }
+      ],
+      "collaborationPreset": true,
+      "guide": {
+        "id": "runbooks",
+        "tagline": "沉淀参数化运维脚本模板，通过 {{参数}} 表单动态生成命令并标注风险等级执行",
+        "summary": "把散落在记事本和聊天记录里的常用排查/巡检命令整理成带参数表单的标准手册：支持 `{{参数}}` 占位符必填校验、低/中/高三级风险标识（高风险二次确认）、授权后直接在共享主机执行（自动处理 Windows UTF-8/GBK 中文编码防乱码），并自动记入审计日志。",
+        "scenarios": [
+          "将常用查日志、查端口、清理缓存、探活检查等命令参数化，避免手敲出错或漏参数。",
+          "给值班同学或测试开放有限的排障脚本执行权，点击填表即可执行并查看标准输出。"
+        ],
+        "prerequisites": [
+          "Windows 使用 PowerShell 执行（自动配置 UTF-8 管道编码并兼容 GB18030 原生控制台输出，无中文乱码）；Linux / macOS 使用 `/bin/sh -c` 执行。"
+        ],
+        "steps": [
+          {
+            "title": "新建手册模板",
+            "detail": "点击「新建手册模板」，填写名称、分类、风险等级（低 / 中 / 高）与命令模板，使用 `{{参数名}}` 标记动态参数并定义参数标签、默认值与是否必填。"
+          },
+          {
+            "title": "填表预览最终命令",
+            "detail": "在右侧表单填写参数值，下方实时渲染「生成的最终命令」，可先「复制命令」手动贴到其他终端。"
+          },
+          {
+            "title": "在共享主机执行",
+            "detail": "核对最终命令无误后点击「在共享主机执行」（高风险模板自动弹出二次确认），实时查看退出码、耗时与输出（内置 30 秒超时与进程树清理防僵尸进程）。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "编写跨团队复用的参数化排障模板",
+            "badge": "模板示例",
+            "summary": "用清晰的 {{参数}} 与默认值约束输入，既安全又省事。",
+            "steps": [
+              "新建模板，风险等级设为「低风险」，添加参数 `service`（服务名）和 `port`（端口，默认 8080）。",
+              "命令模板填入下方示例；团队成员只需填两个框就能一键执行，每次执行结果自动写入审计。"
+            ],
+            "code": {
+              "label": "参数化模板示例（Windows PowerShell / Linux Shell）",
+              "content": "# Windows 示例：检查端口连通与输出中文摘要\necho \"检查服务 {{service}} 端口 {{port}}\"; Test-NetConnection -ComputerName 127.0.0.1 -Port {{port}}\n\n# Linux / macOS 示例：查看进程与最近日志\necho \"检查服务 {{service}} 端口 {{port}}\" && ss -lntp | grep \":{{port}} \""
+            }
+          }
+        ],
+        "permissions": [
+          {
+            "key": "查看手册与复制命令",
+            "detail": "浏览模板清单、填表预览并复制最终命令。"
+          },
+          {
+            "key": "编辑脚本模板",
+            "detail": "允许新增、修改与删除运维手册模板。"
+          },
+          {
+            "key": "在主机执行脚本",
+            "detail": "高敏权限，允许在共享主机上真实执行渲染后的命令，每次执行写入审计日志。"
+          }
+        ],
+        "storage": "configs/ops-hub/runbooks.json（执行记录写入 ops-audit.jsonl）。",
+        "tips": [
+          "必填参数为空时后端会直接拦截拒绝执行；高风险模板执行前请务必核对「生成的最终命令」。"
+        ],
+        "related": [
+          "cron-jobs",
+          "audit-release",
+          "lan-hosts",
+          "dev-docs"
+        ],
+        "keywords": [
+          "运维脚本",
+          "runbook",
+          "参数化",
+          "手册",
+          "命令模板",
+          "排障"
+        ]
+      },
+      "commands": [
+        "运维脚本库与参数化手册",
+        "运维脚本",
+        "runbook",
+        "参数化",
+        "手册",
+        "命令模板",
+        "排障"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "维护脚本模板",
+      "detail": "创建、编辑与删除运维脚本模板与参数定义。",
+      "risk": "write"
+    },
+    {
+      "id": "run",
+      "label": "在共享主机执行脚本",
+      "detail": "允许将渲染后的命令直接发送到共享主机执行并留痕。",
+      "risk": "destructive"
+    }
   ]
 }
