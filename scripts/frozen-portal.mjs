@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -33,6 +34,21 @@ export async function exercisePortal(runtime, plugins, temp) {
   const publish = allowed => host.start({host:'127.0.0.1',port,allowDefault:false,services:rights(true),
     visitors:['alice','bob'].map(name=>({name,password:host.status().running ? undefined : password,services:rights(name==='bob'||allowed)}))});
   const report=[];
+  async function render(cookie,mode) {
+    const output=process.env.DEVKIT_PORTAL_EVIDENCE;
+    if(!output) return;
+    const profile=path.join(temp,'browser-'+mode);
+    await mkdir(profile);
+    await mkdir(output,{recursive:true});
+    const env={...process.env,DEVKIT_PORTAL_CASE:JSON.stringify({origin,cookie,mode,output,profile})};
+    delete env.ELECTRON_RUN_AS_NODE;
+    const child=spawn(process.env.DEVKIT_TEST_ELECTRON,[path.join(import.meta.dirname,'frozen-portal-ui.cjs')],{
+      env,windowsHide:true,stdio:['ignore','ignore','inherit'],timeout:60000
+    });
+    const [code]=await once(child,'exit');
+    assert.equal(code,0,mode+' portal UI');
+    report.push([mode,'1360 and 390']);
+  }
   const post = (url,body,cookie='') => fetch(origin+'/api/'+url,{method:'POST',headers:{cookie,origin,'content-type':'application/json'},body:JSON.stringify(body)});
   async function login(visitor,expected) {
     const response = await post('projects/login',{visitor,password});
@@ -67,11 +83,13 @@ export async function exercisePortal(runtime, plugins, temp) {
     }
     assert.equal(job.status,'完成',job.error);
     const product={id,name:job.products[0].name};
+    await render(alice,'denied');
     await request(alice,'remove-output',product,403);
     assert.equal((await request(alice,'download',product)).readUInt32LE(0),0x04034b50);
     await publish(true);
     await request(alice,'remove-output',product,401);
     alice=await login('alice',true);
+    await render(alice,'granted');
     const denied=await post(section+'/remove-output',product,bob);
     assert.ok([403,404].includes(denied.status),'other owner '+denied.status);
     report.push(['other-owner',denied.status]);

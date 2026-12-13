@@ -5,7 +5,7 @@ export const HostPathPicker: ComponentType<{ name: string; kind: 'directory'; re
 export const Modal: ComponentType<{ children?: ReactNode; active: boolean; title: string; closeLabel: string; close(): void; draft?: unknown; description?: string; busy?: boolean; className: string; icon?: ReactNode; footer?: ReactNode }>;
 export const ModalCancel: ComponentType;
 export const Skeleton: ComponentType<{ kind: string; label: string }>;
-export function SegmentedControl<T extends string>(props: { label: string; value: T; onChange: (value: T) => void;
+export function SegmentedControl<T extends string>(props: { disabled?: boolean; label: string; value: T; onChange: (value: T) => void;
   options: { value: T; label: string; content?: ReactNode }[] }): ReactNode;
 export function remoteRequest<T>(module: 'project-archive', action: string, value: unknown): Promise<T>;
 export function useBeforeUnload(dirty: boolean): void;

@@ -581,11 +581,10 @@ export default function ProjectArchive({
                 执行规则
               </button>
             </div>
-          </div>
-          <fieldset className="ar-grid" data-section={section} disabled={busy}>
             <div className="ar-section-picker">
               <SegmentedControl
                 label="配置面板"
+                disabled={busy}
                 value={section}
                 onChange={setSection}
                 options={[
@@ -594,6 +593,8 @@ export default function ProjectArchive({
                 ]}
               />
             </div>
+          </div>
+          <fieldset className="ar-grid" data-section={section} disabled={busy}>
             <section className="ar-card ar-projects">
               <div className="ar-card-heading">
                 <span className="ar-icon">

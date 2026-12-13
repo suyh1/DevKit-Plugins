@@ -1,3 +1,4 @@
+import './workspace.css';
 import { useEffect, useState } from 'react';
 import { collab, useCollabList, useOperation, type PageProps } from './collab-api';
 import { Modal, ModalForm, ModalCancel } from './project-components';

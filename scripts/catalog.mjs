@@ -2,6 +2,7 @@ import { declaration } from './taxonomy.mjs';
 import { validateVariants } from '../sdk/plugin-contract-v2.mjs';
 import { searchFiles } from '../plugins/task-search/build.mjs';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { descriptors, packageUrl, root, readJson, targets, validateGuide } from './descriptors.mjs';
@@ -86,6 +87,7 @@ export async function verify({ development = false } = {}) {
       : item.apiVersion === 4 ? ['server/driver.mjs']
       : item.kind === 'tool' ? ['tool.js'] : id === 'task-search' ? searchFiles : id === 'mermaid' ? ['mermaid.min.js','LICENSE'] : id === 'project-todos'
       ? ['ui.js','ui.css','server/todo-lists.mjs','shared/todo-text.mjs'] : ['runtime.gz','LICENSE'];
+    if (declarations.get(id).components && existsSync(path.join(root,'plugins',declarations.get(id).id,'src','workspace.css'))) required.push('ui.css');
     for (const member of required) if (!zip.file(member)) throw new Error('Missing ' + member);
     console.log(item.sha256 === pins[id]?.sha256 ? 'Verified' : 'Development only', filename, item.sha256);
   }

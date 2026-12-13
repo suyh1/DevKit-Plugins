@@ -1,3 +1,4 @@
+import './workspace.css';
 type HttpDraft = { name: string; config: string };
 import { OptionalPanel } from './project-components';
 import FloatingDetails from './FloatingDetails';

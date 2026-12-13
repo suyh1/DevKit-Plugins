@@ -1,3 +1,4 @@
+import './workspace.css';
 import { useNarrowWorkspace } from './useNarrowWorkspace';
 import { OptionalPanel } from './project-components';
 import FloatingDetails from './FloatingDetails';

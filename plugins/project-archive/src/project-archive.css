@@ -675,6 +675,17 @@
   .ar-product {
     gap: 6px;
   }
+  .ar-product:has(> button + :is(a, button)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .ar-product:has(> button + :is(a, button)) > div {
+    grid-column: 2 / -1;
+  }
+  .ar-product:has(> button + :is(a, button)) > button:first-of-type {
+    grid-column: 2;
+    justify-self: end;
+  }
   .ar-excludes .archive-row {
     flex-wrap: wrap;
   }
@@ -689,6 +700,7 @@
 @container (max-width: 680px) {
   .ar-section-picker {
     display: block;
+    flex-basis: 100%;
   }
   .ar-grid[data-section='projects'] > .ar-side,
   .ar-grid[data-section='settings'] > .ar-projects {

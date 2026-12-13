@@ -12,7 +12,7 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
     assert.equal(spec.kind, 'workspace');
     assert.equal(spec.apiVersion, 4);
     const files = await buildWorkspace(spec);
-    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents'].includes(spec.id));
+    assert.equal(Object.hasOwn(files,'ui.css'), ['git','documents','relay','whiteboard'].includes(spec.id));
     const module = await import('data:text/javascript;base64,' + Buffer.from(files['ui.js']).toString('base64'));
     for (const key of module.bindings) assert.ok(allowed.has(key), key);
     assert.ok(module.bindings.includes('react/jsx-runtime'));
@@ -40,3 +40,12 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
     }
   });
 }
+
+test('collaboration renderers carry their own styles without host asset paths',async()=>{
+  const plugins=await descriptors();
+  for(const [id,marker] of [['mock-data','.mock-layout'],['relay','.relay-modes'],['whiteboard','.board-layout']]){
+    const files=await buildWorkspace(plugins.find(p=>p.id===id));
+    assert.ok(files['ui.css'].includes(marker),id);
+    assert.doesNotMatch(files['ui.css'],/url\(\s*['"]?\.\.?\//);
+  }
+});
