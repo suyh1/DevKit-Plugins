@@ -2,7 +2,7 @@ import pixelmatch from 'pixelmatch';
 import JSZip from 'jszip';
 import { register, type Opt } from '../../sdk/tool';
 export const faviconSizes = [16, 32, 48, 180, 192, 512] as const;
-export type ImageReport = { summary: string; files: { name: string; blob: Blob }[]; text?: string };
+export type ImageReport = { selected?: number; summary: string; files: { name: string; blob: Blob }[]; text?: string };
 function processingCanvas(w: number, h: number) {
   if (!w || !h || w * h > 24_000_000) throw Error('单幅图片上限为 2400 万像素');
   return new OffscreenCanvas(w, h);
@@ -47,19 +47,21 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
     const ext = o.format || 'webp',
       type = 'image/' + ext,
       chosen = Number(o.quality ?? 80);
+    if (!['webp', 'jpeg'].includes(ext)) throw Error('请重新选择支持的导出格式');
+    if (!Number.isInteger(chosen) || chosen < 1 || chosen > 100) throw Error('目标质量必须为 1 至 100 的整数');
     if (ext === 'jpeg') {
       const ctx = source.getContext('2d')!;
       ctx.globalCompositeOperation = 'destination-over';
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, w, h);
     }
-    const files = await Promise.all(
-      [...new Set([Math.max(1, chosen - 20), chosen, Math.min(100, chosen + 10)])].map(async (q) => ({
-        name: 'quality-' + q + '.' + ext,
-        blob: await encode(source, type, q / 100),
-      })),
-    );
-    return { summary: w + ' × ' + h + ' · 原图 ' + file.size.toLocaleString() + ' 字节', files };
+    const levels = [...new Set([Math.max(1, chosen - 20), chosen, Math.min(100, chosen + 10)])];
+    const files = await Promise.all(levels.map(async q => {
+      const blob = await encode(source, type, q / 100);
+      if (blob.type !== type) throw Error('当前平台不支持导出 ' + ext.toUpperCase() + '，请选择其他格式。');
+      return { name: 'quality-' + q + '.' + ext, blob };
+    }));
+    return { summary: w + ' × ' + h + ' · 原图 ' + file.size.toLocaleString() + ' 字节', files, selected: levels.indexOf(chosen) };
   }
   const zip = new JSZip(),
     images = new Map<number, Uint8Array<ArrayBuffer>>();

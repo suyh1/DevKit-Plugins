@@ -47,21 +47,45 @@
       "id": "image-compress",
       "name": "图片压缩对照",
       "english": "Image Compression",
-      "description": "对照不同编码质量的实际图像、字节大小和细节，下载选中版本。",
+      "description": "对照 WebP 或 JPEG 编码质量与文件大小，选择版本后下载。JPEG 使用白色背景。",
       "section": "color",
       "input": "源图片",
       "output": "压缩图片与体积",
       "action": "压缩图片",
       "hint": "对照不同编码质量的实际图像、字节大小和细节，下载选中版本。",
       "workflow": "convert",
-      "fields": [],
+      "fields": [
+        {
+          "key": "format",
+          "label": "导出格式",
+          "default": "webp",
+          "entries": [
+            [
+              "webp",
+              "WebP"
+            ],
+            [
+              "jpeg",
+              "JPEG"
+            ]
+          ]
+        },
+        {
+          "key": "quality",
+          "label": "目标质量",
+          "default": "80",
+          "min": 1,
+          "max": 100
+        }
+      ],
       "defaults": {},
       "aliases": [],
       "sample": "",
       "commands": [
         "图片压缩对照",
         "Image Compression"
-      ]
+      ],
+      "fileView": "compare-image"
     },
     {
       "group": "tools",

@@ -13,7 +13,7 @@ import {root} from './descriptors.mjs';
 export async function upgradeFixtures(temp) {
   const cwd=path.join(temp,'plugins-src');
   for (const name of ['package.json','registry','scripts','sdk','plugins/project-archive','plugins/mock-data',
-    'plugins/mermaid','plugins/project-todos','plugins/task-search','plugins/ssh-node'])
+    'plugins/image-tools','plugins/mermaid','plugins/project-todos','plugins/task-search','plugins/ssh-node'])
     await cp(path.join(root,name),path.join(cwd,name),{recursive:true});
   await symlink(path.join(root,'node_modules'),path.join(cwd,'node_modules'),'junction');
   async function update(file,...changes) {
@@ -25,11 +25,16 @@ export async function upgradeFixtures(temp) {
     }
     await writeFile(target,text);
   }
-  for(const key of ['mock-data','project-archive']) {
+  for(const key of ['mock-data','project-archive','image-tools']) {
     const target=path.join(cwd,'plugins',key,'plugin.json');
     const p=JSON.parse(await readFile(target));
     p.version='9.0.0';
-    if(key==='mock-data') {
+    if(key==='image-tools') {
+      p.desktop[0].fields[0].entries.push(['png','PNG'],['avif','AVIF']);
+      p.desktop[0].description='PNG 无损导出单个版本，WebP、JPEG 和 AVIF 对照目标质量。部分平台不支持 AVIF。';
+      p.output='WebP、JPEG、PNG 或 AVIF 图片';
+      p.outputEn='WebP, JPEG, PNG or AVIF image';
+    } else if(key==='mock-data') {
       const count=p.desktop[0].fields.find(f=>f.key==='count');
       Object.assign(count,{default:'7',max:37});
       p.desktop[0].description='生成 1 至 37 条记录，默认 7 条。';
@@ -44,6 +49,9 @@ export async function upgradeFixtures(temp) {
     }
     await writeFile(target,JSON.stringify(p));
   }
+  await update('image-tools/tool.ts',["['webp', 'jpeg']","['webp', 'jpeg', 'png', 'avif']"],
+    ['const levels = [...new Set', "const levels = ext === 'png' ? [chosen] : [...new Set"],
+    ["name: 'quality-' + q", "name: ext === 'png' ? 'lossless.png' : 'quality-' + q"]);
   await update('mock-data/tool.ts',['options.count ?? 10','options.count ?? 7'],['count > 1000','count > 37'],['1–1,000','1–37']);
   await update('project-archive/server/project-archive.mjs',
     ['const desktop = {', "const desktop = { 'delete-own': true,"],
@@ -82,7 +90,7 @@ export async function upgradeFixtures(temp) {
             }
             if (type === 'download') {`]);
   const out=path.join(temp,'test-packages');
-  execFileSync(process.execPath,['scripts/build.mjs','--dev-output',out,'mock-data','project-archive'],{cwd,windowsHide:true});
+  execFileSync(process.execPath,['scripts/build.mjs','--dev-output',out,'mock-data','project-archive','image-tools'],{cwd,windowsHide:true});
   return out;
 }
 

@@ -51,6 +51,63 @@ async function check(w) {
     await delay(400);
     fs.writeFileSync(path.join(output,name+'.png'),(await w.webContents.capturePage()).resize({width:1150}).toPNG());
   }
+  async function runImage(upgraded) {
+    const id='image-compress';
+    await wait(card(id),'missing image tool');
+    await js(card(id)+'.querySelector(\'.card-star[title="新建独立任务"]\').click()');
+    await wait(find('.file-run-actions button'),'file action');
+    const field=find('.file-options select');
+    const format=async ext=>{
+      await js(`(()=>{const s=${field};s.value='${ext}';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await wait(field+'.value==="'+ext+'"','format '+ext);
+    };
+    const help=await js(find('.file-description')+'.textContent');
+    assert.equal(help.includes('PNG'),upgraded);
+    if(upgraded)await format('png');
+    else assert.equal(await js(find('.file-format')+'.innerText.includes("JPEG")'),true);
+    await js(`(async()=>{
+      const canvas=document.createElement("canvas");
+      canvas.width=320;canvas.height=180;
+      const ctx=canvas.getContext("2d");ctx.fillStyle="#345e7c";ctx.fillRect(0,0,320,180);
+      ctx.fillStyle="#c5efd1";ctx.fillRect(36,36,72,108);ctx.fillStyle="white";ctx.font="24px sans-serif";ctx.fillText("DevKit",140,100);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+      const dt=new DataTransfer();dt.items.add(new File([blob],"样本.png",{type:"image/png"}));
+      const input=${find('input[type=file]')};input.files=dt.files;input.dispatchEvent(new Event("change",{bubbles:true}));
+    })()`);
+    const execute=async()=>{
+      await wait(find('.file-run-actions button:enabled'),'image action disabled');
+      await js(find('.file-run-actions button')+'.click()');
+      await wait(find('.analysis-overlay img[alt=对照图]')+'?.naturalWidth===320 || '+find('.file-error'),'missing image');
+    };
+    const save=async (name,magic,offset=0)=>{
+      let suggested;
+      const filePath=path.join(output,name);
+      dialog.showSaveDialog=async (_w,options)=>{suggested=options.defaultPath;return {filePath,canceled:false}};
+      await js('[...document.querySelectorAll("'+pane+'.analysis-actions button")].find(b=>b.textContent.includes("下载结果")).click()');
+      for(let i=0;i<100 && !fs.existsSync(filePath);i++)await delay(60);
+      assert.equal(suggested,name);
+      const data=fs.readFileSync(filePath);
+      assert.equal(data.subarray(offset,offset+magic.length/2).toString('hex'),magic);
+      events.push({run:id,suggested,magic,bytes:data.length,help});
+    };
+    await execute();
+    if(upgraded){
+      await save('lossless.png','89504e470d0a1a0a');
+      await js(find('.file-guide')+'.open=true');
+      await capture('image-png');
+      await format('avif');await execute();
+      const error=await js(find('.file-error')+'?.textContent');
+      if(error){
+        assert.match(error,/当前平台不支持导出 AVIF/);
+        events.push({run:id,unsupported:error});
+      }else await save('quality-80.avif','6674797061766966',4);
+    }else{
+      await save('quality-80.webp','57454250',8);
+      await capture('image-webp');
+    }
+    await js('document.querySelector(".sidebar .brand").click()');
+    await wait('document.querySelector(".overview-workspace:not([hidden])")','return home');
+  }
   async function run(id,count,max) {
     await wait(card(id),'missing card '+id);
     await js(card(id)+'.querySelector(\'.card-star[title="新建独立任务"]\').click()');
@@ -87,6 +144,7 @@ async function check(w) {
       events.push({install:item.id,version:item.version,sha256:item.sha256});
       console.log(item.id,item.version);
     }
+    if(plugins.some(p=>p.id==='image-tools'))await runImage(phase==='after');
     if(phase==='before')await run('mock-data',10,1000);
     else {
       await run('mock-data',7,37);
@@ -99,7 +157,7 @@ async function check(w) {
       await request('uninstall',newId);
       await wait('!'+card(newId),'uninstalled card');
       events.push({lifecycle:newId});
-      for(const id of ['mock-data','project-archive']){
+      for(const id of ['mock-data','project-archive','image-tools'].filter(id=>plugins.some(p=>p.id===id))){
         await request('disable',id);
         assert.equal((await snapshot()).revisions[id],undefined);
         await request('enable',id);
