@@ -1,0 +1,111 @@
+a11p
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0
+ℹ pass 135
+ℹ fail 0
+ℹ skipped 2
+      Tests  103 passed (103)
+临时宿主已启用 excel@1.2.0  SHA-256 8eeea31ae301b3c154c70fe830be9e7fa64ae3a45118be45fad5a989499ff3fa
+临时宿主已启用 font-inspector@1.2.0  SHA-256 3d8ccbcf412c84e67a132cf5e4e0f14d563383efeadc9bef97a1cf8525c01764
+临时宿主已启用 parquet@1.2.0  SHA-256 3fcd94e3abf08521006db9ba9ac8cc8853dae5ceec2b24ae54c38153e886548f
+临时宿主已启用 sqlite-viewer@1.2.0  SHA-256 37805ee37eea4f1350e50935c5a3a1075faafbbd8fe38f5345e6500e9a417427
+临时宿主已启用 mermaid@1.2.0  SHA-256 9318ef2dd63f728441868be7b9c0993d926eaa9eac1bd7ca7e4e1120d5c31aff
+临时宿主已启用 image-tools@1.2.0  SHA-256 47c249e165d4b338dc96adbb9485092287ce41a60899d801a8e29bb31a66a23b
+临时宿主已启用 svg-optimizer@1.2.0  SHA-256 63e4f18524c18efba97cd189f6a0a44a29fddda93a8bf38265320ae8dfe5e39a
+临时宿主已启用 frontend-performance@1.2.0  SHA-256 0cbbe2050e4f22b5783a2ef328e44b322ad2d604361d5f7b1081df5312943423
+临时宿主已启用 geography@1.2.0  SHA-256 ec9d9bc09bd2335c3d50d193fe9074575c27df9a951f62ca0454d5c4f6385a03
+临时宿主已启用 java-diagnostics@1.2.0  SHA-256 1f68c15c1697184c799b705dc729ad749862c6dbad983ece0165b3011dd01cd1
+临时宿主已启用 sql-analysis@1.2.0  SHA-256 9ed28af1f33a1be7b0d1b638be62e4d2dff400eeba712670552e408dc687ff6c
+临时宿主已启用 protobuf@1.2.0  SHA-256 f8bb6d8c956de46c43beb2ab8a7e2fa5cf4b6c44d488b954249812a1ce907ac4
+
+a11hb
+      Tests  699 passed (699)
+临时宿主已启用 excel@1.2.0  SHA-256 8eeea31ae301b3c154c70fe830be9e7fa64ae3a45118be45fad5a989499ff3fa
+临时宿主已启用 font-inspector@1.2.0  SHA-256 3d8ccbcf412c84e67a132cf5e4e0f14d563383efeadc9bef97a1cf8525c01764
+临时宿主已启用 parquet@1.2.0  SHA-256 3fcd94e3abf08521006db9ba9ac8cc8853dae5ceec2b24ae54c38153e886548f
+临时宿主已启用 sqlite-viewer@1.2.0  SHA-256 37805ee37eea4f1350e50935c5a3a1075faafbbd8fe38f5345e6500e9a417427
+临时宿主已启用 mermaid@1.2.0  SHA-256 9318ef2dd63f728441868be7b9c0993d926eaa9eac1bd7ca7e4e1120d5c31aff
+临时宿主已启用 image-tools@1.2.0  SHA-256 47c249e165d4b338dc96adbb9485092287ce41a60899d801a8e29bb31a66a23b
+临时宿主已启用 svg-optimizer@1.2.0  SHA-256 63e4f18524c18efba97cd189f6a0a44a29fddda93a8bf38265320ae8dfe5e39a
+临时宿主已启用 frontend-performance@1.2.0  SHA-256 0cbbe2050e4f22b5783a2ef328e44b322ad2d604361d5f7b1081df5312943423
+临时宿主已启用 geography@1.2.0  SHA-256 ec9d9bc09bd2335c3d50d193fe9074575c27df9a951f62ca0454d5c4f6385a03
+临时宿主已启用 java-diagnostics@1.2.0  SHA-256 1f68c15c1697184c799b705dc729ad749862c6dbad983ece0165b3011dd01cd1
+临时宿主已启用 sql-analysis@1.2.0  SHA-256 9ed28af1f33a1be7b0d1b638be62e4d2dff400eeba712670552e408dc687ff6c
+临时宿主已启用 protobuf@1.2.0  SHA-256 f8bb6d8c956de46c43beb2ab8a7e2fa5cf4b6c44d488b954249812a1ce907ac4
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+ℹ pass 6
+ℹ fail 0
+ℹ skipped 0
+{"cases":62,"correct":50,"missed":0,"wrongTarget":0,"abstained":12,"falsePositive":0,"semanticHits":2,"modelCalls":14,"optional":0,"runtime":"v24.14.1","platform":"win32","arch":"x64"}
+
+a11sdkb
+Checked 53 workspace type declarations against DevKit
+Checked 53 workspace type declarations against DevKit
+DevKit accepted 56 plugin contracts across 4 platforms.
+Host scan: 1185 candidate lines in 166 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+      Tests  4 passed (4)
+
+a11dev
+临时宿主已启用 excel@1.2.0  SHA-256 8eeea31ae301b3c154c70fe830be9e7fa64ae3a45118be45fad5a989499ff3fa
+临时宿主已启用 font-inspector@1.2.0  SHA-256 3d8ccbcf412c84e67a132cf5e4e0f14d563383efeadc9bef97a1cf8525c01764
+临时宿主已启用 parquet@1.2.0  SHA-256 3fcd94e3abf08521006db9ba9ac8cc8853dae5ceec2b24ae54c38153e886548f
+临时宿主已启用 sqlite-viewer@1.2.0  SHA-256 37805ee37eea4f1350e50935c5a3a1075faafbbd8fe38f5345e6500e9a417427
+临时宿主已启用 mermaid@1.2.0  SHA-256 9318ef2dd63f728441868be7b9c0993d926eaa9eac1bd7ca7e4e1120d5c31aff
+临时宿主已启用 image-tools@1.2.0  SHA-256 47c249e165d4b338dc96adbb9485092287ce41a60899d801a8e29bb31a66a23b
+临时宿主已启用 svg-optimizer@1.2.0  SHA-256 63e4f18524c18efba97cd189f6a0a44a29fddda93a8bf38265320ae8dfe5e39a
+临时宿主已启用 frontend-performance@1.2.0  SHA-256 0cbbe2050e4f22b5783a2ef328e44b322ad2d604361d5f7b1081df5312943423
+临时宿主已启用 geography@1.2.0  SHA-256 ec9d9bc09bd2335c3d50d193fe9074575c27df9a951f62ca0454d5c4f6385a03
+临时宿主已启用 java-diagnostics@1.2.0  SHA-256 1f68c15c1697184c799b705dc729ad749862c6dbad983ece0165b3011dd01cd1
+临时宿主已启用 sql-analysis@1.2.0  SHA-256 9ed28af1f33a1be7b0d1b638be62e4d2dff400eeba712670552e408dc687ff6c
+临时宿主已启用 protobuf@1.2.0  SHA-256 f8bb6d8c956de46c43beb2ab8a7e2fa5cf4b6c44d488b954249812a1ce907ac4
+excel-inspect · 已运行「Excel 工作簿检查」示例
+excel-inspect · 390px 和 1360px 下均可见且无横向溢出
+font-inspect · 已运行「字体文件检查器」示例
+font-inspect · 390px 和 1360px 下均可见且无横向溢出
+parquet-view · 已运行「Parquet 数据查看」示例
+parquet-view · 390px 和 1360px 下均可见且无横向溢出
+sqlite-inspect · 已运行「SQLite 数据库离线查看器」示例
+sqlite-inspect · 390px 和 1360px 下均可见且无横向溢出
+mermaid-diagram · 已运行「Mermaid 离线绘图」示例
+mermaid-diagram · 390px 和 1360px 下均可见且无横向溢出
+image-compress · 已运行「图片压缩对照」示例
+image-compress · 390px 和 1360px 下均可见且无横向溢出
+pixel-diff · 已运行「截图像素对比」示例
+pixel-diff · 390px 和 1360px 下均可见且无横向溢出
+favicon-kit · 已运行「站点图标包」示例
+favicon-kit · 390px 和 1360px 下均可见且无横向溢出
+svg-optimize · 已运行「SVG 图像优化」示例
+svg-optimize · 390px 和 1360px 下均可见且无横向溢出
+source-map · 已运行「Source Map 堆栈定位」示例
+source-map · 390px 和 1360px 下均可见且无横向溢出
+cpu-profile · 已运行「CPU 采样火焰图」示例
+cpu-profile · 390px 和 1360px 下均可见且无横向溢出
+bundle-size · 已运行「构建体积归因」示例
+bundle-size · 390px 和 1360px 下均可见且无横向溢出
+geo-coordinates · 已运行「经纬度工具」示例
+geo-coordinates · 390px 和 1360px 下均可见且无横向溢出
+coord-convert · 已运行「多坐标系离线转换」示例
+coord-convert · 390px 和 1360px 下均可见且无横向溢出
+geojson-map · 已运行「GeoJSON 离线地图」示例
+geojson-map · 390px 和 1360px 下均可见且无横向溢出
+thread-dump · 已运行「Java 线程栈分析」示例
+thread-dump · 390px 和 1360px 下均可见且无横向溢出
+gc-pauses · 已运行「GC 停顿时间线」示例
+gc-pauses · 390px 和 1360px 下均可见且无横向溢出
+jar-inspect · 已运行「JAR 内容检查」示例
+jar-inspect · 390px 和 1360px 下均可见且无横向溢出
+maven-path · 已运行「Maven 依赖来源」示例
+maven-path · 390px 和 1360px 下均可见且无横向溢出
+mybatis-sql · 已运行「MyBatis 日志还原 SQL」示例
+mybatis-sql · 390px 和 1360px 下均可见且无横向溢出
+pg-plan · 已运行「PostgreSQL 执行计划」示例
+pg-plan · 390px 和 1360px 下均可见且无横向溢出
+sql-dialect · 已运行「多数据库 SQL 方言转换」示例
+sql-dialect · 390px 和 1360px 下均可见且无横向溢出
+ddl-impact · 已运行「DDL 变更风险与锁表评估」示例
+ddl-impact · 390px 和 1360px 下均可见且无横向溢出
+proto-diff · 已运行「Protobuf 字段兼容性」示例
+proto-diff · 390px 和 1360px 下均可见且无横向溢出
