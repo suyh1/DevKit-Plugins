@@ -45,3 +45,7 @@ async function start(host) {
 export const serialDevices = () => start();
 export const openSerial = ({ address, baudRate, dataBits, stopBits, parity, flowControl, lineEnding }) =>
   start({ address, baudRate, dataBits, stopBits, parity, flowControl, lineEnding });
+
+export const sessionKind = 'device';
+export const listDevices = serialDevices;
+export const openSession = host => openSerial(host);

@@ -184,3 +184,5 @@ Set section, icon, hint, badge and relatedFrom on workspace desktop entries. Use
 Each portalAccess rule binds a registered features or protocols slot to a source section, required grants and routes. Permission to see one slot does not expose other slots in the same package. Routes hold the provider revision during a request. The service must still authorize each user, operation and resource.
 
 Use shortcuts with from, action and label on the target workspace. A create action requires a declared permission. An open action may use a fixed prefix. Both workspaces must be visible. Restrict invitePaths to fixed prefixes and uuid or ipv4 values. Run npm run test:host to check signed packages, login, disable, reactivation and denied access.
+
+Session drivers expose sessionKind (terminal, device or files) and openSession(host, options). A device driver supplies listDevices and stays local. A file driver supplies transferFile. Open sessions hold their plugin lease until pending transfers settle. Run node scripts/dev-regression.mjs sessions from the host for desktop verification.

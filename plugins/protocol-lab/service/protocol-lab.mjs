@@ -1,4 +1,4 @@
-import { openProtocol, serialDevices } from 'devkit:service';
+import { openProtocol, protocolDevices } from 'devkit:service';
 import net from 'node:net';
 import dgram from 'node:dgram';
 import path from 'node:path';
@@ -441,7 +441,7 @@ export async function createProtocolLab(directory, plugins) {
       }
 
       if (action === 'list-serial-ports') {
-        return { ports: await serialDevices(plugins) };
+        return { ports: await protocolDevices('serial', plugins) };
       }
 
       if (action === 'save-profile') {

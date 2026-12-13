@@ -57,3 +57,6 @@ export async function openTelnet(host, size) {
     return new Promise((resolve, reject) => socket.write(Buffer.from(wire), error => error ? reject(error) : resolve()));
   } };
 }
+
+export const sessionKind = 'terminal';
+export const openSession = (host, { size }) => openTelnet(host, size);

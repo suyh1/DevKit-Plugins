@@ -208,3 +208,5 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 在 portalAccess 按本包已注册的 features 或 protocols 入口声明 group、slot、来源栏目 section、须同时具备的 grants 和占用的 routes。未授权的协议不会因为同包其他入口可见而获得权限。路由用于把异步请求绑定到当前版本，实际操作仍须校验用户、数据和权限。
 
 工作区入口的 shortcuts 可声明 from、action、label。create 必须声明本入口已有的 permission，open 可使用固定 prefix。来源和目标同时开放时才显示。invitePaths 仅可声明固定的路径前缀和 uuid 或 ipv4 类型。用 npm run test:host 检查真实签名包及登录、停用、恢复和越权路径。
+
+会话驱动导出 sessionKind（terminal、device 或 files）和 openSession(host, options)。设备驱动提供 listDevices，仅限本机。文件驱动提供 transferFile。宿主在连接关闭且传输结束后释放插件。桌面联调在主程序运行 node scripts/dev-regression.mjs sessions。

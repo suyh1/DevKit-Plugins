@@ -88,3 +88,7 @@ export async function useFtp(entry, action, value, file) {
     return { name };
   } finally { signal.removeEventListener('abort', abort); }
 }
+
+export const sessionKind = 'files';
+export const openSession = (host, { password }) => openFtp(host, password);
+export const transferFile = useFtp;
