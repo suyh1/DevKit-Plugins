@@ -25,9 +25,14 @@ module.exports=async ({w,js,wait,request,snapshot,events,fixtures})=>{
       await js(`{const el=document.querySelector('.smart-open textarea');
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,${JSON.stringify(query)});
         el.dispatchEvent(new InputEvent('input',{bubbles:true}));void 0}`);
-      await wait('document.querySelector(".smart-open-status button")?.textContent === "离线智能搜索"','offline before install');
+      assert.ok(!(await snapshot()).plugins.some(p=>p.id==='task-search'));
+      await wait('document.querySelector(".smart-open-status button")?.textContent === "搜索插件"','empty catalog before install');
+      assert.equal(await js('document.querySelector(".smart-suggestion")'),null);
+      events.push({width,emptyCatalog:true,installHint:'搜索插件'});
       await install('task-search');
-      await verifySuggestions(w,catalog,query);
+      await verifySuggestions(w,catalog,query,{offlineOnly:true});
+      assert.ok(!(await snapshot()).plugins.some(p=>p.id==='task-search'));
+      events.push({width,disabledHint:'离线智能搜索',uninstalledHint:'搜索插件'});
       assert.ok(!(await snapshot()).revisions['task-search']);
       events.push({width,ports:[9020,9031,9017],hostname:'localhost',name:true,alias:true,disabledTarget:true,uninstalledProvider:true});
       console.log('Search passed',width);

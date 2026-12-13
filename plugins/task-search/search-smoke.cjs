@@ -111,7 +111,7 @@ module.exports = async function searchSmoke(win, dialog, packages) {
   console.log('通过桌面和窄屏的总览、工具库与全局搜索，端口精确筛选、否定和拼写纠正。');
 };
 
-async function verifySuggestions(win,catalog,query){
+async function verifySuggestions(win,catalog,query,{offlineOnly=false}={}){
   const web = expression => win.webContents.executeJavaScript(expression, true);
   const wait = async expression => {
     for (let attempt = 0; attempt < 300; attempt++) {
@@ -131,8 +131,13 @@ async function verifySuggestions(win,catalog,query){
   const home = '.breadcrumb button:nth-child(2)';
   const intake = '.smart-open textarea';
   const result = '.smart-open .smart-suggestion';
-  const withoutSemanticSearch = async () => {
-    await wait('document.querySelector(".smart-open-status button")?.textContent === "离线智能搜索"');
+  const withoutSemanticSearch = async (empty=false) => {
+    if (empty) {
+      assert.ok(!(await web('window.devkitPlugins.request("list")')).some(p=>p.id==="task-search"));
+      await wait('document.querySelector(".smart-open-status button")?.textContent === "搜索插件"');
+    } else {
+      await wait('document.querySelector(".smart-open-status button")?.textContent === "离线智能搜索"');
+    }
     assert.equal(await web('document.querySelector(".smart-suggestion")'),null);
     assert.equal(await web('document.querySelector(".smart-open-status button")?.textContent.includes("重试")'), false);
     assert.equal(await web('document.querySelector(".smart-open-results[aria-label=共享栏目]") !== null'), false);
@@ -200,7 +205,7 @@ async function verifySuggestions(win,catalog,query){
   await enter(intake, query);
   await wait(`document.querySelector('${result}')?.textContent.includes('局域网快传')`);
   await web('window.devkitPlugins.request("uninstall","task-search")');
-  await withoutSemanticSearch();
+  await withoutSemanticSearch(offlineOnly);
   assert.ok(await web('document.documentElement.scrollWidth <= window.innerWidth'));
 
 }
