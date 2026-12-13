@@ -60,5 +60,42 @@
         "vnc-open"
       ]
     }
+  ],
+  "sessionProfiles": [
+    {
+      "slot": "vnc",
+      "kind": "display",
+      "name": "VNC",
+      "detail": "控制远端屏幕",
+      "title": "远程屏幕",
+      "port": 5900,
+      "displayNumbers": 100,
+      "passwordLabel": "VNC 密码（选填）",
+      "component": "VncSession",
+      "dialog": "RemoteDesktop",
+      "fields": [],
+      "localRoutes": [
+        "vnc-open",
+        "vnc-read",
+        "vnc-write",
+        "vnc-close",
+        "vnc-password-read",
+        "vnc-password-save"
+      ]
+    },
+    {
+      "slot": "rdp",
+      "kind": "display",
+      "name": "RDP",
+      "detail": "连接远程桌面",
+      "title": "远程桌面",
+      "port": 3389,
+      "launch": "open-rdp",
+      "dialog": "RemoteDesktop",
+      "fields": [],
+      "localRoutes": [
+        "open-rdp"
+      ]
+    }
   ]
 }

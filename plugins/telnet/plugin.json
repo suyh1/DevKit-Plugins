@@ -39,5 +39,51 @@
       ],
       "routes": []
     }
+  ],
+  "sessionProfiles": [
+    {
+      "slot": "telnet",
+      "kind": "terminal",
+      "name": "Telnet",
+      "detail": "连接网络终端",
+      "port": 23,
+      "title": "终端设置",
+      "fields": [
+        {
+          "key": "terminalType",
+          "label": "终端类型",
+          "default": "xterm-256color",
+          "choices": [
+            {
+              "value": "xterm-256color",
+              "label": "xterm-256color"
+            },
+            {
+              "value": "vt100",
+              "label": "vt100"
+            },
+            {
+              "value": "ansi",
+              "label": "ansi"
+            }
+          ]
+        },
+        {
+          "key": "lineEnding",
+          "label": "回车发送",
+          "default": "crlf",
+          "choices": [
+            {
+              "value": "crlf",
+              "label": "CRLF"
+            },
+            {
+              "value": "cr",
+              "label": "CR"
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

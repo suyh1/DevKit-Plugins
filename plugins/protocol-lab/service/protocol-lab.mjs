@@ -390,11 +390,12 @@ export async function createProtocolLab(directory, plugins) {
       const devPath = String(profile.serialPath || '').trim();
       if (!devPath) throw fail('请选择或填写串口设备路径（如 COM3、/dev/ttyUSB0 或 /dev/cu.usbserial-*）。');
       const opening = openProtocol({
-        mode: 'serial', address: devPath,
+        mode: 'serial', address: devPath, options: {
         baudRate: Number(profile.baudRate) || 9600,
         dataBits: Number(profile.dataBits) || 8,
         stopBits: Number(profile.stopBits) || 1,
         parity: profile.parity || 'none',
+        },
       }, {}, plugins);
       const entry = {
         status: 'connecting', error: '', peers: 0,

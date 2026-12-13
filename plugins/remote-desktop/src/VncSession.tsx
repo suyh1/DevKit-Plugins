@@ -42,8 +42,12 @@ export default function VncSession({ id, portal = false, onHostsChanged }: { id:
       setFields([]); setMessage('正在验证凭据…');
     };
     function persistPassword(password: string) {
-      void channel.savePassword(password).then(onHostsChanged).catch(error => {
+      return channel.savePassword(password).then(hosts => {
+        onHostsChanged(hosts);
+        return true;
+      }).catch(error => {
         if (!disposed) setMessage('更新已保存的 VNC 密码失败：' + error.message);
+        return false;
       });
     }
     const clipboard = bindRemoteClipboard(viewport.current, {
@@ -70,12 +74,16 @@ export default function VncSession({ id, portal = false, onHostsChanged }: { id:
     }
     resumeDeadline.current = deadline;
     deadline();
-    rfb.addEventListener('connect', () => {
+    rfb.addEventListener('connect', async () => {
       clearTimeout(timer);
       if (!disposed) {
-        ready = true; setConnected(true); setMessage('VNC 已连接');
-        if (pendingPassword) persistPassword(pendingPassword);
+        const password=pendingPassword;
         pendingPassword = ''; savedPassword.current = '';
+        if (password) setMessage('正在保存此设备的登录凭据…');
+        const saved=!password || await persistPassword(password);
+        if (disposed || disconnected) return;
+        ready = true; setConnected(true);
+        if (saved) setMessage('VNC 已连接');
         requestAnimationFrame(() => {
           if (!disposed && !document.activeElement?.closest('dialog, .lan-session-dock, input, textarea, select')) rfb.focus({ preventScroll: true });
         });

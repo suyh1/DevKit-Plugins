@@ -210,3 +210,5 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 工作区入口的 shortcuts 可声明 from、action、label。create 必须声明本入口已有的 permission，open 可使用固定 prefix。来源和目标同时开放时才显示。invitePaths 仅可声明固定的路径前缀和 uuid 或 ipv4 类型。用 npm run test:host 检查真实签名包及登录、停用、恢复和越权路径。
 
 会话驱动导出 sessionKind（terminal、device 或 files）和 openSession(host, options)。设备驱动提供 listDevices，仅限本机。文件驱动提供 transferFile。宿主在连接关闭且传输结束后释放插件。桌面联调在主程序运行 node scripts/dev-regression.mjs sessions。
+
+签名清单的 sessionProfiles 数组把连接表单绑定到插件提供的协议入口。声明类型、名称、端口、字段标签和取值范围。CSV 使用字段键作表头，驱动通过 options 获取校验后的参数。标为 identity 的字段变化会清空原凭据。device 仅在本机使用。显示协议自行声明桌面操作、标签与弹窗组件。签名驱动、导入与撤权的联调见 tests/protocols.host.mjs。

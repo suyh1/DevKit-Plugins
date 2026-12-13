@@ -59,4 +59,4 @@ export async function openTelnet(host, size) {
 }
 
 export const sessionKind = 'terminal';
-export const openSession = (host, { size }) => openTelnet(host, size);
+export const openSession = (host, { size }) => openTelnet({ ...host.options, address:host.address, port:host.port }, size);

@@ -22,7 +22,7 @@ export type HostGroup = {
 export type HostDraft = {
     name: string;
     address: string;
-    mode: 'ssh' | 'share' | 'sftp' | 'vnc' | 'rdp' | 'telnet' | 'ftp' | 'serial';
+    mode: string;
     user: string;
     port: number;
     platform: 'linux' | 'win32' | 'darwin';
@@ -30,15 +30,7 @@ export type HostDraft = {
     modules: Record<ManagedModule, boolean>;
     password?: string;
     clearPassword?: boolean;
-    ftpSecurity?: 'plain' | 'explicit' | 'implicit';
-    startDirectory?: string;
-    terminalType?: string;
-    lineEnding?: string;
-    baudRate?: number;
-    dataBits?: number;
-    stopBits?: number;
-    parity?: string;
-    flowControl?: string;
+    options?: Record<string, string | number>;
     visitor?: string;
     privateKey?: string;
     clearKey?: boolean;

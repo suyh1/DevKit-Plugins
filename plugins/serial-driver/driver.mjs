@@ -48,4 +48,4 @@ export const openSerial = ({ address, baudRate, dataBits, stopBits, parity, flow
 
 export const sessionKind = 'device';
 export const listDevices = serialDevices;
-export const openSession = host => openSerial(host);
+export const openSession = host => openSerial({ ...host.options, address:host.address });

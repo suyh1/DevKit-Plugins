@@ -40,5 +40,52 @@
       ],
       "routes": []
     }
+  ],
+  "sessionProfiles": [
+    {
+      "slot": "ftp",
+      "kind": "files",
+      "name": "FTP",
+      "detail": "FTP / FTPS 文件传输",
+      "port": 21,
+      "title": "FTP 登录与传输",
+      "login": {
+        "user": "anonymous",
+        "passwordLabel": "FTP 密码"
+      },
+      "fields": [
+        {
+          "key": "ftpSecurity",
+          "label": "传输加密",
+          "default": "plain",
+          "choices": [
+            {
+              "value": "plain",
+              "label": "FTP（明文）"
+            },
+            {
+              "value": "explicit",
+              "label": "显式 TLS（FTPS）"
+            },
+            {
+              "value": "implicit",
+              "label": "隐式 TLS（FTPS）"
+            }
+          ],
+          "identity": true,
+          "portOverride": {
+            "value": "implicit",
+            "port": 990
+          }
+        },
+        {
+          "key": "startDirectory",
+          "label": "起始目录",
+          "default": "",
+          "maxLength": 2048,
+          "placeholder": "登录目录"
+        }
+      ]
+    }
   ]
 }

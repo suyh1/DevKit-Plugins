@@ -90,5 +90,5 @@ export async function useFtp(entry, action, value, file) {
 }
 
 export const sessionKind = 'files';
-export const openSession = (host, { password }) => openFtp(host, password);
+export const openSession = (host, { password }) => openFtp({ ...host.options, address:host.address, port:host.port, user:host.user }, password);
 export const transferFile = useFtp;
