@@ -161,10 +161,22 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 ### Interface and layout
 
+- **Accented cards** · In development · not yet published<br>
+  Mark tool cards with the active accent color.
+- **Favorite shortcuts** · In development · not yet published<br>
+  Show up to six available favorites with your permission.
 - **Recent tools** · In development · not yet published<br>
   Show up to four available recent tools with your permission.
+- **Right-hand workspace** · In development · not yet published<br>
+  Move navigation to the right with a drawer on narrow screens.
+- **Spacious navigation** · In development · not yet published<br>
+  Increase navigation spacing for touch.
 - **Side navigation** · In development · not yet published<br>
-  Use a compact collapsible sidebar.
+  Use compact, collapsible navigation.
+- **Stacked overview** · In development · not yet published<br>
+  Stack tools and shared sections below search.
+- **Tab count** · In development · not yet published<br>
+  Show the open tab count in the status menu.
 
 <a name="category-experience.interaction"></a>
 

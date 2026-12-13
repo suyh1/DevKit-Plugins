@@ -1,0 +1,42 @@
+{
+  "id": "ui-favorites-widget",
+  "logicalId": "ui-favorites-widget",
+  "version": "1.0.0",
+  "name": "收藏快捷入口",
+  "nameEn": "Favorite shortcuts",
+  "description": "授权后在总览显示最多六个可用的收藏工具。",
+  "descriptionEn": "Show up to six available favorites with your permission.",
+  "apiVersion": 1,
+  "kind": "ui",
+  "capability": "ui-v1",
+  "category": "experience.layout",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "ui/favorites-widget",
+  "outcome": "授权后在总览显示最多六个可用的收藏工具。",
+  "contributes": {
+    "ui": [
+      {
+        "id": "favorites-widget",
+        "name": "收藏快捷入口",
+        "slot": "overview.widgets",
+        "mode": "append",
+        "surfaces": [
+          "desktop"
+        ],
+        "layoutVersion": 1,
+        "layout": "layouts/favorites-widget.json",
+        "read": "favorites"
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「收藏快捷入口」。",
+  "inputEn": "Install and select Favorite shortcuts on this device.",
+  "output": "授权后在总览显示最多六个可用的收藏工具。",
+  "outputEn": "Show up to six available favorites with your permission."
+}

@@ -1,4 +1,9 @@
 {
-  "component": "recent",
+  "component": "toolLinks",
+  "variant": "history",
+  "children": [
+    "title",
+    "links"
+  ],
   "limit": 4
 }

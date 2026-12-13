@@ -1,0 +1,7 @@
+{
+  "component": "navigation",
+  "variant": "spacious",
+  "children": [
+    "entries"
+  ]
+}

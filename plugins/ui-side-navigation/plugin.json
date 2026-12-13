@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": "左侧导航",
   "nameEn": "Side navigation",
-  "description": "在左侧显示紧凑、可折叠的工作台导航。",
-  "descriptionEn": "Use a compact collapsible sidebar.",
+  "description": "以紧凑间距显示可折叠的工具导航。",
+  "descriptionEn": "Use compact, collapsible navigation.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/side-navigation",
-  "outcome": "在左侧显示紧凑、可折叠的工作台导航。",
+  "outcome": "以紧凑间距显示可折叠的工具导航。",
   "contributes": {
     "ui": [
       {
@@ -35,7 +35,7 @@
   "entry": "偏好设置 → 外观",
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「左侧导航」。",
-  "inputEn": "Install and select 左侧导航 on this device.",
-  "output": "在左侧显示紧凑、可折叠的工作台导航。",
-  "outputEn": "Use a compact collapsible sidebar."
+  "inputEn": "Install and select Side navigation on this device.",
+  "output": "以紧凑间距显示可折叠的工具导航。",
+  "outputEn": "Use compact, collapsible navigation."
 }

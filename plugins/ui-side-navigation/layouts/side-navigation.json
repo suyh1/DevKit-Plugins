@@ -1,3 +1,7 @@
 {
-  "component": "sidebar"
+  "component": "navigation",
+  "variant": "compact",
+  "children": [
+    "entries"
+  ]
 }

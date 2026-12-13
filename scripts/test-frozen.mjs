@@ -119,10 +119,11 @@ try {
       await assert.rejects(install(next,{...files,[file]:JSON.stringify(bad)}));
       assert.deepEqual(registered(),ext);
       if(ext.tokensVersion) updated['panel-radius']='17px';
-      else if(updated.component==='recent')updated.limit=2;
+      else if(updated.component==='toolLinks')updated.limit=2;
       await install(next,{...files,[file]:JSON.stringify(updated)});
       assert.equal(registered().description,next.description);
       if(ext.tokensVersion)assert.equal(registered().light['panel-radius'],'17px');
+      else assert.deepEqual(registered().layout,updated);
       await store.change(key,'disable');
       assert.equal(registered(),undefined);
       await store.change(key,'enable');
@@ -132,7 +133,7 @@ try {
       assert.deepEqual(registered(),ext);
       visual.push({id:key,version:original.version,invalidRejected:true,upgrade:next.version,rollback:original.sha256});
     }
-    assert.equal(visual.length,13);
+    assert.equal(visual.length,19);
     assert.equal(store.snapshot().extensions.length,visual.length);
     for(const {id} of visual) {
       await store.change(id,'uninstall');

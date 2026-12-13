@@ -1,0 +1,10 @@
+{
+  "component": "card",
+  "variant": "accent",
+  "children": [
+    "icon",
+    "title",
+    "description",
+    "actions"
+  ]
+}

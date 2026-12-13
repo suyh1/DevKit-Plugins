@@ -54,7 +54,7 @@ async function check(w) {
   async function appearance() {
     const {extensions}=await snapshot();
     assert.equal(extensions.filter(e=>e.tokensVersion).length,11);
-    assert.equal(extensions.filter(e=>e.layout).length,2);
+    assert.equal(extensions.filter(e=>e.layout).length,8);
     const query=selector=>'document.querySelector('+JSON.stringify(selector)+')';
     const click = selector => js(query(selector)+'.click()');
     const settings = '.sidebar button[title="设置"]';
@@ -109,10 +109,16 @@ async function check(w) {
       await wait(query('.confirm-dialog[open] .confirm-discard'),'缺少再次授权入口');
       await click('.confirm-discard');
       await wait(query(selector)+'.checked','授权后未启用');
-      if(ext.mode==='replace')await wait(query('.app[data-navigation]'),'导航未切换');
+      if(ext.mode==='replace'){
+        const attr={'shell.navigation':'navigation','shell.layout':'frame','overview.layout':'overview','tool.card':'card'}[ext.slot];
+        assert.ok(attr);
+        await wait(query('.app')+'.dataset.'+attr+'==='+JSON.stringify(ext.layout.variant),'未切换 '+ext.slot);
+      }
     }
     await click('.sidebar .brand');
-    await wait(query('.app[data-navigation] .recent-extension')+'?.checkVisibility()', '组合未生效');
+    await wait(query('.app[data-navigation][data-overview][data-frame][data-card] .recent-extension')+'?.checkVisibility()', '组合未生效');
+    assert.equal(await js('document.querySelectorAll(".recent-extension").length'),2);
+    assert.ok(await js(query('.extension-status')+'?.checkVisibility()'));
     const state=await js('({theme:document.documentElement.dataset.themeStyle,layout:document.querySelector(".app").dataset.navigation,overflow:document.documentElement.scrollWidth-innerWidth})');
     assert.equal(state.theme,themes.at(-1).id);
     assert.ok(state.overflow<=1);
@@ -120,7 +126,7 @@ async function check(w) {
     await capture("combined");
     await click(settings);
     await click('.extension-options > button');
-    await wait('document.documentElement.dataset.themeStyle==="default" && !document.querySelector(".recent-extension,.app[data-navigation]")','恢复失败');
+    await wait('document.documentElement.dataset.themeStyle==="default" && !document.querySelector(".recent-extension,.app[data-navigation],.app[data-card],.app[data-frame],.app[data-overview],.extension-status")','恢复失败');
     await click('.sidebar .brand');
     events.push({restored:'default'});
   }

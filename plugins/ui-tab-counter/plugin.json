@@ -1,0 +1,41 @@
+{
+  "id": "ui-tab-counter",
+  "logicalId": "ui-tab-counter",
+  "version": "1.0.0",
+  "name": "标签计数",
+  "nameEn": "Tab count",
+  "description": "在状态栏菜单中查看已打开的标签数量。",
+  "descriptionEn": "Show the open tab count in the status menu.",
+  "apiVersion": 1,
+  "kind": "ui",
+  "capability": "ui-v1",
+  "category": "experience.layout",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "ui/tab-counter",
+  "outcome": "在状态栏菜单中查看已打开的标签数量。",
+  "contributes": {
+    "ui": [
+      {
+        "id": "tab-counter",
+        "name": "标签计数",
+        "slot": "shell.status",
+        "mode": "append",
+        "surfaces": [
+          "desktop"
+        ],
+        "layoutVersion": 1,
+        "layout": "layouts/tab-counter.json"
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「标签计数」。",
+  "inputEn": "Install and select Tab count on this device.",
+  "output": "在状态栏菜单中查看已打开的标签数量。",
+  "outputEn": "Show the open tab count in the status menu."
+}

@@ -1,0 +1,8 @@
+{
+  "component": "counter",
+  "variant": "opened",
+  "children": [
+    "label",
+    "value"
+  ]
+}

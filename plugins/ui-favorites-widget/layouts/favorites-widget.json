@@ -1,0 +1,9 @@
+{
+  "component": "toolLinks",
+  "variant": "favorites",
+  "children": [
+    "title",
+    "links"
+  ],
+  "limit": 6
+}

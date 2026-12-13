@@ -1,0 +1,8 @@
+{
+  "component": "overview",
+  "variant": "stack",
+  "children": [
+    "search",
+    "actions"
+  ]
+}

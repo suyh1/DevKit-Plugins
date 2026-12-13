@@ -1,0 +1,9 @@
+{
+  "component": "frame",
+  "variant": "right",
+  "children": [
+    "navigation",
+    "content",
+    "status"
+  ]
+}

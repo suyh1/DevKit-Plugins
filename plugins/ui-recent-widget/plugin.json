@@ -28,14 +28,15 @@
           "desktop"
         ],
         "layoutVersion": 1,
-        "layout": "layouts/recent.json"
+        "layout": "layouts/recent.json",
+        "read": "history"
       }
     ]
   },
   "entry": "偏好设置 → 外观",
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「最近使用」。",
-  "inputEn": "Install and select 最近使用 on this device.",
+  "inputEn": "Install and select Recent tools on this device.",
   "output": "授权后在总览显示最近使用的四个可用工具。",
   "outputEn": "Show up to four available recent tools with your permission."
 }

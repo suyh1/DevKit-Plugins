@@ -38,3 +38,22 @@ test('Reject malicious visual resources, missing zones and broken palette pairs'
   assert.throws(()=>validateLayout({slot:'overview.widgets'},{component:'recent',limit:999}));
   assert.throws(()=>validateLayout({slot:'shell.navigation'},{component:'sidebar',html:'bad'}));
 });
+
+test('all six public slots have real packages and mandatory typed mounts',()=>{
+  const seen=new Set();
+  for(const spec of specs.filter(p=>p.kind==='ui')){
+    for(const ui of spec.contributes.ui) {
+      seen.add(ui.slot);
+      const value=JSON.parse(readFileSync(new URL('../plugins/'+spec.id+'/'+ui.layout,import.meta.url)));
+      assert.equal(validateLayout(ui,value),value);
+      for(const more of [{children:[]},{children:[...value.children,'script']},{html:'<script>'},{variant:'unknown'},{onClick:'exec'}])
+        assert.throws(()=>validateLayout(ui,{...value,...more}));
+      if(ui.read){
+        assert.throws(()=>validateLayout({...ui,read:undefined},value));
+        for(const limit of [0,9,2.5])assert.throws(()=>validateLayout(ui,{...value,limit}));
+      }
+      assert.throws(()=>validateDeclaration({...spec,platforms:['all'],contributes:{ui:[{...ui,mode:ui.mode==='append'?'replace':'append'}]}}));
+    }
+  }
+  assert.deepEqual(seen,new Set(['shell.layout','shell.navigation','overview.layout','overview.widgets','tool.card','shell.status']));
+});

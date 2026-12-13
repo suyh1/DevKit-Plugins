@@ -1,0 +1,41 @@
+{
+  "id": "ui-roomy-navigation",
+  "logicalId": "ui-roomy-navigation",
+  "version": "1.0.0",
+  "name": "宽松导航",
+  "nameEn": "Spacious navigation",
+  "description": "增大导航行间距，方便触控操作。",
+  "descriptionEn": "Increase navigation spacing for touch.",
+  "apiVersion": 1,
+  "kind": "ui",
+  "capability": "ui-v1",
+  "category": "experience.layout",
+  "icon": "palette",
+  "taxonomyVersion": "1.0",
+  "domains": [
+    "devkit"
+  ],
+  "primaryEntry": "ui/roomy-navigation",
+  "outcome": "增大导航行间距，方便触控操作。",
+  "contributes": {
+    "ui": [
+      {
+        "id": "roomy-navigation",
+        "name": "宽松导航",
+        "slot": "shell.navigation",
+        "mode": "replace",
+        "surfaces": [
+          "desktop"
+        ],
+        "layoutVersion": 1,
+        "layout": "layouts/roomy-navigation.json"
+      }
+    ]
+  },
+  "entry": "偏好设置 → 外观",
+  "entryEn": "Preferences → Appearance",
+  "input": "安装后在本机选择「宽松导航」。",
+  "inputEn": "Install and select Spacious navigation on this device.",
+  "output": "增大导航行间距，方便触控操作。",
+  "outputEn": "Increase navigation spacing for touch."
+}

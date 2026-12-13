@@ -520,23 +520,83 @@ Apply the Sunset palette in light and dark modes.
 
 ## Interface and layout
 
+### Accented cards · v1.0.0
+
+Mark tool cards with the active accent color.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select Accented cards on this device.
+- **Result** Mark tool cards with the active accent color.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Favorite shortcuts · v1.0.0
+
+Show up to six available favorites with your permission.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select Favorite shortcuts on this device.
+- **Result** Show up to six available favorites with your permission.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
 ### Recent tools · v1.0.0
 
 Show up to four available recent tools with your permission.
 
 - **Open** Preferences → Appearance
-- **Input** Install and select 最近使用 on this device.
+- **Input** Install and select Recent tools on this device.
 - **Result** Show up to four available recent tools with your permission.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Right-hand workspace · v1.0.0
+
+Move navigation to the right with a drawer on narrow screens.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select Right-hand workspace on this device.
+- **Result** Move navigation to the right with a drawer on narrow screens.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Spacious navigation · v1.0.0
+
+Increase navigation spacing for touch.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select Spacious navigation on this device.
+- **Result** Increase navigation spacing for touch.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - In development · not yet published
 
 ### Side navigation · v1.0.0
 
-Use a compact collapsible sidebar.
+Use compact, collapsible navigation.
 
 - **Open** Preferences → Appearance
-- **Input** Install and select 左侧导航 on this device.
-- **Result** Use a compact collapsible sidebar.
+- **Input** Install and select Side navigation on this device.
+- **Result** Use compact, collapsible navigation.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Stacked overview · v1.0.0
+
+Stack tools and shared sections below search.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select Stacked overview on this device.
+- **Result** Stack tools and shared sections below search.
+- **Compatibility** Plugin API 1 · All desktop platforms
+- In development · not yet published
+
+### Tab count · v1.0.0
+
+Show the open tab count in the status menu.
+
+- **Open** Preferences → Appearance
+- **Input** Install and select Tab count on this device.
+- **Result** Show the open tab count in the status menu.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - In development · not yet published
 
