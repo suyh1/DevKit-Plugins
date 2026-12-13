@@ -27,6 +27,8 @@ import {
 import { ArchiveJobs, ArchivePreview, ArchiveSearch, type Job, type Preview } from './ArchiveResults';
 import './project-archive.css';
 
+const shortcuts = ['.git', 'target', 'build', '.gradle', '.idea', '.vscode', 'out', '__pycache__'];
+type ArchiveSeed = { path: string; level?: number; consume?: () => void };
 type Rule = {
   rootId: string;
   folder: string[];
@@ -34,6 +36,7 @@ type Rule = {
   projects: string[];
   separate: boolean;
   format: 'zip' | 'tar.gz';
+  level: number;
   hidden: boolean;
   env: boolean;
   excludes: { name: string; scope: 'first' | 'any' }[];
@@ -87,7 +90,7 @@ async function request<T>(action: string, value: unknown = {}): Promise<T> {
   if (result.error) throw new Error(result.error);
   return result.data as T;
 }
-function defaultRule(root?: Root): Rule {
+function defaultRule(root?: Root, level = 6): Rule {
   return {
     rootId: root?.id || '',
     folder: [],
@@ -95,6 +98,7 @@ function defaultRule(root?: Root): Rule {
     projects: [],
     separate: false,
     format: root?.platform === 'win32' ? 'zip' : 'tar.gz',
+    level,
     hidden: false,
     env: true,
     excludes: ['node_modules', 'dist', '.vite', 'devkit-vite-cache'].map((name) => ({ name, scope: 'any' })),
@@ -122,8 +126,8 @@ export default function ProjectArchive({
 }: {
   active: boolean;
   access?: { create: boolean; download: boolean };
-  seed?: { path: string; consume?: () => void };
-  recovery: { draft?: { rule: Rule; presetId: string; presetName: string; password: string; newName: string; seed?: { path: string } } };
+  seed?: ArchiveSeed;
+  recovery: { draft?: { rule: Rule; presetId: string; presetName: string; password: string; newName: string; seed?: ArchiveSeed } };
 }) {
   const confirm = useConfirmation();
   const admin = !!window.devkitProjectArchive,
@@ -236,7 +240,7 @@ export default function ProjectArchive({
       setPresetName('');
       setPassword('');
       setPreview(undefined);
-      setRule({ ...defaultRule(match.root), folder: match.folder });
+      setRule({ ...defaultRule(match.root, seed.level), folder: match.folder });
       setAuthorizationPath(undefined);
     })();
   }, [active, admin, allowReplace, seed, state]);
@@ -286,9 +290,9 @@ export default function ProjectArchive({
       setBusy(false);
     }
   }
-  function newDraft(next?: Root) {
+  function newDraft(next?: Root, level?: number) {
     setChoosingPath(false);
-    setRule(defaultRule(next));
+    setRule(defaultRule(next, level));
     setPresetId('');
     setPresetName('');
     setPassword('');
@@ -767,6 +771,20 @@ export default function ProjectArchive({
                     <option value="tar.gz">tar.gz</option>
                   </select>
                 </label>
+                <label className="ar-field">
+                  压缩等级
+                  <select
+                    aria-label="压缩等级"
+                    value={rule.level ?? 6}
+                    onChange={(e) => update({ level: Number(e.target.value) })}
+                  >
+                    <option value={0}>仅打包 · 不压缩</option>
+                    <option value={1}>极速压缩 · 1 级</option>
+                    <option value={3}>快速压缩 · 3 级</option>
+                    <option value={6}>普通压缩 · 6 级（默认）</option>
+                    <option value={9}>极限压缩 · 9 级</option>
+                  </select>
+                </label>
                 {rule.mode === 'children' && (
                   <div className="ar-field">
                     成品数量
@@ -834,7 +852,7 @@ export default function ProjectArchive({
                   </button>
                 </div>
                 <div className="ar-tags">
-                  {rule.excludes.slice(0, 4).map((x) => (
+                  {rule.excludes.slice(-4).map((x) => (
                     <span key={x.name}>
                       {x.name}
                       {x.scope === 'first' && <small>首层</small>}
@@ -884,7 +902,7 @@ export default function ProjectArchive({
           added={(added) => {
             stateRead.current++;
             setState((s) => s && { ...s, roots: [...s.roots.filter((r) => r.id !== added.id), added] });
-            if (authorizationPath) newDraft(added);
+            if (authorizationPath) newDraft(added, lastSeed.current?.level);
             setAuthorizationPath(undefined);
             setNotice('文件夹已授权。');
           }}
@@ -1003,32 +1021,50 @@ export default function ProjectArchive({
           )}
           {panel === 'exclude' && (
             <div className="ar-excludes">
-              {rule.excludes.map((x, i) => (
-                <div className="archive-row" key={x.name}>
-                  <code>{x.name}</code>
-                  <select
-                    aria-label={x.name + ' 排除范围'}
-                    value={x.scope}
-                    onChange={(e) =>
-                      update({
-                        excludes: rule.excludes.map((r, k) =>
-                          k === i ? { ...r, scope: e.target.value as 'first' | 'any' } : r,
-                        ),
-                      })
-                    }
-                  >
-                    <option value="any">任意深度</option>
-                    <option value="first">仅项目第一层</option>
-                  </select>
-                  <button onClick={() => update({ excludes: rule.excludes.filter((_, k) => k !== i) })}>
-                    移除
-                  </button>
-                </div>
-              ))}
+              <strong>快捷添加</strong>
+              <div className="ar-tags ar-shortcuts">
+                {shortcuts.map(name => {
+                  const added = rule.excludes.some(item => item.name === name);
+                  return (
+                    <button key={name} disabled={added || rule.excludes.length >= 100}
+                      aria-label={(added ? '已添加 ' : '添加排除项 ') + name}
+                      onClick={() => update({ excludes: [...rule.excludes, { name, scope: 'any' }] })}>
+                      {added ? <Check /> : <Plus />}{name}
+                    </button>
+                  );
+                })}
+              </div>
+              <small>{rule.hidden ? '已忽略所有点目录，包括 .git 和 .gradle。'
+                : rule.excludes.some(item => item.name === '.git') ? '.git 已加入排除列表。' : '当前保留 .git，点击上方名称可添加排除项。'}</small>
+              <strong>排除列表 · {rule.excludes.length} / 100</strong>
+              <div className="ar-scroll ar-exclude-list">
+                {rule.excludes.map((x, i) => (
+                  <div className="archive-row" key={x.name}>
+                    <code>{x.name}</code>
+                    <select
+                      aria-label={x.name + ' 排除范围'}
+                      value={x.scope}
+                      onChange={(e) =>
+                        update({
+                          excludes: rule.excludes.map((r, k) =>
+                            k === i ? { ...r, scope: e.target.value as 'first' | 'any' } : r,
+                          ),
+                        })
+                      }
+                    >
+                      <option value="any">任意深度</option>
+                      <option value="first">仅项目第一层</option>
+                    </select>
+                    <button aria-label={'移除 ' + x.name} onClick={() => update({ excludes: rule.excludes.filter((_, k) => k !== i) })}>
+                      移除
+                    </button>
+                  </div>
+                ))}
+              </div>
               <div className="archive-row">
                 <input aria-label="排除名称" value={newName} onChange={(e) => setNewName(e.target.value)} />
                 <button
-                  disabled={!newName.trim() || rule.excludes.some((e) => e.name === newName.trim())}
+                  disabled={rule.excludes.length >= 100 || !newName.trim() || rule.excludes.some((e) => e.name === newName.trim())}
                   onClick={() => {
                     update({ excludes: [...rule.excludes, { name: newName.trim(), scope: 'any' }] });
                     setNewName('');
@@ -1048,7 +1084,7 @@ export default function ProjectArchive({
                     });
                   }}
                 />
-                递归忽略点目录
+                递归忽略点目录（包括 .git）
               </label>
               <label>
                 <input type="checkbox" checked={rule.env} onChange={(e) => update({ env: e.target.checked })} />

@@ -19,6 +19,9 @@ export type Job = {
   bytes: number;
   total: number;
   files: number;
+  processed?: number;
+  speed?: number;
+  remaining?: number;
   omitted: number;
   error?: string;
   saved?: string;
@@ -36,6 +39,12 @@ export type Preview = {
 };
 export const bytes = (n: number) =>
   n >= 1048576 ? (n / 1048576).toFixed(1) + ' MiB' : n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B';
+
+function duration(seconds: number) {
+  if (seconds < 60) return seconds + ' 秒';
+  const minutes = Math.ceil(seconds / 60);
+  return minutes < 60 ? minutes + ' 分钟' : Math.floor(minutes / 60) + ' 小时 ' + minutes % 60 + ' 分钟';
+}
 
 export function ArchiveSearch({
   label,
@@ -200,8 +209,8 @@ export function ArchiveJobs({
           </div>
           <div className="ar-stats">
             <div>
-              <small>源文件</small>
-              <strong>{job.files ?? 0}</strong>
+              <small>{job.processed === undefined ? '源文件' : '已处理 / 总文件'}</small>
+              <strong>{job.processed !== undefined && job.processed + ' / '}{job.files ?? 0}</strong>
             </div>
             <div>
               <small>处理大小</small>
@@ -213,10 +222,16 @@ export function ArchiveJobs({
             </div>
           </div>
           {!job.finished && (
-            <label>
-              已处理 {bytes(job.bytes)}{job.total ? ' / ' + bytes(job.total) : ''}
-              <progress max={Math.max(1, job.total || 0)} value={job.total ? job.bytes : undefined} />
-            </label>
+            <div className="ar-progress">
+              {job.status === '压缩中' && <>
+                <span>已处理 {bytes(job.bytes)} / {bytes(job.total)}</span>
+                {job.speed !== undefined && <span>{bytes(job.speed)}/s</span>}
+                <span>{job.remaining ? '压缩预计还需 ' + duration(job.remaining)
+                  : job.processed === job.files ? '正在写入成品' : '正在估算剩余时间'}</span>
+              </>}
+              <progress aria-label={job.status} max={job.total || job.files || 1}
+                value={job.status === '压缩中' ? (job.total ? job.bytes : job.processed) : undefined} />
+            </div>
           )}
           {job.error && <p role="alert">{job.error}</p>}
           {job.saved && (

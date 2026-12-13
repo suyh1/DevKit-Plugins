@@ -35,7 +35,12 @@ export async function openSource(root, protectedRoot, lan, signal, { openSharedF
     release = () => {};
   if (root.hostId) {
     const { client, platform } = await lan.archiveSftp(root.hostId);
-    release = () => client.destroy();
+    let released = false;
+    release = () => {
+      if (released) return;
+      released = true;
+      client.destroy();
+    };
     signal.addEventListener('abort', release, { once: true });
     try {
       signal.throwIfAborted();
@@ -50,8 +55,8 @@ export async function openSource(root, protectedRoot, lan, signal, { openSharedF
         read: async (p, expected) => {
           const handle = await sshCall(sftp, 'open', p, 'r');
           try {
-            const info = await sshCall(sftp, 'fstat', handle);
-            if (!info.isFile() || !same(metadata(info), expected) || (await io.canonical(p)) !== p)
+            const [info, canonical] = await Promise.all([sshCall(sftp, 'fstat', handle), io.canonical(p)]);
+            if (!info.isFile() || !same(metadata(info), expected) || canonical !== p)
               throw changed(p);
             return sftp.createReadStream(p, { handle, autoClose: true });
           } catch (error) {
@@ -69,10 +74,21 @@ export async function openSource(root, protectedRoot, lan, signal, { openSharedF
     base = root.path;
     io = {
       join: path.join,
-      stat: lstat,
+      stat: p => lstat(p, { bigint: true }),
       canonical: realpath,
       list: readdir,
-      read: async (p) => (await openSharedFile(p, protectedRoot)).handle.createReadStream(),
+      read: async (p, expected) => {
+        // The host already verifies the path on both sides of open. Compare the
+        // pinned handle to the scan, retaining the full inode and nanoseconds.
+        const { handle, info } = await openSharedFile(p, protectedRoot);
+        try {
+          if (!same(expected, metadata(info ?? await handle.stat({ bigint: true })))) throw changed(p);
+          return handle.createReadStream();
+        } catch (error) {
+          await handle.close();
+          throw error;
+        }
+      },
     };
   }
   const blocked = (p) => !root.hostId && isInside(protectedRoot, p);
@@ -101,7 +117,8 @@ export async function openSource(root, protectedRoot, lan, signal, { openSharedF
         (async function* () {
           const p = file(rel),
             label = rel.join('/');
-          if (!same(expected, await inspect(rel))) throw changed(label);
+          signal.throwIfAborted();
+          if (blocked(p) || (root.hostId && !same(expected, await inspect(rel)))) throw changed(label);
           const source = await io.read(p, expected);
           let size = 0;
           try {
@@ -130,15 +147,16 @@ const changed = (p) => new Error('来源发生变化或不是普通文件／目�
 function metadata(stat) {
   return {
     kind: stat.isDirectory() ? 'directory' : 'file',
-    size: stat.isFile() ? stat.size : 0,
-    mtime: stat.mtimeMs ?? (stat.mtime ?? 0) * 1000,
-    mode: stat.mode,
+    size: stat.isFile() ? Number(stat.size) : 0,
+    mtime: Number(stat.mtimeMs ?? (stat.mtime ?? 0) * 1000),
+    mtimeNs: stat.mtimeNs,
+    mode: Number(stat.mode),
     ino: stat.ino,
     dev: stat.dev,
   };
 }
 function same(a, b) {
-  return a.kind === b.kind && a.size === b.size && a.mtime === b.mtime && a.ino === b.ino && a.dev === b.dev;
+  return a.kind === b.kind && a.size === b.size && a.mtime === b.mtime && a.mtimeNs === b.mtimeNs && a.ino === b.ino && a.dev === b.dev;
 }
 
 export function archiveRule(value) {
@@ -152,6 +170,8 @@ export function archiveRule(value) {
     throw new Error('项目或排除规则过多。');
   if (!['zip', 'tar.gz'].includes(value.format) || !['current', 'children'].includes(value.mode))
     throw new Error('打包模式或格式无效。');
+  const level = value.level === undefined ? 6 : value.level;
+  if (![0, 1, 3, 6, 9].includes(level)) throw new Error('压缩等级无效。');
   const split = Number(value.splitMiB || 0);
   if (
     !Number.isInteger(split) ||
@@ -169,6 +189,7 @@ export function archiveRule(value) {
     projects: [...new Set(names.map(checkName))],
     separate: value.mode === 'children' && value.separate === true,
     format: value.format,
+    level,
     splitMiB: split,
     encrypt: value.encrypt === true,
     hidden: value.hidden === true,
@@ -193,15 +214,20 @@ export async function scanArchive(source, root, rule, check) {
     omitted++;
     if (skipped.length < 150) skipped.push({ name, reason });
   }
-  async function walk(rel, name, group, depth) {
+  async function inspectEntry(rel, depth) {
     check();
     if (++visited > 100_000 || depth > 64) throw new Error('超过 100000 项或 64 层，请缩小范围。');
     const leaf = rel.at(-1);
-    if (isArchiveOutput(leaf)) return skip(name, '打包成品');
+    if (isArchiveOutput(leaf)) return '打包成品';
     const deny = rule.excludes.some((e) => e.name === leaf && (e.scope === 'any' || depth === 1));
     if (depth > 0 && (deny || (rule.env && /^\.env(?:$|\.)/.test(leaf) && leaf !== '.env.example')))
-      return skip(name, '排除规则');
-    const info = await source.inspect(rel);
+      return '排除规则';
+    return source.inspect(rel);
+  }
+  async function walk(rel, name, group, depth, info) {
+    check();
+    if (typeof info === 'string') return skip(name, info);
+    const leaf = rel.at(-1);
     if (!['file', 'directory'].includes(info.kind)) return skip(name, '受保护目录、链接或特殊文件');
     if (info.kind === 'directory' && depth > 0 && leaf.startsWith('.') && rule.hidden) return skip(name, '点目录');
     checkName(name.split('/').at(-1));
@@ -214,23 +240,31 @@ export async function scanArchive(source, root, rule, check) {
       bytes += info.size;
       if (!Number.isSafeInteger(bytes) || bytes > 16 * 1024 ** 3) throw new Error('单次输入上限为 16 GiB。');
     } else {
-      for (const child of await source.list(rel)) {
-        if (/[\/\\\x00]/.test(child)) throw new Error('不支持的文件名：' + child);
-        await walk([...rel, child], name + '/' + child, group, depth + 1);
+      const children = await source.list(rel);
+      // Finish each batch before descending so nested folders cannot multiply concurrency.
+      for (let i = 0; i < children.length; i += 8) {
+        const batch = children.slice(i, i + 8).map(child => {
+          if (/[\/\\\x00]/.test(child)) throw new Error('不支持的文件名：' + child);
+          return [...rel, child];
+        });
+        const results = await Promise.all(batch.map(child => inspectEntry(child, depth + 1)));
+        for (const [index, child] of batch.entries())
+          await walk(child, name + '/' + child.at(-1), group, depth + 1, results[index]);
       }
     }
   }
   if (rule.mode === 'current') {
     const name = rule.folder.at(-1) || root.basename;
-    await walk(rule.folder, name, name, 0);
+    await walk(rule.folder, name, name, 0, await inspectEntry(rule.folder, 0));
   } else {
     if (!rule.projects.length) throw new Error('请至少选择一个项目。');
     for (const name of rule.projects) {
       if (rule.hidden && name.startsWith('.'))
         throw new Error('此项目已被排除：' + name);
       const rel = [...rule.folder, name];
-      if ((await source.inspect(rel)).kind !== 'directory') throw changed(name);
-      await walk(rel, name, name, 0);
+      const info = await inspectEntry(rel, 0);
+      if (info.kind !== 'directory') throw changed(name);
+      await walk(rel, name, name, 0, info);
     }
   }
   if (!files) throw new Error('所选项目没有可打包的普通文件。');

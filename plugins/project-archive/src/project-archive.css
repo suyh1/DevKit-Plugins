@@ -507,7 +507,20 @@
 .ar-results h2 { scroll-margin-block: 8rem; }
 .ar-result-controls { flex-wrap: wrap; margin-block: 8px; }
 .ar-result-controls label { flex: 1; margin: 0; min-width: 12rem; }
-.ar-results progress { display: block; width: 100%; }
+.ar-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ar-progress span:last-of-type { color: var(--muted); }
+.ar-results progress { display: block; width: 100%; accent-color: var(--accent); }
+.ar-results .ar-card-heading { flex-wrap: wrap; }
+.ar-results .ar-result-controls label { min-width: min(100%, 12rem); }
+.ar-results select { width: 100%; }
+.ar-results .ar-stats strong { font-size: clamp(14px, 2cqw, 20px); }
 .ar-results h3 { margin-block: 12px 4px; }
 .ar-status {
   display: inline-flex;
@@ -624,6 +637,10 @@
 .ar-excludes {
   gap: 7px;
 }
+.ar-exclude-list { max-height: min(30dvh, 16rem); min-width: 0; padding: 3px; }
+.ar-exclude-list:empty { display: none; }
+.project-archive .ar-shortcuts button { font: 13px var(--font-mono); padding-inline: 8px; }
+.ar-shortcuts svg { color: var(--accent); }
 .ar-excludes select {
   width: auto;
 }
@@ -660,6 +677,9 @@
   }
   .ar-excludes .archive-row {
     flex-wrap: wrap;
+  }
+  .ar-excludes .archive-row code {
+    flex-basis: 100%;
   }
 }
 

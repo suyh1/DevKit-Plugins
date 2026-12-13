@@ -8,9 +8,9 @@ import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { gunzipSync } from 'node:zlib';
 import { unpackTar } from 'modern-tar';
-import { ZipWriter, SplitDataWriter } from '@zip.js/zip.js';
+import { ZipWriter, SplitDataWriter, ZipReader, Uint8ArrayReader, Uint8ArrayWriter } from '@zip.js/zip.js';
 import { ZipFile } from 'yazl';
-import { remoteDirectory } from './server/archive-source.mjs';
+import { archiveRule, openSource, remoteDirectory, scanArchive } from './server/archive-source.mjs';
 import { saveArchiveOutput } from './server/archive-output.mjs';
 import { createProjectArchive } from './server/project-archive.mjs';
 import { randomUUID } from 'node:crypto';
@@ -24,7 +24,7 @@ test('portable folder names and remote paths', () => {
   assert.throws(() => remoteDirectory('/foo/../bar', 'linux'));
 });
 
-test('archives only approved files and refuses other visitors access to products', async t => {
+async function fixture(t, overrides = {}, lan) {
   const parent = await realpath(await mkdtemp(path.join(os.tmpdir(), 'devkit-project-archive-')));
   const config = path.join(parent, 'config');
   const source = path.join(parent, 'app');
@@ -33,7 +33,7 @@ test('archives only approved files and refuses other visitors access to products
   await writeFile(path.join(source, '.env'), 'secret');
   await writeFile(path.join(source, 'dist', 'ignored.js'), 'generated');
   await writeFile(path.join(source, 'main.js'), 'export default 1;');
-  const service = await createProjectArchive(config, undefined, {
+  const service = await createProjectArchive(config, lan, {
     configGroup: async (dir, name) => {
       const folder = path.join(dir, name);
       await mkdir(folder, { recursive: true });
@@ -42,12 +42,17 @@ test('archives only approved files and refuses other visitors access to products
     atomicFile: writeFile, localFileTimestamp: () => '20261212123000',
     isInside: (dir, file) => file === dir || file.startsWith(dir + path.sep),
     openSharedFile: async file => ({ handle: await open(file) }),
-    zip: { ZipFile, ZipWriter, SplitDataWriter },
+    zip: { ZipFile, ZipWriter, SplitDataWriter }, ...overrides,
   });
   t.onTestFinished(async () => {
     await service.close();
     await rm(parent, { recursive: true, force: true });
   });
+  return { service, source, config, parent };
+}
+
+test('archives only approved files and refuses other visitors access to products', async t => {
+  const { service, source, config } = await fixture(t);
   const visitor = { owner: 'visitor:one', create: true, download: true };
   await assert.rejects(service.request('add-root', { path: source }, visitor));
   await assert.rejects(service.request('add-root', { path: config }));
@@ -67,6 +72,185 @@ test('archives only approved files and refuses other visitors access to products
       assert.deepEqual(entries.map(item => item.header.name), ['app', 'app/main.js']);
     } else assert.equal(bytes.readUInt32LE(0), 0x04034b50);
   }
+});
+
+test('compression levels survive saved rules and preserve Git until explicitly excluded', async t => {
+  const { service, source, parent } = await fixture(t);
+  const { id: rootId } = await service.request('add-root', { path: source });
+  const rule = { rootId, mode: 'current', excludes: [], format: 'zip' };
+  const content = 'ref: refs/heads/main\n'.repeat(500);
+  await mkdir(path.join(source, '.git'));
+  await writeFile(path.join(source, '.git', 'HEAD'), content);
+  await writeFile(path.join(source, 'empty'), '');
+  await writeFile(path.join(source, 'large'), Buffer.alloc(300000, 97));
+  const saved = await service.request('create-preset', { ...rule, name: 'source' });
+  assert.equal(saved.rule.level, 6);
+  for (const level of [-1, 2, 10, '0', null, false])
+    await assert.rejects(service.request('preview', { ...rule, level }), /压缩等级/);
+  for (const level of [0, 1, 3, 6, 9]) {
+    await service.request('save-preset', { ...rule, level, id: saved.id, name: saved.name });
+    const preset = (await service.request('get')).presets[0];
+    assert.equal(preset.rule.level, level);
+    for (const options of [{}, { format: 'tar.gz' }, { encrypt: true, password: 'example-key', splitMiB: 1 }]) {
+      const { id } = await service.request('start', { ...preset.rule, ...options, requestId: randomUUID() });
+      await service.completion(id);
+      const job = await service.request('status', { id });
+      assert.equal(job.status, '完成', job.error);
+      assert.equal(job.processed, 5);
+      assert.equal(job.bytes, job.total);
+      const data = await buffer((await service.download({ id, name: job.products[0].name })).stream);
+      if (options.format === 'tar.gz') {
+        const entries = await unpackTar(gunzipSync(data));
+        assert.ok(entries.some(e => e.header.name === 'app/.git/HEAD'));
+        assert.equal(data.length > 300000, level === 0);
+      } else {
+        const reader = new ZipReader(new Uint8ArrayReader(data), { useWebWorkers: false });
+        const entries = await reader.getEntries();
+        const head = entries.find(e => e.filename === 'app/.git/HEAD');
+        assert.equal(head.compressionMethod, level === 0 ? 0 : 8);
+        assert.equal(Buffer.from(await head.getData(new Uint8ArrayWriter(), options)).toString(), content);
+        assert.ok(entries.some(e => e.filename === 'app/empty' && !e.uncompressedSize));
+        await reader.close();
+      }
+    }
+  }
+  const { id } = await service.request('start', { ...rule, excludes: [{ name: '.git', scope: 'any' }],
+    outputPath: parent, requestId: randomUUID() });
+  await service.completion(id);
+  const job = await service.request('status', { id });
+  assert.equal(job.status, '完成', job.error);
+  const reader = new ZipReader(new Uint8ArrayReader(await readFile(job.saved)));
+  assert.ok(!(await reader.getEntries()).some(e => e.filename.includes('/.git/')));
+  await reader.close();
+  await writeFile(job.saved, 'user edit');
+  assert.equal((await buffer((await service.download({ id, name: job.products[0].name })).stream)).length, job.products[0].size);
+});
+
+test('bounded scan and read-ahead keep order, close handles and reject changed files', async t => {
+  let active = 0, peak = 0, opened = 0;
+  const { service, source, config } = await fixture(t, {
+    openSharedFile: async file => {
+      peak = Math.max(peak, ++active);
+      await new Promise(resolve => setTimeout(resolve, 3));
+      const handle = await open(file);
+      opened++;
+      handle.once('close', () => { opened--; });
+      active--;
+      return { handle };
+    },
+  });
+  for (let i = 0; i < 20; i++) await writeFile(path.join(source, 'small-' + i), 'sample');
+  const root = await service.request('add-root', { path: source });
+  const rule = archiveRule({ rootId: root.id, format: 'zip', mode: 'current', excludes: [] });
+  const { id } = await service.request('start', { ...rule, requestId: randomUUID() });
+  await service.completion(id);
+  const job = await service.request('status', { id });
+  assert.equal(job.status, '完成', job.error);
+  assert.ok(peak > 1 && peak <= 4);
+  assert.equal(opened, 0);
+  const src = await openSource(root, config, null, new AbortController().signal, {
+    isInside: () => false, openSharedFile: async file => ({ handle: await open(file) }),
+  });
+  const { entries } = await scanArchive({ ...src, inspect: async rel => {
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setImmediate(resolve));
+    active--;
+    return src.inspect(rel);
+  } }, { basename: 'app' }, rule, () => {});
+  assert.equal(peak, 8);
+  const reader = new ZipReader(new Uint8ArrayReader(await buffer((await service.download({ id, name: job.products[0].name })).stream)));
+  assert.deepEqual((await reader.getEntries()).map(e => e.filename.replace(/\/$/, '')), entries.map(e => e.name));
+  await reader.close();
+  const entry = entries.find(e => e.name === 'app/main.js');
+  await writeFile(path.join(source, 'main.js'), 'different');
+  await assert.rejects(buffer(src.read(entry.rel, entry, () => {})), /来源发生变化/);
+  src.close();
+});
+
+test('failed prefetch never publishes partial archives and a failed save can be retried', async t => {
+  let fail = true, moveOutput;
+  const { service, source, parent } = await fixture(t, {
+    openSharedFile: async file => {
+      if (file.endsWith('main.js')) {
+        if (fail) throw new Error('unreadable file');
+        await moveOutput();
+      }
+      return { handle: await open(file) };
+    },
+  });
+  const { id: rootId } = await service.request('add-root', { path: source });
+  const start = async extra => {
+    const { id } = await service.request('start', {
+      rootId, format: 'zip', mode: 'current', excludes: [], requestId: randomUUID(), ...extra,
+    });
+    await service.completion(id);
+    return service.request('status', { id });
+  };
+  const failed = await start();
+  assert.equal(failed.status, '失败');
+  assert.match(failed.error, /unreadable file/);
+  assert.deepEqual(failed.products, []);
+  fail = false;
+  const outputPath = path.join(parent, 'saved');
+  await mkdir(outputPath);
+  const backup = outputPath + '-moved';
+  moveOutput = () => rename(outputPath, backup);
+  const unsaved = await start({ outputPath });
+  const { id } = unsaved;
+  assert.equal(unsaved.status, '保存失败');
+  await rename(backup, outputPath);
+  const result = await service.request('retry-output', { id });
+  assert.equal(result.status, '完成');
+  assert.equal((await stat(result.saved)).size, unsaved.products[0].size);
+});
+
+test('SFTP read-ahead reports progress and cancellation discards unfinished products', async t => {
+  let gate;
+  const waiting = Promise.withResolvers();
+  const names = Array.from({ length: 9 }, (_, index) => 'file' + index);
+  let clients = 0;
+  const info = name => ({
+    isFile: () => name !== '/src', isDirectory: () => name === '/src',
+    mtime: 1000000000, size: 1000, mode: 0o644,
+  });
+  const sftp = {
+    realpath: (p, cb) => cb(null, p),
+    readdir: (_, cb) => cb(null, names.map(filename => ({ filename }))),
+    lstat: (p, cb) => cb(null, info(p)),
+    fstat: (p, cb) => cb(null, info(p)),
+    open: (p, _mode, cb) => cb(null, p),
+    createReadStream: p => Readable.from((async function* () {
+      if (p.endsWith('4')) {
+        waiting.resolve();
+        await gate.promise;
+      }
+      yield Buffer.alloc(1000);
+    })()),
+  };
+  const lan = {
+    archiveHosts: () => [{ id: 'ssh', revision: 1, platform: 'linux', mode: 'ssh' }],
+    archiveSftp: async () => {
+      clients++;
+      return { platform: 'linux', client: { sftp: cb => cb(null, sftp), destroy() { clients--; gate?.resolve(); } } };
+    },
+  };
+  // Opening the root performs a separate connection check.
+  const { service } = await fixture(t, { sshCall }, lan);
+  const { id: rootId } = await service.request('add-root', { path: '/src', hostId: 'ssh' });
+  gate = Promise.withResolvers();
+  const { id } = await service.request('start', { rootId, mode: 'current', format: 'zip', excludes: [], requestId: randomUUID() });
+  await waiting.promise;
+  await new Promise(resolve => setTimeout(resolve, 550));
+  const status = await service.request('status', { id });
+  assert.equal(status.processed, 4);
+  assert.equal(status.bytes, 4000);
+  assert.ok(status.speed > 0 && status.remaining > 0);
+  await service.request('cancel', { id });
+  await service.completion(id);
+  const result = await service.request('status', { id });
+  assert.equal(result.status, '已取消');
+  assert.deepEqual(result.products, []);
+  assert.equal(clients, 0);
 });
 
 test('SFTP 保存整体分卷时不覆盖同名卷，分别打包保留项目名称', async t => {

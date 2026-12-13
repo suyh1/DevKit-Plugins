@@ -2,11 +2,56 @@ import { createWriteStream } from 'node:fs';
 import { rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { createTarPacker } from 'modern-tar';
 
-export async function writeArchive({ zip, source, entries, rule, password, directory, stem, signal, progress }) {
+// All three encoders consume files in archive order. Keep at most four small
+// files ahead of the encoder (1 MiB of payload), with large files streamed directly.
+function archiveReader(entries, source, signal, progress, check) {
+  const pending = new Map();
+  let next = 0;
+  function fill() {
+    while (next < entries.length && pending.size < 4) {
+      const entry = entries[next];
+      if (entry.size > 256 * 1024) break;
+      next++;
+      if (entry.kind === 'directory') continue;
+      check();
+      const task = buffer(source.read(entry.rel, entry, check));
+      task.catch(() => {}); // A later file can fail before the writer asks for it.
+      pending.set(entry, task);
+    }
+  }
+  return {
+    read(entry) {
+      return Readable.from((async function* () {
+        signal.throwIfAborted();
+        check();
+        fill();
+        const task = pending.get(entry);
+        if (task) {
+          const bytes = await task;
+          pending.delete(entry);
+          fill();
+          progress(bytes.length);
+          if (bytes.length) yield bytes;
+        } else {
+          // fill() stops at the next large file. Resume prefetch on the following read.
+          next++;
+          yield* source.read(entry.rel, entry, progress);
+        }
+        progress(0, true);
+      })(), { objectMode: false, signal });
+    },
+    drain: () => Promise.allSettled(pending.values()),
+  };
+}
+
+export async function writeArchive({ zip, source, entries, rule, password, directory, stem, signal, progress, check = () => {} }) {
+  const reader = archiveReader(entries, source, signal, progress, check);
+  const level = rule.level ?? 6;
   const { ZipFile, ZipWriter, SplitDataWriter } = zip;
   const paths = [],
     streams = [];
@@ -34,9 +79,9 @@ export async function writeArchive({ zip, source, entries, rule, password, direc
           const options = { mode: entry.mode & 0xffff, mtime: new Date(entry.mtime) };
           if (entry.kind === 'directory') archive.addEmptyDirectory(entry.name, options);
           else
-            archive.addReadStreamLazy(entry.name, { ...options, size: entry.size }, (callback) => {
+            archive.addReadStreamLazy(entry.name, { ...options, size: entry.size, compressionLevel: level }, (callback) => {
               if (signal.aborted || archive.outputStream.destroyed) return callback(new Error('打包已中断。'));
-              current = source.read(entry.rel, entry, progress);
+              current = reader.read(entry);
               current.once('error', (error) => archive.outputStream.destroy(error));
               callback(null, current);
             });
@@ -54,14 +99,14 @@ export async function writeArchive({ zip, source, entries, rule, password, direc
         : Writable.toWeb(destination(stem + '.zip'));
       const writer = new ZipWriter(sink, {
         useWebWorkers: false,
-        level: 6,
+        level,
         bufferedWrite: false,
         ...(rule.encrypt ? { password, encryptionStrength: 3 } : {}),
       });
       for (const entry of entries) {
         signal.throwIfAborted();
         const directory = entry.kind === 'directory';
-        const stream = directory ? undefined : source.read(entry.rel, entry, progress);
+        const stream = directory ? undefined : reader.read(entry);
         try {
           await writer.add(entry.name, stream && Readable.toWeb(stream), {
             directory,
@@ -82,7 +127,7 @@ export async function writeArchive({ zip, source, entries, rule, password, direc
       }
     } else {
       const pack = createTarPacker();
-      const finished = pipeline(Readable.fromWeb(pack.readable), createGzip(), destination(stem + '.tar.gz'), {
+      const finished = pipeline(Readable.fromWeb(pack.readable), createGzip({ level }), destination(stem + '.tar.gz'), {
         signal,
       });
       finished.catch(() => {});
@@ -97,7 +142,7 @@ export async function writeArchive({ zip, source, entries, rule, password, direc
             mtime: new Date(entry.mtime),
           });
           if (entry.kind === 'directory') await sink.close();
-          else await pipeline(source.read(entry.rel, entry, progress), Writable.fromWeb(sink), { signal });
+          else await pipeline(reader.read(entry), Writable.fromWeb(sink), { signal });
         }
         pack.controller.finalize();
         await finished;
@@ -112,5 +157,6 @@ export async function writeArchive({ zip, source, entries, rule, password, direc
     );
   } finally {
     for (const stream of streams) stream.destroy();
+    await reader.drain();
   }
 }

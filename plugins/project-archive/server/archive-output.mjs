@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { constants, createWriteStream } from 'node:fs';
+import { constants, createReadStream, createWriteStream } from 'node:fs';
 import { copyFile, link, lstat, mkdir, realpath, rm, rmdir, unlink } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { randomUUID } from 'node:crypto';
@@ -23,7 +23,10 @@ async function saveOutput(base, layout, products, openProduct, io, signal) {
   try {
     for (const [index, product] of products.entries()) {
       signal.throwIfAborted();
-      await pipeline(await openProduct(product), io.write(staged[index]), { signal });
+      const input = await openProduct(product);
+      if (typeof input === 'string' && io.copy) await io.copy(input, staged[index]);
+      else await pipeline(typeof input === 'string' ? createReadStream(input) : input, io.write(staged[index]), { signal });
+      signal.throwIfAborted();
     }
     for (let attempt = 1; attempt <= 1000; attempt++) {
       signal.throwIfAborted();
@@ -66,6 +69,8 @@ export async function saveArchiveOutput(destination, layout, products, openProdu
     return saveOutput(base, layout, products, openProduct, {
       join: path.join,
       mkdir: target => mkdir(target, { mode: 0o700 }),
+      // Keep the saved copy independent of the downloadable product, even on the same volume.
+      copy: (from, to) => copyFile(from, to, constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE),
       write: target => createWriteStream(target, { flags: 'wx', mode: 0o600 }),
       publish: publishLocal,
       rollback: (_source, target) => unlink(target),

@@ -15,6 +15,20 @@ const desktop = { admin: true, owner: 'desktop', create: true, download: true };
 const denied = () => {
   throw Object.assign(new Error('没有此项权限或资源已失效。'), { status: 403 });
 };
+function throughput(j) {
+  if (j.status !== '压缩中' || !j.samples?.length) return {};
+  const now = performance.now();
+  const sample = j.samples.find(item => now - item.time <= 5000);
+  if (!sample) return { speed: 0 };
+  const { time, bytes, files } = sample;
+  const elapsed = (now - time) / 1000;
+  if (elapsed < 0.5) return {};
+  const speed = Math.round((j.bytes - bytes) / elapsed);
+  const rate = (j.processed - files) / elapsed;
+  const seconds = speed && j.total > j.bytes ? (j.total - j.bytes) / speed
+    : rate && j.files > j.processed ? (j.files - j.processed) / rate : undefined;
+  return { speed, remaining: seconds && Math.ceil(seconds) };
+}
 const publicJob = (j, admin = true) => ({
   id: j.id,
   rootId: j.rootId,
@@ -23,6 +37,10 @@ const publicJob = (j, admin = true) => ({
   bytes: j.bytes,
   total: j.total,
   files: j.files,
+  processed: j.processed,
+  speed: j.speed,
+  remaining: j.remaining,
+  ...throughput(j),
   omitted: j.omitted,
   products: j.products,
   saved: j.saved && (admin ? j.saved : '规则设置的保存目录'),
@@ -197,6 +215,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       name: p.name,
       editable: p.owner === owner,
       rule: {
+        level: 6,
         ...p.rule,
         saveOutput: !!p.destination,
         outputPath: ctx.admin ? p.destination?.output || '' : '',
@@ -303,6 +322,9 @@ export async function createProjectArchive(directory, lan, bindings) {
             bytes: r.bytes,
             total: r.total,
             files: r.files,
+            processed: r.processed,
+            speed: r.speed,
+            remaining: r.remaining,
             omitted: r.omitted,
             status: r.status,
           });
@@ -349,6 +371,8 @@ export async function createProjectArchive(directory, lan, bindings) {
           groups.get(key).push(entry);
         }
         const products = [];
+        j.processed = 0;
+        j.samples = [{ time: performance.now(), bytes: 0, files: 0 }];
         for (const [name, entries] of groups) {
           check();
           products.push(
@@ -361,9 +385,16 @@ export async function createProjectArchive(directory, lan, bindings) {
               directory: staging,
               stem: rule.separate ? checkName(name) : j.outputName,
               signal,
-              progress: (n) => {
+              check,
+              progress: (n, complete) => {
                 check();
                 j.bytes += n;
+                if (complete) j.processed++;
+                const time = performance.now();
+                if (time - j.samples.at(-1).time >= 500) {
+                  j.samples.push({ time, bytes: j.bytes, files: j.processed });
+                  if (j.samples.length > 10) j.samples.shift();
+                }
               },
             })),
           );
@@ -391,6 +422,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       }
     } finally {
       source?.close();
+      delete j.samples;
       j.finished = Date.now();
       await rm(staging, { recursive: true, force: true });
       if (j.products.length && !j.remoteId) await persistJob(j);
@@ -413,7 +445,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       products,
       peer
         ? async (item) => Readable.fromWeb(await peer.archiveDownload({ id: j.remoteId, name: item.sourceName }, signal))
-        : (item) => createReadStream(path.join(storage, j.id, item.sourceName)),
+        : (item) => path.join(storage, j.id, item.sourceName),
       lan,
       signal,
       sshCall,
