@@ -1,0 +1,427 @@
+{
+  "before": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "18a41fadebeb12cd95c11e34f9c2f79e5351112f18dea52a8cff4e086cf04f97"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "33fcaeea48de4cf3b118e94f858d7f74ff4b000c9a2752802dc2c520f00e5103"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "3a2c8e6fb270eb06cedcfaf028442988e2ea5bb84f1e79d25a5f31d7db5bd45a"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "c39a0d5c50563660a5a86f595cdc7cbd5ef5b6d8f2dc950be259b9537741d258"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "82ee16ac132151bae23090fcfb2be2cb2b3546adf1b675e1cc9fc47e075b0d51"
+    }
+  ],
+  "installs": [
+    {
+      "id": "proof-ad59b0e2d2064395b16a2a8ed46cf9eb",
+      "version": "1.0.0",
+      "sha256": "15c340603136c77cc5372087aa717158841938719b7346e3b09a1c78f84bc447"
+    },
+    {
+      "id": "probe-b9c931403b2e4b4cae86ccacc0bfb7b1",
+      "version": "1.0.0",
+      "sha256": "48176c5900c28e97a32a5a45709fce88c8b8ee7dc3adc760c46a2aba7508a89f"
+    },
+    {
+      "id": "mock-data",
+      "version": "1.2.0",
+      "sha256": "2d04e6ee270cfd95f1277c1eff342943c2393e39231c19088ed89d81c85a7fc9"
+    },
+    {
+      "id": "mock-data",
+      "version": "9.0.0",
+      "sha256": "87380398eb743b26d6ce76c38f494856a7483e291690c99a9867d45716cbba7d"
+    },
+    {
+      "id": "project-archive",
+      "version": "1.2.0",
+      "sha256": "2c8efda7767cc452e499ed86b3dc7670b25610242c9da0077a014395294b6449"
+    },
+    {
+      "id": "project-archive",
+      "version": "9.0.0",
+      "sha256": "9b4c399efc7d13b5f881edb9c5be207d8aaa59be5c2f7311b4933dc0d5cbc9da"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "1.0.0",
+      "sha256": "2c4e126a12b5cb1fdf541b79d97a55e0e3f0a389bc7add8107b0f083f67579e6"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "9.0.0",
+      "sha256": "5746af802b20878acdd0a983577230a758c0445fbed9637662542e21b09f55ee"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "1.0.0",
+      "sha256": "db0ac2c4b5034c51f89b05be4dd7bc602c99ad7334b4d51ea783aabc2aad0cf7"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "9.0.0",
+      "sha256": "d52e137e3dbf56273d0381dbf302c20c3031c2a3fd3d477148c9320edbbbdfe6"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "1.0.0",
+      "sha256": "fab7a532950afdec2d3497d894842a8146b9bf2deb2a0938e8df1ae1d206a07f"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "9.0.0",
+      "sha256": "966283e7e197e08d25e2064f54558d0801f25d351bc2532e5365a70e2579dd54"
+    },
+    {
+      "id": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f"
+    },
+    {
+      "id": "theme-glass",
+      "version": "9.0.0",
+      "sha256": "37c73fd631c078a39230d69b565dc72d86abc181bcaaa483a4da8ee20b2b4d3f"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "1.0.0",
+      "sha256": "d38ef9c156459504e80f23dd7311fb28a70db5c48b9a5880efb59b92c28536c1"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "9.0.0",
+      "sha256": "27d88a675b5859ca144eb253369bebaac47862a5120a5aa6beae57cfdcae3b53"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "1.0.0",
+      "sha256": "2b22642215e317ea79476250beac0d3084d4c39aa492fad3f707aa2a5b2c2010"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "9.0.0",
+      "sha256": "b38dc4da98fdde7509d4830bc78e1af3acad41b5640ad12e379338ee77e4b1f7"
+    },
+    {
+      "id": "theme-nord",
+      "version": "1.0.0",
+      "sha256": "fcca05e511576a9013f692ad7c850e9d2a85213a58fab9578763e120b7c70460"
+    },
+    {
+      "id": "theme-nord",
+      "version": "9.0.0",
+      "sha256": "a401332e1ce771156aac024238e926c6c25d362816eeb827484bcaf61641c438"
+    },
+    {
+      "id": "theme-organic",
+      "version": "1.0.0",
+      "sha256": "f255f4eebcfdaaaf3821793ea2e2b6dc4d94aa6d72a249c5785844d16a3d4802"
+    },
+    {
+      "id": "theme-organic",
+      "version": "9.0.0",
+      "sha256": "b0c66903f9ec7dd07124b53659de6228ae5813ccb6cd306b442afac44a4dc2b4"
+    },
+    {
+      "id": "theme-retro",
+      "version": "1.0.0",
+      "sha256": "ecdb691b68f02b0d054570f83ca18202ff7c43fcd0ae30f2a776a2107876ac23"
+    },
+    {
+      "id": "theme-retro",
+      "version": "9.0.0",
+      "sha256": "0d15848a3b84c74e159962dad83fda06313368f5214b87f6161d9b14d9270423"
+    },
+    {
+      "id": "theme-soft",
+      "version": "1.0.0",
+      "sha256": "f3fa0447459263c5738177c9c98340e06d078e26e64170c968861a8a8e95c7ff"
+    },
+    {
+      "id": "theme-soft",
+      "version": "9.0.0",
+      "sha256": "d07fd920ccacd9eeb05f1f778d8dc8164a7667c5de6f87c5599a266ba720e617"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "1.0.0",
+      "sha256": "ce9391de3757389f241cbf5e0588a5e180e9d248db5479d7f2ebbf73215b8f08"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "9.0.0",
+      "sha256": "a423bbab5c7ed345f1157c0318608b620a97e03872b1c894f1db903c0fb24e0e"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "1.0.0",
+      "sha256": "7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "9.0.0",
+      "sha256": "1a92af45f31284f32d598fac373aeb60bbeafeaff515e3ed9b47e9cda373b8ed"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "1.0.0",
+      "sha256": "9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "9.0.0",
+      "sha256": "17028e1068dad8746cc4bff19cee8f20df2928ff5d3d705116daeee97997f618"
+    }
+  ],
+  "audit": [
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "success",
+    "denied-or-failed"
+  ],
+  "portal": [
+    [
+      "probe-b9c931403b2e4b4cae86ccacc0bfb7b1-panel",
+      "command",
+      "abcabc"
+    ],
+    [
+      "probe-b9c931403b2e4b4cae86ccacc0bfb7b1-panel",
+      "denied",
+      403
+    ],
+    [
+      "probe-b9c931403b2e4b4cae86ccacc0bfb7b1-panel",
+      "granted",
+      200
+    ],
+    [
+      "start",
+      200
+    ],
+    [
+      "denied",
+      "1360 and 390"
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "download",
+      200
+    ],
+    [
+      "remove-output",
+      401
+    ],
+    [
+      "probe-b9c931403b2e4b4cae86ccacc0bfb7b1-panel",
+      "granted",
+      200
+    ],
+    [
+      "granted",
+      "1360 and 390"
+    ],
+    [
+      "other-owner",
+      403
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "remove-output",
+      401
+    ],
+    [
+      "probe-b9c931403b2e4b4cae86ccacc0bfb7b1-panel",
+      "denied",
+      403
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "probe-b9c931403b2e4b4cae86ccacc0bfb7b1-panel",
+      "granted",
+      200
+    ],
+    [
+      "remove-output",
+      200
+    ],
+    [
+      "start",
+      200
+    ],
+    [
+      "confirm",
+      "1360 and 390"
+    ],
+    [
+      "confirmed-delete",
+      403
+    ]
+  ],
+  "visual": [
+    {
+      "id": "theme-brutalist",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "2c4e126a12b5cb1fdf541b79d97a55e0e3f0a389bc7add8107b0f083f67579e6"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "db0ac2c4b5034c51f89b05be4dd7bc602c99ad7334b4d51ea783aabc2aad0cf7"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "fab7a532950afdec2d3497d894842a8146b9bf2deb2a0938e8df1ae1d206a07f"
+    },
+    {
+      "id": "theme-glass",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "48c2f51e1842752e0ccd647d9d108c806675daf37678c1ae0256dd804074de5f"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "d38ef9c156459504e80f23dd7311fb28a70db5c48b9a5880efb59b92c28536c1"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "2b22642215e317ea79476250beac0d3084d4c39aa492fad3f707aa2a5b2c2010"
+    },
+    {
+      "id": "theme-nord",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "fcca05e511576a9013f692ad7c850e9d2a85213a58fab9578763e120b7c70460"
+    },
+    {
+      "id": "theme-organic",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "f255f4eebcfdaaaf3821793ea2e2b6dc4d94aa6d72a249c5785844d16a3d4802"
+    },
+    {
+      "id": "theme-retro",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "ecdb691b68f02b0d054570f83ca18202ff7c43fcd0ae30f2a776a2107876ac23"
+    },
+    {
+      "id": "theme-soft",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "f3fa0447459263c5738177c9c98340e06d078e26e64170c968861a8a8e95c7ff"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "ce9391de3757389f241cbf5e0588a5e180e9d248db5479d7f2ebbf73215b8f08"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "7676f388d294aafb6dc4ce57db5a1a4346bb9c85c2a52f763db98926af2beb55"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "9e28acd5ab9d9ff60ad2ccb05a49b055af3e902cbac9a05d3560d153942064c9"
+    }
+  ],
+  "taxonomy": {
+    "classifications": [
+      {
+        "category": "trial.renamed",
+        "key": "suyh1/proof-ad59b0e2d2064395b16a2a8ed46cf9eb/tools/proof-ad59b0e2d2064395b16a2a8ed46cf9eb"
+      },
+      {
+        "category": "trial.repeat",
+        "key": "suyh1/proof-ad59b0e2d2064395b16a2a8ed46cf9eb/tools/proof-ad59b0e2d2064395b16a2a8ed46cf9eb"
+      },
+      {
+        "category": "trial.old",
+        "key": "suyh1/proof-ad59b0e2d2064395b16a2a8ed46cf9eb/tools/proof-ad59b0e2d2064395b16a2a8ed46cf9eb"
+      },
+      {
+        "category": "trial.merged",
+        "key": "suyh1/proof-ad59b0e2d2064395b16a2a8ed46cf9eb/tools/proof-ad59b0e2d2064395b16a2a8ed46cf9eb"
+      }
+    ],
+    "outcomes": [
+      "denied-or-failed",
+      "denied-or-failed",
+      "denied-or-failed",
+      "denied-or-failed"
+    ],
+    "disabledOnRefresh": true,
+    "rollback": "571882733331bddc2e1e6d7e1425cb680eda3c55ef9accf28c5098ae714e8dd2"
+  },
+  "after": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "18a41fadebeb12cd95c11e34f9c2f79e5351112f18dea52a8cff4e086cf04f97"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "33fcaeea48de4cf3b118e94f858d7f74ff4b000c9a2752802dc2c520f00e5103"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "3a2c8e6fb270eb06cedcfaf028442988e2ea5bb84f1e79d25a5f31d7db5bd45a"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "c39a0d5c50563660a5a86f595cdc7cbd5ef5b6d8f2dc950be259b9537741d258"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "82ee16ac132151bae23090fcfb2be2cb2b3546adf1b675e1cc9fc47e075b0d51"
+    }
+  ]
+}
