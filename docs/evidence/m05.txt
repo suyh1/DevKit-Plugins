@@ -1,0 +1,143 @@
+临时宿主已启用 excel@1.2.0  SHA-256 f65db1a092275f4c96636336632498464c767c968b2f6f00d284c71508160159
+临时宿主已启用 font-inspector@1.2.0  SHA-256 3546619108cc573e37df14668298a3c38f1ae818ece0222d652af30455cf16b5
+临时宿主已启用 parquet@1.2.0  SHA-256 2927e74b431c076fa814785993306e6ea10a7b7a75d77257088ac4aa6fee8cac
+临时宿主已启用 sqlite-viewer@1.2.0  SHA-256 424de66c5968bac7dbffd68839d6c2046bf5bcc5c3a7c385a355bdf520ea57c1
+临时宿主已启用 mermaid@1.2.0  SHA-256 5d572f94963bc45f7b96c83107bbb1c822a75ee92360b7eaa2251984855e2809
+临时宿主已启用 code-format@1.2.0  SHA-256 c7bed818560d0b013bbb5e311b411eee97877da03c36c4cad62c04b728b5068c
+临时宿主已启用 image-tools@1.2.0  SHA-256 85b78d83666ff0e791ab81d83f58a8bc4812be4368f0846f726e614ca8b53e7f
+临时宿主已启用 svg-optimizer@1.2.0  SHA-256 39d3882526f5705714777e0c3d15e8e9f955a8a0bee11c00db9307fad2f42990
+临时宿主已启用 frontend-performance@1.2.0  SHA-256 ca15f380b6eed9ffe9866fc354eaf0d7f309c1b0650d759ccf6f80c48f85d691
+临时宿主已启用 geography@1.2.0  SHA-256 7c3b5a8fcd36959a18a77926ff01dc9244c02730b3560f9ee79f7e448dd16cd0
+临时宿主已启用 incident-blackbox@1.2.0  SHA-256 9f9d72bf1c0eb1445eb14b9e796902d36905fc02a385a720d4d1ca6a39304ea5
+临时宿主已启用 java-diagnostics@1.2.0  SHA-256 89b806d36d5045698d43a6031871eca8b59b3ded0d846c599b7f8fa917cad039
+临时宿主已启用 sql-analysis@1.2.0  SHA-256 930418d1ea749ff248293ef3dd4f6e2242eda05acad54e1754da49cf35e001f8
+临时宿主已启用 fleet-radar@1.2.0  SHA-256 b26b768dced271dae5eec65bc881249e75efe6cf7813a0966ded793560885de2
+临时宿主已启用 protobuf@1.2.0  SHA-256 984f59f503c7d77db6b818a081ec487d05fec9c42fc7dd706a49824f46a81ec7
+临时宿主已启用 protocol-lab@1.2.0  SHA-256 057e0845d85aed91ea2ecb8ca7e419b7fab32dea663be149ed131c81aba884ba
+临时宿主已启用 traffic-proxy@1.2.0  SHA-256 68ee7c91a7e31b3bd2e2ef960b89c0d54a47006d51b95e2c9b0fe20b51c0c2f1
+临时宿主已启用 relay@1.2.0  SHA-256 722faac76ffd47d32c883bbb7e8ca63ac160a3a3dfeb6d2199eafdffb24e02bc
+临时宿主已启用 audit-release@1.2.0  SHA-256 d0ad3fb75de399ef7a703f49fc089f20e4977a184837c54f8e340158f2543f39
+临时宿主已启用 db-workbench@1.2.0  SHA-256 21a767b84bfcc78272368848c8ded12c155505d32caf1c9d76383f7d5ba868d8
+临时宿主已启用 documents@1.2.0  SHA-256 99cfe64cf7bb68521749910de7f37b123d4302275151f19ead75621ad4318551
+临时宿主已启用 git@1.2.0  SHA-256 cdd55ed68a78da05a9d065b91af83006c134764d20d99e3b62e003ca3dedc9f2
+临时宿主已启用 project-todos@1.2.0  SHA-256 63a4277876bd40b0e2a362ca18c1be0f74a63ccd6fea0fd925c5cc6f8a463db0
+临时宿主已启用 whiteboard@1.2.0  SHA-256 10500c75df0011e6074907ec90cffbd8b4087d1d85aab91e5dc192602d33f2cf
+临时宿主已启用 containers@1.2.0  SHA-256 95e7d33558a215615f0b155a9e5e9a38bc9a5c5393cd01f9b69cc7c469adbd6d
+临时宿主已启用 cron-jobs@1.2.0  SHA-256 611521e9172e83a8b7a73d064923d2cae1a036f451b97f5469b8ddd5eae1e5e2
+临时宿主已启用 runbooks@1.2.0  SHA-256 2aabf5de75de46e12f300f7cb64c236e34a50cb09a63e85d1f2208d83c765c17
+临时宿主已启用 env-vault@1.2.0  SHA-256 0a94aaa3a70df75e5baffc300119711be78eefd653173c38c510e6b515f3662c
+excel · 已导入并核对 SHA-256 f65db1a092275f4c96636336632498464c767c968b2f6f00d284c71508160159
+font-inspector · 已导入并核对 SHA-256 3546619108cc573e37df14668298a3c38f1ae818ece0222d652af30455cf16b5
+parquet · 已导入并核对 SHA-256 2927e74b431c076fa814785993306e6ea10a7b7a75d77257088ac4aa6fee8cac
+sqlite-viewer · 已导入并核对 SHA-256 424de66c5968bac7dbffd68839d6c2046bf5bcc5c3a7c385a355bdf520ea57c1
+mermaid · 已导入并核对 SHA-256 5d572f94963bc45f7b96c83107bbb1c822a75ee92360b7eaa2251984855e2809
+code-format · 已导入并核对 SHA-256 c7bed818560d0b013bbb5e311b411eee97877da03c36c4cad62c04b728b5068c
+image-tools · 已导入并核对 SHA-256 85b78d83666ff0e791ab81d83f58a8bc4812be4368f0846f726e614ca8b53e7f
+svg-optimizer · 已导入并核对 SHA-256 39d3882526f5705714777e0c3d15e8e9f955a8a0bee11c00db9307fad2f42990
+frontend-performance · 已导入并核对 SHA-256 ca15f380b6eed9ffe9866fc354eaf0d7f309c1b0650d759ccf6f80c48f85d691
+geography · 已导入并核对 SHA-256 7c3b5a8fcd36959a18a77926ff01dc9244c02730b3560f9ee79f7e448dd16cd0
+incident-blackbox · 已导入并核对 SHA-256 9f9d72bf1c0eb1445eb14b9e796902d36905fc02a385a720d4d1ca6a39304ea5
+java-diagnostics · 已导入并核对 SHA-256 89b806d36d5045698d43a6031871eca8b59b3ded0d846c599b7f8fa917cad039
+sql-analysis · 已导入并核对 SHA-256 930418d1ea749ff248293ef3dd4f6e2242eda05acad54e1754da49cf35e001f8
+fleet-radar · 已导入并核对 SHA-256 b26b768dced271dae5eec65bc881249e75efe6cf7813a0966ded793560885de2
+protobuf · 已导入并核对 SHA-256 984f59f503c7d77db6b818a081ec487d05fec9c42fc7dd706a49824f46a81ec7
+protocol-lab · 已导入并核对 SHA-256 057e0845d85aed91ea2ecb8ca7e419b7fab32dea663be149ed131c81aba884ba
+traffic-proxy · 已导入并核对 SHA-256 68ee7c91a7e31b3bd2e2ef960b89c0d54a47006d51b95e2c9b0fe20b51c0c2f1
+relay · 已导入并核对 SHA-256 722faac76ffd47d32c883bbb7e8ca63ac160a3a3dfeb6d2199eafdffb24e02bc
+audit-release · 已导入并核对 SHA-256 d0ad3fb75de399ef7a703f49fc089f20e4977a184837c54f8e340158f2543f39
+db-workbench · 已导入并核对 SHA-256 21a767b84bfcc78272368848c8ded12c155505d32caf1c9d76383f7d5ba868d8
+documents · 已导入并核对 SHA-256 99cfe64cf7bb68521749910de7f37b123d4302275151f19ead75621ad4318551
+git · 已导入并核对 SHA-256 cdd55ed68a78da05a9d065b91af83006c134764d20d99e3b62e003ca3dedc9f2
+project-todos · 已导入并核对 SHA-256 63a4277876bd40b0e2a362ca18c1be0f74a63ccd6fea0fd925c5cc6f8a463db0
+whiteboard · 已导入并核对 SHA-256 10500c75df0011e6074907ec90cffbd8b4087d1d85aab91e5dc192602d33f2cf
+containers · 已导入并核对 SHA-256 95e7d33558a215615f0b155a9e5e9a38bc9a5c5393cd01f9b69cc7c469adbd6d
+cron-jobs · 已导入并核对 SHA-256 611521e9172e83a8b7a73d064923d2cae1a036f451b97f5469b8ddd5eae1e5e2
+runbooks · 已导入并核对 SHA-256 2aabf5de75de46e12f300f7cb64c236e34a50cb09a63e85d1f2208d83c765c17
+env-vault · 已导入并核对 SHA-256 0a94aaa3a70df75e5baffc300119711be78eefd653173c38c510e6b515f3662c
+incident-blackbox · 已打开栏目「故障快照与复盘」
+incident-blackbox · 390px 和 1360px 下均可见且无横向溢出
+fleet-radar · 已打开栏目「多机环境基线比对」
+fleet-radar · 390px 和 1360px 下均可见且无横向溢出
+protocol-lab · 已打开栏目「网络协议调试」
+protocol-lab · 390px 和 1360px 下均可见且无横向溢出
+traffic-proxy · 已打开栏目「HTTP 代理与故障注入」
+traffic-proxy · 390px 和 1360px 下均可见且无横向溢出
+relay · 已打开栏目「跨网路由与隧道」
+relay · 390px 和 1360px 下均可见且无横向溢出
+audit-release · 已打开栏目「发布单与操作审计中心」
+audit-release · 390px 和 1360px 下均可见且无横向溢出
+db-workbench · 已打开栏目「数据库与缓存工作台」
+db-workbench · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「团队知识库」
+knowledge · 390px 和 1360px 下均可见且无横向溢出
+documents · 已打开栏目「开发文档管理」
+dev-docs · 390px 和 1360px 下均可见且无横向溢出
+git · 已打开栏目「Git 仓库管理」
+git · 390px 和 1360px 下均可见且无横向溢出
+project-todos · 已打开栏目「待办清单」
+project-todos · 390px 和 1360px 下均可见且无横向溢出
+whiteboard · 已打开栏目「截图协作白板」
+whiteboard · 390px 和 1360px 下均可见且无横向溢出
+containers · 已打开栏目「容器与 Compose 管理」
+containers · 390px 和 1360px 下均可见且无横向溢出
+cron-jobs · 已打开栏目「定时任务调度中心」
+cron-jobs · 390px 和 1360px 下均可见且无横向溢出
+runbooks · 已打开栏目「运维脚本库与参数化手册」
+runbooks · 390px 和 1360px 下均可见且无横向溢出
+env-vault · 已打开栏目「团队环境配置与密钥中心」
+env-vault · 390px 和 1360px 下均可见且无横向溢出
+excel-inspect · 已运行「Excel 工作簿检查」示例
+excel-inspect · 390px 和 1360px 下均可见且无横向溢出
+font-inspect · 已运行「字体文件检查器」示例
+font-inspect · 390px 和 1360px 下均可见且无横向溢出
+parquet-view · 已运行「Parquet 数据查看」示例
+parquet-view · 390px 和 1360px 下均可见且无横向溢出
+sqlite-inspect · 已运行「SQLite 数据库离线查看器」示例
+sqlite-inspect · 390px 和 1360px 下均可见且无横向溢出
+mermaid-diagram · 已运行「Mermaid 离线绘图」示例
+mermaid-diagram · 390px 和 1360px 下均可见且无横向溢出
+code-format · 已运行「前端代码格式化」示例
+code-format · 390px 和 1360px 下均可见且无横向溢出
+image-compress · 已运行「图片压缩对照」示例
+image-compress · 390px 和 1360px 下均可见且无横向溢出
+pixel-diff · 已运行「截图像素对比」示例
+pixel-diff · 390px 和 1360px 下均可见且无横向溢出
+favicon-kit · 已运行「站点图标包」示例
+favicon-kit · 390px 和 1360px 下均可见且无横向溢出
+svg-optimize · 已运行「SVG 图像优化」示例
+svg-optimize · 390px 和 1360px 下均可见且无横向溢出
+source-map · 已运行「Source Map 堆栈定位」示例
+source-map · 390px 和 1360px 下均可见且无横向溢出
+cpu-profile · 已运行「CPU 采样火焰图」示例
+cpu-profile · 390px 和 1360px 下均可见且无横向溢出
+bundle-size · 已运行「构建体积归因」示例
+bundle-size · 390px 和 1360px 下均可见且无横向溢出
+geo-coordinates · 已运行「经纬度工具」示例
+geo-coordinates · 390px 和 1360px 下均可见且无横向溢出
+coord-convert · 已运行「多坐标系离线转换」示例
+coord-convert · 390px 和 1360px 下均可见且无横向溢出
+geojson-map · 已运行「GeoJSON 离线地图」示例
+geojson-map · 390px 和 1360px 下均可见且无横向溢出
+thread-dump · 已运行「Java 线程栈分析」示例
+thread-dump · 390px 和 1360px 下均可见且无横向溢出
+gc-pauses · 已运行「GC 停顿时间线」示例
+gc-pauses · 390px 和 1360px 下均可见且无横向溢出
+jar-inspect · 已运行「JAR 内容检查」示例
+jar-inspect · 390px 和 1360px 下均可见且无横向溢出
+maven-path · 已运行「Maven 依赖来源」示例
+maven-path · 390px 和 1360px 下均可见且无横向溢出
+mybatis-sql · 已运行「MyBatis 日志还原 SQL」示例
+mybatis-sql · 390px 和 1360px 下均可见且无横向溢出
+pg-plan · 已运行「PostgreSQL 执行计划」示例
+pg-plan · 390px 和 1360px 下均可见且无横向溢出
+sql-dialect · 已运行「多数据库 SQL 方言转换」示例
+sql-dialect · 390px 和 1360px 下均可见且无横向溢出
+ddl-impact · 已运行「DDL 变更风险与锁表评估」示例
+ddl-impact · 390px 和 1360px 下均可见且无横向溢出
+proto-diff · 已运行「Protobuf 字段兼容性」示例
+proto-diff · 390px 和 1360px 下均可见且无横向溢出
+Navigation passed: category popovers, responsive menus, shared order dragging, scrolling, position selection, keyboard focus, persistence, cancel and reset.
+About DevKit passed: package metadata, real clipboard, desktop browser handler and narrow layout.
+Design smoke passed: light and dark palettes, semantic success, editor, projects, responsive themes, navigation, keyboard and reduced motion.
+Global sharing settings, file downloads, Todo shortcuts, nested subtasks, syntax and desktop/browser import, export and deletion passed.
+Desktop, portal and independent quick-link transfers, Mock response, shared canvas drawing and mobile layout passed.
