@@ -27,6 +27,15 @@ for (const item of validateCatalog({ schema, plugins, signature }, publicKey)) {
       item.id + ' on ' + platform);
   }
 }
+// These checks used to run against the host's bundled release index.
+assert.equal(plugins.filter(p=>p.kind==='driver').length,4);
+for (const plugin of plugins) {
+  for(const key of ['category','categoryName','categoryEn','name','nameEn','description','descriptionEn','icon'])
+    assert.ok(plugin[key], plugin.id+' '+key);
+}
+for(const target of Object.keys(targets))
+  assert.ok(plugins.some(p=>p.kind==='driver' && supportedPluginFor(p,target)),target);
+assert.throws(()=>validateCatalog({schema,signature,plugins:plugins.map((p,i)=>i?p:{...p,version:'99.0.0'})},publicKey),/签名/);
 const entry = plugins.find(item => item.id === 'frontend-performance');
 assert.ok(entry, 'Missing multi-tool contract fixture');
 for (const { name, valid, value } of toolContractCases(entry)) {
