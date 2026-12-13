@@ -56,5 +56,6 @@
         "ext": "svg"
       }
     }
-  ]
+  ],
+  "client": true
 }

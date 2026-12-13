@@ -10,10 +10,21 @@ import { byAnalysis } from '@host/src/analysis/catalog';
 import { largeReports } from '@host/src/analysis/large-reports';
 import { runAnalysis } from '@host/src/analysis/run';
 
+import { readFile } from 'node:fs/promises';
+import JSZip from 'jszip';
+import { toolBindings } from '@host/src/tool-bindings';
+import { setToolClients, toolClient } from '@host/src/tool-clients';
 import { syncDesktopEntries } from '@host/src/desktop-entries';
 
 const installed = catalog.plugins.flatMap(p=>(p.desktop??[]).filter(e=>e.group==='tools').map(e=>({...e,provider:p.id,declared:true})));
-syncDesktopEntries(installed,createPluginRegistry(catalog.plugins),catalog.plugins);
+const registered=createPluginRegistry(catalog.plugins);
+syncDesktopEntries(installed,registered,catalog.plugins);
+const clients=await Promise.all(catalog.plugins.filter(p=>p.kind==='tool'&&p.client).map(async p=>{
+  const zip=await JSZip.loadAsync(await readFile(new URL('../dist/'+p.filename,import.meta.url)),{checkCRC32:true});
+  const module=await import(/* @vite-ignore */ 'data:text/javascript;base64,'+await zip.file('client.js')!.async('base64'));
+  return [p.id,module.register(toolBindings)] as const;
+}));
+setToolClients(clients,registered.tools);
 
 it('exposes analysis tools only through their registered provider', () => {
   const providers = {
@@ -86,3 +97,39 @@ it('keeps separate Protobuf right-hand drafts and carries a successful payload i
     expect(hasUnsavedTask(editTask({ ...edited, saved: true }, { input: '[]' }))).toBe(true);
     expect(importWorkspace(workspaceSnapshot([edited, createTask('zip-inventory'), createTask('pixel-diff')], edited.id)).tasks.map(task => task.toolId)).toEqual(['json']);
   });
+
+it.each([
+  ['thread-dump','状态,数量,名称,锁,调用栈\nWAITING,1,pool-2,,read','pool-2'],
+  ['gc-pauses','编号,开始,结束,用时\n1,01,02,7','7 ms'],
+  ['pg-plan','路径,操作,表,时间,成本,估计,实际\n1,Scan,t,2,2,7,7','执行计划树'],
+  ['cpu-profile','起点 ms,耗时,调用栈\n0,2,read → foo','调用栈火焰图'],
+  ['svg-optimize','<svg/>','优化结果'],
+])('renders the shipped report for %s',(id,text,expected)=>{
+  const Report=toolClient(id)?.Report;
+  expect(Report).toBeDefined();
+  expect(renderToStaticMarkup(<Report text={text} source={text} options={{}}/>)).toContain(expected);
+});
+
+import {resultInputOptions} from '@host/src/tool-routing';
+import {developerPresentation} from '@host/src/tool-presentation';
+import {searchToolResults, searchTools} from '@host/src/discovery';
+import {defaultOptions} from '@host/src/tools';
+const run=(id:string,input:string,options={})=>transform(id,input,{...defaultOptions[id],...options});
+  it('keeps source, formatting options and previous results without the formatter plugin', async () => {
+    const options = { language: 'typescript', indent: '4', quotes: 'double' };
+    const input = 'const x:string="a"';
+    const task = { ...createTask('code-format', options.indent, input), options, output: 'const x: string = "a";\n', fileName: 'hello.ts' };
+    const restored = importWorkspace(workspaceSnapshot([task], task.id)).tasks[0];
+    expect(restored).toMatchObject({ toolId: 'code-format', input, options, fileName: task.fileName, output: task.output, status: 'stale' });
+    expect(developerPresentation(restored.toolId, restored.options)).toMatchObject({ input: 'typescript', output: 'typescript', extension: 'tsx' });
+    await expect(run('code-format', task.input, options)).rejects.toThrow('官方插件');
+    expect(await run('json', '{"id":9007199254740993}')).toBe('{\n  "id": 9007199254740993\n}');
+    expect(await run('text', 'hello world')).toBe('helloWorld');
+  });
+it('accepts source language hints for formatter destinations and handles misspellings',()=>{
+    expect(resultInputOptions('code-format', { language: 'scss' }, 'code-format', 'css')).toEqual({ language: 'scss' });
+    expect(resultInputOptions('html', { mode: 'decode' }, 'code-format', 'text')).toEqual({ language: 'html' });
+    expect(resultInputOptions('json-code', { language: 'ts' }, 'code-format', 'typescript')).toEqual({ language: 'typescript' });
+  expect(searchTools('prettier')[0].id).toBe('code-format');
+  expect(searchToolResults('pretier', [], [], null)[0].item.id).toBe('code-format');
+});

@@ -61,7 +61,13 @@
       "analysis": {
         "ext": "csv",
         "second": "异常堆栈",
-        "sampleTarget": "at main (app.js:1:1)\nat other (lib.js:2:4)"
+        "sampleTarget": "at main (app.js:1:1)\nat other (lib.js:2:4)",
+        "largeFile": true,
+        "table": {
+          "columns": 6,
+          "details": 1,
+          "label": "查看帧详情"
+        }
       }
     },
     {
@@ -90,7 +96,8 @@
               "采样时间线"
             ]
           ],
-          "default": "rank"
+          "default": "rank",
+          "area": "output"
         }
       ],
       "defaults": {},
@@ -102,7 +109,8 @@
       ],
       "icon": "Activity",
       "analysis": {
-        "ext": "csv"
+        "ext": "csv",
+        "largeFile": true
       }
     },
     {
@@ -131,7 +139,8 @@
               "产物"
             ]
           ],
-          "default": "package"
+          "default": "package",
+          "area": "output"
         }
       ],
       "defaults": {
@@ -147,8 +156,10 @@
       "analysis": {
         "ext": "csv",
         "second": "新版构建统计",
-        "sampleTarget": "{\"outputs\":{\"app.js\":{\"bytes\":120,\"inputs\":{\"src/app.ts\":{\"bytesInOutput\":120}}}}}"
+        "sampleTarget": "{\"outputs\":{\"app.js\":{\"bytes\":120,\"inputs\":{\"src/app.ts\":{\"bytesInOutput\":120}}}}}",
+        "largeFile": true
       }
     }
-  ]
+  ],
+  "client": true
 }

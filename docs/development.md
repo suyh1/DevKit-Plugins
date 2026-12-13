@@ -166,3 +166,9 @@ Workspace editors can accept the optional `draftSession` prop. The host keeps ed
 - Use `useInputSeed` for text from Overview. Components handling input themselves should call `seed.consume?.()` after receiving it so remounting cannot replay a cancelled selection.
 
 Run `node --test tests/workspace-draft.test.mjs tests/env-vault.test.mjs` to check replacement, revocation, saving and retry. Run `node scripts/smoke-portal.mjs --plugins-only` in the host checkout to verify slow connections, outages, reauthentication and plugin deactivation on the shared page.
+
+### Tool editors and reports
+
+Set analysis.ext, second and sampleTarget on a desktop tool to specify the export extension, second editor label and second sample. Enable large files with analysis.largeFile. The label, columns and details in analysis.table configure the table caption, visible columns and detail columns. Set field area to input, output or toolbar and use hideWhen to respond to another field in the same entry.
+
+Export a Report component and reportOptions(options) from the entry in client/index.ts tools. Report receives text, source and options. Return the new mode's draft options from changeOption(previous,key,value,result). Declare destinations for tool handoffs and map incoming parameters with receive on the recipient. Exercise disabled destinations, mode round trips, narrow views and sample exports.

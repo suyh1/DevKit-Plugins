@@ -190,3 +190,9 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 非外观包的构建器把实际文件列表写入签名字段 `assets.files`，插件在 `webAssets` 显式列出浏览器要加载的额外文件。不能公开服务端代码、原生模块、包元数据或包外路径。声明文件和解包结果不一致时拒绝安装。
 
 提供方可声明 `"provides":[{"id":"palette","version":3}]`。消费方通过 `"requires":[{"id":"palette","min":2,"max":3,"optional":false}]` 声明支持的整数接口版本闭区间。必需依赖缺失、冲突、版本不符或循环时不能激活。停用提供方前先停用必需的消费方。可选依赖使用 `"optional":true,"entries":["tools/preview"]`，仅引用本包次级工具或栏目。提供方暂不可用时，宿主隐藏这些入口并保留其标识，主功能照常工作。可用后自动恢复。
+
+### 工具编辑器和报告
+
+在 desktop 工具入口声明 analysis.ext、second 和 sampleTarget，提供导出后缀、第二个编辑区标题及其示例。analysis.largeFile 允许大文件模式。analysis.table 的 label、columns、details 分别设置表格名称、可见列数和明细列数。字段 area 选择 input、output 或 toolbar，hideWhen 根据同一入口的选项控制可见性。
+
+在 client/index.ts 的 tools 中按入口导出 Report 组件和 reportOptions(options)。组件收到 text、source、options。changeOption(previous,key,value,result) 返回含新模式草稿的选项。跨工具传递用 destinations 声明目标，由接收方 receive 选择参数。开发联调还应验证目标停用、模式往返、窄屏和示例导出。

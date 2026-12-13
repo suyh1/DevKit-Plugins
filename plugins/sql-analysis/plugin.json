@@ -131,7 +131,8 @@
               "SQLite"
             ]
           ],
-          "default": "mysql"
+          "default": "mysql",
+          "area": "input"
         },
         {
           "key": "targetDialect",
@@ -162,7 +163,8 @@
               "目标：SQLite"
             ]
           ],
-          "default": "dm8"
+          "default": "dm8",
+          "area": "output"
         }
       ],
       "defaults": {},
@@ -277,5 +279,6 @@
         "sampleTarget": "CREATE TABLE orders (\n  id BIGINT PRIMARY KEY,\n  amount VARCHAR(64),\n  user_id BIGINT\n);"
       }
     }
-  ]
+  ],
+  "client": true
 }

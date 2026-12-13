@@ -83,7 +83,8 @@
               "4 空格"
             ]
           ],
-          "default": "2"
+          "default": "2",
+          "area": "input"
         },
         {
           "key": "quotes",
@@ -98,7 +99,8 @@
               "双引号"
             ]
           ],
-          "default": "single"
+          "default": "single",
+          "area": "input"
         }
       ],
       "defaults": {},
@@ -124,5 +126,6 @@
         "Code Formatter"
       ]
     }
-  ]
+  ],
+  "client": true
 }

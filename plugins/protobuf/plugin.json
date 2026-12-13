@@ -68,7 +68,11 @@
         {
           "key": "messageType",
           "label": "消息全名（单个消息可留空）",
-          "default": ""
+          "default": "",
+          "hideWhen": {
+            "key": "mode",
+            "value": "diff"
+          }
         }
       ],
       "defaults": {
@@ -102,5 +106,6 @@
         "sampleTarget": "syntax=\"proto3\"; message User { bytes nickname=1; reserved 2; }"
       }
     }
-  ]
+  ],
+  "client": true
 }
