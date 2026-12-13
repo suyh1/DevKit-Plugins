@@ -196,3 +196,5 @@ Use sessionProfiles.tips for instructions. Display providers can set secondary.p
 Bind protocol slots to lan-hosts through portalAccess. Declare additional grants used by the session or its operations in permissions with a label, detail and risk. The host binds each grant to one publisher and logical plugin. See the [connection guide in Chinese](connections.zh-CN.md).
 
 Run `npm run test:services` with a prepared DevKit checkout in DEVKIT_HOST_REPO for service regressions. Use `npm run test:git` or `npm run test:archive` to select a suite. The live and privileged network fixtures belong on disposable CI runners.
+
+[Plugin guides](guides/README.md) describe package features, permissions and setup.
