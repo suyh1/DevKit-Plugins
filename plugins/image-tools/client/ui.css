@@ -39,3 +39,18 @@
 [data-file-tool="pixel-diff"] .file-source .file-drop-target { width:100%; min-height:44px; justify-content:flex-start; }
 [data-file-tool="pixel-diff"] .file-input-panel > small { color:var(--muted); }
 [data-file-tool="pixel-diff"] .file-selected, [data-file-tool="pixel-diff"] .file-meta { min-width:0; }
+
+/* Intrinsic widths of native selects, range controls and file names vary by platform. */
+:is([data-file-tool="image-compress"], [data-file-tool="pixel-diff"], [data-file-tool="favicon-kit"]) {
+  .file-layout > section, .file-source, .file-format, .file-output-panel > label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .file-layout > section > *, .file-selected, .file-meta, .file-name,
+  .file-options > *, .analysis-fields > label, .file-source > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  select, input[type="range"] { min-inline-size: 0; inline-size: 100%; max-inline-size: 100%; }
+  .file-output-panel > pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .image-compare-legend, .analysis-actions { flex-wrap: wrap; gap: 8px; }
+}
