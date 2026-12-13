@@ -41,6 +41,10 @@ jobs:
         run: npm run test:host
         env:
           DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
+      - name: Exercise the service and protocol contracts
+        run: npm run test:services
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
       - name: Run signed packages on an isolated desktop
         shell: bash
         working-directory: .devkit-host

@@ -20,7 +20,13 @@
     "docs:update": "node scripts/downloads.mjs",
     "docs:check": "node scripts/downloads.mjs --check",
     "test:docs": "npm run docs:check && node --test tests/downloads.test.mjs",
-    "audit:host": "node scripts/check-host-coupling.mjs --strict"
+    "audit:host": "node scripts/check-host-coupling.mjs --strict",
+    "test:services": "node --test --test-concurrency=2 tests/services/creative-workspaces.check.mjs tests/services/env-vault.check.mjs tests/services/fleet-radar.check.mjs tests/services/git-workflows.check.mjs tests/services/git-workspace.check.mjs tests/services/linux-manual.check.mjs tests/services/ops-workspaces.check.mjs tests/services/project-archive.check.mjs tests/services/relay-gateway-deployment.check.mjs tests/services/relay-gateway.check.mjs tests/services/relay.check.mjs tests/services/workspace-lease.check.mjs",
+    "test:live": "node --test --test-concurrency=2 tests/services/shared-services-live.check.mjs",
+    "test:archive": "node --test --test-concurrency=2 tests/services/project-archive.check.mjs",
+    "test:git": "node --test --test-concurrency=2 tests/services/git-workspace.check.mjs tests/services/git-workflows.check.mjs",
+    "test:network": "node --test --test-concurrency=2 tests/services/relay-gateway-deployment.check.mjs tests/services/relay-gateway.check.mjs tests/services/relay.check.mjs",
+    "test:gateway": "node --test --test-concurrency=2 tests/services/relay-gateway-deployment.check.mjs tests/services/relay-gateway.check.mjs"
   },
   "devDependencies": {
     "@bufbuild/protobuf": "2.17.0",

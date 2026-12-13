@@ -194,3 +194,5 @@ The signed sessionProfiles array binds each form to a contributed protocol slot.
 Use sessionProfiles.tips for instructions. Display providers can set secondary.platform to use the declared port on matching hosts. A custom port is saved as displayPort. Resolve saved targets with displayTarget(id, slot). Stored credentials belong to the original provider.
 
 Bind protocol slots to lan-hosts through portalAccess. Declare additional grants used by the session or its operations in permissions with a label, detail and risk. The host binds each grant to one publisher and logical plugin. See the [connection guide in Chinese](connections.zh-CN.md).
+
+Run `npm run test:services` with a prepared DevKit checkout in DEVKIT_HOST_REPO for service regressions. Use `npm run test:git` or `npm run test:archive` to select a suite. The live and privileged network fixtures belong on disposable CI runners.

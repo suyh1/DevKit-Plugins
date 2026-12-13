@@ -218,3 +218,5 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 在 sessionProfiles 中声明 tips。显示协议可用 secondary.platform 声明附加会话的默认目标平台，端口取自 port。用户自定义端口保存在 displayPort。通过 displayTarget(id, slot) 读取已登记的目标。连接凭据只能由原提供方使用。
 
 在 portalAccess 中将协议入口绑定到 lan-hosts。除宿主提供的通用能力外，grants 及 operations 中的授权键需要在本包 permissions 声明名称、说明和风险。不同发布者或逻辑插件不能复用同一扩展授权。详见[连接与远程桌面](connections.zh-CN.md)。
+
+将 DEVKIT_HOST_REPO 指向已安装依赖的 DevKit 检出目录后，运行 `npm run test:services` 做服务回归。也可用 `npm run test:git` 或 `npm run test:archive` 单测对应功能。真实数据库、容器与高权限网络测试在一次性 CI 环境执行。
