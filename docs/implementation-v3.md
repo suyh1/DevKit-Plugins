@@ -29,7 +29,7 @@ Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基
 | M04 | 七 迁移其余外观和目录 | 两仓 | Codex | M03 | 进行中 | 5c5cd90 / 69fcecc / 927b5dd | Windows x64 · Node 24.14.1 | 八个界面包和十一主题在冻结宿主上完成生命周期及访客主题控制。 | [冻结及跨端实测](evidence/frozen-d26/README.md) | 检查提示窗口和异常恢复。 |
 | M05 | 七 迁完所有业务界面和搜索 | 两仓 | Codex | M04 | 进行中 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 18 个栏目动态注册，25 个普通工具及绘图实测。441 项跨仓回归通过 | [入口及回归](evidence/client-registration.txt) | 尚有固定跨栏操作和协议。严格扫描 840 行候选，不能判定通过 |
 | M06 | 七 迁完共享与协议 | 两仓 | Codex | M05 | 进行中 | ecb566f / ea4b9c7 | Windows x64 · Node 24.14.1 | 17 个包维护目录说明，历史数据归属回迁。配置恢复和协作界面已复测。 | [配置与协作](evidence/config-guides/README.md) | 继续清理专属测试及构建，逐插件最终冻结重测 |
-| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 41571f8 / 182b87c | Windows x64 · Node 24.14.1 | 迁出桌面用例及独立服务场景。独立服务 ZIP 双轮通过。 | [回归证据](evidence/service-tests.md) | 配置说明仍需迁出，部分桌面场景与严格检查待完成 |
+| M07 | 七 去掉旧目录和构建依赖 | 两仓 | Codex | M06 | 进行中 | 69b0218 / 70e366e | Windows x64 · Node 24.14.1 | 主程序独立构建 298 项、文档 8、打包 16 通过。隔离 ZIP 独立及带插件两轮均通过。 | [构建记录](evidence/core-build.md) | 桌面用例、严格扫描和最终冻结验收待完成 |
 | P01 | 附录 A task-search | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 移入协议识别和总览匹配清单。62 题、真实包回归与模型试运行通过 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P02 | 附录 A code-format | 插件 | Codex | M06 | 待验收 | d5aa7a7 / d025194 | Windows x64 · Node 24.14.1 | 独立识别 TS，验证五种模式、撤销、复制、导出和转发 | [入口及回归](evidence/client-registration.txt) | 待最终冻结、跨平台与依赖验收 |
 | P03 | 附录 A frontend-performance | 插件 | Codex | M06 | 进行中 | ba7babb / 0a0cd46 | Windows x64 · Node 24.14.1 | 插件客户端接管格式化跳转、报告或模式，实际示例及两档宽度通过 | [报告及编辑器](evidence/reports.txt) | 仍需逐包冻结回归、测试归属和平台核验 |
@@ -201,3 +201,7 @@ M07 · 82b3b49 / 294131f、11e0a5d / 26a628f 两批推送与远端哈希均已�
 M06/M07 · 已记录 c3aef0b、bccbd16、182b87c、41571f8。接续核对 49114080756 重试、配置说明及历史文件归属。
 
 M06 · ecb566f / ea4b9c7 已核对远端。[配置与协作](evidence/config-guides/README.md)。接续核对 49115776454，随后清理文档、构建边界，并重新冻结验证。
+
+M07 · DevKit 4f8b22f / DevKit-Plugins 70e366e 两远端 main 已核实。主程序 ecb566f 的构建、边界和跨仓回归通过，插件 [49115776454](https://github.com/suyh1/DevKit-Plugins/actions/runs/49115776454) 四平台通过。文档迁移后原始扫描剩 211 个候选行，仍需逐处确认。
+
+M07 · 主程序 69b0218b3c807fbc48d52f98350fb49fa1441691 已推送并核实。独立构建、检查结果和失败重试见 [构建记录](evidence/core-build.md)。接续迁移集成场景。
