@@ -37,6 +37,16 @@ jobs:
           path: .devkit-host
           persist-credentials: false
       - run: npm ci --prefix .devkit-host --ignore-scripts --no-audit
+      - name: Exercise native serial traffic on isolated pseudo-terminals
+        if: runner.os == 'Linux'
+        run: node scripts/serial-loopback.mjs
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
+      - name: Execute the signed runtime on its target architecture
+        if: runner.os != 'macOS'
+        run: node scripts/runtime-probe.mjs
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
       - name: Check workspace types and the candidate catalog with DevKit
         run: npm run test:host
         env:
