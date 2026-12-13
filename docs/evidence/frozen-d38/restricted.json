@@ -1,0 +1,225 @@
+{
+  "before": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "c07f259cfc1661fcc64e5b663135d185346fefc65b0bb66de3e3a94bf329e43a"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "63c0b6c19feac31662ca37c7959b6f62909b4dd1d9fed50ed8938fbfb74ee64d"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "d2886b99930a8d712a9a0cce453e68f020100b684230abc1a713853339253b72"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "7aeb9df539255346b6062219f2c351e7ce545de8b5f73a4d107f2c93ebe571ec"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "4d072cb772da85a9e867dba55a3f35d8b74d167d57c9e3b035463dd52ad306b3"
+    }
+  ],
+  "installs": [
+    {
+      "id": "proof-dac0b3c798034e578c1b181f5eeb3ff0",
+      "version": "1.0.0",
+      "sha256": "444ba185350b5d9d9921f315bc90e79a7a400251e6a0876ffccf13dba03b45a9"
+    },
+    {
+      "id": "probe-1dfc93e52b00466eba9cc99bcac497a7",
+      "version": "1.0.0",
+      "sha256": "d92d7c9db5100888ac2eeaf391454f2a6c135df941a1ae1c85db0e3497fcb7f5"
+    },
+    {
+      "id": "mock-data",
+      "version": "1.2.0",
+      "sha256": "034c497fc6a7a97e030e38ec8ee93947e1300df302622c5659ab3f40e96d2aa9"
+    },
+    {
+      "id": "mock-data",
+      "version": "9.0.0",
+      "sha256": "f79c03ba3e249aab4b5b757c74ebaa696ca06d2be5180dc461eeda4efc6811a1"
+    },
+    {
+      "id": "project-archive",
+      "version": "1.2.0",
+      "sha256": "bd2d4f7243b066dc3c21fd51a4a6a91de874fa762b6a7deac869f50839b86752"
+    },
+    {
+      "id": "project-archive",
+      "version": "9.0.0",
+      "sha256": "df5505002549c7add71909d64f985cbe5ba74d94138a13e387b65378aacd86db"
+    },
+    {
+      "id": "image-tools",
+      "version": "1.2.0",
+      "sha256": "4d849ef0e47b73ce62656fbb3fb9eddd84ea567ac1f38401ec20d110a8d94e25"
+    },
+    {
+      "id": "image-tools",
+      "version": "9.0.0",
+      "sha256": "552d112af2ad0311d787ff652e92338d0384a07f93dfeb825ef1dff370b8bee7"
+    }
+  ],
+  "audit": [
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "success",
+    "denied-or-failed"
+  ],
+  "portal": [
+    [
+      "probe-1dfc93e52b00466eba9cc99bcac497a7-panel",
+      "command",
+      "abcabc"
+    ],
+    [
+      "probe-1dfc93e52b00466eba9cc99bcac497a7-panel",
+      "denied",
+      403
+    ],
+    [
+      "probe-1dfc93e52b00466eba9cc99bcac497a7-panel",
+      "granted",
+      200
+    ],
+    [
+      "probe-1dfc93e52b00466eba9cc99bcac497a7-panel",
+      "hidden",
+      404
+    ],
+    [
+      "hidden",
+      "1360 and 390"
+    ],
+    [
+      "start",
+      200
+    ],
+    [
+      "denied",
+      "1360 and 390"
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "download",
+      200
+    ],
+    [
+      "remove-output",
+      401
+    ],
+    [
+      "probe-1dfc93e52b00466eba9cc99bcac497a7-panel",
+      "granted",
+      200
+    ],
+    [
+      "granted",
+      "1360 and 390"
+    ],
+    [
+      "other-owner",
+      403
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "remove-output",
+      401
+    ],
+    [
+      "probe-1dfc93e52b00466eba9cc99bcac497a7-panel",
+      "denied",
+      403
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "probe-1dfc93e52b00466eba9cc99bcac497a7-panel",
+      "granted",
+      200
+    ],
+    [
+      "remove-output",
+      200
+    ],
+    [
+      "start",
+      200
+    ],
+    [
+      "confirm",
+      "1360 and 390"
+    ],
+    [
+      "confirmed-delete",
+      403
+    ]
+  ],
+  "visual": [],
+  "taxonomy": {
+    "classifications": [
+      {
+        "category": "trial.renamed",
+        "key": "suyh1/proof-dac0b3c798034e578c1b181f5eeb3ff0/tools/proof-dac0b3c798034e578c1b181f5eeb3ff0"
+      },
+      {
+        "category": "trial.repeat",
+        "key": "suyh1/proof-dac0b3c798034e578c1b181f5eeb3ff0/tools/proof-dac0b3c798034e578c1b181f5eeb3ff0"
+      },
+      {
+        "category": "trial.old",
+        "key": "suyh1/proof-dac0b3c798034e578c1b181f5eeb3ff0/tools/proof-dac0b3c798034e578c1b181f5eeb3ff0"
+      },
+      {
+        "category": "trial.merged",
+        "key": "suyh1/proof-dac0b3c798034e578c1b181f5eeb3ff0/tools/proof-dac0b3c798034e578c1b181f5eeb3ff0"
+      }
+    ],
+    "outcomes": [
+      "denied-or-failed",
+      "denied-or-failed",
+      "denied-or-failed",
+      "denied-or-failed"
+    ],
+    "disabledOnRefresh": true,
+    "rollback": "419d7dca8e7336f754e7bdec734be35686290c78386a02961fb3d3197465ffb0"
+  },
+  "matrix": [],
+  "after": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "c07f259cfc1661fcc64e5b663135d185346fefc65b0bb66de3e3a94bf329e43a"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "63c0b6c19feac31662ca37c7959b6f62909b4dd1d9fed50ed8938fbfb74ee64d"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "d2886b99930a8d712a9a0cce453e68f020100b684230abc1a713853339253b72"
+    },
+    {
+      "name": "DevKit.exe",
+      "sha256": "7aeb9df539255346b6062219f2c351e7ce545de8b5f73a4d107f2c93ebe571ec"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "4d072cb772da85a9e867dba55a3f35d8b74d167d57c9e3b035463dd52ad306b3"
+    }
+  ]
+}

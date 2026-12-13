@@ -33,7 +33,10 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
   const panel=probe && probe.id+'-panel';
   const rights = allowed => ({...host.status().services,...(panel && {[panel]:{enabled:true,repeat:allowed}}),[section]:{enabled:true,create:true,download:true,'delete-own':allowed}});
   const publish = allowed => host.start({host:'127.0.0.1',port,allowDefault:false,services:rights(true),
-    visitors:['alice','bob'].map(name=>({name,password:host.status().running ? undefined : password,services:rights(name==='bob'||allowed)}))});
+    visitors:['alice','bob',...(panel ? ['limited'] : [])].map(name=>({
+      name,password:host.status().running ? undefined : password,
+      services:name==='limited' ? {...rights(false),[panel]:{enabled:false,repeat:false}} : rights(name==='bob'||allowed)
+    }))});
   const report=[];
   async function render(cookie,mode) {
     const output=process.env.DEVKIT_PORTAL_EVIDENCE;
@@ -61,6 +64,13 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
     const row=snapshot.registry.sharing[section];
     for(const items of [row.permissions,row.guide.permissions])
       assert.equal(items.some(p=>p.key==='delete-own'),expected);
+    if(panel && visitor==='limited'){
+      assert.ok(!snapshot.registry.sharing[panel]);
+      const res=await post(panel+'/repeat',{text:'test'},cookie);
+      assert.equal(res.status,404);
+      report.push([panel,'hidden',res.status]);
+      return cookie;
+    }
     if(panel){
       const entry=snapshot.registry.sharing[panel];
       assert.equal(entry.guide.summary,'将原文连续输出两次。');
@@ -88,6 +98,7 @@ export async function exercisePortal(runtime, plugins, temp, probe) {
     await publish(false);
     let alice=await login('alice',false);
     const bob=await login('bob',true);
+    if(panel)await render(await login('limited',false),'hidden');
     const {id}=await request(alice,'start',{rootId:root.id,mode:'current',excludes:[],format:'zip',requestId:randomUUID()});
     let job;
     for(let i=0;i<100;i++) {

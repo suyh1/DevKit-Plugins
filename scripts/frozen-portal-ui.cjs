@@ -21,6 +21,25 @@ app.whenReady().then(async()=>{
   };
   const eq=cookie.indexOf('=');
   await wc.session.cookies.set({url:origin,name:cookie.slice(0,eq),value:cookie.slice(eq+1),path:'/',httpOnly:true});
+  if(mode==='hidden'){
+    await win.loadURL(origin+'/#'+panel);
+    await wait('document.querySelector("button[data-search-capsule]") && document.querySelector(".portal-current")','accessible fallback');
+    assert.ok(!await js('document.querySelector("[data-test-repeat]") || document.body.innerText.includes("复写工作区")'));
+    await js('document.querySelector("button[data-search-capsule]").click()');
+    await wait('document.activeElement.matches(".command-dialog input")','search focus');
+    for (const width of [1360,390]) {
+      win.setContentSize(width,860);
+      for(const term of ['复写工作区','#'+panel]){
+        await js('(()=>{const el=document.querySelector(".command-dialog input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,'+JSON.stringify(term)+');el.dispatchEvent(new Event("input",{bubbles:true}))})()');
+        await delay(550);
+        assert.equal(await js('document.querySelector(".command-dialog input").value'),term);
+        assert.equal(await js('document.querySelectorAll(".command-results [role=option]").length'),0);
+      }
+      fs.writeFileSync(path.join(output,'hidden-'+width+'.png'),(await wc.capturePage()).toPNG());
+    }
+    app.exit(0);
+    return;
+  }
   await win.loadURL(origin+'/#project-archive');
   const product='document.querySelector(".ar-product")';
   const remove='[...document.querySelectorAll(".ar-product button")].find(b=>b.innerText.includes("删除临时成品"))';
