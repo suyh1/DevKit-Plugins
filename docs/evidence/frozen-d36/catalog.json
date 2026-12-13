@@ -1,0 +1,528 @@
+{
+  "contract": "471366a0750400d6aee4f0418a719e5205d551092a71dadf32555d4eb2a57b51",
+  "identicalArchives": 62,
+  "targets": [
+    {
+      "platform": "win32-x64",
+      "remote": [
+        "win32-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "logical": 38,
+      "entries": 53
+    },
+    {
+      "platform": "linux-x64",
+      "remote": [
+        "win32-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "logical": 38,
+      "entries": 53
+    },
+    {
+      "platform": "linux-arm64",
+      "remote": [
+        "win32-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "logical": 38,
+      "entries": 53
+    },
+    {
+      "platform": "darwin-arm64",
+      "remote": [
+        "win32-x64",
+        "linux-x64",
+        "linux-arm64"
+      ],
+      "logical": 38,
+      "entries": 53
+    }
+  ],
+  "keys": [
+    {
+      "id": "P01",
+      "name": "task-search",
+      "primary": "features/task-search-v1",
+      "category": "experience.interaction",
+      "targets": [
+        "task-search"
+      ],
+      "entries": [
+        "suyh1/task-search/features/task-search-v1"
+      ]
+    },
+    {
+      "id": "P02",
+      "name": "code-format",
+      "primary": "tools/code-format",
+      "category": "task.transform",
+      "targets": [
+        "code-format"
+      ],
+      "entries": [
+        "suyh1/code-format/tools/code-format"
+      ]
+    },
+    {
+      "id": "P03",
+      "name": "frontend-performance",
+      "primary": "tools/cpu-profile",
+      "category": "task.analyze",
+      "targets": [
+        "frontend-performance"
+      ],
+      "entries": [
+        "suyh1/frontend-performance/tools/source-map",
+        "suyh1/frontend-performance/tools/cpu-profile",
+        "suyh1/frontend-performance/tools/bundle-size"
+      ]
+    },
+    {
+      "id": "P04",
+      "name": "git",
+      "primary": "workspaces/git",
+      "category": "task.manage",
+      "targets": [
+        "git"
+      ],
+      "entries": [
+        "suyh1/git/workspaces/git"
+      ]
+    },
+    {
+      "id": "P05",
+      "name": "java-diagnostics",
+      "primary": "tools/thread-dump",
+      "category": "task.analyze",
+      "targets": [
+        "java-diagnostics"
+      ],
+      "entries": [
+        "suyh1/java-diagnostics/tools/thread-dump",
+        "suyh1/java-diagnostics/tools/gc-pauses",
+        "suyh1/java-diagnostics/tools/jar-inspect",
+        "suyh1/java-diagnostics/tools/maven-path"
+      ]
+    },
+    {
+      "id": "P06",
+      "name": "project-archive",
+      "primary": "workspaces/project-archive",
+      "category": "task.transform",
+      "targets": [
+        "project-archive"
+      ],
+      "entries": [
+        "suyh1/project-archive/workspaces/project-archive"
+      ]
+    },
+    {
+      "id": "P07",
+      "name": "protobuf",
+      "primary": "tools/proto-diff",
+      "category": "task.verify",
+      "targets": [
+        "protobuf"
+      ],
+      "entries": [
+        "suyh1/protobuf/tools/proto-diff"
+      ]
+    },
+    {
+      "id": "P08",
+      "name": "excel",
+      "primary": "tools/excel-inspect",
+      "category": "task.lookup",
+      "targets": [
+        "excel"
+      ],
+      "entries": [
+        "suyh1/excel/tools/excel-inspect"
+      ]
+    },
+    {
+      "id": "P09",
+      "name": "geography",
+      "primary": "tools/geo-coordinates",
+      "category": "task.analyze",
+      "targets": [
+        "geography"
+      ],
+      "entries": [
+        "suyh1/geography/tools/geo-coordinates",
+        "suyh1/geography/tools/coord-convert",
+        "suyh1/geography/tools/geojson-map"
+      ]
+    },
+    {
+      "id": "P10",
+      "name": "mock-data",
+      "primary": "tools/mock-data",
+      "category": "task.create",
+      "targets": [
+        "mock-data"
+      ],
+      "entries": [
+        "suyh1/mock-data/tools/mock-data",
+        "suyh1/mock-data/workspaces/mock"
+      ]
+    },
+    {
+      "id": "P11",
+      "name": "parquet",
+      "primary": "tools/parquet-view",
+      "category": "task.lookup",
+      "targets": [
+        "parquet"
+      ],
+      "entries": [
+        "suyh1/parquet/tools/parquet-view"
+      ]
+    },
+    {
+      "id": "P12",
+      "name": "db-workbench",
+      "primary": "workspaces/db-workbench",
+      "category": "task.manage",
+      "targets": [
+        "db-workbench"
+      ],
+      "entries": [
+        "suyh1/db-workbench/workspaces/db-workbench"
+      ]
+    },
+    {
+      "id": "P13",
+      "name": "sql-analysis",
+      "primary": "tools/pg-plan",
+      "category": "task.analyze",
+      "targets": [
+        "sql-analysis"
+      ],
+      "entries": [
+        "suyh1/sql-analysis/tools/mybatis-sql",
+        "suyh1/sql-analysis/tools/pg-plan",
+        "suyh1/sql-analysis/tools/sql-dialect",
+        "suyh1/sql-analysis/tools/ddl-impact"
+      ]
+    },
+    {
+      "id": "P14",
+      "name": "sqlite-viewer",
+      "primary": "tools/sqlite-inspect",
+      "category": "task.lookup",
+      "targets": [
+        "sqlite-viewer"
+      ],
+      "entries": [
+        "suyh1/sqlite-viewer/tools/sqlite-inspect"
+      ]
+    },
+    {
+      "id": "P15",
+      "name": "font-inspector",
+      "primary": "tools/font-inspect",
+      "category": "task.lookup",
+      "targets": [
+        "font-inspector"
+      ],
+      "entries": [
+        "suyh1/font-inspector/tools/font-inspect"
+      ]
+    },
+    {
+      "id": "P16",
+      "name": "image-tools",
+      "primary": "tools/image-compress",
+      "category": "task.transform",
+      "targets": [
+        "image-tools"
+      ],
+      "entries": [
+        "suyh1/image-tools/tools/image-compress",
+        "suyh1/image-tools/tools/pixel-diff",
+        "suyh1/image-tools/tools/favicon-kit"
+      ]
+    },
+    {
+      "id": "P17",
+      "name": "mermaid",
+      "primary": "tools/mermaid-diagram",
+      "category": "task.create",
+      "targets": [
+        "mermaid"
+      ],
+      "entries": [
+        "suyh1/mermaid/tools/mermaid-diagram"
+      ]
+    },
+    {
+      "id": "P18",
+      "name": "svg-optimizer",
+      "primary": "tools/svg-optimize",
+      "category": "task.transform",
+      "targets": [
+        "svg-optimizer"
+      ],
+      "entries": [
+        "suyh1/svg-optimizer/tools/svg-optimize"
+      ]
+    },
+    {
+      "id": "P19",
+      "name": "documents",
+      "primary": "workspaces/knowledge",
+      "category": "task.manage",
+      "targets": [
+        "documents"
+      ],
+      "entries": [
+        "suyh1/documents/workspaces/knowledge",
+        "suyh1/documents/workspaces/dev-docs"
+      ]
+    },
+    {
+      "id": "P20",
+      "name": "linux-manual",
+      "primary": "features/linux-manual",
+      "category": "task.lookup",
+      "targets": [
+        "linux-manual"
+      ],
+      "entries": [
+        "suyh1/linux-manual/features/linux-manual"
+      ]
+    },
+    {
+      "id": "P21",
+      "name": "project-todos",
+      "primary": "workspaces/project-todos",
+      "category": "task.manage",
+      "targets": [
+        "project-todos"
+      ],
+      "entries": [
+        "suyh1/project-todos/workspaces/project-todos"
+      ]
+    },
+    {
+      "id": "P22",
+      "name": "whiteboard",
+      "primary": "workspaces/whiteboard",
+      "category": "task.manage",
+      "targets": [
+        "whiteboard"
+      ],
+      "entries": [
+        "suyh1/whiteboard/workspaces/whiteboard"
+      ]
+    },
+    {
+      "id": "P23",
+      "name": "file-transfer",
+      "primary": "protocols/ftp",
+      "category": "task.connect",
+      "targets": [
+        "file-transfer"
+      ],
+      "entries": [
+        "suyh1/file-transfer/protocols/ftp"
+      ]
+    },
+    {
+      "id": "P24",
+      "name": "protocol-lab",
+      "primary": "workspaces/protocol-lab",
+      "category": "task.verify",
+      "targets": [
+        "protocol-lab"
+      ],
+      "entries": [
+        "suyh1/protocol-lab/workspaces/protocol-lab"
+      ]
+    },
+    {
+      "id": "P25",
+      "name": "relay",
+      "primary": "workspaces/relay",
+      "category": "task.connect",
+      "targets": [
+        "relay"
+      ],
+      "entries": [
+        "suyh1/relay/workspaces/relay"
+      ]
+    },
+    {
+      "id": "P26",
+      "name": "remote-desktop",
+      "primary": "protocols/rdp",
+      "category": "task.connect",
+      "targets": [
+        "remote-desktop"
+      ],
+      "entries": [
+        "suyh1/remote-desktop/protocols/vnc",
+        "suyh1/remote-desktop/protocols/rdp"
+      ]
+    },
+    {
+      "id": "P27",
+      "name": "telnet",
+      "primary": "protocols/telnet",
+      "category": "task.connect",
+      "targets": [
+        "telnet"
+      ],
+      "entries": [
+        "suyh1/telnet/protocols/telnet"
+      ]
+    },
+    {
+      "id": "P28",
+      "name": "traffic-proxy",
+      "primary": "workspaces/traffic-proxy",
+      "category": "task.verify",
+      "targets": [
+        "traffic-proxy"
+      ],
+      "entries": [
+        "suyh1/traffic-proxy/workspaces/traffic-proxy"
+      ]
+    },
+    {
+      "id": "P29",
+      "name": "audit-release",
+      "primary": "workspaces/audit-release",
+      "category": "task.manage",
+      "targets": [
+        "audit-release"
+      ],
+      "entries": [
+        "suyh1/audit-release/workspaces/audit-release"
+      ]
+    },
+    {
+      "id": "P30",
+      "name": "containers",
+      "primary": "workspaces/containers",
+      "category": "task.run",
+      "targets": [
+        "containers"
+      ],
+      "entries": [
+        "suyh1/containers/workspaces/containers"
+      ]
+    },
+    {
+      "id": "P31",
+      "name": "cron-jobs",
+      "primary": "workspaces/cron-jobs",
+      "category": "task.run",
+      "targets": [
+        "cron-jobs"
+      ],
+      "entries": [
+        "suyh1/cron-jobs/workspaces/cron-jobs"
+      ]
+    },
+    {
+      "id": "P32",
+      "name": "incident-blackbox",
+      "primary": "workspaces/incident-blackbox",
+      "category": "task.analyze",
+      "targets": [
+        "incident-blackbox"
+      ],
+      "entries": [
+        "suyh1/incident-blackbox/workspaces/incident-blackbox"
+      ]
+    },
+    {
+      "id": "P33",
+      "name": "runbooks",
+      "primary": "workspaces/runbooks",
+      "category": "task.run",
+      "targets": [
+        "runbooks"
+      ],
+      "entries": [
+        "suyh1/runbooks/workspaces/runbooks"
+      ]
+    },
+    {
+      "id": "P34",
+      "name": "terminal-tools",
+      "primary": "features/terminal-tools",
+      "category": "experience.interaction",
+      "targets": [
+        "terminal-tools"
+      ],
+      "entries": [
+        "suyh1/terminal-tools/features/terminal-tools"
+      ]
+    },
+    {
+      "id": "P35",
+      "name": "env-vault",
+      "primary": "workspaces/env-vault",
+      "category": "task.protect",
+      "targets": [
+        "env-vault"
+      ],
+      "entries": [
+        "suyh1/env-vault/workspaces/env-vault"
+      ]
+    },
+    {
+      "id": "P36",
+      "name": "fleet-radar",
+      "primary": "workspaces/fleet-radar",
+      "category": "task.verify",
+      "targets": [
+        "fleet-radar"
+      ],
+      "entries": [
+        "suyh1/fleet-radar/workspaces/fleet-radar"
+      ]
+    },
+    {
+      "id": "P37",
+      "name": "serial-driver",
+      "primary": "protocols/serial",
+      "category": "support.runtime",
+      "targets": [
+        "serial-driver-win32-x64",
+        "serial-driver-linux-x64",
+        "serial-driver-linux-arm64",
+        "serial-driver-darwin-arm64"
+      ],
+      "entries": [
+        "suyh1/serial-driver/protocols/serial"
+      ]
+    },
+    {
+      "id": "P38",
+      "name": "ssh-node",
+      "primary": "features/ssh-node-v1",
+      "category": "support.runtime",
+      "targets": [
+        "ssh-node-win32-x64",
+        "ssh-node-linux-x64",
+        "ssh-node-linux-arm64"
+      ],
+      "entries": [
+        "suyh1/ssh-node/features/ssh-node-v1"
+      ]
+    }
+  ],
+  "mock": [
+    "tools/mock-data",
+    "workspaces/mock"
+  ]
+}
