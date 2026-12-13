@@ -31,7 +31,7 @@ async function buildPackages(directory) {
     const { apiVersion, kind, category, icon, nameEn, capability, description, descriptionEn, tools } = spec;
     const { categoryName, categoryEn } = spec;
     const metadata = { id, version, apiVersion, kind, category, categoryName, categoryEn, icon, capability,
-      name, nameEn, description, descriptionEn, tools, contributes: spec.contributes, platforms: ['all'], ...extra };
+      name, nameEn, description, descriptionEn, tools, contributes: spec.contributes, ...(spec.desktop && { desktop: spec.desktop }), platforms: ['all'], ...extra };
     const { entry, entryEn, input, inputEn, output, outputEn } = spec;
     const item = await pack(directory, { ...metadata, entry, entryEn, input, inputEn, output, outputEn }, files);
     plugins.push({ ...item, ...metadata, url: packageUrl(spec.release, item.filename) });

@@ -1,0 +1,36 @@
+name: Check DevKit compatibility
+on:
+  workflow_dispatch:
+    inputs:
+      host_ref:
+        description: DevKit commit, tag or branch
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run build
+      - uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: ${{ inputs.host_ref }}
+          path: .devkit-host
+          persist-credentials: false
+      - run: npm ci --prefix .devkit-host --ignore-scripts --no-audit
+      - name: Check workspace types and the candidate catalog with DevKit
+        run: npm run test:host
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host

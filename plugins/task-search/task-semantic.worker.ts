@@ -1,6 +1,7 @@
 import { env, pipeline } from '@huggingface/transformers';
-type SemanticRequest = { type: 'catalog'; phrases: string[][]; assets: string } | { type: 'query'; id: number; query: string };
-type SemanticResponse = { id: number; scores?: number[] };
+import { createSelector, type SearchAction } from './selection';
+type SemanticRequest = { type: 'catalog'; actions?: SearchAction[]; phrases: string[][]; assets: string } | { type: 'query'; id: number; query: string };
+type SemanticResponse = { id: number; scores?: number[]; selected?: number };
 import { decodeActionVectors, scoreActionVectors } from './task-semantic-scoring';
 
 async function loadCatalog(phrases: string[][], assets: string) {
@@ -30,10 +31,12 @@ async function loadCatalog(phrases: string[][], assets: string) {
   return { encode, vectors: decodeActionVectors(phrases, stored) };
 }
 
+let select: ReturnType<typeof createSelector> | undefined;
 let catalog: Promise<Awaited<ReturnType<typeof loadCatalog>>> | undefined;
 let previous = Promise.resolve();
 self.onmessage = ({ data }: MessageEvent<SemanticRequest>) => {
   if (data.type === 'catalog') {
+    select = data.actions && createSelector(data.actions, data.phrases);
     catalog = loadCatalog(data.phrases, data.assets);
     void catalog.catch(() => {}); // Each queued query receives a failed response if initialization fails.
     return;
@@ -43,7 +46,9 @@ self.onmessage = ({ data }: MessageEvent<SemanticRequest>) => {
     try {
       const { encode, vectors } = (await catalog)!;
       const result = await encode(data.query, { pooling: 'cls', normalize: true });
-      response.scores = scoreActionVectors(result.data as Float32Array, vectors);
+      const scores = scoreActionVectors(result.data as Float32Array, vectors);
+      if (select) response.selected = select(data.query, scores);
+      else response.scores = scores;
       result.dispose();
     } catch {
       // The synchronous task and catalog search stays available during a load failure.

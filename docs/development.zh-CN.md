@@ -81,9 +81,9 @@ npm run build:dev -- /tmp/devkit-review-02 demo-upper demo-panel
 
 Windows 请将第二条命令中的路径替换为 `"$env:TEMP\devkit-review-02"`。工具注册的 `demo-upper` 接收 `hello`，返回 `HELLO`。工作区工厂提供 `DemoPanel`，激活后显示 `Hello, DevKit!`。运行 `node --test tests/dev-output.test.mjs` 可在独立副本中验证两个示例，原仓库不需要先复制示例。
 
-在主仓库运行 `npm run dev:plugins -- demo-upper --run demo-upper hello` 即可验证文本结果。运行 `npm run dev:plugins -- --smoke demo-upper demo-panel` 可以验证临时工具卡片和工作区。每次从当前源码重建，修改后可直接重跑，无需预先升版。通用入口仅在本次开发预览生效，不会开放共享权限。
+在主仓库运行 `npm run dev:plugins -- demo-upper --run demo-upper hello` 即可验证文本结果。运行 `npm run dev:plugins -- --smoke demo-upper demo-panel` 可以验证临时工具卡片和工作区。每次从当前源码重建，修改后可直接重跑，无需预先升版。主程序按正式安装的方式加载入口。新增桌面入口不会获得共享权限。
 
-正式接入时，新工具需要在主程序登记工具名称、分类和输入输出界面，新工作区需要登记栏目、挂载位置及权限。请同步检查总览匹配。试用示例应放在独立开发副本中，避免示例进入后续正式构建。详见[主程序联调指南](https://github.com/suyh1/DevKit/blob/main/docs/plugin-development.md)。真正发布时按下文的升版流程处理。
+在支持动态入口的主程序中，文本工具和桌面工作区可随签名包独立发布。名称、展示、总览匹配、帮助和回归用例都在插件仓库维护。试用示例应放在独立开发副本中，避免示例进入后续正式构建。详见[主程序联调指南](https://github.com/suyh1/DevKit/blob/main/docs/plugin-development.md)。真正发布时按下文的升版流程处理。
 
 ## 官方适配器
 
@@ -95,7 +95,7 @@ Windows 请将第二条命令中的路径替换为 `"$env:TEMP\devkit-review-02"
 
 ## 修改和发布
 
-只提交开发中的源码时，保留已发布版本及摘要。运行 `npm run build`、`npm run verify -- --development` 和 `npm run test:host`。开发检查仍会核对每个包的内容、文件摘要、入口和宿主契约，并标出与已发布版本不同的包。普通源码推送只运行检查。推送包含 `registry/versions.json` 的变更或手动运行发布工作流时，必须通过正式的 `npm run verify`，之后才能上传、签名和发布。
+只提交开发中的源码时，保留已发布版本及摘要。运行 `npm run build` 和 `npm run verify -- --development`。跨版本检查可在有宿主副本时运行 `npm run test:host`，或单独运行[兼容性工作流](../.github/workflows/compatibility.yml)并指定主程序提交。发布流程只使用本仓库的 SDK 和构建脚本。开发检查仍会核对每个包的内容、文件摘要、入口和宿主契约，并标出与已发布版本不同的包。普通源码推送只运行检查。推送包含 `registry/versions.json` 的变更或手动运行发布工作流时，必须通过正式的 `npm run verify`，之后才能上传、签名和发布。
 
 1. 修改对应的 `plugins/<名称>/plugin.json` 版本。修复增加修订号，向后兼容的功能增加次版本，破坏兼容性时增加主版本并先协调宿主支持。操作前确认旧版仍可打开既有数据。
 2. 运行 `npm run release:prepare` 完整构建。核对 [registry/versions.json](../registry/versions.json) 的版本、SHA-256 和批次标签以及生成的文档。相同内容沿用下载链接，同版内容变化会报错。日期取自准备发布的电脑，批次标识取自本次新增包文件名和摘要，格式为 `plugins-YYYYMMDD-12位摘要`。同一插件的各平台共用一个版本和批次。
@@ -112,7 +112,7 @@ DevKit 从固定的 `plugin-catalog` 下载 `official-plugins.json`。签名清�
 
 在插件描述中分别填写用途分类 `category`（取自 `registry/categories.json`）、技术类型 `kind`、宿主接口 `capability`、内置图标名 `icon` 和中英文名称。平台由构建脚本按目标展开，通用包标记为 `all`。完整构建后运行 `npm run docs:update` 和 `npm run test:docs`，提交两份 README。工作流从同一目录生成分类下载说明。
 
-离线智能搜索使用插件接口 2。它自带本地模型、词表、预计算索引、WASM 和模块 Worker。宿主传入每个操作的短语，插件在本地补算未收录的短语，按原顺序返回分数。选择操作和参数由宿主负责。旧版主程序会忽略这项插件。
+离线智能搜索使用插件接口 2。它自带本地模型、词表、预计算索引、WASM 和模块 Worker。宿主传入每个操作的短语，插件在本地补算未收录的短语，按原顺序返回分数。插件判断主题、得分和领先幅度，返回当前动作序号或无匹配。宿主校验序号和权限，参数由目标插件解释。旧协议仍可收发分数。旧版主程序会忽略这项插件。
 
 执行 `node plugins/task-search/index.mjs --check` 检查缓存向量。模型更换后，使用 `node plugins/task-search/index.mjs --rebuild` 对现有短语重新计算，输出到 `plugins/task-search/assets/action-vectors.json`。索引内容变化时请更新插件版本和摘要。
 
@@ -122,9 +122,13 @@ DevKit 从固定的 `plugin-catalog` 下载 `official-plugins.json`。签名清�
 
 在每个 `plugins/<id>/plugin.json` 写清楚名称、用途、使用入口、输入与结果，字段依次为 `name`、`description`、`entry`、`input`、`output`，并提供加 En 后缀的英文版本。功能变化时同时修改对应字段。构建会自动刷新分类 README 和[插件功能指南](plugins.zh-CN.md)。只调整文档模板可直接运行 `npm run docs:update`。CI 会校验字段，发布成功后将未提交的生成结果同步到 main。
 
-工具插件使用接口 3，声明 `kind: tool`、`capability: tool-worker-v1` 和负责的 `tools` 列表。在 tool.ts 用 sdk/tool.ts 的 register 注册处理器。宿主负责选取文件、预览、取消和保存，插件在模块 Worker 内计算并返回字符串、文件报告或图片列表。工具入口必须由宿主支持。新增工具先协调宿主接口。
+工具插件使用接口 3，声明 `kind: tool`、`capability: tool-worker-v1` 和负责的 `tools` 列表。在 tool.ts 用 sdk/tool.ts 的 register 注册处理器。宿主负责选取文件、预览、取消和保存，插件在模块 Worker 内计算并返回字符串、文件报告或图片列表。通用文本工具直接使用桌面表单，复杂交互可在插件工作区中实现。
 
 ## 声明插件入口
+
+在 `plugin.json` 使用可选的 `desktop` 数组。每个对象的 `group` 为 `tools` 或 `workspaces`，`id` 必须属于该插件的同组入口。可填写 `name`、`description`、`examples` 和 `commands`。文本工具可设置 `sample`、`input`、`output` 和 `action`，工作区可用 `component` 指定导出的组件。示例见 [demo-upper](../examples/demo-upper/plugin.json) 和 [demo-panel](../examples/demo-panel/plugin.json)。
+
+命令是字面前缀，后接空格或制表符与参数。工具接收参数文本，工作区通过 `seed.text` 接收完整命令并调用 `seed.consume?.()`。例如[代码项目打包](../plugins/project-archive/README.md)会自行解析压缩等级。每组最多 32 条命令和 32 条示例，每条不超过 120 字符。使用有辨识度的命令，示例可供离线语义搜索使用。宿主已内置的入口和已有归属受保护。旧客户端可能忽略新声明。
 
 官方插件可以在源码 `plugin.json` 的 `contributes` 字段中覆盖默认值。构建器将完整声明同时写入插件包和待签名的目录。每个包至少要提供一个入口。每项都是宿主支持的 ID 数组，插件名称或翻译不会影响入口。每个类别中的 ID 只能由一个插件提供。同一驱动的多平台包共用一份声明。
 

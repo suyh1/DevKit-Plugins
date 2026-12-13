@@ -43,17 +43,6 @@ jobs:
           path: ~/.cache/devkit/ssh-node
           key: node-archives-${{ hashFiles('plugins/ssh-node/runtimes.mjs') }}
       - run: npm run build
-      - uses: actions/checkout@v4
-        with:
-          repository: suyh1/DevKit
-          ref: main
-          path: .devkit-host
-          persist-credentials: false
-      - run: npm ci --prefix .devkit-host --ignore-scripts --no-audit
-      - name: Check workspace types and the candidate catalog with DevKit
-        run: npm run test:host
-        env:
-          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
       - run: npm run verify -- --development
         if: steps.scope.outputs.release != 'true'
       - run: npm run verify

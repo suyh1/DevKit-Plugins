@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { act, createElement } from 'react';
 import { mountWorkspace } from './workspace-render.mjs';
@@ -6,9 +7,10 @@ import { mountWorkspace } from './workspace-render.mjs';
 test('archive settings work with only the original path input and no search plugin', async t => {
   const root = { id: 'repo', path: '/repo', platform: 'linux', label: 'repo', mode: 'local' };
   const state = { roots: [root], hosts: [], presets: [], jobs: [] };
-  const { container, window } = await mountWorkspace(t, 'project-archive', {
+  const { container, window, render } = await mountWorkspace(t, 'project-archive', {
     access: { create: true, download: true }, seed: { path: root.path }, recovery: {},
   }, { legacy: {
+    useConfirmation: () => async () => true,
     findArchiveFolder: (roots, path) => ({ root: roots.find(r => r.path === path), folder: [] }),
     Modal: ({ children, footer }) => createElement('section', {}, children, footer),
     async remoteRequest(module, action, payload) {
@@ -61,4 +63,12 @@ test('archive settings work with only the original path input and no search plug
   await click('切换规则');
   await act(async () => find('.ar-preset button').click());
   assert.equal(level.value, '0');
+  const spec = JSON.parse(await readFile(
+    new URL('../plugins/project-archive/plugin.json', import.meta.url), 'utf8'));
+  const commands = spec.desktop[0].commands;
+  assert.equal(commands.length, 10);
+  for (const [index, command] of commands.entries()) {
+    await render({ seed: { text: command + ' "/repo"' } });
+    assert.equal(level.value, ['0','1','3','6','9'][index % 5], command);
+  }
 });

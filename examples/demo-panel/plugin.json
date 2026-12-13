@@ -5,6 +5,7 @@
   "apiVersion": 4,
   "capability": "workspace-ui-v1",
   "components": ["DemoPanel"],
+  "desktop": [{ "group": "workspaces", "id": "demo-panel", "component": "DemoPanel", "examples": ["打开示例问候面板"] }],
   "category": "development",
   "icon": "code",
   "name": "工作区示例",

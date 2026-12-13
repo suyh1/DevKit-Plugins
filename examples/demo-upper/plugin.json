@@ -5,6 +5,7 @@
   "apiVersion": 3,
   "capability": "tool-worker-v1",
   "tools": ["demo-upper"],
+  "desktop": [{ "group": "tools", "id": "demo-upper", "sample": "hello", "commands": ["大写示例"], "examples": ["把英文示例改成大写"] }],
   "category": "development",
   "icon": "code",
   "name": "大写转换示例",

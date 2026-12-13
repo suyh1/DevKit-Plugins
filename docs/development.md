@@ -75,9 +75,9 @@ npm run build:dev -- /tmp/devkit-review-02 demo-upper demo-panel
 
 For Windows PowerShell, replace the second command's path with `"$env:TEMP\devkit-review-02"`. The `demo-upper` worker converts `hello` to `HELLO`. The workspace factory exports `DemoPanel`, which displays `Hello, DevKit!` when active. Run `node --test tests/dev-output.test.mjs` to verify both examples in an isolated copy without adding them to your checkout.
 
-In the host checkout, run `npm run dev:plugins -- demo-upper --run demo-upper hello` to check the text output. Run `npm run dev:plugins -- --smoke demo-upper demo-panel` to exercise the temporary tool card and workspace. Each run rebuilds from current source, so you can retry without bumping the version. Temporary entries are local to the preview and grant no sharing permissions.
+In the host checkout, run `npm run dev:plugins -- demo-upper --run demo-upper hello` to check the text output. Run `npm run dev:plugins -- --smoke demo-upper demo-panel` to exercise the temporary tool card and workspace. Each run rebuilds from current source, so you can retry without bumping the version. Preview and installation share the same registration logic. Desktop entries grant no sharing permissions.
 
-For release, register new tool names, categories and input and output controls in the host. Register new workspace navigation entries, mount points and permissions there as well. Check overview matching. Keep trial examples out of production builds. See the [host integration guide](https://github.com/suyh1/DevKit/blob/main/docs/plugin-development.md#english) and follow the versioning steps below for release.
+On hosts with dynamic registration, ship text tools and desktop panels independently. Keep their metadata, commands, guides and tests in the plugin repository. Keep trial examples out of production builds. See the [host integration guide](https://github.com/suyh1/DevKit/blob/main/docs/plugin-development.md#english) and follow the versioning steps below for release.
 
 ## Official adapters
 
@@ -89,7 +89,7 @@ The official adapters share the [packager](../sdk/package.mjs). Early manifests 
 
 ## Change and publish
 
-For a source-only change, keep the published versions and digests. Run `npm run build`, `npm run verify -- --development` and `npm run test:host`. Development verification checks archive contents, file digests, entry points and the host contract, and reports packages that differ from their published versions. Source-only pushes run checks. Pushes changing `registry/versions.json` and manual release runs require the full `npm run verify` before upload, signing or publication.
+For a source-only change, keep the published versions and digests. Run `npm run build` and `npm run verify -- --development`. The release workflow uses this repository's SDK. Run `npm run test:host` with a trusted checkout or use the [compatibility workflow](../.github/workflows/compatibility.yml) to target a specific host revision independently. Development verification checks archive contents, file digests, entry points and the host contract, and reports packages that differ from their published versions. Source-only pushes run checks. Pushes changing `registry/versions.json` and manual release runs require the full `npm run verify` before upload, signing or publication.
 
 1. Bump the affected version in `plugins/<name>/plugin.json`. Use patch for fixes and minor for backward-compatible features. Coordinate host support for breaking changes before bumping major. Verify that existing data is readable.
 2. Run `npm run release:prepare` for a full build. Review the version, SHA-256 and release tag in [registry/versions.json](../registry/versions.json) and the generated guides. The batch tag uses the local preparation date and 12 hex digits derived from the new filenames and hashes. All targets of one plugin share a version and release. Unchanged versions keep their URLs and cannot change bytes.
@@ -106,7 +106,7 @@ CI signs the UTF-8 JSON of `{schema, plugins}` with Ed25519 before attestation. 
 
 Declare the user-facing `category` from `registry/categories.json`, technical `kind`, host `capability`, built-in `icon` and both names in each descriptor. The builder expands targets and marks portable packages as `all`. After a full build run `npm run docs:update` and `npm run test:docs`. Commit both READMEs. The workflow generates grouped downloads from this same catalog.
 
-Offline smart search uses plugin API 2 and ships the model, tokenizer, cached vectors, WASM and module worker. The host supplies action phrases. Missing embeddings are computed locally and scores returned in the original order. The host selects actions and parameters. Older hosts ignore this plugin.
+Offline smart search uses plugin API 2 and ships the model, tokenizer, cached vectors, WASM and module worker. The host supplies action phrases. The worker computes missing embeddings locally, checks subject and score separation, then returns an action index or no match. The host validates the index and permissions. Legacy callers still receive scores. Older hosts ignore this plugin.
 
 Run `node plugins/task-search/index.mjs --check` to validate cached vectors. After changing the model, use `node plugins/task-search/index.mjs --rebuild` to recompute the existing phrases in `plugins/task-search/assets/action-vectors.json`. Bump the plugin version and digest when the index changes.
 
@@ -116,9 +116,13 @@ The build embeds the public metadata for each target in the archive’s `plugin.
 
 Each plugin.json declares name, description, entry, input and output in Chinese and with an En suffix in English. Update the fields with the behavior. Every build regenerates both READMEs and the [plugin guide](plugins.md). For template-only changes run `npm run docs:update`. CI validates required fields and syncs generated changes to main after publishing.
 
-API 3 tool plugins declare kind tool, capability tool-worker-v1 and a list of supported tool IDs. Register a handler in tool.ts via sdk/tool.ts. The host handles file selection, previews, cancellation and saving. Modules run in workers and return text, file reports or images. Coordinate host support before introducing a new tool entry.
+API 3 tool plugins declare kind tool, capability tool-worker-v1 and a list of supported tool IDs. Register a handler in tool.ts via sdk/tool.ts. The host handles file selection, previews, cancellation and saving. Modules run in workers and return text, file reports or images. Use the default text form or build a custom workspace panel.
 
 ## Declaring plugin entries
+
+Add optional `desktop` entries to `plugin.json`. Each entry has a `group` of `tools` or `workspaces` and an `id` contributed in that group. Optional fields include `name`, `description`, `examples` and `commands`. Text tools support `sample`, `input`, `output` and `action`. Panels can specify an exported `component`. See [demo-upper](../examples/demo-upper/plugin.json) and [demo-panel](../examples/demo-panel/plugin.json).
+
+A literal command prefix must be followed by a space or tab and arguments. Workers receive the arguments. Panels receive the full command in `seed.text` and call `seed.consume?.()` once. See [source project archives](../plugins/project-archive/README.md). Each entry accepts up to 32 commands and 32 examples, each at most 120 characters. Choose distinctive phrases. Offline search can use the examples. Built-in and reserved entries stay protected. Older clients may ignore new declarations.
 
 Official plugins can override the defaults in the `contributes` field of their source `plugin.json`. The builder writes the complete declaration to both the package and the catalog that CI signs. Every package must provide at least one entry. Each field is an array of host-supported IDs. Names and translations do not affect registration. Each ID can have only one provider within a group. All platform builds of a driver share a declaration.
 

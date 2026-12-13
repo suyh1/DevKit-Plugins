@@ -28,7 +28,14 @@ import { ArchiveJobs, ArchivePreview, ArchiveSearch, type Job, type Preview } fr
 import './project-archive.css';
 
 const shortcuts = ['.git', 'target', 'build', '.gradle', '.idea', '.vscode', 'out', '__pycache__'];
-type ArchiveSeed = { path: string; level?: number; consume?: () => void };
+type ArchiveSeed = ({ path: string } | { text: string }) & { consume?: () => void };
+function archiveInput(seed: ArchiveSeed) {
+  if ('path' in seed) return { path: seed.path, level: 6 };
+  const match = /^(仅打包|极速压缩|快速压缩|普通压缩|极限压缩)(?:代码)?项目[ \t]+(["']?)((?:\/|[a-z]:[\\/]|\\\\)[^\r\n]*)\2$/i.exec(seed.text.trim());
+  if (!match) return;
+  const levels: Record<string, number> = { 仅打包: 0, 极速压缩: 1, 快速压缩: 3, 普通压缩: 6, 极限压缩: 9 };
+  return { path: match[3], level: levels[match[1]] };
+}
 type Rule = {
   rootId: string;
   folder: string[];
@@ -225,9 +232,16 @@ export default function ProjectArchive({
     if (!active || !state || !seed || lastSeed.current === seed) return;
     lastSeed.current = seed;
     seed.consume?.();
-    const match = findArchiveFolder(state.roots, seed.path);
+    const input = archiveInput(seed);
+    if (!input) {
+      setError('请在打包命令后填写项目的绝对路径。');
+      return;
+    }
+    const match = findArchiveFolder(state.roots, input.path);
     if (!match) {
-      if (admin) setAuthorizationPath(seed.path);
+      if (admin) void (async () => {
+        if (await allowReplace() && lastSeed.current === seed) setAuthorizationPath(input.path);
+      })();
       return;
     }
     void (async () => {
@@ -240,7 +254,7 @@ export default function ProjectArchive({
       setPresetName('');
       setPassword('');
       setPreview(undefined);
-      setRule({ ...defaultRule(match.root, seed.level), folder: match.folder });
+      setRule({ ...defaultRule(match.root, input.level), folder: match.folder });
       setAuthorizationPath(undefined);
     })();
   }, [active, admin, allowReplace, seed, state]);
@@ -902,7 +916,7 @@ export default function ProjectArchive({
           added={(added) => {
             stateRead.current++;
             setState((s) => s && { ...s, roots: [...s.roots.filter((r) => r.id !== added.id), added] });
-            if (authorizationPath) newDraft(added, lastSeed.current?.level);
+            if (authorizationPath) newDraft(added, lastSeed.current && archiveInput(lastSeed.current)?.level);
             setAuthorizationPath(undefined);
             setNotice('文件夹已授权。');
           }}

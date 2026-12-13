@@ -24,7 +24,7 @@ export async function verify({ development = false } = {}) {
   const categories = await readJson(path.join(root, 'registry/categories.json'));
   const declarations = new Map();
   for (const spec of await descriptors()) {
-    for (const target of spec.targets || [null]) declarations.set(target ? spec.id + '-' + target : spec.id, spec.contributes);
+    for (const target of spec.targets || [null]) declarations.set(target ? spec.id + '-' + target : spec.id, spec);
   }
   const tools = new Set();
   for (const item of plugins) {
@@ -49,7 +49,8 @@ export async function verify({ development = false } = {}) {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const manifest = JSON.parse(await zip.file('plugin.json').async('string'));
     validateGuide(manifest);
-    if (!declarations.has(id) || !isDeepStrictEqual(item.contributes, declarations.get(id)) ||
+    if (!declarations.has(id) || !isDeepStrictEqual(item.contributes, declarations.get(id).contributes) ||
+        !isDeepStrictEqual(item.desktop, declarations.get(id).desktop) || !isDeepStrictEqual(manifest.desktop, item.desktop) ||
         !isDeepStrictEqual(manifest.contributes, item.contributes))
       throw new Error('Mismatched contributions in ' + filename);
     for (const [field, value] of Object.entries(item)) {

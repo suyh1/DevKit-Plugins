@@ -30,7 +30,7 @@ export function validateGuide(spec) {
 export function validateContributions(specs) {
   const claimed = new Map();
   const resolved = new Map();
-  for (const { id, kind, capability, tools, contributes } of specs) {
+  for (const { id, kind, capability, tools, contributes, desktop } of specs) {
     if (contributes !== undefined && (!contributes || typeof contributes !== 'object' || Array.isArray(contributes) ||
         Object.keys(contributes).some(key => !['tools', 'workspaces', 'protocols', 'features'].includes(key))))
       throw new Error('Invalid contributes in ' + id);
@@ -53,6 +53,20 @@ export function validateContributions(specs) {
     if (!Object.values(declarations).some(entries => entries.length)) throw new Error('Missing contributions in ' + id);
     if (kind === 'tool' && (!Array.isArray(tools) || tools.length !== declarations.tools.length || tools.some((tool, index) => tool !== declarations.tools[index])))
       throw new Error('Worker tools must match contributes.tools in ' + id);
+    if (desktop !== undefined) {
+      if (!Array.isArray(desktop) || desktop.length > 128 || new Set(desktop.map(entry => entry?.id)).size !== desktop.length)
+        throw Error('Invalid desktop entries in ' + id);
+      for (const entry of desktop) {
+        if (!entry || !['tools','workspaces'].includes(entry.group) || !declarations[entry.group]?.includes(entry.id))
+          throw Error('Desktop entry must belong to its plugin: ' + id);
+        for (const key of ['name','description','sample','input','output','action','component'])
+          if (entry[key] !== undefined && (typeof entry[key] !== 'string' || entry[key].length > (key === 'sample' ? 8192 : 512)))
+            throw Error('Invalid desktop ' + key + ' in ' + id);
+        for (const key of ['examples','commands']) if (entry[key] !== undefined && (!Array.isArray(entry[key]) ||
+          entry[key].length > 32 || !entry[key].every(v => typeof v === 'string' && v.trim() && !/[\r\n]/.test(v) && v.length <= 120)))
+          throw Error('Invalid desktop ' + key + ' in ' + id);
+      }
+    }
     resolved.set(id, declarations);
   }
   return resolved;

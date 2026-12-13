@@ -5,6 +5,16 @@ import { available, canWriteTo } from '../sdk/contributions.ts';
 import { descriptors, validateContributions } from '../scripts/descriptors.mjs';
 import { packages } from '../scripts/downloads.mjs';
 
+test('desktop metadata belongs to the declared entry and contains bounded literal commands', () => {
+  const validate = desktop => validateContributions([{ id: 'sample', kind: 'tool', tools: ['entry'], desktop }]);
+  const item = { group: 'tools', id: 'entry', commands: ['转换'], examples: ['处理示例'] };
+  assert.doesNotThrow(() => validate([item]));
+  for (const bad of [{ id: 'other' }, { group: 'workspaces' }, { commands: ['a\nb'] },
+    { examples: [1] }, { input: {} }, { sample: 'a'.repeat(8193) }])
+    assert.throws(() => validate([{ ...item, ...bad }]), /desktop/i);
+  assert.throws(() => validate([item, item]), /desktop/i);
+});
+
 test('plugins declare additional entries independently from their display names and package IDs', async () => {
   const specs = await descriptors();
   const entry = id => specs.find(p => p.id === id);
