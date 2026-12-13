@@ -8,4 +8,4 @@ export type RemoteAccess = {
 };
 export declare const remoteAccess: () => RemoteAccess | null;
 export declare function remoteResponse(path: string, options: RequestInit): Promise<Response>;
-export declare function remoteRequest<T>(module: "git" | "dev-docs" | "knowledge" | "http" | "nginx" | "jar" | "monitor" | "logs" | "lan-hosts" | "project-archive" | "file-shares" | "project-todos" | "transfer" | "mock" | "whiteboard" | "relay" | "db-workbench" | "containers" | "cron-jobs" | "env-vault" | "runbooks" | "audit-release" | "net-diag" | "traffic-proxy" | "incident-blackbox" | "protocol-lab" | "fleet-radar", action: string, payload?: unknown, signal?: AbortSignal): Promise<T>;
+export declare function remoteRequest<T>(module: string, action: string, payload?: unknown, signal?: AbortSignal): Promise<T>;

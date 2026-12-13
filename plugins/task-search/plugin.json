@@ -4,6 +4,7 @@
   "kind": "enhancement",
   "version": "1.2.0",
   "apiVersion": 2,
+  "client": true,
   "category": "intelligence",
   "icon": "search",
   "nameEn": "Offline smart search",

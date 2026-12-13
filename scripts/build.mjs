@@ -1,3 +1,5 @@
+import { buildClient } from './build-client.mjs';
+import { buildService } from './build-service.mjs';
 import { buildWorkspace } from './build-workspace.mjs';
 import { buildTool } from './build-tool.mjs';
 import { buildSearch } from '../plugins/task-search/build.mjs';
@@ -33,6 +35,21 @@ async function buildPackages(directory) {
     const metadata = { id, version, apiVersion, kind, category, categoryName, categoryEn, icon, capability,
       name, nameEn, description, descriptionEn, tools, contributes: spec.contributes, ...(spec.desktop && { desktop: spec.desktop }), platforms: ['all'], ...extra };
     const { entry, entryEn, input, inputEn, output, outputEn } = spec;
+    if (spec.collaboration) metadata.collaboration = true;
+    if (spec.components && spec.kind === 'tool') {
+      files = { ...files, ...await buildWorkspace(spec) };
+      metadata.panels = true;
+    }
+    if (spec.client) {
+      files = { ...files, 'client.js': await buildClient(spec.id) };
+      metadata.client = true;
+      if (spec.styles) files['ui.css'] = (await readFile(path.join(root, 'plugins', spec.id, 'client/ui.css'), 'utf8')).replaceAll('\r\n', '\n');
+    }
+    if (spec.service) {
+      const { source, digest } = await buildService(spec.id);
+      files = { ...files, 'server/service.mjs': source };
+      metadata.service = { version: 1, digest, ...spec.service };
+    }
     const item = await pack(directory, { ...metadata, entry, entryEn, input, inputEn, output, outputEn }, files);
     plugins.push({ ...item, ...metadata, url: packageUrl(spec.release, item.filename) });
     if (!development) console.log(path.join(directory, item.filename), item.sha256);

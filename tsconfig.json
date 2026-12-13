@@ -18,6 +18,7 @@
       "plugins/fleet-radar",
       "plugins/git",
       "plugins/incident-blackbox",
+      "plugins/mock-data",
       "plugins/protocol-lab",
       "plugins/relay",
       "plugins/remote-desktop",

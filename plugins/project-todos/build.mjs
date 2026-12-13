@@ -30,7 +30,7 @@ export async function buildTodoPlugin(outDir) {
   });
   const entry = path.join(outDir, 'ui.js');
   const built = await readFile(entry, 'utf8');
-  await writeFile(entry, 'export function createWorkspace(React, jsxRuntime, host) {\n' + built + '\nreturn TodoWorkspace;\n}\n');
+  await writeFile(entry, (await readFile(new URL('./src/panel-entry.js', import.meta.url), 'utf8')) + 'export function createComponent(React, jsxRuntime, host) {\n' + built + '\nreturn TodoWorkspace;\n}\n');
   for (const file of ['server/todo-lists.mjs', 'server/config-layout.mjs', 'server/atomic-file.mjs', 'shared/todo-text.mjs']) {
     const dest = path.join(outDir, file);
     await mkdir(path.dirname(dest), { recursive: true });

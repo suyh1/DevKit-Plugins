@@ -36,7 +36,7 @@ export async function buildPlugin() {
     throw Error('Unexpected project archive runtime dependency');
   const license = new URL('./LICENSE', import.meta.resolve('modern-tar/package.json'));
   return {
-    'ui.js': 'export function createWorkspace(React, jsxRuntime, host) {\n' + js.code + '\nreturn ArchiveWorkspace;\n}\n',
+    'ui.js': (await readFile(new URL('./src/panel-entry.js', import.meta.url), 'utf8')) + 'export function createComponent(React, jsxRuntime, host) {\n' + js.code + '\nreturn ArchiveWorkspace;\n}\n',
     'ui.css': css.source,
     'server/project-archive.mjs': server.code,
     'licenses/modern-tar.txt': (await readFile(license, 'utf8')).replaceAll('\r\n', '\n'),

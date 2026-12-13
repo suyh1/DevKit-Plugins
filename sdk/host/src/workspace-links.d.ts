@@ -17,4 +17,4 @@ export declare function ResourceLink({ page, id, compact }: {
     id: string;
     compact?: boolean;
 }): import("react").JSX.Element;
-export declare function workspaceSearch(pages: WorkspacePage[], add: (results: WorkspaceResult[]) => void, apiProjects?: boolean): Promise<PromiseSettledResult<void | undefined>[]>;
+export declare function workspaceSearch(pages: WorkspacePage[], add: (results: WorkspaceResult[]) => void, apiProjects?: boolean): Promise<PromiseSettledResult<void>[]>;

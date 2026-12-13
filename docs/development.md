@@ -2,6 +2,15 @@
 
 [简体中文](development.zh-CN.md) · [Setup](../README.md)
 
+## Workspace services and search
+
+Declare `"service": {}` in `plugin.json` and export `open(context)` from `service/index.mjs`. The build emits one private Node module with its SHA-256 in the signed catalog and package manifest. It runs with the privileges of the host process. Only use trusted, reviewed code.
+
+- Return a manager with `request` and optional `close`. Export `desktop`, `guest` or `shared` as needed. Check grants and revalidate sessions before committing shared writes. Hold leases for running work and release timers, connections and files when finished.
+- Use `background` for automatic startup. Scheduled execution should supply `consent.enable` and `consent.disable` text. The `resources` handler returns entries visible to the current user. Never expose a server module to browsers.
+- Tool editors, previews, validation and output merging can live in `client/index.ts`. Workspace panels use `createWorkspace(bindings)`. See geography, documents and project archive for examples.
+- Declare literal commands and examples in the target plugin's `desktop` entries. Content analysis, natural language queries and ranking belong to `plugins/task-search/client/` and its worker. Tools remain accessible through the catalog with search disabled.
+
 ## Create a text tool
 
 After installing dependencies, run `npm run plugin -- create my-tool` in the repository root. It creates a new directory and refuses to overwrite an existing one. Edit `my-tool/index.mjs` to remove empty and duplicate lines while preserving order.
@@ -84,7 +93,7 @@ On hosts with dynamic registration, ship text tools and desktop panels independe
 The official adapters share the [packager](../sdk/package.mjs). Early manifests contained only the ID and version. Current manifests carry bilingual metadata and target information. Keep ZIP member order, timestamps and line endings deterministic.
 
 - [Mermaid](../plugins/mermaid/build.mjs) extracts a browser script and license from the locked dependency. The plugin and library have separate versions.
-- [Todo Lists](../plugins/project-todos/build.mjs) exposes `createWorkspace(React, jsxRuntime, host)`. Reuse the [host bindings](../plugins/project-todos/src/todo-plugin-api.d.ts) for forms, confirmations, file handling, navigation and shared requests. The service exposes `createTodoLists(directory)`, `request` and `close`. Visitors can only read published lists, writes require an edit grant and saves carry a revision.
+- [Todo Lists](../plugins/project-todos/build.mjs) exposes `createWorkspace(bindings)`. Reuse the [host bindings](../plugins/project-todos/src/todo-plugin-api.d.ts) for forms, confirmations, file handling, navigation and shared requests. The service exposes `createTodoLists(directory)`, `request` and `close`. Visitors can only read published lists, writes require an edit grant and saves carry a revision.
 - [SSH Node](../plugins/ssh-node/runtimes.mjs) targets Windows x64, Linux x64 and Linux ARM64. macOS can manage these targets. On first build the script downloads Node.js distributions and verifies the archives, binaries and licenses. For offline builds point `DEVKIT_SSH_NODE_DIST_DIR` at a directory containing the three original archives.
 
 ## Change and publish

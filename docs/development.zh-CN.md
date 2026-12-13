@@ -2,6 +2,15 @@
 
 [English](development.md) · [回到首页](../README.zh-CN.md)
 
+## 工作区、后台与搜索
+
+需要服务的插件在 `plugin.json` 中声明 `"service": {}`，在 `service/index.mjs` 导出 `open(context)`。构建器把依赖打进一个仅供主机加载的模块，目录和包内清单记录相同的 SHA-256。主机只加载启用版本。后台代码拥有宿主进程权限，只使用可信、审查过的源码。
+
+- `open` 返回提供 `request` 和可选 `close` 的对象。按需导出 `desktop`、`guest` 或 `shared`，共享写入需检查权限并在提交前重新核对会话。运行中任务使用租约，结束时释放连接、定时器和文件。
+- 需要随插件启用而启动时声明 `background`。涉及定时执行时，用 `consent.enable` 和 `consent.disable` 提供启停说明。资源索引通过 `resources` 返回当前用户可见的条目。不对浏览器公开服务文件。
+- 工具编辑区、预览、选项校验及输出合并可由 `client/index.ts` 提供。工作区面板使用 `createWorkspace(bindings)`。参考地理与坐标、团队知识库和代码项目打包。
+- 直接命令与示例放在目标插件的 `desktop`。内容识别、问句与语义排序由 `plugins/task-search/client/` 和本地 Worker 维护。没有搜索插件时，工具仍可从目录打开。
+
 ## 从一个文本工具开始
 
 按首页安装依赖，在仓库根目录运行以下命令。开发工具在当前目录新建 `my-tool/`，若已存在同名目录则停止，避免覆盖源码。
@@ -90,7 +99,7 @@ Windows 请将第二条命令中的路径替换为 `"$env:TEMP\devkit-review-02"
 通用 SDK 和官方适配器共享 [打包器](../sdk/package.mjs)。早期版本只写入 ID 与版本，新包嵌入双语元数据和目标平台。请保持 ZIP 条目顺序、时间戳和换行稳定。
 
 - [Mermaid](../plugins/mermaid/build.mjs) 提取锁定依赖中的浏览器脚本和许可文件。版本号与 Mermaid 库单独管理。
-- [待办清单](../plugins/project-todos/build.mjs) 将 React 和宿主组件作为外部参数，入口为 `createWorkspace(React, jsxRuntime, host)`。[宿主类型声明](../plugins/project-todos/src/todo-plugin-api.d.ts) 列出表单、确认框、文件选择、工作台导航和共享请求接口。新增交互优先复用这些接口。服务模块导出 `createTodoLists(directory)`，用 `request` 访问，结束时调用 `close`。访客只能读取已共享清单，写入须获授权，保存带 revision。
+- [待办清单](../plugins/project-todos/build.mjs) 将 React 和宿主组件作为外部参数，入口为 `createWorkspace(bindings)`。[宿主类型声明](../plugins/project-todos/src/todo-plugin-api.d.ts) 列出表单、确认框、文件选择、工作台导航和共享请求接口。新增交互优先复用这些接口。服务模块导出 `createTodoLists(directory)`，用 `request` 访问，结束时调用 `close`。访客只能读取已共享清单，写入须获授权，保存带 revision。
 - [远程托管](../plugins/ssh-node/runtimes.mjs) 为 Windows x64、Linux x64 和 Linux ARM64 目标机打包。macOS 可管理这些目标。首次构建从 Node.js 下载发行包并校验归档、二进制和许可证。离线构建可设置 `DEVKIT_SSH_NODE_DIST_DIR` 指向含三个原始归档的目录。
 
 ## 修改和发布

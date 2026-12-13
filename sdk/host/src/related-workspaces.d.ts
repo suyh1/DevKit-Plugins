@@ -24,4 +24,12 @@ export declare function RelatedLink({ page, id, children, onOpen, project }: {
     onOpen?: () => void;
 }): import("react").JSX.Element | null;
 type CreatePage = 'lan-hosts' | 'projects' | 'jar' | 'nginx' | 'http' | 'mock' | 'project-todos' | 'transfer';
+export declare function CreateRelated({ from, page, resource, beforeOpen, children }: {
+    beforeOpen?: () => boolean;
+    from: WorkspaceModuleId;
+    page: CreatePage;
+    resource?: string;
+    children: ReactNode;
+}): import("react").JSX.Element | null;
+export declare function useRelatedCreation(page: CreatePage, ready: boolean, open: (from: WorkspaceModuleId, resource?: string) => void): () => boolean;
 export {};

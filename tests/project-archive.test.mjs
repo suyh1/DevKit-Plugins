@@ -66,9 +66,9 @@ test('archive settings work with only the original path input and no search plug
   const spec = JSON.parse(await readFile(
     new URL('../plugins/project-archive/plugin.json', import.meta.url), 'utf8'));
   const commands = spec.desktop[0].commands;
-  assert.equal(commands.length, 10);
+  assert.equal(commands.length, 14);
   for (const [index, command] of commands.entries()) {
     await render({ seed: { text: command + ' "/repo"' } });
-    assert.equal(level.value, ['0','1','3','6','9'][index % 5], command);
+    assert.equal(level.value, index >= 10 ? '6' : ['0','1','3','6','9'][index % 5], command);
   }
 });

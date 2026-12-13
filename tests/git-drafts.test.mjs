@@ -12,23 +12,24 @@ async function git(t, portal) {
       commits: [], references: [], remotes: [],
     },
   };
+  function request(isPortal) {
+    return async (section, action, input) => {
+      assert.equal(section, 'git');
+      assert.equal(isPortal, portal);
+      const responses = {
+        list: host.repos, state: host.state, review: undefined, 'head-commit': { id: host.state.head, message: 'previous' },
+      };
+      if (Object.hasOwn(responses, action)) return responses[action];
+      host.writes.push({ isPortal, action, input });
+      if (host.fail) throw Error('save failed');
+      return {};
+    };
+  }
   const view = await mountWorkspace(t, 'git', { edit: true, portal, sync: false }, {
     './FileMeta': { default: () => null },
     './Confirmation': { useConfirmation: () => async () => host.approve },
-    './git-api': {
-      useGitRead(isPortal, action, input, active) {
-        assert.equal(isPortal, portal);
-        const responses = {
-          list: host.repos, state: host.state, 'head-commit': { id: host.state.head, message: 'previous' },
-        };
-        return { data: active ? responses[action] : undefined, loading: false };
-      },
-      async gitRequest(isPortal, action, input) {
-        host.writes.push({ isPortal, action, input });
-        if (host.fail) throw Error('save failed');
-        return {};
-      },
-    },
+    './ops-api': { opsRequest: request(false) },
+    './workspace-remote': { remoteRequest: request(true) },
   });
   const find = selector => view.container.querySelector(selector);
   const click = selector => act(async () => find(selector).click());

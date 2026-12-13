@@ -1,5 +1,6 @@
+import { archiveInput, findArchiveFolder, type ArchiveSeed } from './archive-path';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SegmentedControl, findArchiveFolder, HostPathPicker, type RemoteDirectory, Skeleton,
+import { SegmentedControl, HostPathPicker, type RemoteDirectory, Skeleton,
   remoteRequest, Modal, useBeforeUnload, useConfirmation } from './archive-plugin-api';
 import ArchiveFolderAuthorization, { DirectoryField } from './ArchiveFolderAuthorization';
 import ArchiveSourcePicker, { projectFolderPath } from './ArchiveSourcePicker';
@@ -28,14 +29,6 @@ import { ArchiveJobs, ArchivePreview, ArchiveSearch, type Job, type Preview } fr
 import './project-archive.css';
 
 const shortcuts = ['.git', 'target', 'build', '.gradle', '.idea', '.vscode', 'out', '__pycache__'];
-type ArchiveSeed = ({ path: string } | { text: string }) & { consume?: () => void };
-function archiveInput(seed: ArchiveSeed) {
-  if ('path' in seed) return { path: seed.path, level: 6 };
-  const match = /^(仅打包|极速压缩|快速压缩|普通压缩|极限压缩)(?:代码)?项目[ \t]+(["']?)((?:\/|[a-z]:[\\/]|\\\\)[^\r\n]*)\2$/i.exec(seed.text.trim());
-  if (!match) return;
-  const levels: Record<string, number> = { 仅打包: 0, 极速压缩: 1, 快速压缩: 3, 普通压缩: 6, 极限压缩: 9 };
-  return { path: match[3], level: levels[match[1]] };
-}
 type Rule = {
   rootId: string;
   folder: string[];
@@ -68,13 +61,6 @@ export type ArchiveState = {
   jobs: Job[];
   presets: { id: string; name: string; rule: Rule; editable: boolean }[];
 };
-declare global {
-  interface Window {
-    devkitProjectArchive?: {
-      request: (action: string, value: unknown) => Promise<{ data?: unknown; error?: string }>;
-    };
-  }
-}
 let deviceKey: string | undefined;
 function presetDevice() {
   if (!deviceKey) {
@@ -88,12 +74,12 @@ function presetDevice() {
   return deviceKey;
 }
 async function request<T>(action: string, value: unknown = {}): Promise<T> {
-  if (!window.devkitProjectArchive)
+  if (!window.devkitOps)
     return remoteRequest<T>('project-archive', action, {
       ...(value as object),
       presetDevice: presetDevice(),
     });
-  const result = await window.devkitProjectArchive.request(action, value);
+  const result = await window.devkitOps.request('project-archive', action, value);
   if (result.error) throw new Error(result.error);
   return result.data as T;
 }
@@ -134,10 +120,10 @@ export default function ProjectArchive({
   active: boolean;
   access?: { create: boolean; download: boolean };
   seed?: ArchiveSeed;
-  recovery: { draft?: { rule: Rule; presetId: string; presetName: string; password: string; newName: string; seed?: ArchiveSeed } };
+  recovery: { dirty?: boolean; draft?: { rule: Rule; presetId: string; presetName: string; password: string; newName: string; seed?: ArchiveSeed } };
 }) {
   const confirm = useConfirmation();
-  const admin = !!window.devkitProjectArchive,
+  const admin = !!window.devkitOps,
     create = access?.create ?? admin,
     download = access?.download ?? admin;
   const [state, setState] = useState<ArchiveState>(),
@@ -199,6 +185,7 @@ export default function ProjectArchive({
   // The host keeps this tab-local object across disable, upgrade and re-enable.
   // Never write the password or the unsaved rule to disk.
   useEffect(() => {
+    if (state) recovery.dirty = !!(dirty || newName);
     if (state) recovery.draft = dirty || newName ? { rule, presetId, presetName, password, newName, seed: lastSeed.current } : undefined;
   }, [state, recovery, dirty, rule, presetId, presetName, password, newName]);
   const hasJobs = state?.jobs.some((j) => !j.finished);

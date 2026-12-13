@@ -3,15 +3,41 @@
   "name": "代码项目打包",
   "nameEn": "Source project archives",
   "apiVersion": 4,
+  "service": {},
   "version": "1.2.0",
   "category": "development",
-  "desktop": [{
-    "group": "workspaces",
-    "id": "project-archive",
-    "commands": ["仅打包项目", "极速压缩项目", "快速压缩项目", "普通压缩项目", "极限压缩项目",
-      "仅打包代码项目", "极速压缩代码项目", "快速压缩代码项目", "普通压缩代码项目", "极限压缩代码项目"],
-    "examples": ["保留 Git 历史备份项目", "选择源码压缩等级"]
-  }],
+  "desktop": [
+    {
+      "group": "workspaces",
+      "id": "project-archive",
+      "commands": [
+        "仅打包项目",
+        "极速压缩项目",
+        "快速压缩项目",
+        "普通压缩项目",
+        "极限压缩项目",
+        "仅打包代码项目",
+        "极速压缩代码项目",
+        "快速压缩代码项目",
+        "普通压缩代码项目",
+        "极限压缩代码项目",
+        "代码项目打包",
+        "打包代码项目",
+        "项目打包",
+        "打包项目"
+      ],
+      "examples": [
+        "保留 Git 历史备份项目",
+        "选择源码压缩等级",
+        "项目打包",
+        "打包代码项目",
+        "把项目文件打包",
+        "项目文件打包",
+        "把代码目录打成压缩包",
+        "选个项目压缩成 ZIP"
+      ]
+    }
+  ],
   "kind": "workspace",
   "icon": "archive",
   "capability": "project-archive-v1",

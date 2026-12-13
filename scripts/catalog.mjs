@@ -57,6 +57,12 @@ export async function verify({ development = false } = {}) {
       if (!['filename', 'sha256', 'size', 'url'].includes(field) && !isDeepStrictEqual(manifest[field], value))
         throw new Error('Wrong manifest field ' + field + ' in ' + filename);
     }
+    if (Boolean(declarations.get(id).client) !== Boolean(item.client) || (item.client && !zip.file('client.js')))
+      throw new Error('Invalid client in ' + filename);
+    if (Boolean(declarations.get(id).service) !== Boolean(item.service) ||
+        (item.service && (item.service.version !== 1 || !zip.file('server/service.mjs') ||
+          digest(await zip.file('server/service.mjs').async('nodebuffer')) !== item.service.digest)))
+      throw new Error('Invalid service module in ' + filename);
     const required = item.capability === 'workspace-ui-v1' ? ['ui.js', ...(['documents','git'].includes(id) ? ['ui.css'] : [])]
       : id === 'mock-data' ? ['tool.js','server/mock-service.mjs','package.json']
       : id === 'linux-manual' ? ['manual.json']

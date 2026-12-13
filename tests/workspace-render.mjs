@@ -38,7 +38,6 @@ function browser() {
 }
 
 function bindings() {
-  const library = { name: '团队知识库', section: 'knowledge', request: unavailable };
   const list = { value: [], refresh: noop, error: '' };
   return {
     react, 'react/jsx-runtime': jsx,
@@ -48,8 +47,6 @@ function bindings() {
     './useNarrowWorkspace': { useNarrowWorkspace: () => false },
     './catalog': { workspaceModules: [] },
     './ops-api': { opsRequest: unavailable, isOpsDesktop: () => false },
-    './git-api': { gitRequest: unavailable, useGitRead: () => ({ loading: false }) },
-    './knowledge-api': { DocumentSectionContext: react.createContext('knowledge'), useDocumentLibrary: () => library, templates: [] },
     './workspace-links': { useWorkspaceResource: noop, ResourceLink: empty, workspaceHash: () => '#' },
     './tool-card-motion': { useCardLight: noop },
     './Motion': { MotionButton: ({ busy, outcome, trackBusy, ...props }) => h('button', props) },
@@ -95,7 +92,7 @@ async function component(spec, name, overrides) {
   const mod = await import('data:text/javascript;base64,' + Buffer.from(bundles.get(spec.id)).toString('base64'));
   for (const [key, replacements] of Object.entries(overrides)) host[key] = { ...host[key], ...replacements };
   if (spec.capability !== 'workspace-ui-v1') {
-    return mod.createWorkspace(react, jsx, {
+    return mod.createComponent(react, jsx, {
       ...host['./Confirmation'], ...host['./project-components'], ...host['./workspace-links'],
       ...host['./related-workspaces'], ...host['./workspace-remote'],
       Skeleton: host['./Skeleton'].default, SegmentedControl: host['./SegmentedControl'].default,

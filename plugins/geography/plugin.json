@@ -7,6 +7,8 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
+  "client": true,
+  "styles": true,
   "version": "1.2.0",
   "tools": [
     "geo-coordinates",

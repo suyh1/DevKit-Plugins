@@ -7,6 +7,9 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
+  "collaboration": true,
+  "service": { "publicRoute": true },
+  "components": ["MockService"],
   "version": "1.2.0",
   "contributes": {
     "workspaces": [

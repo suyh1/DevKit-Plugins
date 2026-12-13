@@ -13,7 +13,7 @@ test('every workspace source and declared component participates in strict type 
   // Check our own SDK declarations even though tsc skips third-party declaration internals.
   const program = ts.createProgram(fileNames, { ...options, skipLibCheck: false });
   const loaded = new Set(program.getSourceFiles().map(f => path.resolve(f.fileName)));
-  const specs = (await descriptors()).filter(spec => spec.capability === 'workspace-ui-v1');
+  const specs = (await descriptors()).filter(spec => spec.components);
   const folders = specs.map(spec => path.join(root, 'plugins', spec.id));
   const sdk = path.join(root, 'sdk/host');
   assert.deepEqual(options.rootDirs.map(dir => path.resolve(dir)), [sdk, ...folders.sort()]);

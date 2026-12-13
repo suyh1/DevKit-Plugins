@@ -10,4 +10,3 @@ export function SegmentedControl<T extends string>(props: { label: string; value
 export function remoteRequest<T>(module: 'project-archive', action: string, value: unknown): Promise<T>;
 export function useBeforeUnload(dirty: boolean): void;
 export function useConfirmation(): (message: { title: string; detail: ReactNode; confirm: string; cancel?: string }) => Promise<boolean>;
-export function findArchiveFolder<T extends { path?: string; hostId?: string; platform: string }>(roots: T[], path: string): { root: T; folder: string[] } | undefined;

@@ -19,7 +19,7 @@ import './todo-lists.css';
 const TodoTextEditor = lazy(() => import('./TodoTextEditor'));
 type Draft = { base: TodoDocument; body: string };
 type SettingsDraft = { current?: TodoDocument; name: string; published: boolean; reference?: string; imported?: string };
-export type TodoRecovery = { draft: Draft | null; settings: SettingsDraft | null };
+export type TodoRecovery = { dirty?: boolean; exportDraft?: { name: string; text: string; notice: string }; draft: Draft | null; settings: SettingsDraft | null };
 export default function TodoLists({ active, portal = false, canEdit = !portal, onOpenTool, recovery, seed, consumeSeed, workspaces, tools: toolProviders }: {
   active: boolean; portal?: boolean; canEdit?: boolean; onOpenTool?: (tool: ToolId) => void; recovery?: TodoRecovery;
   workspaces?: Providers; tools?: Providers;
@@ -47,7 +47,16 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
   const model = useMemo(() => parseTodo(text), [text]);
   useBeforeUnload(dirty);
   useEffect(() => {
-    if (recovery) { recovery.draft = draft; recovery.settings = settings; }
+    if (recovery) {
+      recovery.draft = draft;
+      recovery.settings = settings;
+      recovery.dirty = !!settings || !!draft && draft.base.body !== draft.body;
+      recovery.exportDraft = recovery.dirty ? {
+        text: draft?.body ?? settings?.imported ?? settings?.current?.body ?? '',
+        name: (draft?.base.name || settings?.name || '待办草稿') + '.todo',
+        notice: '已保留了未保存的编辑。重新启用待办清单后可继续编辑。',
+      } : undefined;
+    }
   }, [recovery, draft, settings]);
   useEffect(() => {
     if (!dirty && !settings && !busy) return;
