@@ -135,7 +135,7 @@ Add optional `desktop` entries to `plugin.json`. Each entry has a `group` of `to
 
 A literal command prefix must be followed by a space or tab and arguments. Workers receive the arguments. Panels receive the full command in `seed.text` and call `seed.consume?.()` once. See [source project archives](../plugins/project-archive/README.md). Each entry accepts up to 32 commands and 32 examples, each at most 120 characters. Choose distinctive phrases. Offline search can use the examples. Built-in and reserved entries stay protected. Older clients may ignore new declarations.
 
-Official plugins can override the defaults in the `contributes` field of their source `plugin.json`. The builder writes the complete declaration to both the package and the catalog that CI signs. Every package must provide at least one entry. Each field is an array of host-supported IDs. Names and translations do not affect registration. Each ID can have only one provider within a group. All platform builds of a driver share a declaration.
+Official plugins can override the defaults in the `contributes` field of their source `plugin.json`. The builder writes the complete declaration to both the package and the catalog that CI signs. Every package must provide at least one entry. Each field is an array of host-supported IDs. Names and translations do not affect registration. IDs must be unique within a group in one logical plugin. Different plugins can reuse non-exclusive local names. Use full entry keys across plugins. All platform builds of a driver share a declaration.
 
 | Field | Default when omitted | Example |
 | --- | --- | --- |
@@ -145,6 +145,37 @@ Official plugins can override the defaults in the `contributes` field of their s
 | `features` | The `capability` for enhancement and runtime plugins, otherwise empty | The Linux manual provides `["linux-manual"]` |
 
 Hosts update component props when plugins or visitor permissions change. The `workspaces`, `tools` and `protocols` maps associate available entry IDs with providers. The `editableWorkspaces` list identifies writable workspaces. An empty or missing map means no entries are available. Check availability and edit access before offering a cross-workspace write. The host still checks every request.
+
+### One plugin with a local tool and a shared workspace
+
+Choose an entry for each task. In [Mock data and APIs](../plugins/mock-data/plugin.json), a local tool generates test records on the user's computer. A shared workspace lets teammates use the same simulated APIs on the host. Both ship in one package.
+
+This excerpt from `plugin.json` shows only the entry and category fields. Follow the link above for the full manifest.
+
+~~~json
+{
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "tools": ["mock-data"],
+  "contributes": { "workspaces": ["mock"] },
+  "desktop": [
+    { "group": "tools", "id": "mock-data", "section": "data", "name": "批量 Mock 数据" },
+    { "group": "workspaces", "id": "mock", "section": "api-data", "name": "接口模拟服务" }
+  ],
+  "primaryEntry": "tools/mock-data",
+  "category": "task.create",
+  "entryOverrides": { "workspaces/mock": { "category": "task.verify" } }
+}
+~~~
+
+- **Register entries** using the top-level `tools` list and `contributes.workspaces`. The builder combines both lists. Each `desktop` entry must match a declared `group` and `id`.
+- **Choose a location** with `section`. Here `data` places the generator under Structured data in local tools. The `api-data` section places the mock service under APIs and data in shared workspaces.
+- **Classify entries** in the catalog. The plugin's `primaryEntry` is the generator and the plugin falls under Creation. The `entryOverrides` field puts the mock service under Verification. Changing categories does not move entries or grant access.
+
+Register the local handler in [tool.ts](../plugins/mock-data/tool.ts). For sharing, list the [panel](../plugins/mock-data/src/MockService.tsx) in `components`, declare `service` and `permissions`, implement the [service](../plugins/mock-data/service/index.mjs) and specify the `portal` surface and required permission for each visitor operation in the [action table](../plugins/mock-data/service/actions.json). Once the host installs and enables the plugin, visitors with workspace access can list the APIs. Saving also requires `edit`. The local tool stays on the desktop. Leave `publicRoute` off for ordinary visitor access. This example uses it for anonymous API calls.
+
+Run `npm run dev:plugins -- --smoke mock-data` in the host repository to exercise the local tool and open the shared workspace.
 
 ## Workspaces, resources and drivers
 

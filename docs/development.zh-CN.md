@@ -147,7 +147,7 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 
 命令是字面前缀，后接空格或制表符与参数。工具接收参数文本，工作区通过 `seed.text` 接收完整命令并调用 `seed.consume?.()`。例如[代码项目打包](../plugins/project-archive/README.md)会自行解析压缩等级。每组最多 32 条命令和 32 条示例，每条不超过 120 字符。使用有辨识度的命令，示例可供离线语义搜索使用。宿主已内置的入口和已有归属受保护。旧客户端可能忽略新声明。
 
-官方插件可以在源码 `plugin.json` 的 `contributes` 字段中覆盖默认值。构建器将完整声明同时写入插件包和待签名的目录。每个包至少要提供一个入口。每项都是宿主支持的 ID 数组，插件名称或翻译不会影响入口。每个类别中的 ID 只能由一个插件提供。同一驱动的多平台包共用一份声明。
+官方插件可以在源码 `plugin.json` 的 `contributes` 字段中覆盖默认值。构建器将完整声明同时写入插件包和待签名的目录。每个包至少要提供一个入口。每项都是宿主支持的 ID 数组，插件名称或翻译不会影响入口。同一逻辑插件的同组入口 ID 必须唯一。不同插件可以复用非独占的局部名，跨插件引用时使用完整入口键。同一驱动的多平台包共用一份声明。
 
 | 字段 | 省略时的默认值 | 示例 |
 | --- | --- | --- |
@@ -157,6 +157,37 @@ DevKit 从独立的 `plugin-catalog-v2` 下载 `official-plugins.json`。签名�
 | `features` | 增强和运行时插件使用 `capability`，其余为空 | Linux 命令手册提供 `["linux-manual"]` |
 
 宿主会在插件状态或访客权限变化时更新组件属性。`workspaces`、`tools` 和 `protocols` 是从可用入口 ID 到提供方 ID 的映射，`editableWorkspaces` 列出允许编辑的栏目。映射为空或缺失时不显示对应入口。跨栏目写入前要同时检查目标栏目是否可用、是否允许编辑，主机仍会独立检查每次请求。
+
+### 一个插件同时提供本地工具和共享栏目
+
+按用户要做的事逐个选择入口。以 [Mock 数据与接口](../plugins/mock-data/plugin.json) 为例，用户在自己电脑上生成一批测试数据，用本地工具就够了。需要让同事访问同一套模拟接口时，用主机上的共享栏目。两者可以随同一个插件安装。
+
+下面只摘录 `plugin.json` 中与入口和分类有关的字段，完整配置见上面的链接。
+
+~~~json
+{
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "tools": ["mock-data"],
+  "contributes": { "workspaces": ["mock"] },
+  "desktop": [
+    { "group": "tools", "id": "mock-data", "section": "data", "name": "批量 Mock 数据" },
+    { "group": "workspaces", "id": "mock", "section": "api-data", "name": "接口模拟服务" }
+  ],
+  "primaryEntry": "tools/mock-data",
+  "category": "task.create",
+  "entryOverrides": { "workspaces/mock": { "category": "task.verify" } }
+}
+~~~
+
+- **注册入口**时，用顶层 `tools` 声明本地工具，用 `contributes.workspaces` 声明工作区。构建器会合并两组入口。每个 `desktop` 项的 `group` 和 `id` 必须与声明对应。
+- **安排位置**时，用 `section` 选择组内位置。这里的 `data` 对应本地工具里的「结构化数据」，`api-data` 对应共享栏目里的「接口与数据」。
+- **填写目录分类**时，用 `primaryEntry` 指定主入口。插件归入「创作与生成」，`entryOverrides` 将模拟服务单独归入「测试与验证」。修改分类不会移动界面入口或授予访问权限。
+
+本地工具在 [tool.ts](../plugins/mock-data/tool.ts) 注册处理器。共享栏目还需要在 `components` 登记[界面组件](../plugins/mock-data/src/MockService.tsx)，声明 `service` 和 `permissions`，实现[后台服务](../plugins/mock-data/service/index.mjs)，并在[操作表](../plugins/mock-data/service/actions.json)中为允许访客调用的操作声明 `portal` 和所需权限。主机安装并启用插件后，给访客开放栏目即可查看列表，保存还需 `edit` 权限。同包的本地工具不会随之开放。普通授权访问无需开启示例中用于匿名调用的 `publicRoute`。
+
+在主程序仓库运行 `npm run dev:plugins -- --smoke mock-data`，可同时验证本地工具示例和共享栏目界面。
 
 ## 工作区、资料和驱动
 
