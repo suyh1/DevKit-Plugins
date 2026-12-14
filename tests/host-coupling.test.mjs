@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { auditRules, newBindings } from '../scripts/check-host-coupling.mjs';
+import { verifyAdapter } from '../scripts/catalog.mjs';
 
 const check = auditRules([{id:'acme-kit',contributes:{protocols:['demo-link'],tools:['git'],workspaces:['board']},
   permissions:[{id:'purge-own'}]}]);
@@ -24,10 +25,34 @@ test('duplicate and moved violations cannot consume a historic fingerprint twice
 });
 
 import { publicAdapterDeclarations } from '../scripts/check-host-coupling.mjs';
-import { adapterTypes } from '../sdk/plugin-contract-v2.mjs';
+import { adapterTypes, matchesAdapter } from '../sdk/plugin-contract-v2.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+test('wire IDs and package APIs stay exact and literal routing remains detectable', () => {
+  const contracts = {
+    worker: { kind: 'tool', apiVersion: 3, capability: 'tool-worker-v1' },
+    panel: { kind: 'workspace', apiVersion: 4, capability: 'workspace-ui-v1' },
+    search: { kind: 'enhancement', apiVersion: 2, capability: 'task-search-v1' },
+    nodeRuntime: { kind: 'runtime', apiVersion: 1, capability: 'ssh-node-v1' },
+  };
+  assert.ok(Object.isFrozen(adapterTypes));
+  assert.deepEqual(Object.keys(adapterTypes), Object.keys(contracts));
+  const detect = auditRules(Object.values(contracts));
+  for (const [name, spec] of Object.entries(contracts)) {
+    assert.equal(adapterTypes[name], spec.capability);
+    assert.ok(matchesAdapter(spec, name));
+    assert.doesNotThrow(() => verifyAdapter(spec));
+    assert.throws(() => verifyAdapter({...spec, apiVersion: spec.apiVersion + 1}), /Invalid adapter contract/);
+    assert.ok(!matchesAdapter(spec, 'constructor'));
+    for (const change of [{kind: 'other'}, {kind: [spec.kind]}, {capability: [spec.capability]}, {apiVersion: String(spec.apiVersion)},
+      {apiVersion: spec.apiVersion + 1}, {capability: spec.capability.replace('-v1', '-v2')}])
+      assert.ok(!matchesAdapter({...spec, ...change}, name));
+    assert.deepEqual(detect('server/route.mjs', `if (capability === '${spec.capability}')`), ['binding:' + spec.capability]);
+  }
+  assert.doesNotThrow(() => verifyAdapter({kind:'runtime', capability:'other-runtime-v1', apiVersion:1}));
+});
+
 test('only a literal SDK block qualifies, never a provider, permission, branch or another file', t=>{
   const host=mkdtempSync(path.join(tmpdir(),'contract-audit-'));
   t.after(()=>rmSync(host,{recursive:true,force:true}));

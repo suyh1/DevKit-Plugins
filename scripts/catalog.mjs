@@ -1,5 +1,5 @@
 import { declaration } from './taxonomy.mjs';
-import { serviceActions, entryKey, validateVariants, themePreview } from '../sdk/plugin-contract-v2.mjs';
+import { adapterTypes, matchesAdapter, serviceActions, entryKey, validateVariants, themePreview } from '../sdk/plugin-contract-v2.mjs';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -9,6 +9,16 @@ import { checkIdentity, digest } from '../sdk/package.mjs';
 import JSZip from 'jszip';
 
 export const out = path.join(root, 'dist');
+
+// A custom builder must meet the same platform contract as a built-in builder.
+// Additional runtime providers can declare their own wire protocol.
+export function verifyAdapter(item) {
+  const required = item.kind === 'tool' ? 'worker'
+    : item.kind === 'workspace' ? 'panel'
+    : item.kind === 'enhancement' ? 'search'
+    : item.capability === adapterTypes.nodeRuntime ? 'nodeRuntime' : undefined;
+  if (required && !matchesAdapter(item, required)) throw new Error('Invalid adapter contract: ' + item.id);
+}
 
 export function verifyPackage(item, bytes, pin, { development = false } = {}) {
   if (item.size !== bytes.length || item.sha256 !== digest(bytes)) throw new Error('Corrupt package: ' + item.filename);
@@ -34,8 +44,9 @@ export async function verify({ development = false } = {}) {
   const tools = new Set();
   for (const item of plugins) {
     checkIdentity(item);
+    verifyAdapter(item);
     if (item.kind === 'tool') {
-      if (item.capability !== 'tool-worker-v1' || item.apiVersion !== 3 || !Array.isArray(item.tools) || !item.tools.length)
+      if (!Array.isArray(item.tools) || !item.tools.length)
         throw new Error('Invalid tool contract: ' + item.id);
       for (const tool of item.tools) {
         if (!/^[a-z][a-z0-9-]+$/.test(tool) || tools.has(entryKey(item, 'tools', tool))) throw new Error('Invalid or duplicate tool: ' + tool);

@@ -1,5 +1,5 @@
 import { declaration } from './taxonomy.mjs';
-import { serviceActions, validateVariants, themePreview, validateLayout } from '../sdk/plugin-contract-v2.mjs';
+import { matchesAdapter, serviceActions, validateVariants, themePreview, validateLayout } from '../sdk/plugin-contract-v2.mjs';
 import { buildClient } from './build-client.mjs';
 import { buildService } from './build-service.mjs';
 import { buildWorkspace } from './build-workspace.mjs';
@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pack, digest as checksum, json, writeOutput } from '../sdk/package.mjs';
-import { out } from './catalog.mjs';
+import { out, verifyAdapter } from './catalog.mjs';
 import { buildDevOutput } from './dev-output.mjs';
 import { packageUrl, descriptors, readJson, root, targets } from './descriptors.mjs';
 import { updateGuides } from './downloads.mjs';
@@ -64,6 +64,7 @@ async function buildPackages(directory) {
   for (const spec of specs) {
     const { id } = spec;
     if (selected.length && !selected.includes(id)) continue;
+    verifyAdapter(spec);
     const { version, name } = spec;
     if (['theme','ui'].includes(spec.kind)) {
       const files = {};
@@ -87,9 +88,9 @@ async function buildPackages(directory) {
         await add(spec, target ? id + '-' + target : id, version, target ? name + '（' + label + '）' : name,
           await builder.buildPlugin(target), extra);
       }
-    } else if (spec.capability === 'workspace-ui-v1' && spec.apiVersion === 4 && spec.kind === 'workspace') {
+    } else if (matchesAdapter(spec, 'panel')) {
       await add(spec, id, version, name, await buildWorkspace(spec));
-    } else if (spec.kind === 'tool' && spec.apiVersion === 3 && spec.capability === 'tool-worker-v1') {
+    } else if (matchesAdapter(spec, 'worker')) {
       await add(spec, id, version, name, await buildTool(root,spec));
     } else throw new Error('Missing builder for ' + id);
   }
