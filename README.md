@@ -230,16 +230,11 @@ npm run verify
 
 Find the archives and `official-plugins.json` in `dist/`. To build only one plugin, run `npm run build -- mermaid`. A partial build leaves the catalog untouched.
 
-## Try the SDK
+## Develop a plugin
 
-```sh
-npm run plugin -- create my-tool
-npm run plugin -- validate my-tool
-npm run plugin -- dev my-tool "  Hello  "
-npm run plugin -- build my-tool
-```
+Start by [running a local tool and a workspace](docs/development.md#first-run). For an existing plugin, see [categories and navigation](docs/developer/classification.md), [public interfaces](docs/developer/interfaces.md), [implementation examples](docs/developer/recipes.md) and [testing and delivery](docs/developer/delivery.md).
 
-The sample runs as local Node.js code. Run only your own or reviewed source. SDK text tools are development examples. Desktop DevKit currently accepts only compatible official packages from a signed catalog. To install an official package offline, match its filename to `devkit plugin list --json` and run `devkit plugin import "./mermaid-1.2.0.devkit-plugin"` from the download folder.
+Use `npm run verify -- --development` after a full development build. The `npm run verify` command above requires the exact release pins. Desktop DevKit accepts compatible packages from a signed catalog. For offline installation, check the filename with `devkit plugin list --json`, then run `devkit plugin import "./<filename>.devkit-plugin"` in the download directory with the actual package name.
 
 ## License
 

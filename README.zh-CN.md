@@ -230,16 +230,11 @@ npm run verify
 
 完整构建在 `dist/` 生成插件包和 `official-plugins.json`。单独构建可运行 `npm run build -- mermaid`，只更新选中的包，保留原目录清单。
 
-## 试用开发工具
+## 开发插件
 
-```sh
-npm run plugin -- create my-tool
-npm run plugin -- validate my-tool
-npm run plugin -- dev my-tool "  Hello  "
-npm run plugin -- build my-tool
-```
+第一次开发请从[运行本地工具和工作区示例](docs/development.zh-CN.md#第一次运行)开始。已有插件可直接查阅[分类与导航](docs/developer/classification.zh-CN.md)、[统一接口](docs/developer/interfaces.zh-CN.md)、[实现示例](docs/developer/recipes.zh-CN.md)和[验收与交付](docs/developer/delivery.zh-CN.md)。
 
-示例以当前用户的 Node.js 权限运行，请只运行自己编写或审查过的代码。文本工具 SDK 目前用于本地开发。DevKit 桌面版只接受签名目录中与宿主兼容的官方包。离线安装时先用 `devkit plugin list --json` 核对文件名，再到下载目录执行 `devkit plugin import "./mermaid-1.2.0.devkit-plugin"`。
+日常开发用 `npm run verify -- --development` 校验完整构建。上面的 `npm run verify` 要求产物与正式发布锁一致。桌面版只接受签名目录中的兼容包。离线安装时用 `devkit plugin list --json` 核对文件名，再到下载目录执行 `devkit plugin import "./<filename>.devkit-plugin"`，将占位符换成实际文件名。
 
 ## 许可证
 
