@@ -1,6 +1,8 @@
 # DevKit V3.1 执行台账
 
-**D43 · 2026-12-14 · 77/77 已通过，第九章六项均按本次技术范围通过。** [冻结及四平台证据](evidence/frozen-d43/README.md) · [逐项索引](evidence/frozen-d43/coverage.json) · [失败和跳过](evidence/frozen-d43/tests.json) · [逐条边界判定](evidence/boundary-d43.md)。两条严格扫描仍退出 1，增量新增 0。独立交付由隔离发布演练验证，正式锁拒绝开发包，正式源返回 404，未正式发布。
+**D44 · 2026-12-14 · 两条严格扫描均退出 0，42 个文件的 180 行命中已清零。** [本轮报告](evidence/frozen-d44/README.md) · [原 77 项复验索引](evidence/frozen-d44/coverage.json) · [扫描对照](evidence/frozen-d44/verification.json) · [失败与跳过](evidence/frozen-d44/tests.json)。冻结前后 1,151 个文件逐一相同。正式发布锁保持不变，未执行正式发布。
+
+**历史状态**　**D43 · 2026-12-14 · 77/77 已通过，第九章六项均按本次技术范围通过。** [冻结及四平台证据](evidence/frozen-d43/README.md) · [逐项索引](evidence/frozen-d43/coverage.json) · [失败和跳过](evidence/frozen-d43/tests.json) · [逐条边界判定](evidence/boundary-d43.md)。两条严格扫描仍退出 1，增量新增 0。独立交付由隔离发布演练验证，正式锁拒绝开发包，正式源返回 404，未正式发布。
 
 **历史状态**　**D42 后复核 · 70 项保留通过，6 项待验收，M07 进行中。** 旧统计保留在 D42 恢复点。详见[接续方案附录 D](architecture-v3.1.md#resume-d42)。 [D42 证据](evidence/frozen-d42/README.md) · [逐插件业务](evidence/business-review.md) · [命中复核](evidence/boundary-review.md)。环境列记录本机，其他平台按证据中的托管运行器结果计。
 
@@ -12,7 +14,7 @@ main 与远端相同，初始工作区干净。DevKit cacc889d42ed00274f55523c69
 
 Windows x64 Node 24.14.1，npm ls 与安装锁核对通过。两仓 npm test 基线 693 + (101 + 103) 通过，0 失败，两个 posttest 均因无改动跳过。Linux x64、ARM64 和 macOS ARM64 未运行。本机回退目录 D:/myself-project/devkit-v31-backup-20261213 包含经 git bundle verify 的两仓 main 历史、两份 dist、宿主 configs 与 base-h.log、base-p.log。仅在隔离路径恢复匹配版本，不覆盖当前数据。正式锁 SHA-256 d78f3e4b5e5e2c80f138b49523896cd3a453282fed6ca8b62decc7f3a2c57e35。
 
-以上为 M00 建账时的基线。最新进度见文末 D43，保留此前的复核结论和原始证据。
+以上为 M00 建账时的基线。最新进度见文末 D44，保留此前的复核结论和原始证据。
 
 |编号|章节与任务|责任仓库|负责人|依赖|状态|代码 SHA|环境|实测|证据|阻塞|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -299,3 +301,13 @@ Windows x64、Node 24。最小注册探针使用相同局部名，调换顺序�
 - [兼容联调](https://github.com/suyh1/DevKit-Plugins/actions/runs/49134391163)四个实际平台全部成功。各平台 57 个目录、59 包、26 个工具示例、18 个工作区、47 组宽窄界面。每个平台 59 个安装摘要与独立构建核对，236/236 一致。Windows 的插件 npm test 为 159 + 104 通过，跳 2。另三个平台各 158 + 104，跳 3。四平台 test:host 各 483 + 17、集成各 12。服务 Windows 77 通过跳 2，另三平台各 76 通过跳 3。详见[平台、用例、摘要与跳过明细](evidence/frozen-d43/platforms.json)。原生串口 Linux 两架构各两轮 PTY，三个目标 SSH 回环，设备枚举用样本，未接真实串口、未操作系统 RDP、未外部部署或实装 NSIS。
 - 双仓 Git 和文件摘要、离线分类、签名包和回退证据纳入 [check.mjs](evidence/frozen-d43/check.mjs)。运行 node docs/evidence/frozen-d43/check.mjs，已核实 1151 个文件、38 个双端生命周期、19 个外观包和 77 个证据记录。提交后可从干净副本离线检查。
 - [严格扫描原件](evidence/boundary-d43.txt)两条返回 1，180 行已逐条判断，无新增真实分派。正式 verify 退出 1，43 个旧版同版本不同摘要，19 个无正式记录。正式锁 SHA-256 沿用 M00，真实源 HTTP 404。独立交付依据为 7/7 隔离演练，未发布或上传正式资产。日常插件改动只在 DevKit-Plugins 进行。日后若另行授权正式发行，需独立准备新版本与发布锁，再进行正式验证和线上只读复核。
+
+### D44 · 严格扫描清零与冻结复验，2026-12-14
+
+[主仓 8e254b665484a4b96d6cf85d345cd9c1968a279d](https://github.com/suyh1/DevKit/commit/8e254b665484a4b96d6cf85d345cd9c1968a279d) 与[插件仓 a8a37befe6f716d293af012fd02cb4f782852682](https://github.com/suyh1/DevKit-Plugins/commit/a8a37befe6f716d293af012fd02cb4f782852682)均推送 main 并核对 origin/main。此前回退点分别为 e676e57、3328711。本轮原始输出保存在 D:/myself-project/devkit-strict-d44，归档见[验收报告](evidence/frozen-d44/README.md)。原编号、旧验收记录和回退副本保留。
+
+- [严格扫描与负例](evidence/frozen-d44/verification.json)核对两版扫描器、1,526 条指纹、67 个输入文件及词表。删除 5 份旧方案涉及 73 行，两份历史记录涉及 26 行，可恢复原文。共用接口声明 4 行、现行资料及代码测试 77 行。旧树 180 行，新树 0 行，旧、新扫描器各重放 444 项。恢复旧指纹后严格检查退出 1，新增未跟踪分派时增量和严格检查都退出 1。真实工作树 [audit:host 和追加 --strict](evidence/frozen-d44/audit.txt) 均退出 0，[主仓严格检查](https://github.com/suyh1/DevKit/actions/runs/49191113562)通过。未更改扫描器、基线或扩大豁免。
+- 两仓独立构建与测试通过。[命令结果](evidence/frozen-d44/tests.json)列本机运行、跳过和失败。仅 SDK 改动未由 --changed 选中，退出 1，已[显式联调 57 个插件目录](evidence/frozen-d44/joint.txt)。旧包拒绝、同名入口、业务输出、权限与撤权、分类 10 项、外观扩展、异常和恢复均有本轮记录。
+- 主仓修改后重新冻结，前后两仓均干净。[1,151 个文件逐一一致](evidence/frozen-d44/comparison.txt)，清单 SHA-256 为 b33019ecadb466a2a3beeea635467668e979ab8429ce2d991f1cea4e78f60f8c。38 个业务双端六步、[未知包及单包升级与失败回滚](evidence/frozen-d44/online.json)、11 套主题、8 个 UI 扩展、网页 144 组、绘制 72 组和热更新 8 组均通过。终端 261 次读取、1 关闭、0 拒绝、0 在途、0 残留连接。color、color2 首次控件命中断言失败，等待实际渲染帧后，筛选和完整列表两种路径均在原构建通过。
+- [独立交付演练](evidence/frozen-d44/simulation.txt) 7/7。正式 verify 退出 1，43 包同版本不同摘要，19 包无正式记录。正式锁与 M00 相同，未升版、改锁、建标签或正式发布。未把模拟传输计作正式线上验证。
+- [四平台](evidence/frozen-d44/platforms.json)在相同代码提交验证，安装摘要 236/236 一致。首次 connections 因未检测到 Compose 失败，仅重跑该作业后数据库和容器 2/2 通过。原失败和重跑分别保留。另有[嵌套构建差异](evidence/frozen-d44/nested-build.md)，四个主仓作业中各 4 个串口包受到父目录可选依赖影响，共 16/248 份摘要不同。独立构建不受影响。本轮不修改无关插件。日常交付仍用独立插件仓库，若需保证嵌套构建也逐字节一致，应在插件仓库单独验证依赖解析范围。

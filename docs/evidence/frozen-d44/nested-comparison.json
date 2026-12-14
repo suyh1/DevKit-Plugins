@@ -1,0 +1,120 @@
+{
+  "host": "8e254b665484a4b96d6cf85d345cd9c1968a279d",
+  "plugins": "a8a37befe6f716d293af012fd02cb4f782852682",
+  "jobCount": 4,
+  "total": 248,
+  "differences": [
+    {
+      "os": "Windows x64",
+      "job": 151326254988,
+      "filename": "serial-driver-darwin-arm64-1.2.0.devkit-plugin",
+      "standalone": "7047f1010e1f34f59e7e7408c870ecc4dc4e546fd0919dc0749e3de909ac92fb",
+      "built": "3ee1d291708da1b8e740c14922d2a4c415d3c6ba5c76cb3d7958e553cd01f1a6"
+    },
+    {
+      "os": "Windows x64",
+      "job": 151326254988,
+      "filename": "serial-driver-linux-arm64-1.2.0.devkit-plugin",
+      "standalone": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f",
+      "built": "792bf8b22e7d1684c1233f6c56d4820fa74a8321fc8b755e1713bcfef6d8e228"
+    },
+    {
+      "os": "Windows x64",
+      "job": 151326254988,
+      "filename": "serial-driver-linux-x64-1.2.0.devkit-plugin",
+      "standalone": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9",
+      "built": "20a417447a42d4a43185de902e77f60cae65849a61c3d93e48f49d0069084bd8"
+    },
+    {
+      "os": "Windows x64",
+      "job": 151326254988,
+      "filename": "serial-driver-win32-x64-1.2.0.devkit-plugin",
+      "standalone": "08fc98df0320e509d6cbc816e2cd45d579c3be0c5955df45a4caea7f0294453f",
+      "built": "bd0153429fcb58aa0ef7dae00a8799b40a83917cc3c7c745c035aa2f46cc4fc5"
+    },
+    {
+      "os": "Linux amd64",
+      "job": 151326255346,
+      "filename": "serial-driver-darwin-arm64-1.2.0.devkit-plugin",
+      "standalone": "7047f1010e1f34f59e7e7408c870ecc4dc4e546fd0919dc0749e3de909ac92fb",
+      "built": "3ee1d291708da1b8e740c14922d2a4c415d3c6ba5c76cb3d7958e553cd01f1a6"
+    },
+    {
+      "os": "Linux amd64",
+      "job": 151326255346,
+      "filename": "serial-driver-linux-arm64-1.2.0.devkit-plugin",
+      "standalone": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f",
+      "built": "792bf8b22e7d1684c1233f6c56d4820fa74a8321fc8b755e1713bcfef6d8e228"
+    },
+    {
+      "os": "Linux amd64",
+      "job": 151326255346,
+      "filename": "serial-driver-linux-x64-1.2.0.devkit-plugin",
+      "standalone": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9",
+      "built": "20a417447a42d4a43185de902e77f60cae65849a61c3d93e48f49d0069084bd8"
+    },
+    {
+      "os": "Linux amd64",
+      "job": 151326255346,
+      "filename": "serial-driver-win32-x64-1.2.0.devkit-plugin",
+      "standalone": "08fc98df0320e509d6cbc816e2cd45d579c3be0c5955df45a4caea7f0294453f",
+      "built": "bd0153429fcb58aa0ef7dae00a8799b40a83917cc3c7c745c035aa2f46cc4fc5"
+    },
+    {
+      "os": "Linux ARM64",
+      "job": 151326255270,
+      "filename": "serial-driver-darwin-arm64-1.2.0.devkit-plugin",
+      "standalone": "7047f1010e1f34f59e7e7408c870ecc4dc4e546fd0919dc0749e3de909ac92fb",
+      "built": "3ee1d291708da1b8e740c14922d2a4c415d3c6ba5c76cb3d7958e553cd01f1a6"
+    },
+    {
+      "os": "Linux ARM64",
+      "job": 151326255270,
+      "filename": "serial-driver-linux-arm64-1.2.0.devkit-plugin",
+      "standalone": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f",
+      "built": "792bf8b22e7d1684c1233f6c56d4820fa74a8321fc8b755e1713bcfef6d8e228"
+    },
+    {
+      "os": "Linux ARM64",
+      "job": 151326255270,
+      "filename": "serial-driver-linux-x64-1.2.0.devkit-plugin",
+      "standalone": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9",
+      "built": "20a417447a42d4a43185de902e77f60cae65849a61c3d93e48f49d0069084bd8"
+    },
+    {
+      "os": "Linux ARM64",
+      "job": 151326255270,
+      "filename": "serial-driver-win32-x64-1.2.0.devkit-plugin",
+      "standalone": "08fc98df0320e509d6cbc816e2cd45d579c3be0c5955df45a4caea7f0294453f",
+      "built": "bd0153429fcb58aa0ef7dae00a8799b40a83917cc3c7c745c035aa2f46cc4fc5"
+    },
+    {
+      "os": "macOS Apple Silicon",
+      "job": 151326255325,
+      "filename": "serial-driver-darwin-arm64-1.2.0.devkit-plugin",
+      "standalone": "7047f1010e1f34f59e7e7408c870ecc4dc4e546fd0919dc0749e3de909ac92fb",
+      "built": "3ee1d291708da1b8e740c14922d2a4c415d3c6ba5c76cb3d7958e553cd01f1a6"
+    },
+    {
+      "os": "macOS Apple Silicon",
+      "job": 151326255325,
+      "filename": "serial-driver-linux-arm64-1.2.0.devkit-plugin",
+      "standalone": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f",
+      "built": "792bf8b22e7d1684c1233f6c56d4820fa74a8321fc8b755e1713bcfef6d8e228"
+    },
+    {
+      "os": "macOS Apple Silicon",
+      "job": 151326255325,
+      "filename": "serial-driver-linux-x64-1.2.0.devkit-plugin",
+      "standalone": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9",
+      "built": "20a417447a42d4a43185de902e77f60cae65849a61c3d93e48f49d0069084bd8"
+    },
+    {
+      "os": "macOS Apple Silicon",
+      "job": 151326255325,
+      "filename": "serial-driver-win32-x64-1.2.0.devkit-plugin",
+      "standalone": "08fc98df0320e509d6cbc816e2cd45d579c3be0c5955df45a4caea7f0294453f",
+      "built": "bd0153429fcb58aa0ef7dae00a8799b40a83917cc3c7c745c035aa2f46cc4fc5"
+    }
+  ]
+}

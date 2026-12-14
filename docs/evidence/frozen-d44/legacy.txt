@@ -1,0 +1,5 @@
+Valid original signed rows: 43. Eligible on four platforms: 0. code-format-1.2.0.devkit-plugin f72149d9849fb392a2318a4ab5c4e17ad27952855f9b2e9d3fa521335b31c8d4
+empty previewImport rejected. No installed package or registered tool.
+empty importFile rejected. No installed package or registered tool.
+with-base previewImport rejected. No installed package or registered tool.
+with-base importFile rejected. No installed package or registered tool.

@@ -1,0 +1,7 @@
+check	Run actions/checkout@v4	2026-12-14T01:21:07.3235961Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +8e254b665484a4b96d6cf85d345cd9c1968a279d:refs/remotes/origin/main
+check	Run actions/checkout@v4	2026-12-14T01:21:08.3944236Z  * [new ref]         8e254b665484a4b96d6cf85d345cd9c1968a279d -> origin/main
+check	Run actions/checkout@v4	2026-12-14T01:21:08.4835446Z 8e254b665484a4b96d6cf85d345cd9c1968a279d
+check	Run actions/checkout@v4	2026-12-14T01:21:13.1046470Z a8a37befe6f716d293af012fd02cb4f782852682
+check	Require zero host bindings against candidate declarations	2026-12-14T01:21:13.8152062Z ##[group]Run node scripts/check-host-coupling.mjs --strict
+check	Require zero host bindings against candidate declarations	2026-12-14T01:21:13.8152487Z ^[[36;1mnode scripts/check-host-coupling.mjs --strict^[[0m
+check	Require zero host bindings against candidate declarations	2026-12-14T01:21:14.2757477Z Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2

@@ -1,0 +1,30 @@
+{
+  "before": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  },
+  "events": [
+    {
+      "pair": {
+        "light": "suyh1/palette-7d63eabfd7d94aa8b00d04cf008f29bb/themes/palette-7d63eabfd7d94aa8b00d04cf008f29bb",
+        "dark": "suyh1/palette-ea15b2ef6e8f419791240359f1652ca1/themes/palette-ea15b2ef6e8f419791240359f1652ca1"
+      },
+      "restarted": true,
+      "pid": 26736
+    },
+    {
+      "disabled": "palette-ea15b2ef6e8f419791240359f1652ca1",
+      "enabled": "palette-ea15b2ef6e8f419791240359f1652ca1",
+      "removed": "palette-ea15b2ef6e8f419791240359f1652ca1",
+      "unaffected": "palette-7d63eabfd7d94aa8b00d04cf008f29bb"
+    }
+  ],
+  "after": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  }
+}

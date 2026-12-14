@@ -1,0 +1,19 @@
+{
+  "version": "3.7.0",
+  "zip": "DevKit_ProjectCenter_3.7.0_node24.zip",
+  "sha256": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82",
+  "actualExtractedNodeServer": true,
+  "defaultConfigsBesideServer": true,
+  "workingDirectoryIndependent": true,
+  "copiedConfigsReadable": true,
+  "snapshotsTransferred": true,
+  "storedPasswordReused": true,
+  "allPortalAssets": true,
+  "allQuickTransferAssets": true,
+  "isolatedBrowserEntries": true,
+  "schemaWorkerAsset": true,
+  "httpWorkspaceSavedAndTransferred": true,
+  "remoteNginxCreatedOnHost": true,
+  "desktopEntryBlocked": true,
+  "network": "127.0.0.1 only"
+}

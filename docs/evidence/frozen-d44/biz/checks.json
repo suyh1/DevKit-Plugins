@@ -1,0 +1,61 @@
+{
+  "before": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  },
+  "checks": [
+    {
+      "phase": "before",
+      "id": "mock-data",
+      "sha256": "83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02",
+      "help": "使用提示与边界\n\n从示例或 Schema 常用子集生成中文数据；同一种子及参数可复现。字段规则使用点分路径，数组元素用 []，例如 {\"id\":\"sequence\",\"name\":\"name\",\"age\":{\"kind\":\"integer\",\"min\":18,\"max\":65}}。规则优先，示例数组取首项作为模板。\n\n从 JSON 示例或常用 Schema 子集生成 1–1,000 份中文测试数据，支持字段规则、固定随机种子和 JSON/CSV 导出。纯本地生成，不是完整 Schema 校验器；规则优先于样本/Schema，最多 100,000 节点、20 层。\n\n输入上限 2,000,000 字符。正则任务超时 3 秒，其他文本任务 10 秒；可主动取消。JSON 结构预览保留数字原文与重复字段，支持最多 8,000 节点。\n\n代码编辑器支持 Ctrl F 查找、撤销与重做；按 Esc 再按 Tab 离开编辑区。拖入文件会替换当前输入，可通过底部“撤销”恢复。",
+      "constraints": [
+        "10",
+        "1",
+        "1000"
+      ]
+    },
+    {
+      "phase": "before",
+      "id": "image-tools",
+      "sha256": "4d849ef0e47b73ce62656fbb3fb9eddd84ea567ac1f38401ec20d110a8d94e25",
+      "formats": [
+        "webp",
+        "jpeg"
+      ],
+      "help": "对照 WebP 或 JPEG 编码质量与文件大小，选择版本后下载。JPEG 使用白色背景。"
+    },
+    {
+      "phase": "after",
+      "id": "mock-data",
+      "sha256": "5b638230a710e30b36f5e010feb210f4f108a7dbdb0ef177dceba6a71df94aab",
+      "help": "使用提示与边界\n\n从示例或 Schema 常用子集生成中文数据；同一种子及参数可复现。字段规则使用点分路径，数组元素用 []，例如 {\"id\":\"sequence\",\"name\":\"name\",\"age\":{\"kind\":\"integer\",\"min\":18,\"max\":65}}。规则优先，示例数组取首项作为模板。\n\n生成 1 至 37 条记录，默认 7 条。\n\n输入上限 2,000,000 字符。正则任务超时 3 秒，其他文本任务 10 秒；可主动取消。JSON 结构预览保留数字原文与重复字段，支持最多 8,000 节点。\n\n代码编辑器支持 Ctrl F 查找、撤销与重做；按 Esc 再按 Tab 离开编辑区。拖入文件会替换当前输入，可通过底部“撤销”恢复。",
+      "constraints": [
+        "7",
+        "1",
+        "37"
+      ]
+    },
+    {
+      "phase": "after",
+      "id": "image-tools",
+      "sha256": "552d112af2ad0311d787ff652e92338d0384a07f93dfeb825ef1dff370b8bee7",
+      "formats": [
+        "webp",
+        "jpeg",
+        "png",
+        "avif"
+      ],
+      "help": "PNG 无损导出单个版本，WebP、JPEG 和 AVIF 对照目标质量。部分平台不支持 AVIF。",
+      "rejected": "当前平台不支持导出 AVIF，请选择其他格式。"
+    }
+  ],
+  "after": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  }
+}

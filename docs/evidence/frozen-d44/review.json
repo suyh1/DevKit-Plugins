@@ -1,0 +1,384 @@
+{
+  "host": "8e254b665484a4b96d6cf85d345cd9c1968a279d",
+  "plugins": "a8a37befe6f716d293af012fd02cb4f782852682",
+  "strictHits": 0,
+  "D43PackageDigestsMatched": 62,
+  "lock": "d78f3e4b5e5e2c80f138b49523896cd3a453282fed6ca8b62decc7f3a2c57e35",
+  "formal": [
+    {
+      "id": "excel",
+      "version": "1.2.0",
+      "locked": "f8394953a16220b1c23493020e7d787892094856e3f17da373aa72ea87e040c5",
+      "development": "b6fa13295e870c95bdb990b015fa057f8d72671e8d4a2f60712091d84dbb4523"
+    },
+    {
+      "id": "font-inspector",
+      "version": "1.2.0",
+      "locked": "90c6663a9619ad446774a48a5c5cc6b78b888508f0466c62916850ad1a5acc8e",
+      "development": "e713069062dce3198ccfba541b3eaaa46d0b1ec5a24a979212734b4fe4e9d5de"
+    },
+    {
+      "id": "linux-manual",
+      "version": "1.2.0",
+      "locked": "8f56ea3333c291daf8a378682a95e5ee2eb8727bafd349d73a5f04504f6c08b9",
+      "development": "0512527d9d5ea4eb05cba99767cf25ed776414f28df24c1ad546cf470640bc7d"
+    },
+    {
+      "id": "parquet",
+      "version": "1.2.0",
+      "locked": "83524e1aa324df1d740ed988eac9c799441052e5bd362aa43a703b1d1bfc3324",
+      "development": "1f938acb9dd7931dfcaa2e1a6c869adf6139afccb1980b25b0e4c484bb371d41"
+    },
+    {
+      "id": "sqlite-viewer",
+      "version": "1.2.0",
+      "locked": "89be50c01cb1a4d321a77bd2177a72ff17f7d7ddcc7915ee97059893995dda40",
+      "development": "5439c11b61b44ee1fac273b786a008e23375c928acf48f5f52473b848482e1af"
+    },
+    {
+      "id": "mermaid",
+      "version": "1.2.0",
+      "locked": "175627d59a13a9a6c3a56f76308146510dd2ec41d3378d84d9c7ffef598212b9",
+      "development": "0079255302bb54eccfe5081c346e531c359c953b4ea25a0568112bcc80b56001"
+    },
+    {
+      "id": "mock-data",
+      "version": "1.2.0",
+      "locked": "f32695bcbd1e7e0b646c2e97f22417369346f78a1743d452b3680b75cc7d715c",
+      "development": "83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02"
+    },
+    {
+      "id": "code-format",
+      "version": "1.2.0",
+      "locked": "f72149d9849fb392a2318a4ab5c4e17ad27952855f9b2e9d3fa521335b31c8d4",
+      "development": "b4b719bcc2d85e5993c95225cab226a572f978bcea50b3960b9ad658181e4739"
+    },
+    {
+      "id": "image-tools",
+      "version": "1.2.0",
+      "locked": "08d297a5df6f97e8ff96fd0f6803df097db6fa097c6bbca049996ca71ce1dd5a",
+      "development": "4d849ef0e47b73ce62656fbb3fb9eddd84ea567ac1f38401ec20d110a8d94e25"
+    },
+    {
+      "id": "project-archive",
+      "version": "1.2.0",
+      "locked": "772d3ed1c7566662ee4243b25fc1c5d46c1f2b4471322b4a0e0d514defa11fe9",
+      "development": "797f9f9b144b760d69d949a620a83cebef2677f39eb138687cc7478655478df2"
+    },
+    {
+      "id": "svg-optimizer",
+      "version": "1.2.0",
+      "locked": "93a20d4f2dd6d0709118e1805ed61fde927df3f4d2e3182fe0680d765b136167",
+      "development": "a8391e4769883fb8bb7813023c219c3e31ccfebe7c4d7a89f2758fb8a58a20c0"
+    },
+    {
+      "id": "frontend-performance",
+      "version": "1.2.0",
+      "locked": "64135ee57e765fe2c74e7b4a1e5b0c77395ddcd167555d76f301bf22ee9ae90b",
+      "development": "455b024886981835a6918346e831d055e04bd352c9db0238cc6ff73ec3164826"
+    },
+    {
+      "id": "geography",
+      "version": "1.2.0",
+      "locked": "435bec7f8bbdbee2e3dbc47aa813de77e4fafa79ecda6027152b559915bcc23b",
+      "development": "ab0cb3dd88e18fcf206cc319af78c5233677ab4b9f4da6694b5a8a7d3b420df1"
+    },
+    {
+      "id": "incident-blackbox",
+      "version": "1.2.0",
+      "locked": "3d6383ea9c691699e1f88a2c3b6f8c6a1fb08bbddb9291f22415fe5d1a31ff83",
+      "development": "9e2f622e5052c1747cb47cc072081f915c5883f1fa436dd3e8fd996b49f96cbe"
+    },
+    {
+      "id": "java-diagnostics",
+      "version": "1.2.0",
+      "locked": "59295b2d7eb117a084e1a9d7ce9c3a974b95cb226f891bb9eacab1fbac71c1a8",
+      "development": "0a3aa3c13a75d1218e4a4599829300bfee694560969d43c5b0a70bd8eaaa09fe"
+    },
+    {
+      "id": "sql-analysis",
+      "version": "1.2.0",
+      "locked": "fddb673c1403d6422d741e5e58e1319c5ab526a7fb4debf68d8ad695072ecb4e",
+      "development": "8515ca9bce3d1d6583ca9b7dafb2c785b98ddf60fce06486a0db77093f5c9143"
+    },
+    {
+      "id": "fleet-radar",
+      "version": "1.2.0",
+      "locked": "9f9ec4eaf9d01b0cc33b7457d7180ac01b941bff39f5f5a0e63dc084417287ce",
+      "development": "48afaa51a6bbff8d3b615a81db4ef786fbb923fa7514af526ca4de0e3704620a"
+    },
+    {
+      "id": "protobuf",
+      "version": "1.2.0",
+      "locked": "e1b10cf8a6e864bcd73c21bfd30718948f87c93aa0be5f8d14ab8d64cd482773",
+      "development": "759a6043421a5f478b7100b15fa0072261aa4b14a4a089bb7454d99e2dedb06c"
+    },
+    {
+      "id": "protocol-lab",
+      "version": "1.2.0",
+      "locked": "877d91112007836ee02cc2d45378c91b475fb6a86d0c05f77637ccb0ae31bda1",
+      "development": "776229da3bf165983fcee9c7a5433c433506a8e04928a60bdabc24a03f526f18"
+    },
+    {
+      "id": "traffic-proxy",
+      "version": "1.2.0",
+      "locked": "4731e55d919000e1134f3e0b634de1a0c00894f2b6992a2ecc1ccd25f5f91e82",
+      "development": "ccaae6a3964599c19e8d5bd646f72aa16c11031cf4bba0bf954d5a1c83141c81"
+    },
+    {
+      "id": "file-transfer",
+      "version": "1.2.0",
+      "locked": "a8ebc865ca4ec00335d1bb388c04f83559744c868fc366f788890744db48c5c6",
+      "development": "06cdbe739d3f37991da865b9c4e76fb168555e60779061a230496f796bc3503c"
+    },
+    {
+      "id": "relay",
+      "version": "1.2.0",
+      "locked": "584acaeb2392e835ac8efb28864e6a4f08c2c7e073f2ce99c9be40b46707e583",
+      "development": "58bf492a2356580a5257dead2267fee692eba9e285e48697dda5845f6fd127f7"
+    },
+    {
+      "id": "remote-desktop",
+      "version": "1.2.0",
+      "locked": "7479b228d125954e4ab6b753447402f444b9fdfa96dcc8b01ecac8b8ef298554",
+      "development": "921f593baec1d39203c27caeb1f147c64b1817c4712a35b966d923e3cd886b26"
+    },
+    {
+      "id": "telnet",
+      "version": "1.2.0",
+      "locked": "ff34916e02697ce8cc49a4241099c15df69ca5e178f35814674893a9361e6b37",
+      "development": "232a5101946f8012d61fc099612e8ead959a8004aef61f0594c703b1dcd3cfe8"
+    },
+    {
+      "id": "audit-release",
+      "version": "1.2.0",
+      "locked": "b447d957c18cf80004eb8b849498fd41086595654ee754c52baf1fcdee961b0e",
+      "development": "32e298165c553cdc6ec068615d448c437ad4bb97de6cc50b63a52daccf4e6676"
+    },
+    {
+      "id": "db-workbench",
+      "version": "1.2.0",
+      "locked": "204b6ee1d9519f2756524c5b8e95d19ea1f6cf4e339e672d951bd16b0909e543",
+      "development": "30ba7e28c1710063ca1d02080b0ffb11db0994533ff8fdfe2e616f672687d10c"
+    },
+    {
+      "id": "documents",
+      "version": "1.2.0",
+      "locked": "e6c7b4f8864c9deced8f18ce38008587be09d69fe43837dc7c191eec1ffb3600",
+      "development": "5489f986795688e283befe1345d4d43ef36a211ec20f452ddc250327937f85e5"
+    },
+    {
+      "id": "git",
+      "version": "1.2.0",
+      "locked": "0ec6d5930e37371cfba7f97bd73ee4f9ff1d3ee30628f861efe0a50051390fce",
+      "development": "1a0c111c3e99a96413d947216da71e25b3c312199149d08e3754fe712244ecf5"
+    },
+    {
+      "id": "project-todos",
+      "version": "1.2.0",
+      "locked": "73268a4c9f3e5a727e3f8e45127731ec4eff5f3dcb0091ffca1947ed1240dd13",
+      "development": "400e43f70c9821b0598d646146c3c5760419e3c0c8e350aab41eefab5660994b"
+    },
+    {
+      "id": "whiteboard",
+      "version": "1.2.0",
+      "locked": "cac0b7104f9996ac3b420848b4ca4ea0a05a54f78bd5b96a811bd261b0e239fc",
+      "development": "053eaea96e07ddbe7bb745b0ff8a1ff9f516cb81e9cf69e5931a417d7be01541"
+    },
+    {
+      "id": "containers",
+      "version": "1.2.0",
+      "locked": "0950c6d6596bf13905ab808fee8016e84709fcdf478c7e4c57f39f40156151aa",
+      "development": "a11a171893b745ae7a6a41ac30c441e32ef2675ac83dda21e7ed3eb5b635a418"
+    },
+    {
+      "id": "cron-jobs",
+      "version": "1.2.0",
+      "locked": "05a5c78249e7780e2485c3e5bdadba3a48e0c5f1fd89ab9afa256eaf3f55c81f",
+      "development": "3a5b36ed0c7d20c9ba3a0a1203fc690102fe13820eb1248086f2e6d86cc905ad"
+    },
+    {
+      "id": "runbooks",
+      "version": "1.2.0",
+      "locked": "d761173405d6a393535adb909cc5bc8ed0e6daf0fef97fee63f7660d5c25cdaa",
+      "development": "00524254bf4c00de88fe808431f2b90cecbe27487a30d0c1516ccd68c19aa469"
+    },
+    {
+      "id": "env-vault",
+      "version": "1.2.0",
+      "locked": "4eaeed41004dfec3d9221d3c685ae67db6393471f4f9367a02791a3446c21122",
+      "development": "69844510fa0e6c46f1131d178a67aed82fc6494187d4d7ad539ebb2513e24527"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "77c5efaa3f4174d41db3f1066b08901cada9fb167a4f2c9e0b8f17fcdb11382d"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "4db701c3d85c25e8e8e79e49d02f8a3eb47e2ec6d8c33653bc11e99c0c458b9c"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "d5a7634825ac453eba72a473950ec100aae7d760981b380c6e0fa5f33e05458c"
+    },
+    {
+      "id": "theme-glass",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "821946f9a540dbeee3e003a7538ddd471e4bd5a7a630c2352cf1364009129f11"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "2bcfac68f68410e6bd460a19ea02d7a6e85b87524c0ecd8af04c5eb89ac02f1d"
+    },
+    {
+      "id": "theme-nord",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd"
+    },
+    {
+      "id": "theme-organic",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "b3c8cc165c93ff90ba10d4fdc59d31df26cb2bb41f29b358ddef9d0ad0631698"
+    },
+    {
+      "id": "theme-retro",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "b8411686ef675d555e4104e8399514e3d97c92ca3c4631db9a0d104c57226cc2"
+    },
+    {
+      "id": "theme-soft",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "8846dbbf6e5a71b6e036e15e9a7ab12acd40527916498dabb5f9091cf18849a7"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "e0681ab2e017d4fc0412d34cd0b992a27e63cb00b6d5ad3f21433022805006f2"
+    },
+    {
+      "id": "ui-accent-card",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "83dd3a7931ba831ff4b059d412ff08621b82b0c6bb7614514f041f48ec813885"
+    },
+    {
+      "id": "ui-favorites-widget",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "d2fd7cf362cbd07223d03a6d4d548472f7872fcaf62bb2280463198ea1761ffd"
+    },
+    {
+      "id": "ui-right-frame",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f"
+    },
+    {
+      "id": "ui-roomy-navigation",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "5aef0d24c1cb8262c0eb85080ffa92ec774090f89fb8b41a38849516addd491b"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0"
+    },
+    {
+      "id": "ui-stack-overview",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "4e5ed45af5ead2260eb5dfaeb89e4886b8e119621f38fe37acc6ac3d2f0b0858"
+    },
+    {
+      "id": "ui-tab-counter",
+      "version": "1.0.0",
+      "locked": null,
+      "development": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e"
+    },
+    {
+      "id": "task-search",
+      "version": "1.2.0",
+      "locked": "d42296b33ad1f621893e0c56e980170cf3634e67b9e171d3a6076aa42d1ce932",
+      "development": "2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32"
+    },
+    {
+      "id": "terminal-tools",
+      "version": "1.2.0",
+      "locked": "0f9518b9a2c304bb225c309d5d32e16d6256b0f8c3ed4cba244fcc268c553720",
+      "development": "ff3c36eb525a4ac77112b6a288adbb4204eb5f59e2f18c15f61bccf9b558d700"
+    },
+    {
+      "id": "serial-driver-win32-x64",
+      "version": "1.2.0",
+      "locked": "219f11d6f3dbd42e324f63a8c531c4866b1e6e2298052e9cc269e48a70701e04",
+      "development": "08fc98df0320e509d6cbc816e2cd45d579c3be0c5955df45a4caea7f0294453f"
+    },
+    {
+      "id": "serial-driver-linux-x64",
+      "version": "1.2.0",
+      "locked": "45ac93e4b670f2336f8e9f6d9a594327f9ca6be75c7d290a632c9b808ed31563",
+      "development": "62476de5ed15cb05ee9f918f732c90cda1bf7ecfb26431fe3d015a69b055baa9"
+    },
+    {
+      "id": "serial-driver-linux-arm64",
+      "version": "1.2.0",
+      "locked": "0ec055a717ff0834301d3cc75ca291226cb5bab86d9451f66613379fb742821c",
+      "development": "9773eca175814ca8493880f48180714942defdc9317660d1a95f0aa83c9bfd8f"
+    },
+    {
+      "id": "serial-driver-darwin-arm64",
+      "version": "1.2.0",
+      "locked": "92c958a324d5959ec9128af766fa47120c54ec1036c205fe71ca6a9c87fd46ff",
+      "development": "7047f1010e1f34f59e7e7408c870ecc4dc4e546fd0919dc0749e3de909ac92fb"
+    },
+    {
+      "id": "ssh-node-win32-x64",
+      "version": "1.2.0",
+      "locked": "c986f41786c2ae9b1c6e20b39930921ce980745c64b904576682fc413b811df7",
+      "development": "0ecd63c5dc06797fd8b4890a42499e619f35d411bf40e961890280ff1e836b05"
+    },
+    {
+      "id": "ssh-node-linux-x64",
+      "version": "1.2.0",
+      "locked": "337db73c0542dc1061f1e6bc5b715edfc11e707fb05d3299b5a1d443dd90f8cc",
+      "development": "acef0463e4ca6b7b83d812dc04b3ae53f27671e2a12ec9fe6e18d8cf9f365015"
+    },
+    {
+      "id": "ssh-node-linux-arm64",
+      "version": "1.2.0",
+      "locked": "efa7f907697abf23b73d040dcb62833b6696bb6360e86d8bee638e8375b019ea",
+      "development": "09368e77d1c040f3f3f2cb716bd9eaaa736fbcab470baba150c3b1607d8ab80d"
+    }
+  ],
+  "reviewed": 753,
+  "supplemental": 1348,
+  "binary": 37
+}

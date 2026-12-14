@@ -1,0 +1,228 @@
+{
+  "before": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+  "cases": [
+    {
+      "width": 1360,
+      "angle": {
+        "left": 283,
+        "top": 463.5,
+        "width": 228,
+        "height": 6,
+        "right": 511,
+        "bottom": 469.5,
+        "reached": true,
+        "overflow": 0
+      },
+      "before": "linear-gradient(135deg, rgb(20, 125, 100) 0%, rgb(255, 255, 255) 100%)",
+      "layout": {
+        "main": "linear-gradient(90deg, rgb(20, 125, 100) 0%, rgb(255, 255, 255) 100%)",
+        "compact": "linear-gradient(90deg, rgb(20, 125, 100) 0%, rgb(255, 255, 255) 100%)",
+        "shown": false,
+        "sticky": "static",
+        "bounds": [
+          {
+            "x": 262,
+            "right": 532,
+            "overflow": 0
+          },
+          {
+            "x": 548,
+            "right": 1320,
+            "overflow": 0
+          },
+          {
+            "x": 262,
+            "right": 1320,
+            "overflow": 0
+          },
+          {
+            "x": 262,
+            "right": 1320,
+            "overflow": 0
+          }
+        ]
+      },
+      "previews": [
+        {
+          "name": "gradient",
+          "file": "gradient-1360.png",
+          "box": {
+            "left": 570,
+            "top": 269,
+            "width": 728,
+            "height": 328,
+            "right": 1298,
+            "bottom": 597,
+            "reached": true,
+            "overflow": 0
+          },
+          "samples": [
+            [
+              66,
+              150,
+              130
+            ],
+            [
+              208,
+              228,
+              223
+            ]
+          ]
+        }
+      ],
+      "export": {
+        "left": 1238,
+        "top": 452.5,
+        "width": 61,
+        "height": 28,
+        "right": 1299,
+        "bottom": 480.5,
+        "reached": true,
+        "overflow": 0
+      }
+    },
+    {
+      "width": 390,
+      "angle": {
+        "left": 33,
+        "top": 462.5,
+        "width": 312,
+        "height": 6,
+        "right": 345,
+        "bottom": 468.5,
+        "reached": true,
+        "overflow": 0
+      },
+      "before": "linear-gradient(90deg, rgb(20, 125, 100) 0%, rgb(255, 255, 255) 100%)",
+      "layout": {
+        "main": "linear-gradient(105deg, rgb(20, 125, 100) 0%, rgb(255, 255, 255) 100%)",
+        "compact": "linear-gradient(105deg, rgb(20, 125, 100) 0%, rgb(255, 255, 255) 100%)",
+        "shown": true,
+        "sticky": "sticky",
+        "bounds": [
+          {
+            "x": 16,
+            "right": 362,
+            "overflow": 0
+          },
+          {
+            "x": 16,
+            "right": 362,
+            "overflow": 0
+          },
+          {
+            "x": 16,
+            "right": 362,
+            "overflow": 0
+          },
+          {
+            "x": 16,
+            "right": 362,
+            "overflow": 0
+          }
+        ]
+      },
+      "previews": [
+        {
+          "name": "compact",
+          "file": "compact-390.png",
+          "box": {
+            "left": 33,
+            "top": 449.5,
+            "width": 312,
+            "height": 32,
+            "right": 345,
+            "bottom": 481.5,
+            "reached": true,
+            "overflow": 0
+          },
+          "samples": [
+            [
+              68,
+              151,
+              131
+            ],
+            [
+              206,
+              227,
+              222
+            ]
+          ]
+        },
+        {
+          "name": "gradient",
+          "file": "gradient-390.png",
+          "box": {
+            "left": 34,
+            "top": 349,
+            "width": 310,
+            "height": 233,
+            "right": 344,
+            "bottom": 582,
+            "reached": true,
+            "overflow": 0
+          },
+          "samples": [
+            [
+              79,
+              156,
+              138
+            ],
+            [
+              196,
+              222,
+              216
+            ]
+          ]
+        }
+      ],
+      "export": {
+        "left": 284,
+        "top": 451.5,
+        "width": 61,
+        "height": 28,
+        "right": 345,
+        "bottom": 479.5,
+        "reached": true,
+        "overflow": 0
+      }
+    }
+  ],
+  "recent": [
+    {
+      "width": 390,
+      "entries": [
+        "color-gradient"
+      ],
+      "open": {
+        "left": 17,
+        "top": 323.5,
+        "width": 356,
+        "height": 130.0234375,
+        "right": 373,
+        "bottom": 453.5234375,
+        "reached": true,
+        "overflow": 0
+      },
+      "file": "history-390.png"
+    },
+    {
+      "width": 1360,
+      "entries": [
+        "color-gradient"
+      ],
+      "open": {
+        "left": 263,
+        "top": 280.5,
+        "width": 341.328125,
+        "height": 152.6484375,
+        "right": 604.328125,
+        "bottom": 433.1484375,
+        "reached": true,
+        "overflow": 0
+      },
+      "file": "history-1360.png"
+    }
+  ],
+  "after": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e"
+}

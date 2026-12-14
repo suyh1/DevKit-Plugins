@@ -1,0 +1,570 @@
+{
+  "local": {
+    "audit-increment": {
+      "exit": 0,
+      "sha256": "3e58c67d709d67a3320e5a05feb0583014acd770f67443cd21c540b6eff4345f",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "audit-old": {
+      "exit": 1,
+      "sha256": "724c771bc9d8667081bd6f623b479a245167d5651e449c1f616a484f88746b95",
+      "stats": [
+        "Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "audit-plain": {
+      "exit": 0,
+      "sha256": "2c5e92edfd794e58d4c4dde5e044b56fc95b84b82f23ae8f4cbb97cb3b73ed2a",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "audit-strict": {
+      "exit": 0,
+      "sha256": "b20939c65aa985c3df9dea43d33764d347d2317954f9b90af449e18506d7f15d",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "ci-compat": {
+      "exit": 0,
+      "sha256": "2f6d5e12ea307a2ee85b3af5e3cf2f993b2ffa27911d45ae4d6aa4a71057b6e9"
+    },
+    "ci-nginx": {
+      "exit": 0,
+      "sha256": "5fe55f6a52d8914230f62b2aee9d48efea388291e5cd18b259f00aec2c08c23c"
+    },
+    "ci-retry": {
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ci-shared": {
+      "exit": 0,
+      "sha256": "09f9e5a19b366b97932e49773eb8ad41ec4f138691a0d8342cc0ba23c7da8dd4"
+    },
+    "d43-reference": {
+      "exit": 1,
+      "sha256": "724c771bc9d8667081bd6f623b479a245167d5651e449c1f616a484f88746b95",
+      "stats": [
+        "Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "h-build": {
+      "exit": 0,
+      "sha256": "fd849de7b829b0d5e1efb1818eb5063af754d03fda6b5cbe79bb7ec759b833f3"
+    },
+    "h-changed": {
+      "exit": 1,
+      "sha256": "197ff7b785bee6b6bca238e82144851674ec669f331285bcb23637503ad4dc2b",
+      "stats": [
+        "联调失败。plugins/ 下没有待提交的插件变更。已提交改动或仅修改 SDK 时请明确指定插件目录名。"
+      ]
+    },
+    "h-contract": {
+      "exit": 0,
+      "sha256": "bc3d6f30724bece1023c72a310d3cdbca625389432a0c088c57c9e5aefd7cf0e",
+      "stats": [
+        "﹣ a failed marker commit restores the exact previous extraction and leaves it usable (0.2009ms) # SKIP",
+        "﹣ all live official packages form one directly usable offline library (0.539ms) # SKIP",
+        "ℹ pass 44",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2"
+      ]
+    },
+    "h-dev": {
+      "exit": 0,
+      "sha256": "2962da010ef92ac677d1c99dbda01bfa4f9d90b443550807790d97219fd6be3a",
+      "stats": [
+        "ℹ pass 35",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "h-doc-check": {
+      "exit": 0,
+      "sha256": "f3a27cb5399d62640544d4eccd7aad0fa953334c9c31d85b3794eb0156298d5f"
+    },
+    "h-doc-update": {
+      "exit": 0,
+      "sha256": "90603345c7d477448e71e88f687d1dbac0766efd00598742432d990e7f3b53c7"
+    },
+    "h-docs": {
+      "exit": 0,
+      "sha256": "6f676cc4176faf712463ecdd6bae67829aaca7a60bc7b2063bed056fff94b016",
+      "stats": [
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "h-release": {
+      "exit": 0,
+      "sha256": "e9e1fd385a3a50428c10fe7c9de64d5372e3f83f5359ea611d82390d2c273f68",
+      "stats": [
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "h-smoke": {
+      "exit": 0,
+      "sha256": "20b4d306e7ff986d4d02cc0006d500b7046179537f39197f47df85089ffd95dd"
+    },
+    "h-tests": {
+      "exit": 0,
+      "sha256": "3c7bf047fbac273c1dc961cac58784dfebbbcb500a503ac0b58b1f84cb124ec6",
+      "stats": [
+        "Tests  319 passed (319)",
+        "plugins/ 下没有待提交的插件变更，跳过联调。"
+      ]
+    },
+    "head-increment": {
+      "exit": 0,
+      "sha256": "3e58c67d709d67a3320e5a05feb0583014acd770f67443cd21c540b6eff4345f",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "head-plain": {
+      "exit": 0,
+      "sha256": "2c5e92edfd794e58d4c4dde5e044b56fc95b84b82f23ae8f4cbb97cb3b73ed2a",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "head-review": {
+      "exit": 0,
+      "sha256": "e6d75bab4c57b493b410c4ec4765f76b09b8180975af6fecdc959d2e154b76a8"
+    },
+    "head-strict": {
+      "exit": 0,
+      "sha256": "b20939c65aa985c3df9dea43d33764d347d2317954f9b90af449e18506d7f15d",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "ind-fixtures": {
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ind-h-build": {
+      "exit": 0,
+      "sha256": "cb77454d0f98c4a74e3d254e80d5e773780ea81fd2137ce356b6cc8bc810f8ff"
+    },
+    "ind-h-ci": {
+      "exit": 0,
+      "sha256": "d44338a4ee7861dff44cb5f6334f0ced2a27f2001dc214691e7233a44aa39e93"
+    },
+    "ind-h-dev": {
+      "exit": 0,
+      "sha256": "1b3afa37f9d14595a3757144bbb16ccdb112f191d865f55b3281bff591331266",
+      "stats": [
+        "﹣ joint checkout loads new slots and changed source at the same version (0.2325ms) # SKIP",
+        "ℹ pass 34",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 1"
+      ]
+    },
+    "ind-h-docs": {
+      "exit": 0,
+      "sha256": "d3121137720aa8b5637491404d48b6841f2ed833faa6a03dc2cc02597956ccdf",
+      "stats": [
+        "ℹ pass 8",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-h-release": {
+      "exit": 0,
+      "sha256": "c55994f51d7744b3ac773edc69b4671f5d74feb267e3e04e94a69c8fba7fe790",
+      "stats": [
+        "ℹ pass 16",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-h-tests": {
+      "exit": 0,
+      "sha256": "d724353cb8c4cf42651a4c16aa1e1c4c11af2477e4fc0e73c906101a8f43b780",
+      "stats": [
+        "Tests  319 passed (319)",
+        "跳过插件联调。没有找到插件仓库。"
+      ]
+    },
+    "ind-p-build": {
+      "exit": 0,
+      "sha256": "dfdfb09a763afcd039d342998267fc04eefd3f6cece20eec26a639811e9ea55b"
+    },
+    "ind-p-ci": {
+      "exit": 0,
+      "sha256": "cf0bad55ebb639fe3b812ceaa14d5cd51cbb48282a648eea878ff0b8e60c7a91"
+    },
+    "ind-p-dev": {
+      "exit": 0,
+      "sha256": "07c0d695ae4e35e55b38ed09d7d13b3c466bae63bd2e61414fd4500eef9ece5c"
+    },
+    "ind-p-docs": {
+      "exit": 0,
+      "sha256": "5893fcc8a4ca07df42e4d1bd8522e392232d2bdd5563637804af0ce51a3f10cb",
+      "stats": [
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-p-lock": {
+      "exit": 1,
+      "sha256": "b95ad114495bd3106358a1ad93f82e3da86fa3d8ad3966afe9c347a1f40152e5"
+    },
+    "ind-p-sim": {
+      "exit": 0,
+      "sha256": "4cc5cba293de58e0504edbf929af91767341b72bbb652ffff9852b6eb6c33dd5",
+      "stats": [
+        "ℹ pass 7",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "ind-p-tests": {
+      "exit": 0,
+      "sha256": "1e874ddb72f10b59280aee585d343732b764f289365168f0c3c0b3e50081c3c6",
+      "stats": [
+        "﹣ Linux installs a more-specific exit for ordinary clients and keeps every equal-cost next hop on its own path (0.2064ms) # SKIP",
+        "﹣ Linux forwarding preflights the tunnel and NAT, then rolls back only changed interfaces on a write failure (0.2134ms) # SKIP",
+        "ℹ pass 160",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2",
+        "Tests  104 passed (104)",
+        "跳过插件联调。../DevKit 未找到宿主目录。../toolkit 未找到宿主目录。"
+      ]
+    },
+    "initial-strict": {
+      "exit": 0,
+      "sha256": "b20939c65aa985c3df9dea43d33764d347d2317954f9b90af449e18506d7f15d",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "old-scan-new": {
+      "exit": 0,
+      "sha256": "b20939c65aa985c3df9dea43d33764d347d2317954f9b90af449e18506d7f15d",
+      "stats": [
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2"
+      ]
+    },
+    "old-signature": {
+      "exit": 0,
+      "sha256": "7a59106a545e5bfb39ce3d528fd851b48c5bee790a9ac95133eb70e3711eca35"
+    },
+    "p-build": {
+      "exit": 0,
+      "sha256": "44291dc65c2d716c43ccd1cb2843e51b2011822e4c4a432419b375ac3825a6b1"
+    },
+    "p-dev": {
+      "exit": 0,
+      "sha256": "07c0d695ae4e35e55b38ed09d7d13b3c466bae63bd2e61414fd4500eef9ece5c"
+    },
+    "p-doc-check": {
+      "exit": 0,
+      "sha256": "3287abe1fc1d80df4c068180ce7f6dbfb70b8dd427226765ecafa77d0362b4e8"
+    },
+    "p-doc-update": {
+      "exit": 0,
+      "sha256": "a10c54ca03ceca13d112d9c758070c851e8ac2bb3cced008eece10c2998638d9"
+    },
+    "p-docs": {
+      "exit": 0,
+      "sha256": "59a796c41c3e2aba759cc18c08d6c783d1c8bd3c48b7975accb166cf3c7c7d43",
+      "stats": [
+        "ℹ pass 4",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "p-final-build": {
+      "exit": 0,
+      "sha256": "c9db9ceb74f38ccf592b9e87cdda639140156daf37cf86fa8053b3a73a26c049"
+    },
+    "p-final-dev": {
+      "exit": 0,
+      "sha256": "07c0d695ae4e35e55b38ed09d7d13b3c466bae63bd2e61414fd4500eef9ece5c"
+    },
+    "p-final-host": {
+      "exit": 0,
+      "sha256": "0da05bd5b2187ed9764eee3578415aad52afa80efcefb60d310cee2fab388289",
+      "stats": [
+        "DevKit accepted 62 plugin contracts across 4 platforms.",
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2",
+        "Tests  483 passed (483)",
+        "ℹ pass 17",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "p-final-tests": {
+      "exit": 0,
+      "sha256": "b2572435eb66139740e9db63aa791526281d805a70499eae59ddb0cdb1a2c563",
+      "stats": [
+        "﹣ Linux installs a more-specific exit for ordinary clients and keeps every equal-cost next hop on its own path (0.1542ms) # SKIP",
+        "﹣ Linux forwarding preflights the tunnel and NAT, then rolls back only changed interfaces on a write failure (0.1563ms) # SKIP",
+        "ℹ pass 160",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2",
+        "Tests  104 passed (104)",
+        "plugins/ 下没有待提交的插件变更，跳过联调。"
+      ]
+    },
+    "p-host": {
+      "exit": 0,
+      "sha256": "edf791e4d2562efa1afd04ea83dae9ec9c2fa6c2d4e9ec9c49ec6e2fd206b3e0",
+      "stats": [
+        "DevKit accepted 62 plugin contracts across 4 platforms.",
+        "Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2",
+        "Tests  483 passed (483)",
+        "ℹ pass 17",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "p-integration": {
+      "exit": 0,
+      "sha256": "81a714983335b9efa839a7be31c593387db179f339c6cd6341f1fc8e51d68bf1",
+      "stats": [
+        "ℹ pass 12",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "p-tests": {
+      "exit": 0,
+      "sha256": "1e5e24f48d68e737a458840240382f95969af65eed6e6a238bb04b64ff80a8a0",
+      "stats": [
+        "﹣ Linux installs a more-specific exit for ordinary clients and keeps every equal-cost next hop on its own path (0.1018ms) # SKIP",
+        "﹣ Linux forwarding preflights the tunnel and NAT, then rolls back only changed interfaces on a write failure (0.1401ms) # SKIP",
+        "ℹ pass 160",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 2",
+        "Tests  104 passed (104)",
+        "plugins/ 下没有待提交的插件变更，跳过联调。"
+      ]
+    },
+    "server-workspaces": {
+      "exit": 0,
+      "sha256": "97a769376602414c14cec09cffbb0137b9981f74089c0ae3ec045a440533f884",
+      "stats": [
+        "﹣ Linux upgrade can reopen and stop services launched by the unlinked runtime (0.3712ms) # SKIP",
+        "﹣ Linux verifies a surviving business group and can force-stop it after its leader exits (0.1146ms) # SKIP",
+        "﹣ real nginx: isolated prefix, syntax test, start, HTTP response, reload and graceful stop (0.2809ms) # SKIP",
+        "﹣ real nginx: bind failure stays unconfirmed, then disk recovery and reload can be performed separately (0.0659ms) # SKIP",
+        "﹣ real nginx: a generated two-file set in a directory with spaces starts and serves its homepage (0.0365ms) # SKIP",
+        "﹣ real nginx: direct start and reload prepare absolute log parents and included temporary paths without changing configs (0.0344ms) # SKIP",
+        "ℹ pass 85",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 6"
+      ]
+    }
+  },
+  "frozen": {
+    "access": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "biz": {
+      "exit": 0,
+      "sha256": "3d8c4bd320cfd263fe635fb02c57519f35c640d6c56430ce909bddb654fd839c",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "build": {
+      "exit": 0,
+      "sha256": "2161f1d90c0e4ba34d3ad669613df4cc0287a1875ed50009855cbb79bcef26c4"
+    },
+    "color": {
+      "exit": 1,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 493,
+      "fatalBytes": 0,
+      "failure": "AssertionError [ERR_ASSERTION]: document.querySelector(\".home-catalog .tool-card[data-motion-key=\\\"color-gradient\\\"] .card-star[title=\\\"新建独立任务\\\"]\") {\"left\":716,\"top\":1506.9375,\"width\":28,\"height\":28,\"right\":744,\"bottom\":1534.9375,\"reached\":false,\"overflow\":0}",
+      "repeat": "color4"
+    },
+    "color2": {
+      "exit": 1,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 379,
+      "fatalBytes": 0,
+      "failure": "AssertionError [ERR_ASSERTION]: document.querySelector(\".home-catalog input[aria-label=\\\"筛选工具库\\\"]\") {\"left\":999.71875,\"top\":843.75,\"width\":190,\"height\":18.5,\"right\":1189.71875,\"bottom\":862.25,\"reached\":false,\"overflow\":0}",
+      "repeat": "color3"
+    },
+    "color3": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "color4": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "comparison": {
+      "exit": 0,
+      "sha256": "0296d23a5f1f9571e9dd27f8b3109b0bcc805201ef96c237303302cc278d83cb"
+    },
+    "desktop-build": {
+      "exit": 0,
+      "sha256": "6f3cb727e835447915e9fec331a016e3957ca7219b7ce29f66880ea4629edbb4"
+    },
+    "draft": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "evolution": {
+      "exit": 0,
+      "sha256": "12007487f1986482a26615e62b958d4da8823a3a5d016439f54df9432ea8f94d"
+    },
+    "extract": {
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "freeze-start": {
+      "exit": 0,
+      "sha256": "6032c3972444ce24f7635f437b8fa60682c28d57fd30b97f0e29b986f5ccad70"
+    },
+    "inventory": {
+      "exit": 0,
+      "sha256": "9abc64c9c0faa0f6a291dfcf5ab9ecd1a0554132f3145cb9e4eb9c7352ec86d6"
+    },
+    "layout-bundle": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "layout-restart": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "layout": {
+      "exit": 0,
+      "sha256": "418921ef85b780cd3bf5bd924143b102bd2c6637608a4abe7b213ba4d21b8363",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "matrix": {
+      "exit": 0,
+      "sha256": "a48f23ea6c1cf58c1d1d65066119533af9e50d399423db547b50a9d767780b75",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "namesakes": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "online": {
+      "exit": 0,
+      "sha256": "1391e8446d1588f98cf70e0b4147812f6a21a4f31cabc7df2195aef63d021ac7"
+    },
+    "out1": {
+      "exit": 0,
+      "sha256": "8caf1417fcf01804b96b886d3058049733c81e3d189c6a0ed5e278bd62a5603d",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "pair-restart": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "pair": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "prompts": {
+      "exit": 0,
+      "sha256": "9dbd8de46cb7c074b8d99207d4f3395181c56ccd8fc9b139187e2500596d4562",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "recovery": {
+      "exit": 0,
+      "sha256": "ec925272bc686a6dcbdd1560d4f1d626cceb8e65d9cb668251219fb25cfbb6d8",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "scale": {
+      "exit": 0,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "search": {
+      "exit": 0,
+      "sha256": "e39670edb746c6fce1d24c3d79fc186eb81bf8c5c2997beb0b80e3db407f37f9",
+      "errBytes": 0,
+      "fatalBytes": 0
+    },
+    "selfcheck": {
+      "exit": 0,
+      "sha256": "a71160c83c71923228a06a0fceedcf2edcb1ce5b33b6d50dcf4407fe7b53717b"
+    },
+    "service-build": {
+      "exit": 0,
+      "sha256": "faf5bb65e510525317077d1b9fda37562a8ceac002b8146734308aec8c6d9e59"
+    },
+    "service": {
+      "exit": 0,
+      "sha256": "4bdb599630757a5afcc36eeafc8e4bf7a34d0b2675e53f9ffb66dc8bce916d3d"
+    },
+    "ssh": {
+      "exit": 0,
+      "sha256": "eb98eb93def20d632a3595cd39a21fe20591879a3a00d62f57c1642fd6ec5b11"
+    },
+    "taxonomy": {
+      "exit": 0,
+      "sha256": "9cc1b34a9b4696b176ae7193b75333739bd626739d4f1174bb0bc087c13f115a",
+      "stats": [
+        "ℹ pass 10",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0"
+      ]
+    },
+    "themes": {
+      "exit": 0,
+      "sha256": "8a7b877263d11cb69e237b11fc7ee7b9d9d9b1f5b49a5a3a02c4635fb895b962",
+      "errBytes": 0,
+      "fatalBytes": 0
+    }
+  }
+}

@@ -1,0 +1,7 @@
+nginx	Run node --test server/nginx.check.mjs	2026-12-14T01:21:44.2073983Z ✔ real nginx: isolated prefix, syntax test, start, HTTP response, reload and graceful stop (739.696985ms)
+nginx	Run node --test server/nginx.check.mjs	2026-12-14T01:21:49.2092414Z ✔ real nginx: bind failure stays unconfirmed, then disk recovery and reload can be performed separately (5002.002767ms)
+nginx	Run node --test server/nginx.check.mjs	2026-12-14T01:21:49.4165698Z ✔ real nginx: a generated two-file set in a directory with spaces starts and serves its homepage (207.069548ms)
+nginx	Run node --test server/nginx.check.mjs	2026-12-14T01:21:49.9964891Z ✔ real nginx: direct start and reload prepare absolute log parents and included temporary paths without changing configs (580.156235ms)
+nginx	Run node --test server/nginx.check.mjs	2026-12-14T01:21:50.0127411Z ℹ pass 26
+nginx	Run node --test server/nginx.check.mjs	2026-12-14T01:21:50.0128153Z ℹ fail 0
+nginx	Run node --test server/nginx.check.mjs	2026-12-14T01:21:50.0128693Z ℹ skipped 0

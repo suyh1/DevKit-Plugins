@@ -1,0 +1,49 @@
+{
+  "before": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "id": "mirror-alpha",
+      "sha256": "a3e961a486024c4343f697ca617372f2c03b088c0aa1ae85b40ea4b259887afb"
+    },
+    {
+      "id": "mirror-beta",
+      "sha256": "5916c78f1938d9b4672d0bebe493be462e325d841082bef5ccca374a9cc15eaf"
+    },
+    {
+      "id": "suyh1/mirror-alpha/tools/mirror",
+      "page": "suyh1/mirror-alpha/workspaces/mirror",
+      "result": "alpha hello",
+      "guide": "alpha 说明"
+    },
+    {
+      "id": "suyh1/mirror-beta/tools/mirror",
+      "page": "suyh1/mirror-beta/workspaces/mirror",
+      "result": "beta hello",
+      "guide": "beta 说明"
+    },
+    {
+      "id": "mirror-alpha",
+      "sha256": "a3e961a486024c4343f697ca617372f2c03b088c0aa1ae85b40ea4b259887afb"
+    },
+    {
+      "disabled": true,
+      "reversed": true,
+      "uninstalled": true,
+      "starRestored": true
+    }
+  ],
+  "after": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  }
+}

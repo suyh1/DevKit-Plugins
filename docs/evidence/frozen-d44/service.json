@@ -1,0 +1,1458 @@
+{
+  "before": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+    },
+    {
+      "name": "devkit.exe",
+      "sha256": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "5524cfdb2fee512804fc52740f46efd8ff1a189d3c3207c1e83143ec75baf366"
+    }
+  ],
+  "installs": [
+    {
+      "id": "proof-5de6624061f34947baf48077a0761527",
+      "version": "1.0.0",
+      "sha256": "56b0380634047d607e9df70419706873ce5be2449de38d65231a51f62a3c3cdc"
+    },
+    {
+      "id": "probe-e862ce0244c046829a81412e95492379",
+      "version": "1.0.0",
+      "sha256": "49abb6decf08a55334138c48f499f194b92ae2ff5afc587163bbdbeff481c40c"
+    },
+    {
+      "id": "mock-data",
+      "version": "1.2.0",
+      "sha256": "83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02"
+    },
+    {
+      "id": "mock-data",
+      "version": "9.0.0",
+      "sha256": "5b638230a710e30b36f5e010feb210f4f108a7dbdb0ef177dceba6a71df94aab"
+    },
+    {
+      "id": "project-archive",
+      "version": "1.2.0",
+      "sha256": "797f9f9b144b760d69d949a620a83cebef2677f39eb138687cc7478655478df2"
+    },
+    {
+      "id": "project-archive",
+      "version": "9.0.0",
+      "sha256": "7b7fb65f5923122de9b7750158fa23d9b90b488136f8e026e001f6d863a2dddf"
+    },
+    {
+      "id": "image-tools",
+      "version": "1.2.0",
+      "sha256": "4d849ef0e47b73ce62656fbb3fb9eddd84ea567ac1f38401ec20d110a8d94e25"
+    },
+    {
+      "id": "image-tools",
+      "version": "9.0.0",
+      "sha256": "552d112af2ad0311d787ff652e92338d0384a07f93dfeb825ef1dff370b8bee7"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "1.0.0",
+      "sha256": "77c5efaa3f4174d41db3f1066b08901cada9fb167a4f2c9e0b8f17fcdb11382d"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "9.0.0",
+      "sha256": "35dbe0dfe9d8adeb5bfa27f7bf0ff25ec88cbee5907d9fab0ee393584495de5c"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "1.0.0",
+      "sha256": "4db701c3d85c25e8e8e79e49d02f8a3eb47e2ec6d8c33653bc11e99c0c458b9c"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "9.0.0",
+      "sha256": "c42cb3379ea2bf5a4a0d985b79c10390d9af8313e269fe62b7083a46cb1d5356"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "1.0.0",
+      "sha256": "d5a7634825ac453eba72a473950ec100aae7d760981b380c6e0fa5f33e05458c"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "9.0.0",
+      "sha256": "319e0eca1bbc7b4066beac41b1fbe2aeb8817393090fb8554ec8929119c7b2a4"
+    },
+    {
+      "id": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a"
+    },
+    {
+      "id": "theme-glass",
+      "version": "9.0.0",
+      "sha256": "d3745aa71e937be3c03c756901e652c025f863a7a57171d4e3c35c5ce6315947"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "1.0.0",
+      "sha256": "821946f9a540dbeee3e003a7538ddd471e4bd5a7a630c2352cf1364009129f11"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "9.0.0",
+      "sha256": "0171e8fdd52f9889cdbd1e29ac028481c0d80ec5889f3bac2aa3dcc9edee7a29"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "1.0.0",
+      "sha256": "2bcfac68f68410e6bd460a19ea02d7a6e85b87524c0ecd8af04c5eb89ac02f1d"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "9.0.0",
+      "sha256": "5dd379e7a956d886672436c843a96884b7e1a8d5ade58b0de94e1ebe4404e5ef"
+    },
+    {
+      "id": "theme-nord",
+      "version": "1.0.0",
+      "sha256": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd"
+    },
+    {
+      "id": "theme-nord",
+      "version": "9.0.0",
+      "sha256": "78490764e7ba1d3684cd8ac19b8dcceb05fbadc073d271eda4471747d0b751bb"
+    },
+    {
+      "id": "theme-organic",
+      "version": "1.0.0",
+      "sha256": "b3c8cc165c93ff90ba10d4fdc59d31df26cb2bb41f29b358ddef9d0ad0631698"
+    },
+    {
+      "id": "theme-organic",
+      "version": "9.0.0",
+      "sha256": "5e348546652b8c223c727047d970cf40b43c9dfd4fa02ae144840e7ee678082b"
+    },
+    {
+      "id": "theme-retro",
+      "version": "1.0.0",
+      "sha256": "b8411686ef675d555e4104e8399514e3d97c92ca3c4631db9a0d104c57226cc2"
+    },
+    {
+      "id": "theme-retro",
+      "version": "9.0.0",
+      "sha256": "3a07a500eeca1c963d73cd1f4b0b9ad857a03e65bfc5e32053a99da557f7a968"
+    },
+    {
+      "id": "theme-soft",
+      "version": "1.0.0",
+      "sha256": "8846dbbf6e5a71b6e036e15e9a7ab12acd40527916498dabb5f9091cf18849a7"
+    },
+    {
+      "id": "theme-soft",
+      "version": "9.0.0",
+      "sha256": "fd41da0352c51dd5fe505a526a3d46d911955472176f1d2ae5b0e2f242652e99"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "1.0.0",
+      "sha256": "e0681ab2e017d4fc0412d34cd0b992a27e63cb00b6d5ad3f21433022805006f2"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "9.0.0",
+      "sha256": "894d74576e387a0b256cf2537e5aa121039fbe91f3badebc2c10af913e6ca8fa"
+    },
+    {
+      "id": "ui-accent-card",
+      "version": "1.0.0",
+      "sha256": "83dd3a7931ba831ff4b059d412ff08621b82b0c6bb7614514f041f48ec813885"
+    },
+    {
+      "id": "ui-accent-card",
+      "version": "9.0.0",
+      "sha256": "4ce68377f83608cf6b97ed81b0bb66921f99925a1b7e36c300d99046d6ccdf8c"
+    },
+    {
+      "id": "ui-favorites-widget",
+      "version": "1.0.0",
+      "sha256": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583"
+    },
+    {
+      "id": "ui-favorites-widget",
+      "version": "9.0.0",
+      "sha256": "af0f350e6f8c5b843a2d69dd17225c1dd992dc8eb521ca2f610140bb38b54e1e"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "1.0.0",
+      "sha256": "d2fd7cf362cbd07223d03a6d4d548472f7872fcaf62bb2280463198ea1761ffd"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "9.0.0",
+      "sha256": "951ac5dec2d30c845691e8cee704f74e7c9696b3c896ad57c3cee9bd22049bf2"
+    },
+    {
+      "id": "ui-right-frame",
+      "version": "1.0.0",
+      "sha256": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f"
+    },
+    {
+      "id": "ui-right-frame",
+      "version": "9.0.0",
+      "sha256": "ae9575001964e00421b41a7ac7847df4efcfa712d7c9a08d30de9c9e8706b90e"
+    },
+    {
+      "id": "ui-roomy-navigation",
+      "version": "1.0.0",
+      "sha256": "5aef0d24c1cb8262c0eb85080ffa92ec774090f89fb8b41a38849516addd491b"
+    },
+    {
+      "id": "ui-roomy-navigation",
+      "version": "9.0.0",
+      "sha256": "da4895d16627d6675221f49fd78528370294da0b2e8d138cdc58dbf537142721"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "1.0.0",
+      "sha256": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "9.0.0",
+      "sha256": "e53adb27d81b069a6d9adc19a2ea938917c47437511913002da3ddd044f9a0a4"
+    },
+    {
+      "id": "ui-stack-overview",
+      "version": "1.0.0",
+      "sha256": "4e5ed45af5ead2260eb5dfaeb89e4886b8e119621f38fe37acc6ac3d2f0b0858"
+    },
+    {
+      "id": "ui-stack-overview",
+      "version": "9.0.0",
+      "sha256": "c767be594856c28cc2d43e17e5b11967576cd366a0c931d1671ff1cbef8632f6"
+    },
+    {
+      "id": "ui-tab-counter",
+      "version": "1.0.0",
+      "sha256": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e"
+    },
+    {
+      "id": "ui-tab-counter",
+      "version": "9.0.0",
+      "sha256": "915a10ebc7818995357d4a4388408f7d8e1eda7e3ed51b1c28b556b69798e1f9"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "9.0.0",
+      "sha256": "35dbe0dfe9d8adeb5bfa27f7bf0ff25ec88cbee5907d9fab0ee393584495de5c"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "9.0.0",
+      "sha256": "c42cb3379ea2bf5a4a0d985b79c10390d9af8313e269fe62b7083a46cb1d5356"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "9.0.0",
+      "sha256": "319e0eca1bbc7b4066beac41b1fbe2aeb8817393090fb8554ec8929119c7b2a4"
+    },
+    {
+      "id": "theme-glass",
+      "version": "9.0.0",
+      "sha256": "d3745aa71e937be3c03c756901e652c025f863a7a57171d4e3c35c5ce6315947"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "9.0.0",
+      "sha256": "0171e8fdd52f9889cdbd1e29ac028481c0d80ec5889f3bac2aa3dcc9edee7a29"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "9.0.0",
+      "sha256": "5dd379e7a956d886672436c843a96884b7e1a8d5ade58b0de94e1ebe4404e5ef"
+    },
+    {
+      "id": "theme-nord",
+      "version": "9.0.0",
+      "sha256": "78490764e7ba1d3684cd8ac19b8dcceb05fbadc073d271eda4471747d0b751bb"
+    },
+    {
+      "id": "theme-organic",
+      "version": "9.0.0",
+      "sha256": "5e348546652b8c223c727047d970cf40b43c9dfd4fa02ae144840e7ee678082b"
+    },
+    {
+      "id": "theme-retro",
+      "version": "9.0.0",
+      "sha256": "3a07a500eeca1c963d73cd1f4b0b9ad857a03e65bfc5e32053a99da557f7a968"
+    },
+    {
+      "id": "theme-soft",
+      "version": "9.0.0",
+      "sha256": "fd41da0352c51dd5fe505a526a3d46d911955472176f1d2ae5b0e2f242652e99"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "9.0.0",
+      "sha256": "894d74576e387a0b256cf2537e5aa121039fbe91f3badebc2c10af913e6ca8fa"
+    },
+    {
+      "id": "theme-brutalist",
+      "version": "1.0.0",
+      "sha256": "77c5efaa3f4174d41db3f1066b08901cada9fb167a4f2c9e0b8f17fcdb11382d"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "1.0.0",
+      "sha256": "4db701c3d85c25e8e8e79e49d02f8a3eb47e2ec6d8c33653bc11e99c0c458b9c"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "1.0.0",
+      "sha256": "d5a7634825ac453eba72a473950ec100aae7d760981b380c6e0fa5f33e05458c"
+    },
+    {
+      "id": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "1.0.0",
+      "sha256": "821946f9a540dbeee3e003a7538ddd471e4bd5a7a630c2352cf1364009129f11"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "1.0.0",
+      "sha256": "2bcfac68f68410e6bd460a19ea02d7a6e85b87524c0ecd8af04c5eb89ac02f1d"
+    },
+    {
+      "id": "theme-nord",
+      "version": "1.0.0",
+      "sha256": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd"
+    },
+    {
+      "id": "theme-organic",
+      "version": "1.0.0",
+      "sha256": "b3c8cc165c93ff90ba10d4fdc59d31df26cb2bb41f29b358ddef9d0ad0631698"
+    },
+    {
+      "id": "theme-retro",
+      "version": "1.0.0",
+      "sha256": "b8411686ef675d555e4104e8399514e3d97c92ca3c4631db9a0d104c57226cc2"
+    },
+    {
+      "id": "theme-soft",
+      "version": "1.0.0",
+      "sha256": "8846dbbf6e5a71b6e036e15e9a7ab12acd40527916498dabb5f9091cf18849a7"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "1.0.0",
+      "sha256": "e0681ab2e017d4fc0412d34cd0b992a27e63cb00b6d5ad3f21433022805006f2"
+    }
+  ],
+  "audit": [
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "denied-or-failed",
+    "success",
+    "denied-or-failed"
+  ],
+  "portal": [
+    [
+      "probe-e862ce0244c046829a81412e95492379-panel",
+      "command",
+      "abcabc"
+    ],
+    [
+      "probe-e862ce0244c046829a81412e95492379-panel",
+      "denied",
+      403
+    ],
+    [
+      "probe-e862ce0244c046829a81412e95492379-panel",
+      "granted",
+      200
+    ],
+    [
+      "probe-e862ce0244c046829a81412e95492379-panel",
+      "hidden",
+      404
+    ],
+    [
+      "hidden",
+      "1360 and 390"
+    ],
+    [
+      "C08",
+      "suyh1/probe-e862ce0244c046829a81412e95492379/workspaces/probe-e862ce0244c046829a81412e95492379-panel",
+      "hidden",
+      "deep links and command palette"
+    ],
+    [
+      "start",
+      200
+    ],
+    [
+      "denied",
+      "1360 and 390"
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "download",
+      200
+    ],
+    [
+      "V02",
+      "missing delete-own",
+      "create and download allowed",
+      "remove denied"
+    ],
+    [
+      "remove-output",
+      401
+    ],
+    [
+      "probe-e862ce0244c046829a81412e95492379-panel",
+      "granted",
+      200
+    ],
+    [
+      "granted",
+      "1360 and 390"
+    ],
+    [
+      "C08",
+      "suyh1/probe-e862ce0244c046829a81412e95492379/workspaces/probe-e862ce0244c046829a81412e95492379-panel",
+      "granted",
+      "deep links and command palette"
+    ],
+    [
+      "other-owner",
+      403
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "remove-output",
+      401
+    ],
+    [
+      "probe-e862ce0244c046829a81412e95492379-panel",
+      "denied",
+      403
+    ],
+    [
+      "remove-output",
+      403
+    ],
+    [
+      "V02",
+      "explicit delete-own=false",
+      "prior session invalid",
+      "remove denied"
+    ],
+    [
+      "probe-e862ce0244c046829a81412e95492379-panel",
+      "granted",
+      200
+    ],
+    [
+      "remove-output",
+      200
+    ],
+    [
+      "start",
+      200
+    ],
+    [
+      "confirm",
+      "1360 and 390"
+    ],
+    [
+      "confirmed-delete",
+      403
+    ]
+  ],
+  "visual": [
+    {
+      "id": "theme-brutalist",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "77c5efaa3f4174d41db3f1066b08901cada9fb167a4f2c9e0b8f17fcdb11382d"
+    },
+    {
+      "id": "theme-cyber",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "4db701c3d85c25e8e8e79e49d02f8a3eb47e2ec6d8c33653bc11e99c0c458b9c"
+    },
+    {
+      "id": "theme-editorial",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "d5a7634825ac453eba72a473950ec100aae7d760981b380c6e0fa5f33e05458c"
+    },
+    {
+      "id": "theme-glass",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a"
+    },
+    {
+      "id": "theme-gradient",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "821946f9a540dbeee3e003a7538ddd471e4bd5a7a630c2352cf1364009129f11"
+    },
+    {
+      "id": "theme-minimal",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "2bcfac68f68410e6bd460a19ea02d7a6e85b87524c0ecd8af04c5eb89ac02f1d"
+    },
+    {
+      "id": "theme-nord",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd"
+    },
+    {
+      "id": "theme-organic",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "b3c8cc165c93ff90ba10d4fdc59d31df26cb2bb41f29b358ddef9d0ad0631698"
+    },
+    {
+      "id": "theme-retro",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "b8411686ef675d555e4104e8399514e3d97c92ca3c4631db9a0d104c57226cc2"
+    },
+    {
+      "id": "theme-soft",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "8846dbbf6e5a71b6e036e15e9a7ab12acd40527916498dabb5f9091cf18849a7"
+    },
+    {
+      "id": "theme-sunset",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "e0681ab2e017d4fc0412d34cd0b992a27e63cb00b6d5ad3f21433022805006f2"
+    },
+    {
+      "id": "ui-accent-card",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "83dd3a7931ba831ff4b059d412ff08621b82b0c6bb7614514f041f48ec813885"
+    },
+    {
+      "id": "ui-favorites-widget",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583"
+    },
+    {
+      "id": "ui-recent-widget",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "d2fd7cf362cbd07223d03a6d4d548472f7872fcaf62bb2280463198ea1761ffd"
+    },
+    {
+      "id": "ui-right-frame",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f"
+    },
+    {
+      "id": "ui-roomy-navigation",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "5aef0d24c1cb8262c0eb85080ffa92ec774090f89fb8b41a38849516addd491b"
+    },
+    {
+      "id": "ui-side-navigation",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0"
+    },
+    {
+      "id": "ui-stack-overview",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "4e5ed45af5ead2260eb5dfaeb89e4886b8e119621f38fe37acc6ac3d2f0b0858"
+    },
+    {
+      "id": "ui-tab-counter",
+      "version": "1.0.0",
+      "invalidRejected": true,
+      "upgrade": "9.0.0",
+      "rollback": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e"
+    }
+  ],
+  "browserThemes": {
+    "cases": 144,
+    "themes": 11,
+    "surfaces": [
+      "portal",
+      "transfer"
+    ],
+    "widths": [
+      1360,
+      390
+    ],
+    "pairs": {
+      "portal": [
+        "brutalist",
+        "cyber"
+      ],
+      "transfer": [
+        "editorial",
+        "glass"
+      ],
+      "refresh": true,
+      "selectiveRevocation": true
+    },
+    "live": [
+      {
+        "id": "brutalist",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "2px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "cyber",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "8px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "editorial",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "4px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "glass",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "16px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "gradient",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "18px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "minimal",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "6px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "nord",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "12px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "organic",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "24px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "retro",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "8px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "soft",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "22px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      },
+      {
+        "id": "sunset",
+        "surfaces": [
+          "portal",
+          "transfer"
+        ],
+        "original": "16px",
+        "upgraded": "17px",
+        "newConsent": true,
+        "uninstalled": true
+      }
+    ],
+    "revoked": true
+  },
+  "taxonomy": {
+    "classifications": [
+      {
+        "category": "trial.renamed",
+        "key": "suyh1/proof-5de6624061f34947baf48077a0761527/tools/proof-5de6624061f34947baf48077a0761527"
+      },
+      {
+        "category": "trial.repeat",
+        "key": "suyh1/proof-5de6624061f34947baf48077a0761527/tools/proof-5de6624061f34947baf48077a0761527"
+      },
+      {
+        "category": "trial.old",
+        "key": "suyh1/proof-5de6624061f34947baf48077a0761527/tools/proof-5de6624061f34947baf48077a0761527"
+      },
+      {
+        "category": "trial.merged",
+        "key": "suyh1/proof-5de6624061f34947baf48077a0761527/tools/proof-5de6624061f34947baf48077a0761527"
+      }
+    ],
+    "metadata": [
+      {
+        "version": "1.0.0",
+        "category": "trial.repeat",
+        "tags": [
+          "example"
+        ],
+        "name": "复写"
+      },
+      {
+        "version": "1.0.1",
+        "category": "trial.renamed",
+        "tags": [
+          "renamed"
+        ],
+        "name": "文本复制"
+      }
+    ],
+    "outcomes": [
+      "denied-or-failed",
+      "denied-or-failed",
+      "denied-or-failed",
+      "denied-or-failed"
+    ],
+    "disabledOnRefresh": true,
+    "rollback": "3278e06d6ea8d1557f2e3f3df9ffc457113a7e81c0e021fa48420bd949f9241e"
+  },
+  "matrix": [
+    {
+      "logicalId": "excel",
+      "id": "excel",
+      "version": "1.2.0",
+      "sha256": "b6fa13295e870c95bdb990b015fa057f8d72671e8d4a2f60712091d84dbb4523",
+      "patch": "9.1.0",
+      "patchSha256": "117dcc97fc2cf3189cfe33d16cb6a2d649106ef0b3f093087c73c04daca18735",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "font-inspector",
+      "id": "font-inspector",
+      "version": "1.2.0",
+      "sha256": "e713069062dce3198ccfba541b3eaaa46d0b1ec5a24a979212734b4fe4e9d5de",
+      "patch": "9.1.0",
+      "patchSha256": "ccec00c6c77786627603da3cf453a2d7b177f721c5bab9ee36cfc17c5afcb075",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "linux-manual",
+      "id": "linux-manual",
+      "version": "1.2.0",
+      "sha256": "0512527d9d5ea4eb05cba99767cf25ed776414f28df24c1ad546cf470640bc7d",
+      "patch": "9.1.0",
+      "patchSha256": "5043f2e3fa06406e9a69e9be8904e8cd6bd9ab7c251406c7d09ad2be7eef198f",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "parquet",
+      "id": "parquet",
+      "version": "1.2.0",
+      "sha256": "1f938acb9dd7931dfcaa2e1a6c869adf6139afccb1980b25b0e4c484bb371d41",
+      "patch": "9.1.0",
+      "patchSha256": "2d36a441f596ed12d288807193df36f176ac6bed3039a4b7479ad92c08909b2c",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "sqlite-viewer",
+      "id": "sqlite-viewer",
+      "version": "1.2.0",
+      "sha256": "5439c11b61b44ee1fac273b786a008e23375c928acf48f5f52473b848482e1af",
+      "patch": "9.1.0",
+      "patchSha256": "ca46864bdef2db791030db0590391d1adaac75d1e3a0586b8ca4e2039ef04de3",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "mermaid",
+      "id": "mermaid",
+      "version": "1.2.0",
+      "sha256": "0079255302bb54eccfe5081c346e531c359c953b4ea25a0568112bcc80b56001",
+      "patch": "9.1.0",
+      "patchSha256": "641a2b22a57db9a6d01c3562729f974d6ae6b5287834f7f192f8ad9e9bc526ad",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "mock-data",
+      "id": "mock-data",
+      "version": "1.2.0",
+      "sha256": "83622d43acd7aa6a66df174c22515c709b3d006ebab58bc6c25184368cde6d02",
+      "patch": "9.1.0",
+      "patchSha256": "fbc5209837451f060698c91a0eb2d7fd2165682b58a4149c2580369847b2bf3e",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "code-format",
+      "id": "code-format",
+      "version": "1.2.0",
+      "sha256": "b4b719bcc2d85e5993c95225cab226a572f978bcea50b3960b9ad658181e4739",
+      "patch": "9.1.0",
+      "patchSha256": "7fe7708630b3aa37d014d585b3580bb7bd688d2888dfd4ddef5f3fe9ff1a13f1",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "image-tools",
+      "id": "image-tools",
+      "version": "1.2.0",
+      "sha256": "4d849ef0e47b73ce62656fbb3fb9eddd84ea567ac1f38401ec20d110a8d94e25",
+      "patch": "9.1.0",
+      "patchSha256": "72baaa6a0d87c47dde0c79825298863e69bf8f10c8027f49d8b3c681ce122953",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "project-archive",
+      "id": "project-archive",
+      "version": "1.2.0",
+      "sha256": "797f9f9b144b760d69d949a620a83cebef2677f39eb138687cc7478655478df2",
+      "patch": "9.1.0",
+      "patchSha256": "30cc481475ff4ef3dd6c655aabf018327384e784ed74d9df0eded4ed68d198fc",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "svg-optimizer",
+      "id": "svg-optimizer",
+      "version": "1.2.0",
+      "sha256": "a8391e4769883fb8bb7813023c219c3e31ccfebe7c4d7a89f2758fb8a58a20c0",
+      "patch": "9.1.0",
+      "patchSha256": "b29c9e886e2fbb65e43e98a4a8916a7928a870a39f8a09520f677e7284637267",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "frontend-performance",
+      "id": "frontend-performance",
+      "version": "1.2.0",
+      "sha256": "455b024886981835a6918346e831d055e04bd352c9db0238cc6ff73ec3164826",
+      "patch": "9.1.0",
+      "patchSha256": "d33c78202ae21136bdb49d122c68975494a16c1f76d4822983bf820de1571c53",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "geography",
+      "id": "geography",
+      "version": "1.2.0",
+      "sha256": "ab0cb3dd88e18fcf206cc319af78c5233677ab4b9f4da6694b5a8a7d3b420df1",
+      "patch": "9.1.0",
+      "patchSha256": "f21937363729f3407fc1feb80b0373c5bab2b3eace90dad9090b6bdafa435b19",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "incident-blackbox",
+      "id": "incident-blackbox",
+      "version": "1.2.0",
+      "sha256": "9e2f622e5052c1747cb47cc072081f915c5883f1fa436dd3e8fd996b49f96cbe",
+      "patch": "9.1.0",
+      "patchSha256": "8fe12f4014410d8ba1a2a78390137f17dd9e0b38194cc4bf2e6f5ed5d2404c0f",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "java-diagnostics",
+      "id": "java-diagnostics",
+      "version": "1.2.0",
+      "sha256": "0a3aa3c13a75d1218e4a4599829300bfee694560969d43c5b0a70bd8eaaa09fe",
+      "patch": "9.1.0",
+      "patchSha256": "ad03507c7f628d3ec1315497dad09a6e4ffa4e7c408db3d5442de7b9edfe2ef2",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "sql-analysis",
+      "id": "sql-analysis",
+      "version": "1.2.0",
+      "sha256": "8515ca9bce3d1d6583ca9b7dafb2c785b98ddf60fce06486a0db77093f5c9143",
+      "patch": "9.1.0",
+      "patchSha256": "53db4b03e80777941391df5bbb509c19efa73629f276d8a87194518b7e1bb458",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "fleet-radar",
+      "id": "fleet-radar",
+      "version": "1.2.0",
+      "sha256": "48afaa51a6bbff8d3b615a81db4ef786fbb923fa7514af526ca4de0e3704620a",
+      "patch": "9.1.0",
+      "patchSha256": "e2c690c8a163269d20b41890a7feb97b74333a0864eca3c9baecb15da3f542c5",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "protobuf",
+      "id": "protobuf",
+      "version": "1.2.0",
+      "sha256": "759a6043421a5f478b7100b15fa0072261aa4b14a4a089bb7454d99e2dedb06c",
+      "patch": "9.1.0",
+      "patchSha256": "5891c2fa79b397d4c68d066d180e8867d2ef9b9d3a79501f4e2080ec648bd57f",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "protocol-lab",
+      "id": "protocol-lab",
+      "version": "1.2.0",
+      "sha256": "776229da3bf165983fcee9c7a5433c433506a8e04928a60bdabc24a03f526f18",
+      "patch": "9.1.0",
+      "patchSha256": "5a109fcdbe101b9fd0752b95bd131a4bdbc8b1d5fc37ba05abfc6b21ae2ec2b4",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "traffic-proxy",
+      "id": "traffic-proxy",
+      "version": "1.2.0",
+      "sha256": "ccaae6a3964599c19e8d5bd646f72aa16c11031cf4bba0bf954d5a1c83141c81",
+      "patch": "9.1.0",
+      "patchSha256": "4a83002c5533f128b3cdd7deb635db10aa8c6158521121823115284f93012939",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "file-transfer",
+      "id": "file-transfer",
+      "version": "1.2.0",
+      "sha256": "06cdbe739d3f37991da865b9c4e76fb168555e60779061a230496f796bc3503c",
+      "patch": "9.1.0",
+      "patchSha256": "2546942e3592f86a571abc87621e076ee1bc956ad7df4e8127b6f1e9cc70ec56",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "relay",
+      "id": "relay",
+      "version": "1.2.0",
+      "sha256": "58bf492a2356580a5257dead2267fee692eba9e285e48697dda5845f6fd127f7",
+      "patch": "9.1.0",
+      "patchSha256": "8db4f26b22d2e7ae5178c6da54827ac8886b2aee3fcb5e458bde22ea818fb1fd",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "remote-desktop",
+      "id": "remote-desktop",
+      "version": "1.2.0",
+      "sha256": "921f593baec1d39203c27caeb1f147c64b1817c4712a35b966d923e3cd886b26",
+      "patch": "9.1.0",
+      "patchSha256": "4eb57a53a09d31677999dad9997bd936fa3142797d913e4363ba2134764a4fcb",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "telnet",
+      "id": "telnet",
+      "version": "1.2.0",
+      "sha256": "232a5101946f8012d61fc099612e8ead959a8004aef61f0594c703b1dcd3cfe8",
+      "patch": "9.1.0",
+      "patchSha256": "9feef8e24ec87730244bc03bddd64cdad240addfd092ebebc8c3576df7e0bbb8",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "audit-release",
+      "id": "audit-release",
+      "version": "1.2.0",
+      "sha256": "32e298165c553cdc6ec068615d448c437ad4bb97de6cc50b63a52daccf4e6676",
+      "patch": "9.1.0",
+      "patchSha256": "0c766b17351f63415b4c92a2746a954c06555253acfa015e2c44b880178922c0",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "db-workbench",
+      "id": "db-workbench",
+      "version": "1.2.0",
+      "sha256": "30ba7e28c1710063ca1d02080b0ffb11db0994533ff8fdfe2e616f672687d10c",
+      "patch": "9.1.0",
+      "patchSha256": "222fb62e424efb8488c736952f20ecb0b6e4bd130322f3e6ebcee8fb77f33a5b",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "documents",
+      "id": "documents",
+      "version": "1.2.0",
+      "sha256": "5489f986795688e283befe1345d4d43ef36a211ec20f452ddc250327937f85e5",
+      "patch": "9.1.0",
+      "patchSha256": "afb7920bd76c281173de87ae45671f638c3951e1b04e17083160327c77b59865",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "git",
+      "id": "git",
+      "version": "1.2.0",
+      "sha256": "1a0c111c3e99a96413d947216da71e25b3c312199149d08e3754fe712244ecf5",
+      "patch": "9.1.0",
+      "patchSha256": "50f96c6e47440897037b453e91093d1ecedc4a8883479996fa1f4941788f87e1",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "project-todos",
+      "id": "project-todos",
+      "version": "1.2.0",
+      "sha256": "400e43f70c9821b0598d646146c3c5760419e3c0c8e350aab41eefab5660994b",
+      "patch": "9.1.0",
+      "patchSha256": "8107eac2ae5e942991d9e4d0a79999b69bd0954871bff0ba81c33a7684e19e14",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "whiteboard",
+      "id": "whiteboard",
+      "version": "1.2.0",
+      "sha256": "053eaea96e07ddbe7bb745b0ff8a1ff9f516cb81e9cf69e5931a417d7be01541",
+      "patch": "9.1.0",
+      "patchSha256": "181ae105865bcf513f64920a0f08f0feb17f176141a3b989863699c169247ee6",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "containers",
+      "id": "containers",
+      "version": "1.2.0",
+      "sha256": "a11a171893b745ae7a6a41ac30c441e32ef2675ac83dda21e7ed3eb5b635a418",
+      "patch": "9.1.0",
+      "patchSha256": "5aec723b4742814df5caa56c56afdda6729ffa3cdc62cdc67b30b8cc0e8f1dd8",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "cron-jobs",
+      "id": "cron-jobs",
+      "version": "1.2.0",
+      "sha256": "3a5b36ed0c7d20c9ba3a0a1203fc690102fe13820eb1248086f2e6d86cc905ad",
+      "patch": "9.1.0",
+      "patchSha256": "73062256882142356a8c9f6d6da128a451222291a0ce30028eee3d7f8aa79869",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "runbooks",
+      "id": "runbooks",
+      "version": "1.2.0",
+      "sha256": "00524254bf4c00de88fe808431f2b90cecbe27487a30d0c1516ccd68c19aa469",
+      "patch": "9.1.0",
+      "patchSha256": "b1976d24e5d7fa18edbfe2410dbd1b1691660adc8f4cf53abd0392eddc1cd2e7",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "env-vault",
+      "id": "env-vault",
+      "version": "1.2.0",
+      "sha256": "69844510fa0e6c46f1131d178a67aed82fc6494187d4d7ad539ebb2513e24527",
+      "patch": "9.1.0",
+      "patchSha256": "23c608ece8698ab9c8138177a112be480fa87e96f1b357ab55ca815d582f6a6e",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "task-search",
+      "id": "task-search",
+      "version": "1.2.0",
+      "sha256": "2313720ba059b7bd95a2026f6831907bde498ec46e82afefc8f557a28011be32",
+      "patch": "9.1.0",
+      "patchSha256": "7c6cf10173c4ba34bb1eee6e14655f3260d584301bb3a6b9158272ac2969a2fc",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "terminal-tools",
+      "id": "terminal-tools",
+      "version": "1.2.0",
+      "sha256": "ff3c36eb525a4ac77112b6a288adbb4204eb5f59e2f18c15f61bccf9b558d700",
+      "patch": "9.1.0",
+      "patchSha256": "9791f90b24317872c6132a632b034e42938864538f9e7b0c3f1c11631944e81b",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "serial-driver",
+      "id": "serial-driver-win32-x64",
+      "version": "1.2.0",
+      "sha256": "08fc98df0320e509d6cbc816e2cd45d579c3be0c5955df45a4caea7f0294453f",
+      "patch": "9.1.0",
+      "patchSha256": "cd835ac60401b2522ee9240bfafe2e35137e0144894e1f957624fbc30d0cabec",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    },
+    {
+      "logicalId": "ssh-node",
+      "id": "ssh-node-win32-x64",
+      "version": "1.2.0",
+      "sha256": "0ecd63c5dc06797fd8b4890a42499e619f35d411bf40e961890280ff1e836b05",
+      "patch": "9.1.0",
+      "patchSha256": "46a5fb7e6a0ce5713f483e84604a139a319ade020c9254361fa0fa129873a237",
+      "steps": [
+        "install",
+        "upgrade",
+        "disable",
+        "enable",
+        "rollback",
+        "uninstall"
+      ]
+    }
+  ],
+  "after": [
+    {
+      "name": "DevKit_3.7.0_x64-setup.exe",
+      "sha256": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7"
+    },
+    {
+      "name": "app.asar",
+      "sha256": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e"
+    },
+    {
+      "name": "DevKit_ProjectCenter_3.7.0_node24.zip",
+      "sha256": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+    },
+    {
+      "name": "devkit.exe",
+      "sha256": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37"
+    },
+    {
+      "name": "official-plugins.mjs",
+      "sha256": "5524cfdb2fee512804fc52740f46efd8ff1a189d3c3207c1e83143ec75baf366"
+    }
+  ]
+}

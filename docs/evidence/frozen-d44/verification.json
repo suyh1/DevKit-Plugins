@@ -1,0 +1,225 @@
+{
+  "references": {
+    "host": "e676e578b8a65b25419e8f7a24c1a8d5684f7d56",
+    "plugins": "332871185650daf6b5f93b32d70040ad4da7aa44"
+  },
+  "inventory": {
+    "D43Host": {
+      "files": 794,
+      "sha256OfPathModeAndFileDigests": "f174b7ac3de6cab3659da7cb48eb15c3d3525374da753f3465064e2283c9523e"
+    },
+    "D43Plugins": {
+      "files": 1223,
+      "sha256OfPathModeAndFileDigests": "b721e8e67802b191576f221757f262eb8d116de884c5d7388947a107fd294900"
+    },
+    "candidateHost": {
+      "files": 790,
+      "sha256OfPathModeAndFileDigests": "9c4a9c8b7b3fee25c5c5eaf9a91f6797fff8c2237f2c9659284cdc1c5bf81f37"
+    }
+  },
+  "unchanged": {
+    "scanner": "5e5237bf6ae1c4016844a236b049ac8264cae937d7ba9338bdc7f44922195259",
+    "baseline": "adc17cb88514c28a48883fcb5467604b0de3f85ed9b6c805f988098cabda60d6",
+    "baselineHost": "887d50709b819dfda657c7c3218b58685c410fc2",
+    "baselineRows": 1526,
+    "sourceFiles": 67,
+    "sourceFilesDigest": "49c55341152941abf30d209cefd051d4ad57a711da457ddd995e1c301b133d58",
+    "descriptors": 57,
+    "descriptorDigest": "c71c2f21e6ae6e3d4850e07b23a189537eaa08479686c1aa9b3bff6f086e10e5",
+    "vocabulary": {
+      "identifiers": {
+        "count": 125,
+        "sha256": "f9e76c00389b9ccff9a2cbd69a9f41ccce82b484a53eb6aa92786403016fc878"
+      },
+      "titles": {
+        "count": 149,
+        "sha256": "ec64f7629fcba0a855c278ce6fef2dab0ab4e17c7f1e1e1ae9837342253bf4bb"
+      },
+      "permissions": {
+        "count": 13,
+        "sha256": "ec60d4a4c57376cc4d54547e9ae764a07bef242a7532f4a21fd37f0aa4f9dbff"
+      }
+    },
+    "permissions": [
+      "capture",
+      "connect",
+      "control",
+      "create",
+      "download",
+      "edit",
+      "query",
+      "rdp",
+      "reveal",
+      "run",
+      "scan",
+      "sync",
+      "write"
+    ],
+    "adapters": {
+      "worker": "tool-worker-v1",
+      "panel": "workspace-ui-v1",
+      "search": "task-search-v1",
+      "nodeRuntime": "ssh-node-v1"
+    }
+  },
+  "protocols": {
+    "worker": 13,
+    "panel": 18,
+    "search": 1,
+    "nodeRuntime": 1
+  },
+  "replay": {
+    "originalRows": 180,
+    "bindingProbes": 125,
+    "selectorProbes": 125,
+    "permissionProbes": 13,
+    "sourceImportProbes": 1,
+    "probes": {
+      "D43": {
+        "checked": 444,
+        "digest": "bc631daa5af06aa92316409814428b63bd7531407f2dfcfa9c3b1e551e959127"
+      },
+      "candidate": {
+        "checked": 444,
+        "digest": "bc631daa5af06aa92316409814428b63bd7531407f2dfcfa9c3b1e551e959127"
+      }
+    }
+  },
+  "matrix": {
+    "D43": {
+      "D43": {
+        "lines": 180,
+        "files": 42,
+        "fingerprint": "fea3fcf99babf88e8f77a5df56d270fed2a04efd269500ddf0b356f9fb609692",
+        "recognizedPublicDeclarations": 4,
+        "newBindings": 0
+      },
+      "candidate": {
+        "lines": 0,
+        "files": 0,
+        "fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "recognizedPublicDeclarations": 0,
+        "newBindings": 0
+      }
+    },
+    "candidate": {
+      "D43": {
+        "lines": 180,
+        "files": 42,
+        "fingerprint": "fea3fcf99babf88e8f77a5df56d270fed2a04efd269500ddf0b356f9fb609692",
+        "recognizedPublicDeclarations": 4,
+        "newBindings": 0
+      },
+      "candidate": {
+        "lines": 0,
+        "files": 0,
+        "fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "recognizedPublicDeclarations": 0,
+        "newBindings": 0
+      }
+    }
+  },
+  "history": {
+    "removed": [
+      {
+        "file": ".planning/2026-12-07-audit-and-expansion/design-spec.md",
+        "hits": 12,
+        "original": "f112443dd9c26c4b8bf98589a43ff65f7e1e810e467fc10519bc9e42ebec0373"
+      },
+      {
+        "file": ".planning/2026-12-07-audit-and-expansion/task_plan.md",
+        "hits": 7,
+        "original": "da48abbb164d26161b843b91a6c97335aa3ff1ab40ec0609f3cc12a80c0b3e5a"
+      },
+      {
+        "file": "docs/design/apple-design/tools.md",
+        "hits": 25,
+        "original": "021816a589213f3e1d6968062ba83fcb0ed507ba8e4363423c6b3dff3044f4f1"
+      },
+      {
+        "file": "docs/design/apple-design/workspaces.md",
+        "hits": 6,
+        "original": "2ba2ae32056e7bf669cd8f081857b52822c37747da8fadcc3664f8395a80e197"
+      },
+      {
+        "file": "docs/design/workbench/page-index.md",
+        "hits": 23,
+        "original": "e3418cc763c6eaac87ed34cd7126cc3393d99518d347773838bf3565db914dff"
+      }
+    ],
+    "records": [
+      {
+        "file": ".planning/2026-12-07-audit-and-expansion/progress.md",
+        "hits": 1,
+        "anchors": 6,
+        "lines": 95,
+        "original": "92ea399f51b009c4990d3b353de71cb59b06d7d309325254f459e92f12767718",
+        "restored": "92ea399f51b009c4990d3b353de71cb59b06d7d309325254f459e92f12767718",
+        "current": "d703e8a148db4b2840e3a23e827ae06e84798231dbcf9ad45a11fdf337337a07"
+      },
+      {
+        "file": "docs/design/apple-design/verification.md",
+        "hits": 25,
+        "anchors": 108,
+        "lines": 283,
+        "original": "78ac5d656f9f09e033492d7552031e0822e47b47397a1654c5fcc8f1dcf2949f",
+        "restored": "78ac5d656f9f09e033492d7552031e0822e47b47397a1654c5fcc8f1dcf2949f",
+        "current": "c1ef1eac2841917127db6586d199f779a9917ed83c15ba8e7804b06de54bffc4"
+      }
+    ],
+    "unchangedBodies": 11
+  },
+  "cli": {
+    "restoredFingerprint": "b3fc0d186154533336f7ca5b5a6da14e424a7a00db110a980ad2476014808fb7",
+    "results": [
+      {
+        "case": "clean",
+        "scanner": "D43",
+        "lines": 0,
+        "newBindings": 0,
+        "incrementalExit": 0,
+        "strictExit": 0
+      },
+      {
+        "case": "clean",
+        "scanner": "candidate",
+        "lines": 0,
+        "newBindings": 0,
+        "incrementalExit": 0,
+        "strictExit": 0
+      },
+      {
+        "case": "restoredFingerprint",
+        "scanner": "D43",
+        "lines": 1,
+        "newBindings": 0,
+        "incrementalExit": 0,
+        "strictExit": 1
+      },
+      {
+        "case": "restoredFingerprint",
+        "scanner": "candidate",
+        "lines": 1,
+        "newBindings": 0,
+        "incrementalExit": 0,
+        "strictExit": 1
+      },
+      {
+        "case": "untrackedBinding",
+        "scanner": "D43",
+        "lines": 1,
+        "newBindings": 1,
+        "incrementalExit": 1,
+        "strictExit": 1
+      },
+      {
+        "case": "untrackedBinding",
+        "scanner": "candidate",
+        "lines": 1,
+        "newBindings": 1,
+        "incrementalExit": 1,
+        "strictExit": 1
+      }
+    ]
+  }
+}

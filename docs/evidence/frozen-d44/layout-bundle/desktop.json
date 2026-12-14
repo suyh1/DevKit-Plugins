@@ -1,0 +1,124 @@
+{
+  "before": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  },
+  "events": [
+    {
+      "start": "empty"
+    },
+    {
+      "install": "theme-nord",
+      "version": "1.0.0",
+      "sha256": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd"
+    },
+    {
+      "install": "theme-glass",
+      "version": "1.0.0",
+      "sha256": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a"
+    },
+    {
+      "install": "ui-side-navigation",
+      "version": "1.0.0",
+      "sha256": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0"
+    },
+    {
+      "install": "ui-right-frame",
+      "version": "1.0.0",
+      "sha256": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f"
+    },
+    {
+      "install": "ui-tab-counter",
+      "version": "1.0.0",
+      "sha256": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e"
+    },
+    {
+      "install": "ui-favorites-widget",
+      "version": "1.0.0",
+      "sha256": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583"
+    },
+    {
+      "install": "layout-8d9cc06698ad4394851a07fa926fdbb4",
+      "version": "1.0.0",
+      "sha256": "73a77dec83369dfcfa39764094c0385df8483dc23c0ab7658cde11cccb2ea0bb"
+    },
+    {
+      "invalidMountRejected": true,
+      "permissionDenied": true,
+      "escape": true,
+      "trialKeyboard": true,
+      "brokenPreview": true,
+      "saveFailure": true,
+      "undo": true
+    },
+    {
+      "geometry": "top",
+      "width": 1360,
+      "overflow": 0,
+      "overlaps": false,
+      "drawerClosed": false,
+      "navWidth": 1340,
+      "navHeight": 62,
+      "menuWidth": 39,
+      "menuBottom": 833,
+      "settingsOverflow": 0,
+      "visible": true
+    },
+    {
+      "fault": "navigation",
+      "retry": true,
+      "onlyFaultDisabled": true,
+      "rows": 220,
+      "scroll": 180,
+      "focused": true
+    },
+    {
+      "rendererReload": true,
+      "onlyFaultDisabled": true,
+      "theme": "nord",
+      "widgets": 2
+    },
+    {
+      "scenario": "layout-bundle",
+      "restartPending": true,
+      "pid": 16972,
+      "remaining": {
+        "shell.navigation": [],
+        "shell.layout": [
+          "suyh1|suyh1/ui-right-frame/ui/right-frame|ui-right-frame/right-frame|shell.layout||"
+        ],
+        "shell.status": [
+          "suyh1|suyh1/ui-tab-counter/ui/tab-counter|ui-tab-counter/tab-counter|shell.status||",
+          "suyh1|suyh1/layout-8d9cc06698ad4394851a07fa926fdbb4/ui/jobs|layout-8d9cc06698ad4394851a07fa926fdbb4/jobs|shell.status||"
+        ],
+        "overview.widgets": [
+          "suyh1|suyh1/ui-favorites-widget/ui/favorites-widget|ui-favorites-widget/favorites-widget|overview.widgets|favorites|110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583",
+          "suyh1|suyh1/layout-8d9cc06698ad4394851a07fa926fdbb4/ui/recent|layout-8d9cc06698ad4394851a07fa926fdbb4/recent|overview.widgets|history|73a77dec83369dfcfa39764094c0385df8483dc23c0ab7658cde11cccb2ea0bb"
+        ],
+        "tool.card": [
+          "suyh1|suyh1/layout-8d9cc06698ad4394851a07fa926fdbb4/ui/cards|layout-8d9cc06698ad4394851a07fa926fdbb4/cards|tool.card||"
+        ],
+        "overview.layout": [
+          "suyh1|suyh1/layout-8d9cc06698ad4394851a07fa926fdbb4/ui/columns|layout-8d9cc06698ad4394851a07fa926fdbb4/columns|overview.layout||"
+        ]
+      },
+      "revisions": {
+        "theme-nord": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd",
+        "theme-glass": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a",
+        "ui-side-navigation": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0",
+        "ui-right-frame": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f",
+        "ui-tab-counter": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e",
+        "ui-favorites-widget": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583",
+        "layout-8d9cc06698ad4394851a07fa926fdbb4": "73a77dec83369dfcfa39764094c0385df8483dc23c0ab7658cde11cccb2ea0bb"
+      }
+    }
+  ],
+  "after": {
+    "app.asar": "7b073f89975cff75edc524ffc5fa44429898161cca5bb23e3329306d8829796e",
+    "DevKit_3.7.0_x64-setup.exe": "68d5ecdd80e7825d8a3a846924967889364d31de85dc08bff2f6ef728888a1e7",
+    "devkit.exe": "7422e78c0d2f3b068ad57b7ad7553884abc775630dee8588d1888efaa5f59c37",
+    "DevKit_ProjectCenter_3.7.0_node24.zip": "7a50a5a524db7c0f2448eb59bd7aaa3fd22d6b2acd8efb4bc835fa62730f6b82"
+  }
+}

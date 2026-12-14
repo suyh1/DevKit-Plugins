@@ -4,9 +4,13 @@
 
 适用仓库为 [DevKit](https://github.com/suyh1/DevKit/tree/cacc889d42ed00274f55523c69b8a65c11c32e3c) 和 [DevKit-Plugins](https://github.com/suyh1/DevKit-Plugins/tree/af4c9eb18ef48c328cec6eb7051e792e42e95526)。本文是 V3 系列的执行规范，保留全部 77 个原编号。文档版本不等于产品版本、目录版本或分类词表版本。完成情况以第七章的验收记录为准。
 
+## D44 严格扫描复验 · 2026-12-14
+
+**严格扫描已从 42 个文件的 180 行降至 0 个文件、0 行。** [原版与现版扫描器的交叉验证](evidence/frozen-d44/verification.json)重现旧树 180 行、当前树 0 行。原规则、指纹基线、词表和豁免范围保持不变。主仓和插件仓的联调检查均执行严格扫描。见[本轮验收](evidence/frozen-d44/README.md)、[原 77 项复验索引](evidence/frozen-d44/coverage.json)及[永久台账](implementation-v3.md)。下列 D43、D42 的结论保留各自验收时的语境。
+
 ## D43 交付复验 · 2026-12-14
 
-**77 项技术验收及第九章六条判据均已通过。** 见[原台账](implementation-v3.md)和[本轮冻结与四平台实测](evidence/frozen-d43/README.md)。日常插件开发、修复、升级和发布由插件仓库独立维护。闭环依据为冻结技术验收和隔离交付演练，未正式发版。两条严格扫描非零、正式锁摘要拒绝和正式目录 404 均单列。下文 D42 的问题描述和复核标记保留当时语境，以本轮记录为当前状态。
+**77 项技术验收及第九章六条判据均已通过。** 见[原台账](implementation-v3.md)和[本轮冻结与四平台实测](evidence/frozen-d43/README.md)。日常插件开发、修复、升级和发布由插件仓库独立维护。闭环依据为冻结技术验收和隔离交付演练，未正式发版。两条严格扫描非零、正式锁摘要拒绝和正式目录 404 均单列。下文 D42 的问题描述和复核标记保留当时语境。
 
 ## 历史接续摘要 · D42 后专项复核
 
@@ -466,7 +470,7 @@ DevKit-Plugins 的 `registry/categories.json` 是主分类唯一来源。`regist
 M00 至 M07、P01 至 P38、T01 至 T11、C01 至 C10、V01 至 V10 均有通过证据，且以下六项同时满足，才标记为完成。
 
 - 主程序不知道具体插件的业务名称、操作、选项、权限、搜索规则和结果页。程序运行时从安装包读取这些信息。
-  - **当前判定**　已通过。[七类审计及 180 处判定](evidence/boundary-d43.md)、[同名包](evidence/frozen-d43/namesakes/desktop.json)和[完整入口权限](evidence/frozen-d43/service.json)均核实。保留非零严格扫描及逐行理由。
+  - **当前判定**　已通过。[D44 两条严格命令](evidence/frozen-d44/audit.txt)均退出 0，[同名包](evidence/frozen-d44/namesakes/desktop.json)和[完整入口权限](evidence/frozen-d44/service.json)复验通过。保留 [D43 七类审计、原始非零结果和逐行理由](evidence/boundary-d43.md)。
   - D42 历史判定　待验收。复核 D.2 入口、SDK 与 D.6 原始命中，不能只看增量为零。
 - 两仓独立构建、测试和发布。普通插件功能变更只产生插件仓库的提交。
   - **当前判定**　已通过。[两仓独立运行](evidence/frozen-d43/tests.json)、[隔离签名与发布](evidence/frozen-d43/simulation.txt)、[两仓差异](evidence/frozen-d43/changes.json)可查。未执行正式发布。

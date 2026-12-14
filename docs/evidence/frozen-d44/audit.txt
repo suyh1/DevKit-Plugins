@@ -1,0 +1,55 @@
+d43-reference (exit 1)
+> devkit-plugins@1.0.0 audit:host
+> node scripts/check-host-coupling.mjs --strict --strict
+
+SDK declaration shared/plugin-contract-v2.mjs:5 binding:tool-worker-v1
+SDK declaration shared/plugin-contract-v2.mjs:6 binding:workspace-ui-v1
+SDK declaration shared/plugin-contract-v2.mjs:7 binding:task-search-v1
+SDK declaration shared/plugin-contract-v2.mjs:8 binding:ssh-node-v1
+Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+audit-old (exit 1)
+> devkit-plugins@1.0.0 audit:host
+> node scripts/check-host-coupling.mjs --strict --strict
+
+SDK declaration shared/plugin-contract-v2.mjs:5 binding:tool-worker-v1
+SDK declaration shared/plugin-contract-v2.mjs:6 binding:workspace-ui-v1
+SDK declaration shared/plugin-contract-v2.mjs:7 binding:task-search-v1
+SDK declaration shared/plugin-contract-v2.mjs:8 binding:ssh-node-v1
+Host scan: 180 candidate lines in 42 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+old-scan-new (exit 0)
+> devkit-plugins@1.0.0 audit:host
+> node scripts/check-host-coupling.mjs --strict --strict
+
+Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+audit-plain (exit 0)
+> devkit-plugins@1.0.0 audit:host
+> node scripts/check-host-coupling.mjs --strict
+
+Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+audit-strict (exit 0)
+> devkit-plugins@1.0.0 audit:host
+> node scripts/check-host-coupling.mjs --strict --strict
+
+Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+audit-increment (exit 0)
+Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+head-plain (exit 0)
+> devkit-plugins@1.0.0 audit:host
+> node scripts/check-host-coupling.mjs --strict
+
+Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+head-strict (exit 0)
+> devkit-plugins@1.0.0 audit:host
+> node scripts/check-host-coupling.mjs --strict --strict
+
+Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2
+
+head-increment (exit 0)
+Host scan: 0 candidate lines in 0 files, 0 new relative to 887d50709b819dfda657c7c3218b58685c410fc2

@@ -1,0 +1,13 @@
+{
+  "target": "win32-x64",
+  "package": "0ecd63c5dc06797fd8b4890a42499e619f35d411bf40e961890280ff1e836b05",
+  "binary": "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6",
+  "loopback": {
+    "platform": "win32",
+    "arch": "x64",
+    "version": "v24.22.3"
+  },
+  "reuse": true,
+  "disabled": true,
+  "reenabled": true
+}
