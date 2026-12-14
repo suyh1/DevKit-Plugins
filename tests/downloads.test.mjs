@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import categories from '../registry/categories.json' with { type: 'json' };
 import { base, catalogUrl, descriptors, releaseUrl, validateGuide } from '../scripts/descriptors.mjs';
 import { batchNotes, guide, packages, readme, releaseNotes } from '../scripts/downloads.mjs';
 
@@ -32,6 +33,46 @@ test('the bilingual index links once to each README category without repeating t
       }
     }
   }
+});
+
+test('downloads, guides and release notes group populated categories in registry order', async () => {
+  const all = await descriptors();
+  const specs = ['support.runtime', 'task.create', 'experience.layout', 'task.lookup']
+    .map(id => all.find(p => p.category === id));
+  const items = packages(specs);
+  const groups = [
+    ['task', ['task.lookup', 'task.create']],
+    ['experience', ['experience.layout']],
+    ['support', ['support.runtime']],
+  ];
+  const headings = text => text.split('\n').filter(line => /^#{2,4} /.test(line));
+  const links = text => [...text.matchAll(/#category-([\w.-]+)\)/g)].map(m => m[1]);
+  const notes = releaseNotes(items);
+  for (const english of [true, false]) {
+    const label = id => categories[id][english ? 'en' : 'zh'];
+    const page = readme(template(english), specs, english), doc = guide(specs, english);
+    const chapter = notes.split(english ? '## English' : '## 简体中文')[1].split('\n## ')[0];
+    assert.deepEqual(headings(chapter), groups.map(([parent]) => '### ' + label(parent)));
+    const detail = groups.flatMap(([parent, children]) => ['### ' + label(parent), ...children.map(id => '#### ' + label(id))]);
+    assert.deepEqual(headings(page).filter(line => line.startsWith('###')), detail);
+    assert.deepEqual(headings(doc).slice(-(detail.length + specs.length)), groups.flatMap(([parent, children]) => [
+      '## ' + label(parent), ...children.flatMap(id => {
+        const p = specs.find(s => s.category === id);
+        return ['### ' + label(id), '#### ' + (english ? p.nameEn : p.name) + ' · v' + p.version];
+      }),
+    ]));
+    for (const [parent, children] of groups) {
+      assert.deepEqual(links(chapter.split('### ' + label(parent))[1].split('\n### ')[0]), children);
+      for (const text of [page, doc]) {
+        const row = text.split('\n').find(line => line.startsWith('- **' + label(parent) + '**'));
+        assert.deepEqual(links(row ?? ''), children);
+      }
+    }
+  }
+  const pair = id => categories[id].en + ' / ' + categories[id].zh;
+  assert.deepEqual(headings(batchNotes(items)), groups.flatMap(([parent, children]) =>
+    ['## ' + pair(parent), ...children.map(id => '### ' + pair(id))]));
+  assert.deepEqual(headings(batchNotes([items[0]])), ['## ' + pair('support'), '### ' + pair('support.runtime')]);
 });
 
 test('legacy and batch downloads retain their own URLs, and batch notes only list changed files', async () => {

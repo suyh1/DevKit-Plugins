@@ -8,7 +8,9 @@
 
 ## 按分类查看插件
 
-[查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect) · [外观主题](#category-experience.theme) · [界面与布局](#category-experience.layout) · [交互与辅助](#category-experience.interaction) · [运行时与驱动](#category-support.runtime)
+- **用户任务**  [查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect)
+- **界面与体验**  [外观主题](#category-experience.theme) · [界面与布局](#category-experience.layout) · [交互与辅助](#category-experience.interaction)
+- **基础支持**  [运行时与驱动](#category-support.runtime)
 
 ## 从文件夹离线安装
 
@@ -26,11 +28,13 @@
 | 只从该文件夹安装或更新 Excel 插件 | `devkit plugin install excel --offline` |
 | 忘记文件夹，保留原文件和已安装的插件 | `devkit plugin folder --clear` |
 
+## 用户任务
+
 <a name="category-task.lookup"></a>
 
-## 查找与查阅
+### 查找与查阅
 
-### Excel 工作簿检查 · v1.3.0
+#### Excel 工作簿检查 · v1.3.0
 
 切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。
 
@@ -40,7 +44,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install excel` · [excel-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/excel-1.3.0.devkit-plugin)
 
-### 字体检查 · v1.3.0
+#### 字体检查 · v1.3.0
 
 预览字体，核对字重和字符覆盖。WOFF2 提供容器信息与预览，完整覆盖统计请用 TTF、OTF 或 WOFF。
 
@@ -50,7 +54,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install font-inspector` · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)
 
-### Linux 命令手册 · v1.3.0
+#### Linux 命令手册 · v1.3.0
 
 离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。
 
@@ -60,7 +64,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install linux-manual` · [linux-manual-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/linux-manual-1.3.0.devkit-plugin)
 
-### Parquet 数据查看 · v1.3.0
+#### Parquet 数据查看 · v1.3.0
 
 先看字段和类型，再选择列、起始行和行数，检查缺失值。
 
@@ -70,7 +74,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install parquet` · [parquet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/parquet-1.3.0.devkit-plugin)
 
-### SQLite 离线查看器 · v1.3.0
+#### SQLite 离线查看器 · v1.3.0
 
 只读查看本地数据库的表、索引和建表语句，按关键字筛选记录。无需配置数据库连接。
 
@@ -82,9 +86,9 @@
 
 <a name="category-task.create"></a>
 
-## 创作与生成
+### 创作与生成
 
-### Mermaid 绘图 · v1.3.0
+#### Mermaid 绘图 · v1.3.0
 
 把流程、时序、状态和实体关系图的定义渲染为可导出的图形。
 
@@ -94,7 +98,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install mermaid` · [mermaid-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/mermaid-1.3.0.devkit-plugin)
 
-### Mock 数据与接口 · v1.3.0
+#### Mock 数据与接口 · v1.3.0
 
 按样本或 Schema 批量生成测试数据，在共享工作台模拟 HTTP 接口、设置响应场景和维护数据集。
 
@@ -106,9 +110,9 @@
 
 <a name="category-task.transform"></a>
 
-## 转换与加工
+### 转换与加工
 
-### 前端代码格式化 · v1.3.0
+#### 前端代码格式化 · v1.3.0
 
 使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
 
@@ -118,7 +122,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install code-format` · [code-format-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/code-format-1.3.0.devkit-plugin)
 
-### 图片处理工具箱 · v1.3.0
+#### 图片处理工具箱 · v1.3.0
 
 比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。
 
@@ -128,7 +132,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install image-tools` · [image-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/image-tools-1.3.0.devkit-plugin)
 
-### 代码项目打包 · v1.3.0
+#### 代码项目打包 · v1.3.0
 
 预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 
@@ -138,7 +142,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-archive` · [project-archive-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-archive-1.3.0.devkit-plugin)
 
-### SVG 图像优化 · v1.3.0
+#### SVG 图像优化 · v1.3.0
 
 清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
 
@@ -150,9 +154,9 @@
 
 <a name="category-task.analyze"></a>
 
-## 计算与诊断
+### 计算与诊断
 
-### 前端性能分析 · v1.3.0
+#### 前端性能分析 · v1.3.0
 
 通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
 
@@ -162,7 +166,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install frontend-performance` · [frontend-performance-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/frontend-performance-1.3.0.devkit-plugin)
 
-### 地理与坐标 · v1.3.0
+#### 地理与坐标 · v1.3.0
 
 提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
 
@@ -172,7 +176,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install geography` · [geography-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/geography-1.3.0.devkit-plugin)
 
-### 故障复盘 · v1.3.0
+#### 故障复盘 · v1.3.0
 
 整理事件、日志和快照，导出故障复盘记录。团队知识库可编辑时，可直接写入复盘报告。
 
@@ -182,7 +186,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install incident-blackbox` · [incident-blackbox-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/incident-blackbox-1.3.0.devkit-plugin)
 
-### Java 与 JVM 诊断 · v1.3.0
+#### Java 与 JVM 诊断 · v1.3.0
 
 检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
 
@@ -192,7 +196,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install java-diagnostics` · [java-diagnostics-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/java-diagnostics-1.3.0.devkit-plugin)
 
-### 专业 SQL 分析 · v1.3.0
+#### 专业 SQL 分析 · v1.3.0
 
 还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
 
@@ -204,9 +208,9 @@
 
 <a name="category-task.verify"></a>
 
-## 测试与验证
+### 测试与验证
 
-### 多机基线 · v1.3.0
+#### 多机基线 · v1.3.0
 
 比较已授权主机的配置快照和基线变化。
 
@@ -216,7 +220,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install fleet-radar` · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)
 
-### Protobuf · v1.3.0
+#### Protobuf · v1.3.0
 
 比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
 
@@ -226,7 +230,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install protobuf` · [protobuf-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protobuf-1.3.0.devkit-plugin)
 
-### 网络协议调试 · v1.3.0
+#### 网络协议调试 · v1.3.0
 
 在授权的调试会话中查看收发记录，串口调试另需串口驱动。
 
@@ -236,7 +240,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install protocol-lab` · [protocol-lab-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protocol-lab-1.3.0.devkit-plugin)
 
-### HTTP 代理与故障注入 · v1.3.0
+#### HTTP 代理与故障注入 · v1.3.0
 
 管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
 
@@ -248,9 +252,9 @@
 
 <a name="category-task.connect"></a>
 
-## 连接与传输
+### 连接与传输
 
-### FTP 与 FTPS · v1.3.0
+#### FTP 与 FTPS · v1.3.0
 
 使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
 
@@ -260,7 +264,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install file-transfer` · [file-transfer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/file-transfer-1.3.0.devkit-plugin)
 
-### 跨网隧道 · v1.3.0
+#### 跨网隧道 · v1.3.0
 
 查看和管理已授权的转发任务与网关状态。
 
@@ -270,7 +274,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install relay` · [relay-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/relay-1.3.0.devkit-plugin)
 
-### VNC 与 RDP 远程桌面 · v1.3.0
+#### VNC 与 RDP 远程桌面 · v1.3.0
 
 在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。
 
@@ -280,7 +284,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install remote-desktop` · [remote-desktop-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/remote-desktop-1.3.0.devkit-plugin)
 
-### Telnet 终端 · v1.3.0
+#### Telnet 终端 · v1.3.0
 
 在主机清单中打开独立的 Telnet 终端，连接结束后释放会话。
 
@@ -292,9 +296,9 @@
 
 <a name="category-task.manage"></a>
 
-## 组织与协作
+### 组织与协作
 
-### 发布单 · v1.3.0
+#### 发布单 · v1.3.0
 
 记录发布申请、审批结果、执行状态和回退信息。
 
@@ -304,7 +308,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install audit-release` · [audit-release-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/audit-release-1.3.0.devkit-plugin)
 
-### 数据库与缓存 · v1.3.0
+#### 数据库与缓存 · v1.3.0
 
 浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
 
@@ -314,7 +318,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install db-workbench` · [db-workbench-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/db-workbench-1.3.0.devkit-plugin)
 
-### 团队知识库与开发文档 · v1.3.0
+#### 团队知识库与开发文档 · v1.3.0
 
 在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 
@@ -324,7 +328,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install documents` · [documents-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/documents-1.3.0.devkit-plugin)
 
-### Git 仓库管理 · v1.3.0
+#### Git 仓库管理 · v1.3.0
 
 查看分支历史与差异，按授权管理仓库和评审变更。
 
@@ -334,7 +338,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install git` · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)
 
-### 待办清单 · v1.3.0
+#### 待办清单 · v1.3.0
 
 记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
 
@@ -344,7 +348,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-todos` · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)
 
-### 白板 · v1.3.0
+#### 白板 · v1.3.0
 
 在截图上共同标注、保存和导出画布。
 
@@ -356,9 +360,9 @@
 
 <a name="category-task.run"></a>
 
-## 执行与自动化
+### 执行与自动化
 
-### 容器与 Compose · v1.3.0
+#### 容器与 Compose · v1.3.0
 
 查看授权主机的容器状态、日志和 Compose 项目。
 
@@ -368,7 +372,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install containers` · [containers-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/containers-1.3.0.devkit-plugin)
 
-### 定时任务 · v1.3.0
+#### 定时任务 · v1.3.0
 
 管理计划和执行记录。停用插件会暂停调度，重新启用后从下个计划时间继续。
 
@@ -378,7 +382,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install cron-jobs` · [cron-jobs-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/cron-jobs-1.3.0.devkit-plugin)
 
-### 运维脚本库 · v1.3.0
+#### 运维脚本库 · v1.3.0
 
 维护脚本和运行参数，按主机授权执行并查看审计结果。
 
@@ -390,9 +394,9 @@
 
 <a name="category-task.protect"></a>
 
-## 保护与恢复
+### 保护与恢复
 
-### 环境密钥 · v1.3.0
+#### 环境密钥 · v1.3.0
 
 按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。
 
@@ -402,11 +406,13 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install env-vault` · [env-vault-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/env-vault-1.3.0.devkit-plugin)
 
+## 界面与体验
+
 <a name="category-experience.theme"></a>
 
-## 外观主题
+### 外观主题
 
-### 新野兽派 · v1.0.0
+#### 新野兽派 · v1.0.0
 
 粗墨边框、实色位移阴影与明快撞色
 
@@ -416,7 +422,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-brutalist` · [theme-brutalist-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-brutalist-1.0.0.devkit-plugin)
 
-### 赛博终端 · v1.0.0
+#### 赛博终端 · v1.0.0
 
 细网格底纹、青碧荧光与利落工程边角
 
@@ -426,7 +432,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-cyber` · [theme-cyber-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-cyber-1.0.0.devkit-plugin)
 
-### 编辑杂志 · v1.0.0
+#### 编辑杂志 · v1.0.0
 
 温润书纸、酒红点缀与衬线排版
 
@@ -436,7 +442,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-editorial` · [theme-editorial-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-editorial-1.0.0.devkit-plugin)
 
-### macOS 毛玻璃 · v1.0.0
+#### macOS 毛玻璃 · v1.0.0
 
 冰川冷灰、通透毛玻璃与高光折边
 
@@ -446,7 +452,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-glass` · [theme-glass-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-glass-1.0.0.devkit-plugin)
 
-### 现代渐变 · v1.0.0
+#### 现代渐变 · v1.0.0
 
 紫青弥散画布、通透面板与流光按钮
 
@@ -456,7 +462,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-gradient` · [theme-gradient-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-gradient-1.0.0.devkit-plugin)
 
-### 极简扁平 · v1.0.0
+#### 极简扁平 · v1.0.0
 
 纯粹黑白灰、零阴影与利落边线
 
@@ -466,7 +472,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-minimal` · [theme-minimal-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-minimal-1.0.0.devkit-plugin)
 
-### 北欧极光 · v1.0.0
+#### 北欧极光 · v1.0.0
 
 极地雪灰与峡湾青蓝，冷静护眼层次
 
@@ -476,7 +482,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-nord` · [theme-nord-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-nord-1.0.0.devkit-plugin)
 
-### 自然有机 · v1.0.0
+#### 自然有机 · v1.0.0
 
 暖米林纸、森林青绿与舒缓大圆角
 
@@ -486,7 +492,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-organic` · [theme-organic-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-organic-1.0.0.devkit-plugin)
 
-### 复古怀旧 · v1.0.0
+#### 复古怀旧 · v1.0.0
 
 奶油纸纹、铜橙浮雕影与经典衬线
 
@@ -496,7 +502,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-retro` · [theme-retro-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-retro-1.0.0.devkit-plugin)
 
-### 柔和界面 · v1.0.0
+#### 柔和界面 · v1.0.0
 
 低饱和藕紫、圆润浮岛与柔弹光影
 
@@ -506,7 +512,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install theme-soft` · [theme-soft-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-soft-1.0.0.devkit-plugin)
 
-### 落日余晖 · v1.0.0
+#### 落日余晖 · v1.0.0
 
 暖杏暮色底、珊瑚橙红与柔和晚霞光晕
 
@@ -518,9 +524,9 @@
 
 <a name="category-experience.layout"></a>
 
-## 界面与布局
+### 界面与布局
 
-### 强调色卡片 · v1.0.0
+#### 强调色卡片 · v1.0.0
 
 在工具卡片的一侧显示主题强调色。
 
@@ -530,7 +536,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-accent-card` · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)
 
-### 收藏快捷入口 · v1.0.0
+#### 收藏快捷入口 · v1.0.0
 
 授权后在总览显示最多六个可用的收藏工具。
 
@@ -540,7 +546,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-favorites-widget` · [ui-favorites-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-favorites-widget-1.0.0.devkit-plugin)
 
-### 最近使用 · v1.0.0
+#### 最近使用 · v1.0.0
 
 授权后在总览显示最近使用的四个可用工具。
 
@@ -550,7 +556,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-recent-widget` · [ui-recent-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-recent-widget-1.0.0.devkit-plugin)
 
-### 右侧工作台 · v1.0.0
+#### 右侧工作台 · v1.0.0
 
 将导航移到右侧，窄屏保留抽屉。
 
@@ -560,7 +566,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-right-frame` · [ui-right-frame-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-right-frame-1.0.0.devkit-plugin)
 
-### 宽松导航 · v1.0.0
+#### 宽松导航 · v1.0.0
 
 增大导航行间距，方便触控操作。
 
@@ -570,7 +576,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-roomy-navigation` · [ui-roomy-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-roomy-navigation-1.0.0.devkit-plugin)
 
-### 左侧导航 · v1.0.0
+#### 左侧导航 · v1.0.0
 
 以紧凑间距显示可折叠的工具导航。
 
@@ -580,7 +586,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-side-navigation` · [ui-side-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-side-navigation-1.0.0.devkit-plugin)
 
-### 纵向总览 · v1.0.0
+#### 纵向总览 · v1.0.0
 
 将常用工具和共享栏目依次排列在搜索下方。
 
@@ -590,7 +596,7 @@
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-stack-overview` · [ui-stack-overview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-stack-overview-1.0.0.devkit-plugin)
 
-### 标签计数 · v1.0.0
+#### 标签计数 · v1.0.0
 
 在状态栏菜单中查看已打开的标签数量。
 
@@ -602,9 +608,9 @@
 
 <a name="category-experience.interaction"></a>
 
-## 交互与辅助
+### 交互与辅助
 
-### 离线智能搜索 · v1.3.0
+#### 离线智能搜索 · v1.3.0
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -614,7 +620,7 @@
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
 - `devkit plugin install task-search` · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)
 
-### 高级终端 · v1.3.0
+#### 高级终端 · v1.3.0
 
 在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
 
@@ -624,11 +630,13 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install terminal-tools` · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)
 
+## 基础支持
+
 <a name="category-support.runtime"></a>
 
-## 运行时与驱动
+### 运行时与驱动
 
-### 串口驱动 · v1.3.0
+#### 串口驱动 · v1.3.0
 
 为终端和协议调试提供本机串口支持，按运行主机的平台安装。
 
@@ -641,7 +649,7 @@
 - Linux ARM64 · `devkit plugin install serial-driver-linux-arm64` · [serial-driver-linux-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-linux-arm64-1.3.0.devkit-plugin)
 - macOS Apple Silicon · `devkit plugin install serial-driver-darwin-arm64` · [serial-driver-darwin-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-darwin-arm64-1.3.0.devkit-plugin)
 
-### 远程托管运行时 · v1.3.0
+#### 远程托管运行时 · v1.3.0
 
 当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。
 

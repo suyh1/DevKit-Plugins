@@ -9,7 +9,9 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 
 ## Downloads by category
 
-[Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect) · [Themes](#category-experience.theme) · [Interface and layout](#category-experience.layout) · [Interaction](#category-experience.interaction) · [Runtimes and drivers](#category-support.runtime)
+- **User tasks**  [Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect)
+- **Experience**  [Themes](#category-experience.theme) · [Interface and layout](#category-experience.layout) · [Interaction](#category-experience.interaction)
+- **Support**  [Runtimes and drivers](#category-support.runtime)
 
 - **Choose individual plugins** from a category and save the packages with the latest [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json) in one folder.
 - **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the signed catalog.
@@ -17,9 +19,11 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 
 For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host.
 
+### User tasks
+
 <a name="category-task.lookup"></a>
 
-### Lookup
+#### Lookup
 
 - **Excel workbook inspector** · [excel-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/excel-1.3.0.devkit-plugin)<br>
   Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas.
@@ -34,7 +38,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.create"></a>
 
-### Creation
+#### Creation
 
 - **Mermaid diagrams** · [mermaid-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/mermaid-1.3.0.devkit-plugin)<br>
   Render flowcharts, sequence, state and entity relationship diagrams locally.
@@ -43,7 +47,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.transform"></a>
 
-### Transformation
+#### Transformation
 
 - **Front-end code formatter** · [code-format-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/code-format-1.3.0.devkit-plugin)<br>
   Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
@@ -56,7 +60,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.analyze"></a>
 
-### Analysis
+#### Analysis
 
 - **Front-end performance analysis** · [frontend-performance-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/frontend-performance-1.3.0.devkit-plugin)<br>
   Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
@@ -71,7 +75,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.verify"></a>
 
-### Verification
+#### Verification
 
 - **Fleet baselines** · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)<br>
   Compare snapshots and baseline changes for authorized hosts.
@@ -84,7 +88,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.connect"></a>
 
-### Connectivity
+#### Connectivity
 
 - **FTP and FTPS** · [file-transfer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/file-transfer-1.3.0.devkit-plugin)<br>
   Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
@@ -97,7 +101,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.manage"></a>
 
-### Management
+#### Management
 
 - **Release requests** · [audit-release-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/audit-release-1.3.0.devkit-plugin)<br>
   Record release requests, approvals, execution status and rollback details.
@@ -114,7 +118,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.run"></a>
 
-### Execution
+#### Execution
 
 - **Containers and Compose** · [containers-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/containers-1.3.0.devkit-plugin)<br>
   Inspect container status, logs and Compose projects on authorized hosts.
@@ -125,14 +129,16 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-task.protect"></a>
 
-### Protection
+#### Protection
 
 - **Environment secrets** · [env-vault-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/env-vault-1.3.0.devkit-plugin)<br>
   Manage environment variables and versions. The host retains secret protection and reveal permissions.
 
+### Experience
+
 <a name="category-experience.theme"></a>
 
-### Themes
+#### Themes
 
 - **Brutalist** · [theme-brutalist-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-brutalist-1.0.0.devkit-plugin)<br>
   Apply the Brutalist palette in light and dark modes.
@@ -159,7 +165,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-experience.layout"></a>
 
-### Interface and layout
+#### Interface and layout
 
 - **Accented cards** · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)<br>
   Mark tool cards with the active accent color.
@@ -180,16 +186,18 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 <a name="category-experience.interaction"></a>
 
-### Interaction
+#### Interaction
 
 - **Offline smart search** · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)<br>
   Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 - **Advanced terminal** · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)<br>
   Find previous output, jump to matching lines or save the current terminal buffer.
 
+### Support
+
 <a name="category-support.runtime"></a>
 
-### Runtimes and drivers
+#### Runtimes and drivers
 
 - **Serial driver (Windows x64)** · [serial-driver-win32-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-win32-x64-1.3.0.devkit-plugin)<br>
   Enable local serial ports in the terminal and protocol lab. Match the host platform.

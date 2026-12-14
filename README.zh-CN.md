@@ -9,7 +9,9 @@
 
 ## 按分类下载插件
 
-[查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect) · [外观主题](#category-experience.theme) · [界面与布局](#category-experience.layout) · [交互与辅助](#category-experience.interaction) · [运行时与驱动](#category-support.runtime)
+- **用户任务**  [查找与查阅](#category-task.lookup) · [创作与生成](#category-task.create) · [转换与加工](#category-task.transform) · [计算与诊断](#category-task.analyze) · [测试与验证](#category-task.verify) · [连接与传输](#category-task.connect) · [组织与协作](#category-task.manage) · [执行与自动化](#category-task.run) · [保护与恢复](#category-task.protect)
+- **界面与体验**  [外观主题](#category-experience.theme) · [界面与布局](#category-experience.layout) · [交互与辅助](#category-experience.interaction)
+- **基础支持**  [运行时与驱动](#category-support.runtime)
 
 - **手动下载**时，按分类选择插件包，将它们和最新的[签名清单](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json)保存在同一文件夹。
 - **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和签名清单。
@@ -17,9 +19,11 @@
 
 远程托管按 SSH 目标机选择。搜索需要接口 2，工具需要接口 3，工作区扩展和驱动需要接口 4。串口驱动按运行主机选择。
 
+### 用户任务
+
 <a name="category-task.lookup"></a>
 
-### 查找与查阅
+#### 查找与查阅
 
 - **Excel 工作簿检查** · [excel-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/excel-1.3.0.devkit-plugin)<br>
   切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。
@@ -34,7 +38,7 @@
 
 <a name="category-task.create"></a>
 
-### 创作与生成
+#### 创作与生成
 
 - **Mermaid 绘图** · [mermaid-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/mermaid-1.3.0.devkit-plugin)<br>
   把流程、时序、状态和实体关系图的定义渲染为可导出的图形。
@@ -43,7 +47,7 @@
 
 <a name="category-task.transform"></a>
 
-### 转换与加工
+#### 转换与加工
 
 - **前端代码格式化** · [code-format-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/code-format-1.3.0.devkit-plugin)<br>
   使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
@@ -56,7 +60,7 @@
 
 <a name="category-task.analyze"></a>
 
-### 计算与诊断
+#### 计算与诊断
 
 - **前端性能分析** · [frontend-performance-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/frontend-performance-1.3.0.devkit-plugin)<br>
   通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
@@ -71,7 +75,7 @@
 
 <a name="category-task.verify"></a>
 
-### 测试与验证
+#### 测试与验证
 
 - **多机基线** · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)<br>
   比较已授权主机的配置快照和基线变化。
@@ -84,7 +88,7 @@
 
 <a name="category-task.connect"></a>
 
-### 连接与传输
+#### 连接与传输
 
 - **FTP 与 FTPS** · [file-transfer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/file-transfer-1.3.0.devkit-plugin)<br>
   使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
@@ -97,7 +101,7 @@
 
 <a name="category-task.manage"></a>
 
-### 组织与协作
+#### 组织与协作
 
 - **发布单** · [audit-release-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/audit-release-1.3.0.devkit-plugin)<br>
   记录发布申请、审批结果、执行状态和回退信息。
@@ -114,7 +118,7 @@
 
 <a name="category-task.run"></a>
 
-### 执行与自动化
+#### 执行与自动化
 
 - **容器与 Compose** · [containers-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/containers-1.3.0.devkit-plugin)<br>
   查看授权主机的容器状态、日志和 Compose 项目。
@@ -125,14 +129,16 @@
 
 <a name="category-task.protect"></a>
 
-### 保护与恢复
+#### 保护与恢复
 
 - **环境密钥** · [env-vault-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/env-vault-1.3.0.devkit-plugin)<br>
   按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。
 
+### 界面与体验
+
 <a name="category-experience.theme"></a>
 
-### 外观主题
+#### 外观主题
 
 - **新野兽派** · [theme-brutalist-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-brutalist-1.0.0.devkit-plugin)<br>
   粗墨边框、实色位移阴影与明快撞色
@@ -159,7 +165,7 @@
 
 <a name="category-experience.layout"></a>
 
-### 界面与布局
+#### 界面与布局
 
 - **强调色卡片** · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)<br>
   在工具卡片的一侧显示主题强调色。
@@ -180,16 +186,18 @@
 
 <a name="category-experience.interaction"></a>
 
-### 交互与辅助
+#### 交互与辅助
 
 - **离线智能搜索** · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 - **高级终端** · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)<br>
   在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
 
+### 基础支持
+
 <a name="category-support.runtime"></a>
 
-### 运行时与驱动
+#### 运行时与驱动
 
 - **串口驱动（Windows x64）** · [serial-driver-win32-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-win32-x64-1.3.0.devkit-plugin)<br>
   为终端和协议调试提供本机串口支持，按运行主机的平台安装。

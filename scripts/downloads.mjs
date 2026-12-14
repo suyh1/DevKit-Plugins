@@ -1,17 +1,44 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import categories from '../registry/categories.json' with { type: 'json' };
 import { catalogUrl, descriptors, packageUrl, releaseUrl, targets } from './descriptors.mjs';
 
 const unpublished = english => english ? 'In development · not yet published' : '开发中 · 尚未发布';
 const source = 'https://github.com/suyh1/DevKit-Plugins/blob/main/';
-const byCategory = plugins => Object.values(Object.groupBy(plugins, item => item.category));
-const categoryName = (item, english) => english ? item.categoryEn : item.categoryName;
+const categoryName = (node, english) => english ? node.en : node.zh;
+const byOrder = (a, b) => a.node.order - b.node.order;
+
+function byCategory(plugins) {
+  const leaves = Object.entries(Object.groupBy(plugins, p => p.category)).map(([id, items]) => {
+    const node = categories[id];
+    if (!node?.parent || !Object.hasOwn(categories, node.parent))
+      throw new Error('Expected a registered subcategory: ' + id);
+    return { node, items };
+  });
+  return Object.entries(Object.groupBy(leaves, leaf => leaf.node.parent))
+    .map(([id, children]) => ({ node: categories[id], children: children.sort(byOrder) }))
+    .sort(byOrder);
+}
+
 const packageName = (item, english) => english ? item.nameEn + (item.targetName ? ' (' + item.targetName + ')' : '') : item.name;
 // Explicit anchors keep deep links stable across translations and category renames.
-const anchor = item => '<a name="category-' + item.category + '"></a>';
-function navigation(plugins, english, page = '') {
-  return byCategory(plugins).map(([item]) =>
-    '[' + categoryName(item, english) + '](' + page + '#category-' + item.category + ')').join(' · ');
+function navigation(groups, english, page = '') {
+  return groups.map(({ node, children }) => {
+    const title = categoryName(node, english);
+    const links = children.map(({ node: child }) =>
+      '[' + categoryName(child, english) + '](' + page + '#category-' + child.id + ')').join(' · ');
+    return page ? '### ' + title + '\n\n' + links : '- **' + title + '**  ' + links;
+  }).join(page ? '\n\n' : '\n');
+}
+
+function appendSections(lines, groups, english, heading, render) {
+  for (const { node, children } of groups) {
+    lines.push('', heading + ' ' + categoryName(node, english));
+    for (const { node: child, items } of children) {
+      lines.push('', '<a name="category-' + child.id + '"></a>', '', heading + '# ' + categoryName(child, english), '');
+      items.forEach(render);
+    }
+  }
 }
 
 function installOptions(english) {
@@ -27,36 +54,43 @@ function installOptions(english) {
 }
 
 export function downloads(plugins, english) {
+  const groups = byCategory(plugins);
   const lines = [english ? '## Downloads by category' : '## 按分类下载插件', '',
-    navigation(plugins, english), '', ...installOptions(english), '', english
+    navigation(groups, english), '', ...installOptions(english), '', english
     ? 'For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host.'
     : '远程托管按 SSH 目标机选择。搜索需要接口 2，工具需要接口 3，工作区扩展和驱动需要接口 4。串口驱动按运行主机选择。'];
-  for (const group of byCategory(plugins)) {
-    lines.push('', anchor(group[0]), '', '### ' + categoryName(group[0], english), '');
-    for (const p of group) {
-      const summary = english ? p.descriptionEn : p.description;
-      lines.push('- **' + packageName(p, english) + '** · ' + (p.published === false ? unpublished(english) : '[' + p.filename + '](' + p.url + ')') + '<br>', '  ' + summary);
-    }
-  }
+  appendSections(lines, groups, english, '###', p => {
+    const summary = english ? p.descriptionEn : p.description;
+    lines.push('- **' + packageName(p, english) + '** · ' + (p.published === false ? unpublished(english) : '[' + p.filename + '](' + p.url + ')') + '<br>', '  ' + summary);
+  });
   return lines.join('\n');
 }
 
 export function releaseNotes(plugins) {
+  const groups = byCategory(plugins);
   return [true, false].map(english => {
     const suffix = english ? '.md' : '.zh-CN.md';
     const readme = source + 'README' + suffix;
     return [english ? '## English' : '## 简体中文', '',
       '[' + (english ? 'All downloads' : '完整下载目录') + '](' + readme + ') · [' +
         (english ? 'Plugin guide' : '插件指南') + '](' + source + 'docs/plugins' + suffix + ')',
-      '', navigation(plugins, english, readme), '', ...installOptions(english)].join('\n');
+      '', navigation(groups, english, readme), '', english ? '**Installation**' : '**安装方式**',
+      '', ...installOptions(english)].join('\n');
   }).join('\n\n') + '\n';
 }
 
 export function batchNotes(plugins) {
-  const rows = plugins.map(p => '| ' + packageName(p, true).replaceAll('|', '\\|') + ' | ' +
-    p.name.replaceAll('|', '\\|') + ' | [' + p.filename + '](' + p.url + ') |');
-  return ['[All plugins by category / 全部插件分类目录](' + releaseUrl + ')', '',
-    '| Plugin | 插件 | Download / 下载 |', '| --- | --- | --- |', ...rows, ''].join('\n');
+  const lines = ['[All plugins by category / 全部插件分类目录](' + releaseUrl + ')'];
+  for (const { node, children } of byCategory(plugins)) {
+    lines.push('', '## ' + node.en + ' / ' + node.zh);
+    for (const { node: child, items } of children) {
+      lines.push('', '### ' + child.en + ' / ' + child.zh, '',
+        '| Plugin | 插件 | Download / 下载 |', '| --- | --- | --- |');
+      for (const p of items) lines.push('| ' + packageName(p, true).replaceAll('|', '\\|') + ' | ' +
+        p.name.replaceAll('|', '\\|') + ' | [' + p.filename + '](' + p.url + ') |');
+    }
+  }
+  return lines.join('\n') + '\n';
 }
 
 export function packages(specs) {
@@ -71,13 +105,14 @@ export function packages(specs) {
 }
 
 export function guide(specs, english) {
+  const groups = byCategory(specs);
   const lines = [english ? '# Official plugin guide' : '# 官方插件功能与使用指南', '',
     english ? 'Open **Official plugins** in the desktop sidebar on the host. Switch catalogs on this page. **Online installation** shows the official online catalog. **Offline installation** shows only verified plugins from your chosen folder. Both modes use the same cards, category filters and controls for enabling or disabling plugins.'
       : '在提供功能的主机上，从桌面端侧栏打开 **官方插件**。在同一页切换插件库。**在线安装** 显示官方在线库，**离线安装** 只显示指定文件夹中通过校验的插件。两种模式共用插件卡片、分类筛选和启用、停用操作。',
     '', english ? 'Install and enable a plugin to display its tools, workspaces or extra features. Disabling or uninstalling a plugin hides its entries. Shared visitors also need permission for the corresponding workspace. The desktop command supports disable, enable, update and uninstall.'
       : '安装并启用插件后显示对应工具、共享栏目或扩展功能。停用或卸载插件时隐藏相关入口。共享访客还需要对应栏目的访问权限。桌面命令也支持停用、启用、更新和卸载。',
     '', english ? '[Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)' : '[下载与兼容性](../README.zh-CN.md) · [English](plugins.md)',
-    '', english ? '## Browse by category' : '## 按分类查看插件', '', navigation(specs, english),
+    '', english ? '## Browse by category' : '## 按分类查看插件', '', navigation(groups, english),
     '', english ? '## Install offline from a folder' : '## 从文件夹离线安装', '',
     english ? '1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the signed catalog. For manual downloads, choose packages from the [download index](' + releaseUrl + ') and include the matching [official-plugins.json](' + catalogUrl + ').'
       : '1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和签名清单。也可以从[下载目录](' + releaseUrl + ')手动下载所需插件和配套的 [official-plugins.json](' + catalogUrl + ')。',
@@ -94,20 +129,18 @@ export function guide(specs, english) {
       ['install excel --offline', 'Install or update Excel from this folder only', '只从该文件夹安装或更新 Excel 插件'],
       ['folder --clear', 'Forget the folder and keep the files and installed plugins', '忘记文件夹，保留原文件和已安装的插件'],
     ].map(([command, en, zh]) => '| ' + (english ? en : zh) + ' | `devkit plugin ' + command + '` |')];
-  for (const group of byCategory(specs)) {
-    lines.push('', anchor(group[0]), '', '## ' + categoryName(group[0], english));
-    for (const p of group) {
-      const text = key => p[key + (english ? 'En' : '')];
-      lines.push('', '### ' + text('name') + ' · v' + p.version, '', text('description'), '',
-        (english ? '- **Open** ' : '- **入口** ') + text('entry'),
-        (english ? '- **Input** ' : '- **输入** ') + text('input'),
-        (english ? '- **Result** ' : '- **结果** ') + text('output'),
-        (english ? '- **Compatibility** Plugin API ' : '- **兼容性** 插件接口 ') + p.apiVersion +
-          (p.kind === 'driver' ? (english ? ' · Match the local host' : ' · 按运行主机选择') : p.targets ? (english ? ' · Match the remote target' : ' · 按远程目标机选择') : (english ? ' · All desktop platforms' : ' · 通用包，适用于全部桌面平台')));
-      if (p.published === false) lines.push('- ' + unpublished(english));
-      else for (const item of packages([p])) lines.push('- ' + (item.targetName ? item.targetName + ' · ' : '') + '`devkit plugin install ' + item.id + '` · [' + item.filename + '](' + item.url + ')');
-    }
-  }
+  appendSections(lines, groups, english, '##', (p, index) => {
+    const text = key => p[key + (english ? 'En' : '')];
+    if (index) lines.push('');
+    lines.push('#### ' + text('name') + ' · v' + p.version, '', text('description'), '',
+      (english ? '- **Open** ' : '- **入口** ') + text('entry'),
+      (english ? '- **Input** ' : '- **输入** ') + text('input'),
+      (english ? '- **Result** ' : '- **结果** ') + text('output'),
+      (english ? '- **Compatibility** Plugin API ' : '- **兼容性** 插件接口 ') + p.apiVersion +
+        (p.kind === 'driver' ? (english ? ' · Match the local host' : ' · 按运行主机选择') : p.targets ? (english ? ' · Match the remote target' : ' · 按远程目标机选择') : (english ? ' · All desktop platforms' : ' · 通用包，适用于全部桌面平台')));
+    if (p.published === false) lines.push('- ' + unpublished(english));
+    else for (const item of packages([p])) lines.push('- ' + (item.targetName ? item.targetName + ' · ' : '') + '`devkit plugin install ' + item.id + '` · [' + item.filename + '](' + item.url + ')');
+  });
   return lines.join('\n') + '\n';
 }
 

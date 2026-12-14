@@ -10,7 +10,7 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 function plugin(id, version, tag) {
   const filename = id + '-' + version + '.devkit-plugin';
   return { id, version, filename, url:packageUrl(tag, filename), sha256:hash(filename),
-    category:'data', categoryName:'数据', categoryEn:'Data', name:id, nameEn:id };
+    category:'task.lookup', categoryName:'查找与查阅', categoryEn:'Lookup', name:id, nameEn:id };
 }
 const first = plugin('one','1.0.0');
 const previous = {one:{version:first.version,sha256:first.sha256,release:legacyTag}};

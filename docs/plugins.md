@@ -8,7 +8,9 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 
 ## Browse by category
 
-[Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect) · [Themes](#category-experience.theme) · [Interface and layout](#category-experience.layout) · [Interaction](#category-experience.interaction) · [Runtimes and drivers](#category-support.runtime)
+- **User tasks**  [Lookup](#category-task.lookup) · [Creation](#category-task.create) · [Transformation](#category-task.transform) · [Analysis](#category-task.analyze) · [Verification](#category-task.verify) · [Connectivity](#category-task.connect) · [Management](#category-task.manage) · [Execution](#category-task.run) · [Protection](#category-task.protect)
+- **Experience**  [Themes](#category-experience.theme) · [Interface and layout](#category-experience.layout) · [Interaction](#category-experience.interaction)
+- **Support**  [Runtimes and drivers](#category-support.runtime)
 
 ## Install offline from a folder
 
@@ -26,11 +28,13 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 | Install or update Excel from this folder only | `devkit plugin install excel --offline` |
 | Forget the folder and keep the files and installed plugins | `devkit plugin folder --clear` |
 
+## User tasks
+
 <a name="category-task.lookup"></a>
 
-## Lookup
+### Lookup
 
-### Excel workbook inspector · v1.3.0
+#### Excel workbook inspector · v1.3.0
 
 Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas.
 
@@ -40,7 +44,7 @@ Inspect sheets, hidden tabs, merged cells, formulas and saved values without rec
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install excel` · [excel-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/excel-1.3.0.devkit-plugin)
 
-### Font inspector · v1.3.0
+#### Font inspector · v1.3.0
 
 Preview typefaces and inspect weights and glyph coverage. WOFF2 provides container details and preview. Use TTF, OTF or WOFF for full coverage.
 
@@ -50,7 +54,7 @@ Preview typefaces and inspect weights and glyph coverage. WOFF2 provides contain
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install font-inspector` · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)
 
-### Linux command reference · v1.3.0
+#### Linux command reference · v1.3.0
 
 Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own copy of a chapter.
 
@@ -60,7 +64,7 @@ Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install linux-manual` · [linux-manual-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/linux-manual-1.3.0.devkit-plugin)
 
-### Parquet viewer · v1.3.0
+#### Parquet viewer · v1.3.0
 
 Inspect schema and null counts for a selected range of rows and columns.
 
@@ -70,7 +74,7 @@ Inspect schema and null counts for a selected range of rows and columns.
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install parquet` · [parquet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/parquet-1.3.0.devkit-plugin)
 
-### Offline SQLite viewer · v1.3.0
+#### Offline SQLite viewer · v1.3.0
 
 Browse tables, indexes and DDL in a local database and filter rows by keyword. No connection or writes are required.
 
@@ -82,9 +86,9 @@ Browse tables, indexes and DDL in a local database and filter rows by keyword. N
 
 <a name="category-task.create"></a>
 
-## Creation
+### Creation
 
-### Mermaid diagrams · v1.3.0
+#### Mermaid diagrams · v1.3.0
 
 Render flowcharts, sequence, state and entity relationship diagrams locally.
 
@@ -94,7 +98,7 @@ Render flowcharts, sequence, state and entity relationship diagrams locally.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install mermaid` · [mermaid-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/mermaid-1.3.0.devkit-plugin)
 
-### Mock data and APIs · v1.3.0
+#### Mock data and APIs · v1.3.0
 
 Generate test records from examples or schemas and simulate HTTP APIs with response scenarios and datasets in the shared workspace.
 
@@ -106,9 +110,9 @@ Generate test records from examples or schemas and simulate HTTP APIs with respo
 
 <a name="category-task.transform"></a>
 
-## Transformation
+### Transformation
 
-### Front-end code formatter · v1.3.0
+#### Front-end code formatter · v1.3.0
 
 Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
 
@@ -118,7 +122,7 @@ Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettie
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install code-format` · [code-format-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/code-format-1.3.0.devkit-plugin)
 
-### Image toolkit · v1.3.0
+#### Image toolkit · v1.3.0
 
 Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.
 
@@ -128,7 +132,7 @@ Compare compression levels, highlight changed pixels in screenshots or generate 
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install image-tools` · [image-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/image-tools-1.3.0.devkit-plugin)
 
-### Source project archives · v1.3.0
+#### Source project archives · v1.3.0
 
 Preview files in approved folders, apply exclusions and package projects together or separately.
 
@@ -138,7 +142,7 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-archive` · [project-archive-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-archive-1.3.0.devkit-plugin)
 
-### SVG optimizer · v1.3.0
+#### SVG optimizer · v1.3.0
 
 Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
 
@@ -150,9 +154,9 @@ Remove comments, simplify paths and colors, and retain titles, IDs and the viewB
 
 <a name="category-task.analyze"></a>
 
-## Analysis
+### Analysis
 
-### Front-end performance analysis · v1.3.0
+#### Front-end performance analysis · v1.3.0
 
 Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
 
@@ -162,7 +166,7 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install frontend-performance` · [frontend-performance-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/frontend-performance-1.3.0.devkit-plugin)
 
-### Geography and coordinates · v1.3.0
+#### Geography and coordinates · v1.3.0
 
 Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
 
@@ -172,7 +176,7 @@ Extract coordinates, convert DMS and coordinate systems, calculate offsets, dist
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install geography` · [geography-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/geography-1.3.0.devkit-plugin)
 
-### Incident review · v1.3.0
+#### Incident review · v1.3.0
 
 Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
 
@@ -182,7 +186,7 @@ Organize events, logs and snapshots, export incident reports or save them to an 
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install incident-blackbox` · [incident-blackbox-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/incident-blackbox-1.3.0.devkit-plugin)
 
-### Java and JVM diagnostics · v1.3.0
+#### Java and JVM diagnostics · v1.3.0
 
 Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
 
@@ -192,7 +196,7 @@ Inspect thread contention and GC pauses, trace Maven dependencies and read manif
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install java-diagnostics` · [java-diagnostics-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/java-diagnostics-1.3.0.devkit-plugin)
 
-### Advanced SQL analysis · v1.3.0
+#### Advanced SQL analysis · v1.3.0
 
 Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.
 
@@ -204,9 +208,9 @@ Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and 
 
 <a name="category-task.verify"></a>
 
-## Verification
+### Verification
 
-### Fleet baselines · v1.3.0
+#### Fleet baselines · v1.3.0
 
 Compare snapshots and baseline changes for authorized hosts.
 
@@ -216,7 +220,7 @@ Compare snapshots and baseline changes for authorized hosts.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install fleet-radar` · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)
 
-### Protobuf · v1.3.0
+#### Protobuf · v1.3.0
 
 Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
 
@@ -226,7 +230,7 @@ Compare Protobuf fields between schema versions or use a local message definitio
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install protobuf` · [protobuf-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protobuf-1.3.0.devkit-plugin)
 
-### Protocol lab · v1.3.0
+#### Protocol lab · v1.3.0
 
 Review messages in authorized test sessions. Serial connections also require the serial driver.
 
@@ -236,7 +240,7 @@ Review messages in authorized test sessions. Serial connections also require the
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install protocol-lab` · [protocol-lab-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protocol-lab-1.3.0.devkit-plugin)
 
-### HTTP proxy and fault simulation · v1.3.0
+#### HTTP proxy and fault simulation · v1.3.0
 
 Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.
 
@@ -248,9 +252,9 @@ Manage authorized local proxies, review traffic and rules, and save responses to
 
 <a name="category-task.connect"></a>
 
-## Connectivity
+### Connectivity
 
-### FTP and FTPS · v1.3.0
+#### FTP and FTPS · v1.3.0
 
 Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
 
@@ -260,7 +264,7 @@ Manage FTP and FTPS transfers in the file panel. SFTP remains available separate
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install file-transfer` · [file-transfer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/file-transfer-1.3.0.devkit-plugin)
 
-### Network relays · v1.3.0
+#### Network relays · v1.3.0
 
 Review and manage authorized forwarding jobs and gateway status.
 
@@ -270,7 +274,7 @@ Review and manage authorized forwarding jobs and gateway status.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install relay` · [relay-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/relay-1.3.0.devkit-plugin)
 
-### VNC and RDP remote desktop · v1.3.0
+#### VNC and RDP remote desktop · v1.3.0
 
 Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
 
@@ -280,7 +284,7 @@ Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the sy
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install remote-desktop` · [remote-desktop-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/remote-desktop-1.3.0.devkit-plugin)
 
-### Telnet terminal · v1.3.0
+#### Telnet terminal · v1.3.0
 
 Open a separate Telnet terminal from the host list and release it on disconnect.
 
@@ -292,9 +296,9 @@ Open a separate Telnet terminal from the host list and release it on disconnect.
 
 <a name="category-task.manage"></a>
 
-## Management
+### Management
 
-### Release requests · v1.3.0
+#### Release requests · v1.3.0
 
 Record release requests, approvals, execution status and rollback details.
 
@@ -304,7 +308,7 @@ Record release requests, approvals, execution status and rollback details.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install audit-release` · [audit-release-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/audit-release-1.3.0.devkit-plugin)
 
-### Databases and caches · v1.3.0
+#### Databases and caches · v1.3.0
 
 Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
 
@@ -314,7 +318,7 @@ Browse schemas, query data and inspect caches. Writes require a separate grant a
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install db-workbench` · [db-workbench-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/db-workbench-1.3.0.devkit-plugin)
 
-### Knowledge base and developer docs · v1.3.0
+#### Knowledge base and developer docs · v1.3.0
 
 Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 
@@ -324,7 +328,7 @@ Write, search and restore pages in two separate libraries and optionally mount t
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install documents` · [documents-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/documents-1.3.0.devkit-plugin)
 
-### Git workbench · v1.3.0
+#### Git workbench · v1.3.0
 
 Inspect history and diffs, review changes and manage repositories with the granted access.
 
@@ -334,7 +338,7 @@ Inspect history and diffs, review changes and manage repositories with the grant
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install git` · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)
 
-### Todo lists · v1.3.0
+#### Todo lists · v1.3.0
 
 Organize tasks, subtasks and recurring work and share lists with authorized browser users.
 
@@ -344,7 +348,7 @@ Organize tasks, subtasks and recurring work and share lists with authorized brow
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-todos` · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)
 
-### Whiteboard · v1.3.0
+#### Whiteboard · v1.3.0
 
 Annotate screenshots together and save or export the canvas.
 
@@ -356,9 +360,9 @@ Annotate screenshots together and save or export the canvas.
 
 <a name="category-task.run"></a>
 
-## Execution
+### Execution
 
-### Containers and Compose · v1.3.0
+#### Containers and Compose · v1.3.0
 
 Inspect container status, logs and Compose projects on authorized hosts.
 
@@ -368,7 +372,7 @@ Inspect container status, logs and Compose projects on authorized hosts.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install containers` · [containers-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/containers-1.3.0.devkit-plugin)
 
-### Scheduled jobs · v1.3.0
+#### Scheduled jobs · v1.3.0
 
 Manage schedules and run history. Disabling the plugin pauses scheduling. Enabling it resumes at the next scheduled time.
 
@@ -378,7 +382,7 @@ Manage schedules and run history. Disabling the plugin pauses scheduling. Enabli
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install cron-jobs` · [cron-jobs-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/cron-jobs-1.3.0.devkit-plugin)
 
-### Runbooks · v1.3.0
+#### Runbooks · v1.3.0
 
 Edit scripts and parameters and review authorized runs and audit history.
 
@@ -390,9 +394,9 @@ Edit scripts and parameters and review authorized runs and audit history.
 
 <a name="category-task.protect"></a>
 
-## Protection
+### Protection
 
-### Environment secrets · v1.3.0
+#### Environment secrets · v1.3.0
 
 Manage environment variables and versions. The host retains secret protection and reveal permissions.
 
@@ -402,11 +406,13 @@ Manage environment variables and versions. The host retains secret protection an
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install env-vault` · [env-vault-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/env-vault-1.3.0.devkit-plugin)
 
+## Experience
+
 <a name="category-experience.theme"></a>
 
-## Themes
+### Themes
 
-### Brutalist · v1.0.0
+#### Brutalist · v1.0.0
 
 Apply the Brutalist palette in light and dark modes.
 
@@ -416,7 +422,7 @@ Apply the Brutalist palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-brutalist` · [theme-brutalist-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-brutalist-1.0.0.devkit-plugin)
 
-### Cyber terminal · v1.0.0
+#### Cyber terminal · v1.0.0
 
 Apply the Cyber terminal palette in light and dark modes.
 
@@ -426,7 +432,7 @@ Apply the Cyber terminal palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-cyber` · [theme-cyber-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-cyber-1.0.0.devkit-plugin)
 
-### Editorial · v1.0.0
+#### Editorial · v1.0.0
 
 Apply the Editorial palette in light and dark modes.
 
@@ -436,7 +442,7 @@ Apply the Editorial palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-editorial` · [theme-editorial-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-editorial-1.0.0.devkit-plugin)
 
-### Frosted glass · v1.0.0
+#### Frosted glass · v1.0.0
 
 Apply the Frosted glass palette in light and dark modes.
 
@@ -446,7 +452,7 @@ Apply the Frosted glass palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-glass` · [theme-glass-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-glass-1.0.0.devkit-plugin)
 
-### Gradient · v1.0.0
+#### Gradient · v1.0.0
 
 Apply the Gradient palette in light and dark modes.
 
@@ -456,7 +462,7 @@ Apply the Gradient palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-gradient` · [theme-gradient-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-gradient-1.0.0.devkit-plugin)
 
-### Minimal · v1.0.0
+#### Minimal · v1.0.0
 
 Apply the Minimal palette in light and dark modes.
 
@@ -466,7 +472,7 @@ Apply the Minimal palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-minimal` · [theme-minimal-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-minimal-1.0.0.devkit-plugin)
 
-### Nord · v1.0.0
+#### Nord · v1.0.0
 
 Apply the Nord palette in light and dark modes.
 
@@ -476,7 +482,7 @@ Apply the Nord palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-nord` · [theme-nord-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-nord-1.0.0.devkit-plugin)
 
-### Organic · v1.0.0
+#### Organic · v1.0.0
 
 Apply the Organic palette in light and dark modes.
 
@@ -486,7 +492,7 @@ Apply the Organic palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-organic` · [theme-organic-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-organic-1.0.0.devkit-plugin)
 
-### Retro · v1.0.0
+#### Retro · v1.0.0
 
 Apply the Retro palette in light and dark modes.
 
@@ -496,7 +502,7 @@ Apply the Retro palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-retro` · [theme-retro-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-retro-1.0.0.devkit-plugin)
 
-### Soft · v1.0.0
+#### Soft · v1.0.0
 
 Apply the Soft palette in light and dark modes.
 
@@ -506,7 +512,7 @@ Apply the Soft palette in light and dark modes.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install theme-soft` · [theme-soft-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-soft-1.0.0.devkit-plugin)
 
-### Sunset · v1.0.0
+#### Sunset · v1.0.0
 
 Apply the Sunset palette in light and dark modes.
 
@@ -518,9 +524,9 @@ Apply the Sunset palette in light and dark modes.
 
 <a name="category-experience.layout"></a>
 
-## Interface and layout
+### Interface and layout
 
-### Accented cards · v1.0.0
+#### Accented cards · v1.0.0
 
 Mark tool cards with the active accent color.
 
@@ -530,7 +536,7 @@ Mark tool cards with the active accent color.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-accent-card` · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)
 
-### Favorite shortcuts · v1.0.0
+#### Favorite shortcuts · v1.0.0
 
 Show up to six available favorites with your permission.
 
@@ -540,7 +546,7 @@ Show up to six available favorites with your permission.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-favorites-widget` · [ui-favorites-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-favorites-widget-1.0.0.devkit-plugin)
 
-### Recent tools · v1.0.0
+#### Recent tools · v1.0.0
 
 Show up to four available recent tools with your permission.
 
@@ -550,7 +556,7 @@ Show up to four available recent tools with your permission.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-recent-widget` · [ui-recent-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-recent-widget-1.0.0.devkit-plugin)
 
-### Right-hand workspace · v1.0.0
+#### Right-hand workspace · v1.0.0
 
 Move navigation to the right with a drawer on narrow screens.
 
@@ -560,7 +566,7 @@ Move navigation to the right with a drawer on narrow screens.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-right-frame` · [ui-right-frame-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-right-frame-1.0.0.devkit-plugin)
 
-### Spacious navigation · v1.0.0
+#### Spacious navigation · v1.0.0
 
 Increase navigation spacing for touch.
 
@@ -570,7 +576,7 @@ Increase navigation spacing for touch.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-roomy-navigation` · [ui-roomy-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-roomy-navigation-1.0.0.devkit-plugin)
 
-### Side navigation · v1.0.0
+#### Side navigation · v1.0.0
 
 Use compact, collapsible navigation.
 
@@ -580,7 +586,7 @@ Use compact, collapsible navigation.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-side-navigation` · [ui-side-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-side-navigation-1.0.0.devkit-plugin)
 
-### Stacked overview · v1.0.0
+#### Stacked overview · v1.0.0
 
 Stack tools and shared sections below search.
 
@@ -590,7 +596,7 @@ Stack tools and shared sections below search.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-stack-overview` · [ui-stack-overview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-stack-overview-1.0.0.devkit-plugin)
 
-### Tab count · v1.0.0
+#### Tab count · v1.0.0
 
 Show the open tab count in the status menu.
 
@@ -602,9 +608,9 @@ Show the open tab count in the status menu.
 
 <a name="category-experience.interaction"></a>
 
-## Interaction
+### Interaction
 
-### Offline smart search · v1.3.0
+#### Offline smart search · v1.3.0
 
 Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 
@@ -614,7 +620,7 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Compatibility** Plugin API 2 · All desktop platforms
 - `devkit plugin install task-search` · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)
 
-### Advanced terminal · v1.3.0
+#### Advanced terminal · v1.3.0
 
 Find previous output, jump to matching lines or save the current terminal buffer.
 
@@ -624,11 +630,13 @@ Find previous output, jump to matching lines or save the current terminal buffer
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install terminal-tools` · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)
 
+## Support
+
 <a name="category-support.runtime"></a>
 
-## Runtimes and drivers
+### Runtimes and drivers
 
-### Serial driver · v1.3.0
+#### Serial driver · v1.3.0
 
 Enable local serial ports in the terminal and protocol lab. Match the host platform.
 
@@ -641,7 +649,7 @@ Enable local serial ports in the terminal and protocol lab. Match the host platf
 - Linux ARM64 · `devkit plugin install serial-driver-linux-arm64` · [serial-driver-linux-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-linux-arm64-1.3.0.devkit-plugin)
 - macOS Apple Silicon · `devkit plugin install serial-driver-darwin-arm64` · [serial-driver-darwin-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-darwin-arm64-1.3.0.devkit-plugin)
 
-### Remote Node.js runtime · v1.3.0
+#### Remote Node.js runtime · v1.3.0
 
 Supply a portable runtime when the SSH target lacks compatible Node.js. Choose the target platform. Skip this if Node.js is already available.
 
