@@ -15,7 +15,7 @@
   "kind": "protocol",
   "capability": "file-transfer-v1",
   "apiVersion": 4,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "contributes": {
     "protocols": [
       "ftp"

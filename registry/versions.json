@@ -1,217 +1,312 @@
 {
   "ssh-node-win32-x64": {
-    "version": "1.2.0",
-    "sha256": "c986f41786c2ae9b1c6e20b39930921ce980745c64b904576682fc413b811df7",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "2ccf64f9572fe5ea7bdf2dfd3976584b554a22b68d10d4ecdf14379d3d883a09",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "ssh-node-linux-x64": {
-    "version": "1.2.0",
-    "sha256": "337db73c0542dc1061f1e6bc5b715edfc11e707fb05d3299b5a1d443dd90f8cc",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "a03a6e3370ef9b7927785f29c12c6025b95b7433b385e7fe3e9fba36f5451857",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "ssh-node-linux-arm64": {
-    "version": "1.2.0",
-    "sha256": "efa7f907697abf23b73d040dcb62833b6696bb6360e86d8bee638e8375b019ea",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "11fa15ca8306f78b34e08b44dad73d60f5544ff24771474e333d4eddd80b0ace",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "mermaid": {
-    "version": "1.2.0",
-    "sha256": "175627d59a13a9a6c3a56f76308146510dd2ec41d3378d84d9c7ffef598212b9",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "c7243ab01dcb01a6ebb13fef590c0c7c78639075a8e4db9b1fcac6207d838eb9",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "project-todos": {
-    "version": "1.2.0",
-    "sha256": "73268a4c9f3e5a727e3f8e45127731ec4eff5f3dcb0091ffca1947ed1240dd13",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "b89111214752f0506ffee78160bcf3187a93094c125e4e2037a3a4502fa19b3a",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "task-search": {
-    "version": "1.2.0",
-    "sha256": "d42296b33ad1f621893e0c56e980170cf3634e67b9e171d3a6076aa42d1ce932",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "5de326c85a2db997236a87b389da98fc8b0df7a74c15116a8967032e2859bf09",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "code-format": {
-    "version": "1.2.0",
-    "sha256": "f72149d9849fb392a2318a4ab5c4e17ad27952855f9b2e9d3fa521335b31c8d4",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "cda897ffe323bb05fa43f286951a65935b8dad5dc7c2b6e1aebad136cac8d02d",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "excel": {
-    "version": "1.2.0",
-    "sha256": "f8394953a16220b1c23493020e7d787892094856e3f17da373aa72ea87e040c5",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "6ef79de9dbd3d43b2376905c75a9f6f68d72e3bdeb767bf258ba252e68491e3a",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "parquet": {
-    "version": "1.2.0",
-    "sha256": "83524e1aa324df1d740ed988eac9c799441052e5bd362aa43a703b1d1bfc3324",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "0b3fe95c0b888190061fddde7c90835bbcca2e784c065f21da955c75f8187ccf",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "font-inspector": {
-    "version": "1.2.0",
-    "sha256": "90c6663a9619ad446774a48a5c5cc6b78b888508f0466c62916850ad1a5acc8e",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "8ebe9a72be3144c5c3e4b2257a37ae3e131a3d0f45f86f5fd0545a527193de66",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "geography": {
-    "version": "1.2.0",
-    "sha256": "435bec7f8bbdbee2e3dbc47aa813de77e4fafa79ecda6027152b559915bcc23b",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "7fd0f0024527dd30f4881cce07dc924a1429819f8124e7a7132a2401e26011b5",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "image-tools": {
-    "version": "1.2.0",
-    "sha256": "08d297a5df6f97e8ff96fd0f6803df097db6fa097c6bbca049996ca71ce1dd5a",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "ca9e2d9a202473d90532b2c98bf6b8d702eaee310afe64579a384aef7f134fd5",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "svg-optimizer": {
-    "version": "1.2.0",
-    "sha256": "93a20d4f2dd6d0709118e1805ed61fde927df3f4d2e3182fe0680d765b136167",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "8304dd04f266091e8834bb2776c6ad404dfbed1548b30f70355493de40fefb5b",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "sqlite-viewer": {
-    "version": "1.2.0",
-    "sha256": "89be50c01cb1a4d321a77bd2177a72ff17f7d7ddcc7915ee97059893995dda40",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "84871fbd904e5aa53ad6351f9353586f85c7537fcaac17f9bfeade2d8a88bd2d",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "frontend-performance": {
-    "version": "1.2.0",
-    "sha256": "64135ee57e765fe2c74e7b4a1e5b0c77395ddcd167555d76f301bf22ee9ae90b",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "245eb00b5e0c5f7416fcbbb12061d3107f8d842079e9e65727f3340a7fdbb1ef",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "git": {
-    "version": "1.2.0",
-    "sha256": "0ec6d5930e37371cfba7f97bd73ee4f9ff1d3ee30628f861efe0a50051390fce",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "230b2b30dfb3868ee30c6d1a990f6852eec2524f7548487a5fb9999ee1d5f1f9",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "java-diagnostics": {
-    "version": "1.2.0",
-    "sha256": "59295b2d7eb117a084e1a9d7ce9c3a974b95cb226f891bb9eacab1fbac71c1a8",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "218abe763bb9f978cbabeb588d5d420e48642dfe90c7d411124b0c7b9bb33db0",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "project-archive": {
-    "version": "1.2.0",
-    "sha256": "772d3ed1c7566662ee4243b25fc1c5d46c1f2b4471322b4a0e0d514defa11fe9",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "659440fd02a47f2f53e3436290455958bf642d8e863e8838a241fb0d22b80ce1",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "protobuf": {
-    "version": "1.2.0",
-    "sha256": "e1b10cf8a6e864bcd73c21bfd30718948f87c93aa0be5f8d14ab8d64cd482773",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "42f4b91ae82b32466537acdf09024bab25da7ed6a755b3e65e58d2c2ae5bc8d2",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "mock-data": {
-    "version": "1.2.0",
-    "sha256": "f32695bcbd1e7e0b646c2e97f22417369346f78a1743d452b3680b75cc7d715c",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "311071b3d5495c2aab8039ed62fa3ceb21178b86e86b3b3029f81e836818664d",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "db-workbench": {
-    "version": "1.2.0",
-    "sha256": "204b6ee1d9519f2756524c5b8e95d19ea1f6cf4e339e672d951bd16b0909e543",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "f03466bb85382292af1e7d6f3ae3a84925d1ec9535872fb06d1326f6444397fe",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "sql-analysis": {
-    "version": "1.2.0",
-    "sha256": "fddb673c1403d6422d741e5e58e1319c5ab526a7fb4debf68d8ad695072ecb4e",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "925ba91a7f9debf26d23fcb660dc372570c1433b68f0ed6efa598acc83eb8888",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "documents": {
-    "version": "1.2.0",
-    "sha256": "e6c7b4f8864c9deced8f18ce38008587be09d69fe43837dc7c191eec1ffb3600",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "eb0dd19dc5585921aa2ca9283bfbf721edf8667351a90d6a00f195b5113223fb",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "linux-manual": {
-    "version": "1.2.0",
-    "sha256": "8f56ea3333c291daf8a378682a95e5ee2eb8727bafd349d73a5f04504f6c08b9",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "3747418544a6758beadb951626347d434b778504b28fdd56998d17d936ecc20a",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "whiteboard": {
-    "version": "1.2.0",
-    "sha256": "cac0b7104f9996ac3b420848b4ca4ea0a05a54f78bd5b96a811bd261b0e239fc",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "0a2c4b8c9cacdc123da114bdb4d9199d5e8f600941e20ba93bcf0642cd799119",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "file-transfer": {
-    "version": "1.2.0",
-    "sha256": "a8ebc865ca4ec00335d1bb388c04f83559744c868fc366f788890744db48c5c6",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "8cc9772f9e1bda842020a082447e0f246f4543c3f83e3cfb7fd99eb2c52c6944",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "protocol-lab": {
-    "version": "1.2.0",
-    "sha256": "877d91112007836ee02cc2d45378c91b475fb6a86d0c05f77637ccb0ae31bda1",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "01de2a9b5ce435cbf2d9e47e3ed19b6a16ed541bb9f32664a5e0a89d3e48346d",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "relay": {
-    "version": "1.2.0",
-    "sha256": "584acaeb2392e835ac8efb28864e6a4f08c2c7e073f2ce99c9be40b46707e583",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "e5ce35a902fbc61318bf259d11b2d84b0b1c7942096982b23093acf54f0aff2d",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "remote-desktop": {
-    "version": "1.2.0",
-    "sha256": "7479b228d125954e4ab6b753447402f444b9fdfa96dcc8b01ecac8b8ef298554",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "d3d7c54a9c30001746e66fe5b383764e0ebf93cabbe8a340269972432134fb4a",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "telnet": {
-    "version": "1.2.0",
-    "sha256": "ff34916e02697ce8cc49a4241099c15df69ca5e178f35814674893a9361e6b37",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "538c5d22ecf4d9003f1d01bfb552080157645043084beb2cb1282db714da26c9",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "traffic-proxy": {
-    "version": "1.2.0",
-    "sha256": "4731e55d919000e1134f3e0b634de1a0c00894f2b6992a2ecc1ccd25f5f91e82",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "181a1eb22ebf3cbc9e5fbec57732860ac00ad7adef6a2de286443f78e58b1ea1",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "audit-release": {
-    "version": "1.2.0",
-    "sha256": "b447d957c18cf80004eb8b849498fd41086595654ee754c52baf1fcdee961b0e",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "6cfe1f924073511ee88ef33960ff540ac76d9c6a5f4587747486fe89a2e2983a",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "containers": {
-    "version": "1.2.0",
-    "sha256": "0950c6d6596bf13905ab808fee8016e84709fcdf478c7e4c57f39f40156151aa",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "9ec98f84be945452a2b970c20ccb5c161eee91641a2a7b660ffa4ae867ed75bc",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "cron-jobs": {
-    "version": "1.2.0",
-    "sha256": "05a5c78249e7780e2485c3e5bdadba3a48e0c5f1fd89ab9afa256eaf3f55c81f",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "93a5f14e0336e1af44c0edce71eb0c24a2a38775a0e005fdb01e766313d41cf6",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "incident-blackbox": {
-    "version": "1.2.0",
-    "sha256": "3d6383ea9c691699e1f88a2c3b6f8c6a1fb08bbddb9291f22415fe5d1a31ff83",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "e683050ecddfae4819f3f9391f4068077a879a335b29316f0e80333714fb683e",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "runbooks": {
-    "version": "1.2.0",
-    "sha256": "d761173405d6a393535adb909cc5bc8ed0e6daf0fef97fee63f7660d5c25cdaa",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "54439f2a721d6374cd60269f29bdd7c41a7a59b9614a979a748f4e9a78d7061d",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "terminal-tools": {
-    "version": "1.2.0",
-    "sha256": "0f9518b9a2c304bb225c309d5d32e16d6256b0f8c3ed4cba244fcc268c553720",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "3f0aaa09e7efe0a9595d26cfafef3672cfe052311ba63037b91d334ea4aebc40",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "env-vault": {
-    "version": "1.2.0",
-    "sha256": "4eaeed41004dfec3d9221d3c685ae67db6393471f4f9367a02791a3446c21122",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "ea114dcc133274452c3e29c6edfc3ad86a4b3e68676d27e0dfa596f3c90d9cef",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "fleet-radar": {
-    "version": "1.2.0",
-    "sha256": "9f9ec4eaf9d01b0cc33b7457d7180ac01b941bff39f5f5a0e63dc084417287ce",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "b01bcc4437b3cf29082402e1c59cbcbeef26fe85cf91c0818fe2929b16277f04",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "serial-driver-win32-x64": {
-    "version": "1.2.0",
-    "sha256": "219f11d6f3dbd42e324f63a8c531c4866b1e6e2298052e9cc269e48a70701e04",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "bc9e4e1b3034e821019110e9bee23ba622ef9da412bcc4da3c17604556f978e7",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "serial-driver-linux-x64": {
-    "version": "1.2.0",
-    "sha256": "45ac93e4b670f2336f8e9f6d9a594327f9ca6be75c7d290a632c9b808ed31563",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "3e5200f9a0cc01ec3f79670b05cf269ca502a8672f20812a00d1c5da7cb7e6f6",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "serial-driver-linux-arm64": {
-    "version": "1.2.0",
-    "sha256": "0ec055a717ff0834301d3cc75ca291226cb5bab86d9451f66613379fb742821c",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "6214b467e4196becbe088207489ee65b0cb4ac3cf32ce60e739bc738c826b1e7",
+    "release": "plugins-20261214-fe45fe62bf6e"
   },
   "serial-driver-darwin-arm64": {
-    "version": "1.2.0",
-    "sha256": "92c958a324d5959ec9128af766fa47120c54ec1036c205fe71ca6a9c87fd46ff",
-    "release": "plugins-20261213-5e4afb488162"
+    "version": "1.3.0",
+    "sha256": "2d89b57d4290d4763cdec6c11b07d16d00b95d84276eae2fb817ab240b57169d",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-brutalist": {
+    "version": "1.0.0",
+    "sha256": "77c5efaa3f4174d41db3f1066b08901cada9fb167a4f2c9e0b8f17fcdb11382d",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-cyber": {
+    "version": "1.0.0",
+    "sha256": "4db701c3d85c25e8e8e79e49d02f8a3eb47e2ec6d8c33653bc11e99c0c458b9c",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-editorial": {
+    "version": "1.0.0",
+    "sha256": "d5a7634825ac453eba72a473950ec100aae7d760981b380c6e0fa5f33e05458c",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-glass": {
+    "version": "1.0.0",
+    "sha256": "1281d8aee6078c3878ad9bb369836373cb35e973996094bee1a46c8d9a17575a",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-gradient": {
+    "version": "1.0.0",
+    "sha256": "821946f9a540dbeee3e003a7538ddd471e4bd5a7a630c2352cf1364009129f11",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-minimal": {
+    "version": "1.0.0",
+    "sha256": "2bcfac68f68410e6bd460a19ea02d7a6e85b87524c0ecd8af04c5eb89ac02f1d",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-nord": {
+    "version": "1.0.0",
+    "sha256": "ea9ba420f47d92a48e5a8744a85a8c7c43f397131a9476dfd1593ff4b677b0bd",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-organic": {
+    "version": "1.0.0",
+    "sha256": "b3c8cc165c93ff90ba10d4fdc59d31df26cb2bb41f29b358ddef9d0ad0631698",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-retro": {
+    "version": "1.0.0",
+    "sha256": "b8411686ef675d555e4104e8399514e3d97c92ca3c4631db9a0d104c57226cc2",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-soft": {
+    "version": "1.0.0",
+    "sha256": "8846dbbf6e5a71b6e036e15e9a7ab12acd40527916498dabb5f9091cf18849a7",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "theme-sunset": {
+    "version": "1.0.0",
+    "sha256": "e0681ab2e017d4fc0412d34cd0b992a27e63cb00b6d5ad3f21433022805006f2",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-accent-card": {
+    "version": "1.0.0",
+    "sha256": "83dd3a7931ba831ff4b059d412ff08621b82b0c6bb7614514f041f48ec813885",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-favorites-widget": {
+    "version": "1.0.0",
+    "sha256": "110fa7dc1bda7958d8737ac26034f93c675de12e2cb1833704e165a5c7228583",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-recent-widget": {
+    "version": "1.0.0",
+    "sha256": "d2fd7cf362cbd07223d03a6d4d548472f7872fcaf62bb2280463198ea1761ffd",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-right-frame": {
+    "version": "1.0.0",
+    "sha256": "83749cac31121b9863a163ae9f9bb87f89516ff81edd378c60fca6fe9e2eb88f",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-roomy-navigation": {
+    "version": "1.0.0",
+    "sha256": "5aef0d24c1cb8262c0eb85080ffa92ec774090f89fb8b41a38849516addd491b",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-side-navigation": {
+    "version": "1.0.0",
+    "sha256": "d4c4d23d708922159e3fae99b8881f8c9a179ca3edf87ec7b2b189285f2313d0",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-stack-overview": {
+    "version": "1.0.0",
+    "sha256": "4e5ed45af5ead2260eb5dfaeb89e4886b8e119621f38fe37acc6ac3d2f0b0858",
+    "release": "plugins-20261214-fe45fe62bf6e"
+  },
+  "ui-tab-counter": {
+    "version": "1.0.0",
+    "sha256": "7c8cfab10ee30e2d12b2a0d3da6a3d82bb42ca3d09760246ef2ac8495bf2b08e",
+    "release": "plugins-20261214-fe45fe62bf6e"
   }
 }

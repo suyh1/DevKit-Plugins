@@ -15,7 +15,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "浏览表结构、查询数据或查看缓存，写入需单独授权和确认。",
   "descriptionEn": "Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.",
   "entry": "数据库与缓存",

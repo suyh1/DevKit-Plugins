@@ -16,7 +16,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。",
   "descriptionEn": "Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.",
   "entry": "HTTP 代理与故障注入",

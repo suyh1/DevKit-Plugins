@@ -13,7 +13,7 @@ import JSZip from 'jszip';
 import { digest, json } from '../sdk/package.mjs';
 import { catalogTag, packageUrl, readJson, root } from '../scripts/descriptors.mjs';
 import { publish } from '../scripts/publish.mjs';
-import { prepareVersions } from '../scripts/release-plan.mjs';
+import { planReleases, prepareVersions } from '../scripts/release-plan.mjs';
 import { releaseRepository } from './fixtures/release-repository.mjs';
 
 const execute = promisify(execFile);
@@ -64,18 +64,30 @@ test('isolated signing, V1 to V2 migration, single-package delivery and rollback
   const active = () => repo.download(catalogTag, filename);
   const options = {gh:repo.gh, commit:repo.commit, publicKey, load};
   const date = new Date();
-  let pins = JSON.parse(load(lock));
+  // The signed V1 snapshot remains the migration baseline after the real lock advances.
+  let pins = Object.fromEntries(legacy.plugins.map(({id, version, filename, url, sha256}) => {
+    const release = new URL(url).pathname.split('/').at(-2);
+    assert.equal(filename, id + '-' + version + '.devkit-plugin');
+    assert.equal(url, packageUrl(release, filename));
+    return [id, {version, sha256, release}];
+  }));
+  assert.equal(Object.keys(pins).length, 43);
+  const committed = JSON.parse(load(lock));
   let {plugins} = JSON.parse(await original(index));
   assert.equal(plugins.length, 62);
-  assert.equal(plugins.filter(p => !pins[p.id]).length, 19);
-  assert.equal(plugins.filter(p => pins[p.id]?.version === p.version && pins[p.id].sha256 !== p.sha256).length, 43);
-  for (const item of legacy.plugins) {
-    assert.equal(item.sha256, pins[item.id].sha256);
-    assert.equal(item.url, packageUrl(pins[item.id].release, item.filename));
+  assert.equal(new Set(plugins.map(p => p.id)).size, 62);
+  const additions = plugins.filter(p => !pins[p.id]);
+  assert.equal(additions.length, 19);
+  assert.equal(additions.filter(p => p.kind === 'theme').length, 11);
+  assert.equal(additions.filter(p => p.kind === 'ui').length, 8);
+  if (Object.keys(committed).length === 43) {
+    assert.deepEqual(committed, pins);
+  } else {
+    assert.equal(Object.keys(committed).length, 62);
+    planReleases(plugins, committed, legacy.plugins);
   }
   for (const item of plugins) assert.equal(digest(await original('dist/' + item.filename)), item.sha256);
-  assert.throws(() => prepareVersions(pins, plugins), /Bump the plugin version/);
-  t.diagnostic('Read-only lock ' + before[0] + '. Verified signed V1 fixture (43), development archives (62), rejected same-version changes.');
+  await save(lock, pins);
 
   async function build(ids, label) {
     const output = path.join(folder, label);
@@ -83,6 +95,7 @@ test('isolated signing, V1 to V2 migration, single-package delivery and rollback
     const changes = (await readJson(path.join(output, 'dev-plugins.json'))).plugins;
     const updated = new Map(changes.map(item => [item.id, item]));
     assert.equal(updated.size, changes.length);
+    assert.deepEqual(new Set(updated.keys()), new Set(plugins.filter(p => ids.includes(p.logicalId)).map(p => p.id)));
     for (const item of changes) await copyFile(path.join(output, item.filename), path.join(cwd, 'dist', item.filename));
     const next = plugins.map(item => updated.get(item.id) ?? item);
     assert.equal(next.filter(p => updated.has(p.id)).length, changes.length);
@@ -133,15 +146,37 @@ test('isolated signing, V1 to V2 migration, single-package delivery and rollback
   }
 
   const ids = [...new Set(plugins.map(p => p.logicalId))];
-  for (const id of ids) {
+  const legacyIds = [...new Set(plugins.filter(p => pins[p.id]).map(p => p.logicalId))];
+  assert.equal(legacyIds.length, 38);
+  const migrationSpecs = new Map();
+  // Rebuild real V2 archives at their old versions in the sandbox. Editing only
+  // the catalog would leave archive manifests at the new versions.
+  for (const id of legacyIds) {
     const file = 'plugins/' + id + '/plugin.json';
     const spec = JSON.parse(load(file));
-    if (plugins.some(p => p.logicalId === id && pins[p.id])) {
-      const [major, minor] = spec.version.split('.');
-      spec.version = [major, Number(minor) + 1, 0].join('.');
-      await save(file, spec);
+    const variants = plugins.filter(p => p.logicalId === id);
+    const historical = pins[variants[0].id].version;
+    for (const item of variants) {
+      assert.equal(item.version, spec.version);
+      assert.equal(pins[item.id].version, historical);
     }
+    await save(file, {...spec, version:historical});
+    if (spec.version === historical) {
+      const [major, minor] = historical.split('.');
+      spec.version = [major, Number(minor) + 1, 0].join('.');
+    }
+    migrationSpecs.set(file, spec);
   }
+  const sameVersion = await build(legacyIds, 'same-version-v1');
+  const changed = sameVersion.filter(p => pins[p.id]?.version === p.version && pins[p.id].sha256 !== p.sha256);
+  assert.equal(changed.length, 43);
+  for (const item of changed) {
+    assert.equal(digest(load('dist/' + item.filename)), item.sha256);
+    assert.throws(() => prepareVersions(pins, [item]), {message:'Bump the plugin version: ' + item.id});
+  }
+  assert.throws(() => prepareVersions(pins, sameVersion), /Bump the plugin version/);
+  t.diagnostic('Read-only lock ' + before[0] + '. Verified signed V1 fixture (43), development archives (62), rejected 43 same-version changes with 19 new appearances.');
+  for (const [file, spec] of migrationSpecs) await save(file, spec);
   const first = await candidate(await build(ids, 'migration'), 62);
   for (const item of first.plugins.filter(item => !pins[item.id])) {
     assert.equal(item.sha256, plugins.find(p => p.id === item.id).sha256);

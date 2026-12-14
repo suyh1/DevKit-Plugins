@@ -21,189 +21,189 @@
 
 ### 查找与查阅
 
-- **Excel 工作簿检查** · [excel-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/excel-1.2.0.devkit-plugin)<br>
+- **Excel 工作簿检查** · [excel-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/excel-1.3.0.devkit-plugin)<br>
   切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。
-- **字体检查** · [font-inspector-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/font-inspector-1.2.0.devkit-plugin)<br>
+- **字体检查** · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)<br>
   预览字体，核对字重和字符覆盖。WOFF2 提供容器信息与预览，完整覆盖统计请用 TTF、OTF 或 WOFF。
-- **Linux 命令手册** · [linux-manual-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/linux-manual-1.2.0.devkit-plugin)<br>
+- **Linux 命令手册** · [linux-manual-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/linux-manual-1.3.0.devkit-plugin)<br>
   离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。
-- **Parquet 数据查看** · [parquet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/parquet-1.2.0.devkit-plugin)<br>
+- **Parquet 数据查看** · [parquet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/parquet-1.3.0.devkit-plugin)<br>
   先看字段和类型，再选择列、起始行和行数，检查缺失值。
-- **SQLite 离线查看器** · [sqlite-viewer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sqlite-viewer-1.2.0.devkit-plugin)<br>
+- **SQLite 离线查看器** · [sqlite-viewer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/sqlite-viewer-1.3.0.devkit-plugin)<br>
   只读查看本地数据库的表、索引和建表语句，按关键字筛选记录。无需配置数据库连接。
 
 <a name="category-task.create"></a>
 
 ### 创作与生成
 
-- **Mermaid 绘图** · [mermaid-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mermaid-1.2.0.devkit-plugin)<br>
+- **Mermaid 绘图** · [mermaid-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/mermaid-1.3.0.devkit-plugin)<br>
   把流程、时序、状态和实体关系图的定义渲染为可导出的图形。
-- **Mock 数据与接口** · [mock-data-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/mock-data-1.2.0.devkit-plugin)<br>
+- **Mock 数据与接口** · [mock-data-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/mock-data-1.3.0.devkit-plugin)<br>
   按样本或 Schema 批量生成测试数据，在共享工作台模拟 HTTP 接口、设置响应场景和维护数据集。
 
 <a name="category-task.transform"></a>
 
 ### 转换与加工
 
-- **前端代码格式化** · [code-format-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/code-format-1.2.0.devkit-plugin)<br>
+- **前端代码格式化** · [code-format-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/code-format-1.3.0.devkit-plugin)<br>
   使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
-- **图片处理工具箱** · [image-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/image-tools-1.2.0.devkit-plugin)<br>
+- **图片处理工具箱** · [image-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/image-tools-1.3.0.devkit-plugin)<br>
   比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。
-- **代码项目打包** · [project-archive-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-archive-1.2.0.devkit-plugin)<br>
+- **代码项目打包** · [project-archive-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-archive-1.3.0.devkit-plugin)<br>
   预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
-- **SVG 图像优化** · [svg-optimizer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/svg-optimizer-1.2.0.devkit-plugin)<br>
+- **SVG 图像优化** · [svg-optimizer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/svg-optimizer-1.3.0.devkit-plugin)<br>
   清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
 
 <a name="category-task.analyze"></a>
 
 ### 计算与诊断
 
-- **前端性能分析** · [frontend-performance-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/frontend-performance-1.2.0.devkit-plugin)<br>
+- **前端性能分析** · [frontend-performance-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/frontend-performance-1.3.0.devkit-plugin)<br>
   通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
-- **地理与坐标** · [geography-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/geography-1.2.0.devkit-plugin)<br>
+- **地理与坐标** · [geography-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/geography-1.3.0.devkit-plugin)<br>
   提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
-- **故障复盘** · [incident-blackbox-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/incident-blackbox-1.2.0.devkit-plugin)<br>
+- **故障复盘** · [incident-blackbox-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/incident-blackbox-1.3.0.devkit-plugin)<br>
   整理事件、日志和快照，导出故障复盘记录。团队知识库可编辑时，可直接写入复盘报告。
-- **Java 与 JVM 诊断** · [java-diagnostics-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/java-diagnostics-1.2.0.devkit-plugin)<br>
+- **Java 与 JVM 诊断** · [java-diagnostics-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/java-diagnostics-1.3.0.devkit-plugin)<br>
   检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
-- **专业 SQL 分析** · [sql-analysis-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/sql-analysis-1.2.0.devkit-plugin)<br>
+- **专业 SQL 分析** · [sql-analysis-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/sql-analysis-1.3.0.devkit-plugin)<br>
   还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
 
 <a name="category-task.verify"></a>
 
 ### 测试与验证
 
-- **多机基线** · [fleet-radar-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/fleet-radar-1.2.0.devkit-plugin)<br>
+- **多机基线** · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)<br>
   比较已授权主机的配置快照和基线变化。
-- **Protobuf** · [protobuf-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protobuf-1.2.0.devkit-plugin)<br>
+- **Protobuf** · [protobuf-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protobuf-1.3.0.devkit-plugin)<br>
   比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
-- **网络协议调试** · [protocol-lab-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/protocol-lab-1.2.0.devkit-plugin)<br>
+- **网络协议调试** · [protocol-lab-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protocol-lab-1.3.0.devkit-plugin)<br>
   在授权的调试会话中查看收发记录，串口调试另需串口驱动。
-- **HTTP 代理与故障注入** · [traffic-proxy-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/traffic-proxy-1.2.0.devkit-plugin)<br>
+- **HTTP 代理与故障注入** · [traffic-proxy-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/traffic-proxy-1.3.0.devkit-plugin)<br>
   管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
 
 <a name="category-task.connect"></a>
 
 ### 连接与传输
 
-- **FTP 与 FTPS** · [file-transfer-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/file-transfer-1.2.0.devkit-plugin)<br>
+- **FTP 与 FTPS** · [file-transfer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/file-transfer-1.3.0.devkit-plugin)<br>
   使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
-- **跨网隧道** · [relay-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/relay-1.2.0.devkit-plugin)<br>
+- **跨网隧道** · [relay-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/relay-1.3.0.devkit-plugin)<br>
   查看和管理已授权的转发任务与网关状态。
-- **VNC 与 RDP 远程桌面** · [remote-desktop-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/remote-desktop-1.2.0.devkit-plugin)<br>
+- **VNC 与 RDP 远程桌面** · [remote-desktop-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/remote-desktop-1.3.0.devkit-plugin)<br>
   在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。
-- **Telnet 终端** · [telnet-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/telnet-1.2.0.devkit-plugin)<br>
+- **Telnet 终端** · [telnet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/telnet-1.3.0.devkit-plugin)<br>
   在主机清单中打开独立的 Telnet 终端，连接结束后释放会话。
 
 <a name="category-task.manage"></a>
 
 ### 组织与协作
 
-- **发布单** · [audit-release-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/audit-release-1.2.0.devkit-plugin)<br>
+- **发布单** · [audit-release-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/audit-release-1.3.0.devkit-plugin)<br>
   记录发布申请、审批结果、执行状态和回退信息。
-- **数据库与缓存** · [db-workbench-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/db-workbench-1.2.0.devkit-plugin)<br>
+- **数据库与缓存** · [db-workbench-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/db-workbench-1.3.0.devkit-plugin)<br>
   浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
-- **团队知识库与开发文档** · [documents-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/documents-1.2.0.devkit-plugin)<br>
+- **团队知识库与开发文档** · [documents-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/documents-1.3.0.devkit-plugin)<br>
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
-- **Git 仓库管理** · [git-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/git-1.2.0.devkit-plugin)<br>
+- **Git 仓库管理** · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)<br>
   查看分支历史与差异，按授权管理仓库和评审变更。
-- **待办清单** · [project-todos-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/project-todos-1.2.0.devkit-plugin)<br>
+- **待办清单** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
-- **白板** · [whiteboard-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/whiteboard-1.2.0.devkit-plugin)<br>
+- **白板** · [whiteboard-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/whiteboard-1.3.0.devkit-plugin)<br>
   在截图上共同标注、保存和导出画布。
 
 <a name="category-task.run"></a>
 
 ### 执行与自动化
 
-- **容器与 Compose** · [containers-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/containers-1.2.0.devkit-plugin)<br>
+- **容器与 Compose** · [containers-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/containers-1.3.0.devkit-plugin)<br>
   查看授权主机的容器状态、日志和 Compose 项目。
-- **定时任务** · [cron-jobs-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/cron-jobs-1.2.0.devkit-plugin)<br>
+- **定时任务** · [cron-jobs-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/cron-jobs-1.3.0.devkit-plugin)<br>
   管理计划和执行记录。停用插件会暂停调度，重新启用后从下个计划时间继续。
-- **运维脚本库** · [runbooks-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/runbooks-1.2.0.devkit-plugin)<br>
+- **运维脚本库** · [runbooks-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/runbooks-1.3.0.devkit-plugin)<br>
   维护脚本和运行参数，按主机授权执行并查看审计结果。
 
 <a name="category-task.protect"></a>
 
 ### 保护与恢复
 
-- **环境密钥** · [env-vault-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/env-vault-1.2.0.devkit-plugin)<br>
+- **环境密钥** · [env-vault-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/env-vault-1.3.0.devkit-plugin)<br>
   按授权管理环境变量及版本，主机保留密钥保护和查看权限检查。
 
 <a name="category-experience.theme"></a>
 
 ### 外观主题
 
-- **新野兽派** · 开发中 · 尚未发布<br>
+- **新野兽派** · [theme-brutalist-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-brutalist-1.0.0.devkit-plugin)<br>
   粗墨边框、实色位移阴影与明快撞色
-- **赛博终端** · 开发中 · 尚未发布<br>
+- **赛博终端** · [theme-cyber-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-cyber-1.0.0.devkit-plugin)<br>
   细网格底纹、青碧荧光与利落工程边角
-- **编辑杂志** · 开发中 · 尚未发布<br>
+- **编辑杂志** · [theme-editorial-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-editorial-1.0.0.devkit-plugin)<br>
   温润书纸、酒红点缀与衬线排版
-- **macOS 毛玻璃** · 开发中 · 尚未发布<br>
+- **macOS 毛玻璃** · [theme-glass-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-glass-1.0.0.devkit-plugin)<br>
   冰川冷灰、通透毛玻璃与高光折边
-- **现代渐变** · 开发中 · 尚未发布<br>
+- **现代渐变** · [theme-gradient-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-gradient-1.0.0.devkit-plugin)<br>
   紫青弥散画布、通透面板与流光按钮
-- **极简扁平** · 开发中 · 尚未发布<br>
+- **极简扁平** · [theme-minimal-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-minimal-1.0.0.devkit-plugin)<br>
   纯粹黑白灰、零阴影与利落边线
-- **北欧极光** · 开发中 · 尚未发布<br>
+- **北欧极光** · [theme-nord-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-nord-1.0.0.devkit-plugin)<br>
   极地雪灰与峡湾青蓝，冷静护眼层次
-- **自然有机** · 开发中 · 尚未发布<br>
+- **自然有机** · [theme-organic-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-organic-1.0.0.devkit-plugin)<br>
   暖米林纸、森林青绿与舒缓大圆角
-- **复古怀旧** · 开发中 · 尚未发布<br>
+- **复古怀旧** · [theme-retro-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-retro-1.0.0.devkit-plugin)<br>
   奶油纸纹、铜橙浮雕影与经典衬线
-- **柔和界面** · 开发中 · 尚未发布<br>
+- **柔和界面** · [theme-soft-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-soft-1.0.0.devkit-plugin)<br>
   低饱和藕紫、圆润浮岛与柔弹光影
-- **落日余晖** · 开发中 · 尚未发布<br>
+- **落日余晖** · [theme-sunset-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/theme-sunset-1.0.0.devkit-plugin)<br>
   暖杏暮色底、珊瑚橙红与柔和晚霞光晕
 
 <a name="category-experience.layout"></a>
 
 ### 界面与布局
 
-- **强调色卡片** · 开发中 · 尚未发布<br>
+- **强调色卡片** · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)<br>
   在工具卡片的一侧显示主题强调色。
-- **收藏快捷入口** · 开发中 · 尚未发布<br>
+- **收藏快捷入口** · [ui-favorites-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-favorites-widget-1.0.0.devkit-plugin)<br>
   授权后在总览显示最多六个可用的收藏工具。
-- **最近使用** · 开发中 · 尚未发布<br>
+- **最近使用** · [ui-recent-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-recent-widget-1.0.0.devkit-plugin)<br>
   授权后在总览显示最近使用的四个可用工具。
-- **右侧工作台** · 开发中 · 尚未发布<br>
+- **右侧工作台** · [ui-right-frame-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-right-frame-1.0.0.devkit-plugin)<br>
   将导航移到右侧，窄屏保留抽屉。
-- **宽松导航** · 开发中 · 尚未发布<br>
+- **宽松导航** · [ui-roomy-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-roomy-navigation-1.0.0.devkit-plugin)<br>
   增大导航行间距，方便触控操作。
-- **左侧导航** · 开发中 · 尚未发布<br>
+- **左侧导航** · [ui-side-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-side-navigation-1.0.0.devkit-plugin)<br>
   以紧凑间距显示可折叠的工具导航。
-- **纵向总览** · 开发中 · 尚未发布<br>
+- **纵向总览** · [ui-stack-overview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-stack-overview-1.0.0.devkit-plugin)<br>
   将常用工具和共享栏目依次排列在搜索下方。
-- **标签计数** · 开发中 · 尚未发布<br>
+- **标签计数** · [ui-tab-counter-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-tab-counter-1.0.0.devkit-plugin)<br>
   在状态栏菜单中查看已打开的标签数量。
 
 <a name="category-experience.interaction"></a>
 
 ### 交互与辅助
 
-- **离线智能搜索** · [task-search-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/task-search-1.2.0.devkit-plugin)<br>
+- **离线智能搜索** · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
-- **高级终端** · [terminal-tools-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/terminal-tools-1.2.0.devkit-plugin)<br>
+- **高级终端** · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)<br>
   在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
 
 <a name="category-support.runtime"></a>
 
 ### 运行时与驱动
 
-- **串口驱动（Windows x64）** · [serial-driver-win32-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-win32-x64-1.2.0.devkit-plugin)<br>
+- **串口驱动（Windows x64）** · [serial-driver-win32-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-win32-x64-1.3.0.devkit-plugin)<br>
   为终端和协议调试提供本机串口支持，按运行主机的平台安装。
-- **串口驱动（Linux x64）** · [serial-driver-linux-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-linux-x64-1.2.0.devkit-plugin)<br>
+- **串口驱动（Linux x64）** · [serial-driver-linux-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-linux-x64-1.3.0.devkit-plugin)<br>
   为终端和协议调试提供本机串口支持，按运行主机的平台安装。
-- **串口驱动（Linux ARM64）** · [serial-driver-linux-arm64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-linux-arm64-1.2.0.devkit-plugin)<br>
+- **串口驱动（Linux ARM64）** · [serial-driver-linux-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-linux-arm64-1.3.0.devkit-plugin)<br>
   为终端和协议调试提供本机串口支持，按运行主机的平台安装。
-- **串口驱动（macOS Apple Silicon）** · [serial-driver-darwin-arm64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/serial-driver-darwin-arm64-1.2.0.devkit-plugin)<br>
+- **串口驱动（macOS Apple Silicon）** · [serial-driver-darwin-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-darwin-arm64-1.3.0.devkit-plugin)<br>
   为终端和协议调试提供本机串口支持，按运行主机的平台安装。
-- **远程托管运行时（Windows x64）** · [ssh-node-win32-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/ssh-node-win32-x64-1.2.0.devkit-plugin)<br>
+- **远程托管运行时（Windows x64）** · [ssh-node-win32-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-win32-x64-1.3.0.devkit-plugin)<br>
   当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。
-- **远程托管运行时（Linux x64）** · [ssh-node-linux-x64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/ssh-node-linux-x64-1.2.0.devkit-plugin)<br>
+- **远程托管运行时（Linux x64）** · [ssh-node-linux-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-linux-x64-1.3.0.devkit-plugin)<br>
   当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。
-- **远程托管运行时（Linux ARM64）** · [ssh-node-linux-arm64-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261213-5e4afb488162/ssh-node-linux-arm64-1.2.0.devkit-plugin)<br>
+- **远程托管运行时（Linux ARM64）** · [ssh-node-linux-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-linux-arm64-1.3.0.devkit-plugin)<br>
   当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。
 <!-- end downloads -->
 

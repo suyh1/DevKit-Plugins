@@ -25,7 +25,7 @@
   "apiVersion": 3,
   "client": true,
   "styles": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "tools": [
     "geo-coordinates",
     "coord-convert",

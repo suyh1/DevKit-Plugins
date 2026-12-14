@@ -257,6 +257,7 @@ async function check(w) {
   if(process.argv.includes('--layout-bundle') || process.argv.includes('--pause-layout-bundle'))return require('./frozen-layout-bundle.cjs')({w,js,wait,request,snapshot,events,fixtures,capture});
   if(process.argv.includes('--search'))return require('./frozen-search.cjs')({w,js,wait,request,snapshot,events,fixtures});
   const prompts=process.argv.includes('--prompts');
+  const originals=new Map();
   for(const phase of ['before','after']){
     const root=path.join(fixtures,phase);
     const {plugins}=JSON.parse(fs.readFileSync(path.join(root,'official-plugins.json')));
@@ -266,6 +267,10 @@ async function check(w) {
       const preview=await request('preview-import');
       assert.equal(await request('import',{...preview,confirmSchedule:true}),item.id);
       assert.equal((await snapshot()).revisions[item.id],item.sha256);
+      if(phase==='before'){
+        assert.ok(!originals.has(item.id),'Duplicate original '+item.id);
+        originals.set(item.id,item);
+      }
       events.push({install:item.id,version:item.version,sha256:item.sha256});
       console.log(item.id,item.version);
     }
@@ -347,9 +352,15 @@ async function check(w) {
         assert.equal((await snapshot()).revisions[id],undefined);
         await request('enable',id);
         const current=(await request('list')).find(p=>p.id===id);
-        assert.equal(current.rollbackVersion,'1.2.0');
+        const original=originals.get(id);
+        assert.ok(original,'Missing original '+id);
+        assert.match(original.version,/^[1-9]\d*\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+        assert.notEqual(current.installedVersion,original.version);
+        assert.equal(current.rollbackVersion,original.version);
         await request('rollback',current);
-        assert.equal((await snapshot()).revisions[id],events.find(e=>e.install===id).sha256);
+        const restored=await snapshot();
+        assert.equal(restored.revisions[id],original.sha256);
+        assert.equal(restored.plugins.find(p=>p.id===id)?.installedVersion,original.version);
         events.push({lifecycle:id,rollback:current.rollbackVersion});
       }
       for(const id of Object.keys((await snapshot()).revisions))await request('uninstall',id);

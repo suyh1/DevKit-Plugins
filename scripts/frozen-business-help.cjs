@@ -1,4 +1,4 @@
-// Run with Electron against an already frozen D38 folder and a new private output folder.
+// Run with Electron against a frozen build and a new private output folder.
 const {app,dialog}=require('electron');
 const {readFileSync,mkdirSync,writeFileSync}=require('node:fs');
 const {createHash}=require('node:crypto');
@@ -10,11 +10,20 @@ const baseline=JSON.parse(readFileSync(join(root,'out1','desktop.json'))).before
 const artifacts=join(root,'source','artifacts');
 const runtime=join(artifacts,'desktop-runtime','DevKit-win32-x64');
 const asar=join(runtime,'resources','app.asar');
+const {version}=JSON.parse(readFileSync(join(asar,'package.json'),'utf8'));
+assert.match(version,/^\d+\.\d+\.\d+(?:-[\da-zA-Z.-]+)?$/);
+const installer=`DevKit_${version}_x64-setup.exe`;
+const service=`DevKit_ProjectCenter_${version}_node24.zip`;
+const files={
+  'app.asar':asar,
+  'devkit.exe':join(runtime,'devkit.exe'),
+  [installer]:join(artifacts,'windows-x64',installer),
+  [service]:join(artifacts,'release-'+version,service),
+};
+assert.deepEqual(Object.keys(baseline).sort(),Object.keys(files).sort());
 function hashes() {
   const result={};
-  for(const name of Object.keys(baseline)) {
-    const dir=name.endsWith('.zip')?join(artifacts,'release-3.7.0'):name.includes('setup')?join(artifacts,'windows-x64'):runtime;
-    const file=name.endsWith('asar')?asar:join(dir,name);
+  for(const [name,file] of Object.entries(files)) {
     result[name]=createHash('sha256').update(require('original-fs').readFileSync(file)).digest('hex');
   }
   assert.deepEqual(result,baseline);
