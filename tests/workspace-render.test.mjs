@@ -116,7 +116,9 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
     old: 'https://old.example/team/' + i + '.git',
   }));
   const calls = [];
+  let finish, copied;
   const { container, render } = await mountWorkspace(t, 'git-remote-batch', {}, {
+    'devkit:v1/clipboard': { copyText: async path => { copied = path; } },
     'devkit:v1/operations': { opsRequest: async (_, action, input) => {
       calls.push({ action, input });
       if (action === 'get') return info;
@@ -124,7 +126,9 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
       if (action === 'preview') return { id: 'plan', root: 'root', rows: rows.map((r, i) => ({
         ...r, next: input.overrides.find(o => o.remote === r.remote)?.next ?? input.to + i + '.git',
       })) };
-      if (action === 'apply') return { time: 1, rows: [] };
+      if (action === 'apply') return new Promise(resolve => { finish = resolve; });
+      if (action === 'status') return { total: 2, finished: 1 };
+      if (action === 'stop') return finish({ time: 1, rows: [] });
       throw Error(action);
     } },
     'devkit:v1/Confirmation': { useConfirmation: () => async () => true },
@@ -137,6 +141,11 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await until(() => button('扫描项目'));
+  assert.equal(find('.grb-path').open, false);
+  assert.equal(find('.grb-presets'), null);
+  await click(find('.grb-path summary'));
+  await click(button('复制路径'));
+  assert.equal(copied, info.roots[0].name);
   assert.equal(find('[list="grb-remotes"]').value, '');
   await click(button('扫描项目'));
   assert.equal(calls.at(-1).input.remote, '');
@@ -149,6 +158,17 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
   assert.deepEqual(calls.at(-1).input.overrides, [
     { relative: 'local-copy', remote: 'team.mirror', next: 'https://new.example/custom.git' },
   ]);
+  const target = find('[aria-label="目标地址 local-copy · team.mirror"]');
+  const row = target.closest('article');
+  await click(row.querySelector('summary'));
+  await fill(target, 'https://new.example/changed.git');
+  await click(row.querySelector('summary'));
+  assert.equal(row.querySelector('.grb-next'), null);
+  assert.match(row.textContent, /待重新预览/);
+  assert.equal(row.querySelector('.grb-pending').textContent, 'https://new.example/changed.git');
+  assert.equal(find('.grb-submit button').textContent, '重新生成预览');
+  await click(button('重新生成预览'));
+  assert.match(row.querySelector('.grb-next').textContent, /changed.git/);
   await click(button('清空选择'));
   await click(find('article input[type="checkbox"]'));
   await click(button('下一页'));
@@ -159,7 +179,51 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
   assert.equal(find('.grb-remote').textContent, '远端 team.mirror');
   await click(button('确认修改 2 个远端'));
   assert.deepEqual(calls.find(call => call.action === 'apply').input, { id: 'plan', selected: [0, 30] });
+  assert.equal(find('.grb-footer [role=status] button').textContent, '停止剩余任务');
+  await click(button('停止剩余任务'));
+  assert.equal(button('停止剩余任务'), undefined);
   await render({ portal: true, canModify: false, canUndo: false });
   assert.equal(find('article'), null);
   assert.equal(button('选择目录'), undefined);
+  await click(button('生成预览'));
+  assert.equal(find('.grb-select'), null);
+  assert.equal(find('article input[type=checkbox]'), null);
+  assert.equal(find('.grb-submit'), null);
+  assert.match(find('.grb-summary').textContent, /只读/);
+});
+
+test('batch Git history returns to the same batch and restores focus after opening either end', async t => {
+  const history = Array.from({ length: 30 }, (_, i) => ({
+    id: 'batch-' + i, root: 'root', actor: '桌面端', time: i + 1, total: 2000, done: 2000, pending: 0,
+  }));
+  const info = { roots: [{ id: 'root', name: '项目' }], rules: [], targets: [], history };
+  const { container } = await mountWorkspace(t, 'git-remote-batch', {}, {
+    'devkit:v1/operations': { opsRequest: async (_, action, input) => {
+      if (action === 'get') return info;
+      if (action === 'history') return {
+        ...history.find(item => item.id === input.id),
+        rows: Array.from({ length: 2000 }, (_, index) => ({
+          relative: input.id, remote: 'team-' + index, state: 'done',
+        })),
+      };
+      throw Error(action);
+    } },
+  });
+  const button = text => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === text);
+  const click = el => act(async () => el.click());
+  await until(() => button('扫描项目'));
+  await click(button('修改历史'));
+  for (const i of [0, 29]) {
+    const selector = '[data-batch="batch-' + i + '"]';
+    const box = container.querySelector('.grb-history');
+    box.scrollTop = i * 32;
+    const scroll = box.scrollTop;
+    await click(box.querySelector(selector));
+    assert.equal(container.querySelectorAll('article').length, 30);
+    assert.equal(container.querySelector('article b').textContent, 'batch-' + i);
+    assert.equal(document.activeElement, container.querySelector('.grb-results'));
+    await click(button('返回修改历史'));
+    assert.equal(container.querySelector('.grb-history').scrollTop, scroll);
+    assert.equal(document.activeElement, container.querySelector(selector));
+  }
 });

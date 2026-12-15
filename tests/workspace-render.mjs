@@ -45,6 +45,8 @@ function bindings() {
     'devkit:v1/tools': { tools: [] },
     'devkit:v1/catalog': { workspaceModules: [] },
     'devkit:v1/operations': { opsRequest: unavailable, isOpsDesktop: () => false },
+    'devkit:v1/PathSummary': { pathSuffix: path => path.split(/[\\/]/).filter(Boolean).slice(-2).join('/') },
+    'devkit:v1/clipboard': { copyText: unavailable },
     'devkit:v1/navigation': { useWorkspaceResource: noop, ResourceLink: empty, workspaceHash: () => '#' },
     'devkit:v1/card': { useCardLight: noop },
     'devkit:v1/Motion': { MotionButton: ({ busy, outcome, trackBusy, ...props }) => h('button', props) },

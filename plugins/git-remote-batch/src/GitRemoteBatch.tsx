@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { FolderOpen, GitBranch, History } from 'lucide-react';
 import { opsRequest } from 'devkit:v1/operations';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
+import { copyText } from 'devkit:v1/clipboard';
+import { pathSuffix } from 'devkit:v1/PathSummary';
 import Skeleton from 'devkit:v1/Skeleton';
 import './workspace.css';
 
@@ -47,6 +49,8 @@ type Row = {
   push?: string;
   reason?: string;
   state?: string;
+  pending?: boolean;
+  editedFilter?: string;
 };
 type Batch = {
   id: string;
@@ -97,6 +101,59 @@ const usable = (r: Row) => !!r.next && !r.reason && !r.state;
 const rowKey = (row: Row) => JSON.stringify([row.relative, row.remote]);
 const pageSize = 30;
 
+// Keep address components together when they fit on a line.
+function Address({ value }: { value: string }) {
+  return value.split(/(?<=[:/])(?!\/)/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+}
+
+function DirectoryPath({ path }: { path: string }) {
+  const [notice, setNotice] = useState('');
+  return (
+    <details className="grb-path">
+      <summary>完整路径</summary>
+      <div className="grb-line">
+        <code>{path}</code>
+        <button
+          type="button"
+          className="text-button"
+          onClick={() =>
+            void copyText(path).then(
+              () => setNotice('路径已复制'),
+              () => setNotice('请选中路径后复制'),
+            )
+          }
+        >
+          复制路径
+        </button>
+        {notice && <span role="status">{notice}</span>}
+      </div>
+    </details>
+  );
+}
+
+// The desktop and shared page reserve different amounts of space for navigation.
+function fitResults(panel: HTMLElement) {
+  let viewport = panel.parentElement;
+  while (viewport && !/(auto|scroll)/.test(getComputedStyle(viewport).overflowY))
+    viewport = viewport.parentElement;
+  const measure = () => {
+    const height = viewport?.clientHeight || window.innerHeight;
+    panel.style.setProperty('--grb-room', Math.max(180, height - 24) + 'px');
+    // Keep paging accessible when returning from a short last page or clearing a filter.
+    if (panel.contains(document.activeElement)) panel.scrollIntoView?.({ block: 'nearest' });
+  };
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(viewport ?? document.documentElement);
+  observer.observe(panel);
+  return () => observer.disconnect();
+}
+
 export default function GitRemoteBatch({
   active,
   portal = false,
@@ -120,6 +177,10 @@ export default function GitRemoteBatch({
     [busy, setBusy] = useState('');
   const [progress, setProgress] = useState(''),
     [history, setHistory] = useState(false);
+  const [panel, setPanel] = useState<'rules' | 'access' | ''>('');
+  const historyBox = useRef<HTMLDivElement>(null);
+  const historyPosition = useRef({ id: '', top: 0 });
+  const focusResults = useRef(false);
   const generation = useRef(0),
     confirm = useConfirmation(),
     list = useRef<HTMLDivElement>(null);
@@ -128,22 +189,69 @@ export default function GitRemoteBatch({
     if (error) errorBox.current?.scrollIntoView?.({ block: 'nearest' });
   }, [error]);
   const rootName = (id?: string) => info?.roots.find((r) => r.id === id)?.name ?? '目录已移除';
+  const rootPaths = info?.roots.map((root) => root.name) ?? [];
+  const shortRoot = (id?: string) => pathSuffix(rootName(id), rootPaths);
   const past = !!result?.time,
     locked = !!busy,
-    running = busy === 'apply' || busy === 'undo';
+    running = !past && (busy === 'apply' || busy === 'undo');
   const rows = result?.rows ?? [],
     ready = !!result?.id && !past;
-  const chosen = rows.filter((r) => usable(r) && selected.has(rowKey(r)));
+  const selectable = ready && (result.undo ? canUndo : canModify);
+  const pending = rows.some((r) => r.pending);
+  const canPreview = !!(rule.root && rule.from && rule.to);
+  const resultTitle = past
+    ? '执行结果'
+    : pending
+      ? '待重新预览'
+      : !ready
+        ? '扫描结果'
+        : result.undo
+          ? '撤销预览'
+          : '修改预览';
+  const chosen = selectable ? rows.filter((r) => usable(r) && selected.has(rowKey(r))) : [];
   const duplicate = new Set(chosen.map((r) => r.next)).size !== chosen.length;
   const displayed = rows.filter(
     (r) =>
       (!filter ||
-        [r.relative, r.remote, r.old, r.next].some((s) => s?.toLowerCase().includes(filter.toLowerCase()))) &&
-      (!status || (status === 'ready' ? usable(r) : status === 'skip' ? !!r.reason : r.state === status)),
+        r.editedFilter === filter ||
+        [r.relative, r.remote, r.old, r.next, overrides.get(rowKey(r))?.next].some((s) =>
+          s?.toLowerCase().includes(filter.toLowerCase()),
+        )) &&
+      (!status ||
+        (status === 'ready'
+          ? usable(r) || r.pending
+          : status === 'skip'
+            ? !!r.reason || r.pending
+            : r.state === status)),
   );
   const pages = Math.max(1, Math.ceil(displayed.length / pageSize));
+  const showFooter = locked || ready || pending || pages > 1;
   const slice = displayed.slice(page * pageSize, (page + 1) * pageSize);
+  useLayoutEffect(() => {
+    if (list.current) return fitResults(list.current);
+  }, [!!result]);
+  useLayoutEffect(() => {
+    if (result && (focusResults.current || running)) {
+      focusResults.current = false;
+      list.current?.focus({ preventScroll: true });
+      list.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [result, running, page]);
+  useLayoutEffect(() => {
+    const box = historyBox.current;
+    if (!history || !box) return;
+    const { id, top } = historyPosition.current;
+    box.scrollTop = top;
+    const entry = Array.from(box.querySelectorAll('button')).find((button) => button.dataset.batch === id);
+    (entry ?? box).focus({ preventScroll: true });
+    box.scrollIntoView?.({ block: 'center' });
+  }, [history]);
+  function turnPage(next: number) {
+    focusResults.current = true;
+    setPage(next);
+  }
   function show(value?: Result, focus = true) {
+    focusResults.current = !!value && focus;
     setResult(value);
     setSelected(new Set(value?.rows.filter(usable).map(rowKey)));
     if (value?.remotes) setRemotes(value.remotes);
@@ -152,18 +260,14 @@ export default function GitRemoteBatch({
     setStatus('');
     setFilter('');
     setMessage('');
-    if (value && focus)
-      requestAnimationFrame(() => {
-        list.current?.focus({ preventScroll: true });
-        list.current?.scrollIntoView?.({ block: 'nearest' });
-      });
   }
   function change(next: Partial<Rule>) {
     setRule((r) => ({ ...r, ...next }));
     setError('');
     setMessage('');
     if ('root' in next || 'recursive' in next) setRemotes([]);
-    if (['remote', 'recursive', 'root'].some((key) => key in next)) {
+    if ('root' in next || 'remote' in next || 'recursive' in next) {
+      setPanel('');
       show();
       setOverrides(new Map());
     } else if (result) {
@@ -173,7 +277,16 @@ export default function GitRemoteBatch({
           {
             ...result,
             id: undefined,
-            rows: rows.map((r) => (r.next ? { relative: r.relative, remote: r.remote, old: r.old } : r)),
+            rows: rows.map((r) =>
+              r.old && !r.push
+                ? {
+                    relative: r.relative,
+                    remote: r.remote,
+                    old: r.old,
+                    pending: !next.mode && overrides.has(rowKey(r)),
+                  }
+                : r,
+            ),
           },
           false,
         );
@@ -209,6 +322,9 @@ export default function GitRemoteBatch({
   useEffect(() => {
     if (active) {
       show();
+      setHistory(false);
+      setPanel('');
+      historyPosition.current = { id: '', top: 0 };
       setInfo(undefined);
       setRemotes([]);
       setOverrides(new Map());
@@ -260,12 +376,13 @@ export default function GitRemoteBatch({
       } else await request(action, input);
       if (tick !== generation.current) return;
       if (action.endsWith('root')) setRemotes([]);
+      if (action === 'targets') setPanel('');
       if (!action.endsWith('rule')) {
         show();
         setOverrides(new Map());
       }
       if (action === 'delete-rule' && rule.name === (input as Rule).name)
-        setRule({ ...empty, root: rule.root });
+        change({ ...empty, root: rule.root });
       await load(tick, newRoot);
       if (tick === generation.current) setMessage(action === 'save-rule' ? '规则已保存。' : '设置已更新。');
     });
@@ -277,10 +394,11 @@ export default function GitRemoteBatch({
       if (action !== 'preview') setOverrides(new Map());
       show(data);
       setHistory(false);
+      setPanel('');
     });
   }
   async function execute() {
-    if (!result || !chosen.length || duplicate) return;
+    if (!result || !selectable || !chosen.length || duplicate) return;
     const tick = generation.current;
     const title = (result.undo ? '撤销' : '修改') + ' ' + chosen.length + ' 个远端地址';
     if (
@@ -288,11 +406,31 @@ export default function GitRemoteBatch({
         title,
         detail: (
           <span style={{ overflowWrap: 'anywhere' }}>
-            共享主机目录 {rootName(result.root)}。推送也会使用新地址。只更新本地配置，不迁移代码。
-            <span style={{ display: 'block', maxHeight: '32vh', overflow: 'auto' }}>
+            <strong title={rootName(result.root)}>{shortRoot(result.root)}</strong>
+            <span style={{ display: 'block' }}>只更新本地配置，推送将使用新地址。</span>
+            <span
+              style={{ display: 'block', maxHeight: '36vh', overflow: 'auto', marginTop: 8 }}
+              tabIndex={0}
+            >
               {chosen.map((r) => (
-                <span style={{ display: 'block' }} key={rowKey(r)}>
-                  {r.relative} · {r.remote} → {r.next}
+                <span
+                  style={{ display: 'block', padding: '8px 0', borderTop: '1px solid var(--line)' }}
+                  key={rowKey(r)}
+                >
+                  <strong>{r.relative}</strong>{' '}
+                  <span
+                    style={{
+                      background: 'var(--tint)',
+                      color: 'var(--accent)',
+                      borderRadius: 4,
+                      padding: '1px 5px',
+                    }}
+                  >
+                    远端 {r.remote}
+                  </span>
+                  <span style={{ display: 'block', fontSize: 13, lineHeight: 1.5, marginTop: 4 }}>
+                    <Address value={r.next!} />
+                  </span>
                 </span>
               ))}
             </span>
@@ -304,6 +442,8 @@ export default function GitRemoteBatch({
     )
       return;
     const action = result.undo ? 'undo' : 'apply';
+    setHistory(false);
+    setPanel('');
     setProgress('正在核验配置…');
     void run(action, async (current) => {
       const batch = await request<Result>(action, {
@@ -324,6 +464,20 @@ export default function GitRemoteBatch({
     }
     setSelected(next);
   }
+  function editTarget(row: Row, value: string) {
+    if (!result) return;
+    const map = new Map(overrides);
+    if (value) map.set(rowKey(row), { relative: row.relative, remote: row.remote, next: value });
+    else map.delete(rowKey(row));
+    setOverrides(map);
+    setResult({
+      ...result,
+      id: undefined,
+      rows: rows.map((r) =>
+        r === row ? { ...r, next: undefined, reason: undefined, pending: true, editedFilter: filter } : r,
+      ),
+    });
+  }
   const btn = 'secondary-button';
   const preview = () =>
     fetchRows('preview', {
@@ -331,195 +485,246 @@ export default function GitRemoteBatch({
       overrides: [...overrides.values()],
     });
   return (
-    <section className="grb" aria-label="Git 远端仓库统一修改">
+    <section className={running ? 'grb grb-running' : 'grb'} aria-label="Git 远端仓库统一修改">
       <header className="grb-line">
         <h1>
           <GitBranch size={22} />
           Git 远端仓库统一修改
         </h1>
-        <button className={btn} disabled={locked} onClick={() => setHistory(!history)}>
-          <History size={15} /> {history ? '收起历史' : '修改历史'}
-        </button>
+        <div className="grb-tools">
+          {info && (
+            <>
+              <button
+                className={btn}
+                disabled={locked}
+                aria-expanded={panel === 'rules'}
+                onClick={() => {
+                  setHistory(false);
+                  setPanel(panel === 'rules' ? '' : 'rules');
+                }}
+              >
+                已保存规则
+              </button>
+              <button
+                className={btn}
+                disabled={locked}
+                aria-expanded={panel === 'access'}
+                onClick={() => {
+                  setHistory(false);
+                  setPanel(panel === 'access' ? '' : 'access');
+                }}
+              >
+                {portal ? '允许的目标地址' : '访客目标授权'}
+              </button>
+            </>
+          )}
+          <button
+            className={btn}
+            disabled={locked}
+            aria-expanded={history}
+            onClick={() => {
+              setPanel('');
+              setHistory(!history);
+            }}
+          >
+            <History size={15} /> {history ? '收起历史' : '修改历史'}
+          </button>
+        </div>
       </header>
       <p>只更新共享主机的 Git 配置，不迁移或推送代码。请先确认目标仓库已创建。</p>
       {!info && !error && <Skeleton kind="list" label="读取授权目录…" />}
       {history && (
-        <div className="grb-box grb-history">
+        <div className="grb-box grb-history" ref={historyBox} tabIndex={-1} aria-label="修改历史">
           {!info?.history.length && <p>暂无修改记录。</p>}
           {info?.history.map((b) => (
-            <button key={b.id} disabled={locked} onClick={() => fetchRows('history', { id: b.id })}>
+            <button
+              key={b.id}
+              data-batch={b.id}
+              disabled={locked}
+              onClick={() => {
+                historyPosition.current = { id: b.id, top: historyBox.current?.scrollTop ?? 0 };
+                fetchRows('history', { id: b.id });
+              }}
+            >
               {new Date(b.time).toLocaleString()} · {b.actor} · {b.undo ? '撤销' : '修改'}{' '}
               {b.remote || '按项目识别'} · 成功 {b.done}/{b.total}
-              {b.pending > 0 && ' · 待核对 ' + b.pending} · {rootName(b.root)}
+              {b.pending > 0 && ' · 待核对 ' + b.pending} ·{' '}
+              <span title={rootName(b.root)}>{shortRoot(b.root)}</span>
             </button>
           ))}
         </div>
       )}
       {info && (
-        <div className="grb-layout">
-          <aside className="grb-box">
-            <div className="grb-line">
-              <strong>已保存规则</strong>
-              <button
-                disabled={locked}
-                className="text-button"
-                onClick={() => change({ ...empty, root: rule.root })}
-              >
-                ＋ 新建规则
-              </button>
-            </div>
-            <div className="grb-presets">
-              {!info.rules.length && <p>保存常用设置，下次重新预览。</p>}
-              {info.rules.map((r) => (
-                <div className="grb-line" key={r.name}>
-                  <button
-                    className="grb-preset"
-                    aria-pressed={r.name === rule.name}
-                    disabled={locked}
-                    onClick={() => change(r)}
-                  >
-                    {r.name}
-                  </button>
-                  {canModify && (
-                    <button
-                      className="text-button"
-                      disabled={locked}
-                      onClick={async () => {
-                        if (
-                          await confirm({
-                            title: '删除规则',
-                            detail: r.name,
-                            confirm: '删除',
-                          })
-                        )
-                          manage('delete-rule', { name: r.name });
-                      }}
-                    >
-                      删除
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            {!portal ? (
-              <details>
-                <summary>访客目标授权</summary>
-                <p>每行一个完整地址前缀，留空禁止访客写入。撤销时原地址也须在允许范围内。</p>
-                <textarea
-                  aria-label="允许的地址前缀"
-                  rows={4}
-                  placeholder="git@example.com:team/"
-                  value={targets}
-                  disabled={locked}
-                  onChange={(e) => setTargets(e.target.value)}
-                />
-                <button
-                  className={btn}
-                  disabled={locked}
-                  onClick={() =>
-                    manage('targets', {
-                      targets: targets
-                        .split('\n')
-                        .map((s) => s.trim())
-                        .filter(Boolean),
-                    })
-                  }
-                >
-                  保存授权
-                </button>
-              </details>
-            ) : (
-              <details>
-                <summary>允许的目标地址</summary>
-                {info.targets.map((t) => (
-                  <p key={t}>{t}</p>
-                ))}
-                {!info.targets.length && <p>管理员尚未授权目标。</p>}
-              </details>
-            )}
-          </aside>
-          <div className="grb-main">
-            <fieldset disabled={locked} className="grb-box">
+        <div className="grb-main">
+          {panel === 'rules' && (
+            <aside className="grb-box">
               <div className="grb-line">
-                <label className="grb-grow">
-                  项目目录
-                  <select value={rule.root} onChange={(e) => change({ root: e.target.value })}>
-                    {!info.roots.length && <option value="">尚无授权目录</option>}
-                    {info.roots.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {!portal && (
-                  <>
-                    <button className={btn} onClick={() => manage('add-root')}>
-                      <FolderOpen size={15} />
-                      选择目录
+                <strong>已保存规则</strong>
+                <button
+                  disabled={locked}
+                  className="text-button"
+                  onClick={() => change({ ...empty, root: rule.root })}
+                >
+                  ＋ 新建规则
+                </button>
+              </div>
+              <div className="grb-presets">
+                {!info.rules.length && <p>保存常用设置，下次重新预览。</p>}
+                {info.rules.map((r) => (
+                  <div className="grb-line" key={r.name}>
+                    <button
+                      className="grb-preset"
+                      aria-pressed={r.name === rule.name}
+                      disabled={locked}
+                      onClick={() => change(r)}
+                    >
+                      {r.name}
                     </button>
-                    {rule.root && (
+                    {canModify && (
                       <button
                         className="text-button"
+                        disabled={locked}
                         onClick={async () => {
                           if (
                             await confirm({
-                              title: '移除授权目录',
-                              detail: rootName(rule.root) + ' 下的保存规则将一并删除。项目文件不会被删除。',
-                              confirm: '移除',
+                              title: '删除规则',
+                              detail: r.name,
+                              confirm: '删除',
                             })
                           )
-                            manage('remove-root', { id: rule.root });
+                            manage('delete-rule', { name: r.name });
                         }}
                       >
-                        移除授权
+                        删除
                       </button>
                     )}
-                  </>
-                )}
+                  </div>
+                ))}
               </div>
-              {rule.root ? (
-                <p>{rootName(rule.root)}</p>
-              ) : (
-                <p>
-                  {portal
-                    ? '请联系管理员添加授权目录。'
-                    : '选择项目父目录后，获准访问本栏目的访客可扫描其中的项目。'}
-                </p>
-              )}
-              <div className="grb-line">
-                <label className="grb-grow">
-                  限定远端名称（可选）
-                  <input
-                    list="grb-remotes"
-                    placeholder="留空自动读取每个项目的全部远端"
-                    maxLength={100}
-                    value={rule.remote}
-                    onChange={(e) => change({ remote: e.target.value })}
+            </aside>
+          )}
+          {panel === 'access' && (
+            <aside className="grb-box">
+              {!portal ? (
+                <>
+                  <strong>访客目标授权</strong>
+                  <p>每行一个完整地址前缀，留空禁止访客写入。撤销时原地址也须在允许范围内。</p>
+                  <textarea
+                    aria-label="允许的地址前缀"
+                    rows={4}
+                    placeholder="git@example.com:team/"
+                    value={targets}
+                    disabled={locked}
+                    onChange={(e) => setTargets(e.target.value)}
                   />
-                </label>
-                <datalist id="grb-remotes">
-                  {remotes.map((r) => (
-                    <option key={r}>{r}</option>
+                  <button
+                    className={btn}
+                    disabled={locked}
+                    onClick={() =>
+                      manage('targets', {
+                        targets: targets
+                          .split('\n')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                  >
+                    保存授权
+                  </button>
+                </>
+              ) : (
+                <>
+                  <strong>允许的目标地址</strong>
+                  {info.targets.map((t) => (
+                    <p key={t}>{t}</p>
                   ))}
-                </datalist>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={rule.recursive}
-                    onChange={(e) => change({ recursive: e.target.checked })}
-                  />{' '}
-                  递归扫描
-                </label>
-                <button className={btn} disabled={!rule.root} onClick={() => fetchRows('scan', rule)}>
-                  扫描项目
-                </button>
-              </div>
+                  {!info.targets.length && <p>管理员尚未授权目标。</p>}
+                </>
+              )}
+            </aside>
+          )}
+          <fieldset disabled={locked} className="grb-box grb-setup">
+            <div className="grb-line grb-source">
+              <label className="grb-grow">
+                项目目录
+                <select
+                  title={rule.root ? rootName(rule.root) : undefined}
+                  value={rule.root}
+                  onChange={(e) => change({ root: e.target.value })}
+                >
+                  {!info.roots.length && <option value="">尚无授权目录</option>}
+                  {info.roots.map((r) => (
+                    <option key={r.id} value={r.id} title={r.name}>
+                      {shortRoot(r.id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {!portal && (
+                <>
+                  <button className={btn} onClick={() => manage('add-root')}>
+                    <FolderOpen size={15} />
+                    选择目录
+                  </button>
+                  {rule.root && (
+                    <button
+                      className="text-button"
+                      onClick={async () => {
+                        if (
+                          await confirm({
+                            title: '移除授权目录',
+                            detail: rootName(rule.root) + ' 下的保存规则将一并删除。项目文件不会被删除。',
+                            confirm: '移除',
+                          })
+                        )
+                          manage('remove-root', { id: rule.root });
+                      }}
+                    >
+                      移除授权
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+            {rule.root ? (
+              !portal && <DirectoryPath path={rootName(rule.root)} key={rule.root} />
+            ) : (
               <p>
-                {rule.remote
-                  ? '只检查指定名称的远端，清空可自动识别全部远端。'
-                  : '自动读取每个项目的全部远端。一个项目有多个远端时，可分别勾选。'}
+                {portal
+                  ? '请联系管理员添加授权目录。'
+                  : '选择项目父目录后，获准访问本栏目的访客可扫描其中的项目。'}
               </p>
+            )}
+            <div className="grb-line">
+              <label className="grb-grow">
+                限定远端名称（可选）
+                <input
+                  list="grb-remotes"
+                  placeholder="留空自动读取每个项目的全部远端"
+                  maxLength={100}
+                  value={rule.remote}
+                  onChange={(e) => change({ remote: e.target.value })}
+                />
+              </label>
+              <datalist id="grb-remotes">
+                {remotes.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </datalist>
+              <label className="grb-check">
+                <input
+                  type="checkbox"
+                  checked={rule.recursive}
+                  onChange={(e) => change({ recursive: e.target.checked })}
+                />{' '}
+                递归扫描
+              </label>
+              <button className={btn} disabled={!rule.root} onClick={() => fetchRows('scan', rule)}>
+                扫描项目
+              </button>
+            </div>
+            {rule.remote && <p>只检查指定名称的远端，清空可自动识别全部远端。</p>}
+            <div className="grb-mapping">
               <label>
                 修改方式
                 <select
@@ -572,68 +777,59 @@ export default function GitRemoteBatch({
                   </label>
                 ))}
               </div>
-              {rule.mode === 'template' && (
-                <p>
-                  用 {'{path}'} 保留前缀后的完整路径，{'{repo}'} 只保留最后一段仓库名。
-                </p>
-              )}
-              <div className="grb-line">
-                {canModify && (
-                  <>
-                    <input
-                      className="grb-grow"
-                      aria-label="规则名称"
-                      placeholder="规则名称"
-                      maxLength={64}
-                      value={rule.name}
-                      onChange={(e) => setRule({ ...rule, name: e.target.value })}
-                    />
-                    <button
-                      className={btn}
-                      disabled={!rule.name.trim() || !rule.root}
-                      onClick={() => manage('save-rule', rule)}
-                    >
-                      {info.rules.some((r) => r.name === rule.name) ? '更新规则' : '保存规则'}
-                    </button>
-                  </>
-                )}
-                <button
-                  className="run-button"
-                  disabled={!rule.root || !rule.from || !rule.to}
-                  onClick={preview}
-                >
-                  生成预览
-                </button>
-              </div>
-            </fieldset>
-            {locked && (
-              <div role="status" className="grb-line">
-                {running
-                  ? progress
-                  : busy === 'scan' || busy === 'preview'
-                    ? '正在扫描仓库…'
-                    : '正在读取或保存设置…'}
-                {running && (
+            </div>
+            {rule.mode === 'template' && (
+              <p>
+                用 {'{path}'} 保留前缀后的完整路径，{'{repo}'} 只保留最后一段仓库名。
+              </p>
+            )}
+            <div className="grb-line grb-save">
+              {canModify && (
+                <>
+                  <input
+                    className="grb-grow"
+                    aria-label="规则名称"
+                    placeholder="规则名称"
+                    maxLength={64}
+                    value={rule.name}
+                    onChange={(e) => setRule({ ...rule, name: e.target.value })}
+                  />
                   <button
                     className={btn}
-                    onClick={() => void request('stop').catch((e) => setError(e.message))}
+                    disabled={!rule.name.trim() || !rule.root}
+                    onClick={() => manage('save-rule', rule)}
                   >
-                    停止剩余任务
+                    {info.rules.some((r) => r.name === rule.name) ? '更新规则' : '保存规则'}
                   </button>
-                )}
-              </div>
-            )}
-            {message && <p role="status">{message}</p>}
-            {result && (
-              <div className="grb-box" ref={list} tabIndex={-1}>
-                <div className="grb-line">
+                </>
+              )}
+              <button className="run-button" disabled={!canPreview} onClick={preview}>
+                生成预览
+              </button>
+            </div>
+          </fieldset>
+          {locked && !running && !result && (
+            <p role="status">
+              {busy === 'scan' || busy === 'preview' ? '正在扫描仓库…' : '正在读取或保存设置…'}
+            </p>
+          )}
+          {message && <p role="status">{message}</p>}
+          {result && (
+            <div className="grb-box grb-results" ref={list} tabIndex={-1}>
+              <div className="grb-content">
+                <div className="grb-line grb-summary">
                   <strong>
-                    {past ? '执行结果' : ready ? (result.undo ? '撤销预览' : '修改预览') : '扫描结果'} ·{' '}
-                    {rows.length} 项
+                    {resultTitle} · {rows.length} 项
                   </strong>
+                  {ready && !selectable && <span>只读 · 无此操作权限</span>}
+                  {past && historyPosition.current.id === result.id && (
+                    <button className={btn} disabled={locked} onClick={() => setHistory(true)}>
+                      返回修改历史
+                    </button>
+                  )}
                   {past && (
-                    <span>
-                      {new Date(result.time!).toLocaleString()} · {rootName(result.root)} ·{' '}
+                    <span title={rootName(result.root)}>
+                      {new Date(result.time!).toLocaleString()} · {shortRoot(result.root)} ·{' '}
                       {result.remote || '按项目识别'}
                     </span>
                   )}
@@ -672,7 +868,7 @@ export default function GitRemoteBatch({
                 ) : (
                   <p>
                     {ready
-                      ? rootName(result.root) +
+                      ? shortRoot(result.root) +
                         ' · ' +
                         (result.remote || '按项目识别') +
                         ' · 推送将跟随新地址。'
@@ -711,14 +907,14 @@ export default function GitRemoteBatch({
                       ))
                     ) : (
                       <>
-                        {ready && <option value="ready">可修改</option>}
+                        {(ready || status === 'ready') && <option value="ready">可修改</option>}
                         <option value="skip">已跳过</option>
                       </>
                     )}
                   </select>
                 </div>
-                {ready && (
-                  <div className="grb-line">
+                {selectable && (
+                  <div className="grb-select">
                     {['全选本页', '全选筛选结果', '反选筛选结果', '清空选择'].map((label, i) => (
                       <button
                         key={label}
@@ -736,38 +932,26 @@ export default function GitRemoteBatch({
                     ))}
                   </div>
                 )}
-                {ready && (
-                  <div className="grb-line">
-                    <b>
-                      已选 {chosen.length} / {rows.length} 项
-                    </b>
-                    {(result.undo ? canUndo : canModify) ? (
-                      <button
-                        className="run-button"
-                        disabled={locked || duplicate || !chosen.length}
-                        onClick={execute}
-                      >
-                        确认{result.undo ? '撤销' : '修改'} {chosen.length} 个远端
-                      </button>
-                    ) : (
-                      <span>无此操作权限</span>
-                    )}
-                  </div>
-                )}
-                {duplicate && <p role="alert">多个远端指向同一地址，请取消重复勾选或单独设置目标。</p>}
-                {overrides.size > 0 && (
-                  <p>
-                    已单独指定 {overrides.size} 个地址。
-                    {!ready && '请重新生成预览。'}
-                  </p>
-                )}
+                {!locked &&
+                  (pages > 1 ||
+                    (selectable && !duplicate && chosen.length > 0) ||
+                    (pending && canPreview)) && (
+                    <button
+                      className="secondary-button grb-skip"
+                      onClick={() =>
+                        list.current?.querySelector<HTMLElement>('.grb-footer button:enabled')?.focus()
+                      }
+                    >
+                      跳到结果操作栏
+                    </button>
+                  )}
                 <div className="grb-rows" key={page + status + filter}>
                   {!slice.length && <p>没有符合条件的项目。</p>}
                   {slice.map((r, index) => (
                     <article key={r.remote ? rowKey(r) : index}>
                       <div className="grb-line">
                         <label>
-                          {ready && (
+                          {selectable && (
                             <input
                               type="checkbox"
                               disabled={locked || !usable(r)}
@@ -779,12 +963,39 @@ export default function GitRemoteBatch({
                           {r.remote && <span className="grb-remote">远端 {r.remote}</span>}
                         </label>
                         <span>
-                          {r.state ? states[r.state] : r.reason ? '已跳过' : ready ? '匹配' : '已发现'}
+                          {r.pending
+                            ? '待重新预览'
+                            : r.state
+                              ? states[r.state]
+                              : r.reason
+                                ? '已跳过'
+                                : ready
+                                  ? '匹配'
+                                  : '已发现'}
                         </span>
                       </div>
-                      {r.old && <code>{r.old}</code>}
+                      {r.old && (
+                        <code>
+                          <Address value={r.old} />
+                        </code>
+                      )}
                       {r.push && <p>独立推送地址 {r.push}</p>}
-                      {r.next && <code className="grb-next">→ {r.next}</code>}
+                      {r.pending ? (
+                        <div className="grb-pending">
+                          <code>
+                            {overrides.get(rowKey(r))?.next || '已清空单独设置，将按规则生成目标地址'}
+                          </code>
+                        </div>
+                      ) : (
+                        r.next && (
+                          <code className="grb-next">
+                            <span aria-hidden="true">→</span>
+                            <span>
+                              <Address value={r.next} />
+                            </span>
+                          </code>
+                        )
+                      )}
                       {r.reason && <p>{r.reason}</p>}
                       {!past && !result.undo && !result.retry && r.old && !r.push && (
                         <div className="grb-line">
@@ -811,18 +1022,7 @@ export default function GitRemoteBatch({
                               placeholder="完整仓库地址，清空则按规则"
                               disabled={locked}
                               value={overrides.get(rowKey(r))?.next ?? ''}
-                              onChange={(e) => {
-                                const map = new Map(overrides);
-                                if (e.target.value)
-                                  map.set(rowKey(r), {
-                                    relative: r.relative,
-                                    remote: r.remote,
-                                    next: e.target.value,
-                                  });
-                                else map.delete(rowKey(r));
-                                setOverrides(map);
-                                setResult({ ...result, id: undefined });
-                              }}
+                              onChange={(e) => editTarget(r, e.target.value)}
                             />
                           </details>
                         </div>
@@ -830,20 +1030,76 @@ export default function GitRemoteBatch({
                     </article>
                   ))}
                 </div>
-                {pages > 1 && (
-                  <div className="grb-line">
-                    <button className={btn} disabled={!page} onClick={() => setPage(page - 1)}>
-                      上一页
-                    </button>
-                    {page + 1} / {pages}
-                    <button className={btn} disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>
-                      下一页
-                    </button>
-                  </div>
-                )}
               </div>
-            )}
-          </div>
+              {showFooter && (
+                <div className="grb-footer" role="group" aria-label="结果操作栏">
+                  {running ? (
+                    <div className="grb-line" role="status">
+                      <strong>{progress}</strong>
+                      <button
+                        className={btn}
+                        onClick={() => void request('stop').catch((e) => setError(e.message))}
+                      >
+                        停止剩余任务
+                      </button>
+                    </div>
+                  ) : locked ? (
+                    <span role="status">
+                      {busy === 'scan' || busy === 'preview' ? '正在扫描仓库…' : '正在读取或保存设置…'}
+                    </span>
+                  ) : (
+                    <>
+                      {duplicate && <p role="alert">多个远端指向同一地址，请取消重复勾选或单独设置目标。</p>}
+                      <div className="grb-line grb-actions">
+                        {pages > 1 && (
+                          <div className="grb-pages" role="group" aria-label="结果分页">
+                            <button className={btn} disabled={!page} onClick={() => turnPage(page - 1)}>
+                              上一页
+                            </button>
+                            {page + 1} / {pages}
+                            <button
+                              className={btn}
+                              disabled={page + 1 >= pages}
+                              onClick={() => turnPage(page + 1)}
+                            >
+                              下一页
+                            </button>
+                          </div>
+                        )}
+                        {selectable && (
+                          <div className="grb-line grb-submit">
+                            <b>
+                              已选 {chosen.length} / {rows.length} 项
+                            </b>
+                            <button
+                              className="run-button"
+                              disabled={duplicate || !chosen.length}
+                              onClick={execute}
+                            >
+                              确认{result.undo ? '撤销' : '修改'} {chosen.length} 个远端
+                            </button>
+                          </div>
+                        )}
+                        {pending && (
+                          <div className="grb-line grb-submit">
+                            <b>{canPreview ? '有待核对的目标地址' : '请先补全上方的替换规则'}</b>
+                            <button className="run-button" disabled={!canPreview} onClick={preview}>
+                              重新生成预览
+                            </button>
+                          </div>
+                        )}
+                        {ready && !selectable && (
+                          <span>
+                            匹配 {rows.filter(usable).length} / {rows.length} 项
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
       {error && (

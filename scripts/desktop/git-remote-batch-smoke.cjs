@@ -10,7 +10,8 @@ module.exports = async (window, output, installation) => {
   const root = path.join(installation, '项目 集合');
   const from = 'https://old.example.com/team/',
     to = 'git@new.example.com:group/';
-  const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', windowsHide: true }).trim();
+  const git = (repo, ...args) =>
+    execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', windowsHide: true }).trim();
   const repos = [];
   for (let i = 0; i < 32; i++) {
     const name = 'app-' + String(i).padStart(2, '0') + (i === 31 ? '-long'.repeat(10) : '');
@@ -32,7 +33,9 @@ module.exports = async (window, output, installation) => {
     throw Error(expr + '\n' + (await run(target, 'document.body.innerText.slice(-1400)')));
   }
   const button = (name) =>
-    '[...document.querySelectorAll(".grb button")].find(b=>b.textContent.trim()===' + JSON.stringify(name) + ')';
+    '[...document.querySelectorAll(".grb button")].find(b=>b.textContent.trim()===' +
+    JSON.stringify(name) +
+    ')';
   async function click(target, name) {
     const b = button(name);
     await wait(target, b + '?.matches(":enabled")');
@@ -58,7 +61,26 @@ module.exports = async (window, output, installation) => {
     assert.deepEqual(overflow, []);
     await writeFile(path.join(output, filename + '.png'), (await target.capturePage()).toPNG());
   }
-  async function preview(target) {
+  async function checkFooter(target) {
+    await run(target, 'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+    const bounds = await run(
+      target,
+      `(() => {
+      const results = document.querySelector('.grb-results');
+      const viewport = results.closest('.workspace, .portal-content').getBoundingClientRect();
+      const rows = results.querySelector('.grb-rows');
+      rows.scrollTop = rows.scrollHeight;
+      const bar = results.querySelector('.grb-footer').getBoundingClientRect();
+      return { top: bar.top, bottom: bar.bottom, visibleBottom: Math.min(innerHeight,viewport.bottom),
+        listBottom: rows.getBoundingClientRect().bottom, page: results.querySelector('.grb-pages').textContent };
+    })()`,
+    );
+    assert.ok(
+      bounds.listBottom <= bounds.top + 1 && bounds.bottom <= bounds.visibleBottom + 1,
+      '分页栏必须可见且不能覆盖列表 ' + JSON.stringify(bounds),
+    );
+  }
+  async function preview(target, readOnly = false) {
     const field = '.grb input[placeholder^="https://old"]';
     await wait(target, 'document.querySelector(' + JSON.stringify(field) + ')?.matches(":enabled")');
     await run(target, 'document.querySelector(' + JSON.stringify(field) + ').focus()');
@@ -67,13 +89,31 @@ module.exports = async (window, output, installation) => {
     assert.ok(await run(target, 'document.activeElement.matches(' + JSON.stringify(field) + ')'));
     await fill(target, '.grb input[placeholder^="git@new"]', to);
     await click(target, '生成预览');
-    await wait(target, 'document.querySelector(".grb")?.textContent.includes("已选 32 / 32")');
+    await wait(target, 'document.querySelector(".grb-footer")?.textContent.includes("32 / 32")');
+    assert.equal(
+      await run(target, '!!document.querySelector(".grb-select, .grb article input[type=checkbox]")'),
+      !readOnly,
+    );
+    await checkFooter(target);
+    await run(target, 'document.querySelector(".grb-skip").focus()');
+    await run(target, 'document.activeElement.click()');
+    assert.ok(await run(target, 'document.activeElement.matches(".grb-footer button:enabled")'));
+    await click(target, '下一页');
+    await wait(target, 'document.querySelectorAll(".grb article").length===2');
+    await checkFooter(target);
+    await click(target, '上一页');
+    await wait(target, 'document.querySelectorAll(".grb article").length===30');
+    await checkFooter(target);
     await click(target, '下一页');
     await wait(target, 'document.querySelectorAll(".grb article").length===2');
   }
   const approve = async (name) => {
     await click(wc, name);
     await wait(wc, 'document.querySelector("dialog.confirm-dialog[open] .confirm-discard")');
+    assert.equal(
+      await run(wc, 'document.querySelectorAll("dialog.confirm-dialog[open] strong").length >= 3'),
+      true,
+    );
     await run(wc, 'document.querySelector("dialog.confirm-dialog .confirm-discard").click()');
     await wait(wc, 'document.querySelector(".grb")?.textContent.includes("成功 2 · 失败 0")');
   };
@@ -84,6 +124,9 @@ module.exports = async (window, output, installation) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] });
     await hostRequire('./navigation-helpers.cjs')(window).openWorkspace('Git 远端仓库统一修改');
     await click(wc, '选择目录');
+    await wait(wc, 'document.querySelector(".grb fieldset:enabled .grb-path")');
+    assert.equal(await run(wc, 'document.querySelector(".grb-path").open'), false);
+    assert.equal(await run(wc, 'getComputedStyle(document.querySelector(".grb select")).display'), 'flex');
     await layout(wc, 'batch-settings');
     await click(wc, '扫描项目');
     await wait(wc, 'document.querySelectorAll(".grb article").length===30');
@@ -102,7 +145,10 @@ module.exports = async (window, output, installation) => {
     );
     assert.deepEqual(services['git-remote-batch'], { enabled: false, modify: false, undo: false });
     services['git-remote-batch'].enabled = true;
-    await run(wc, 'window.devkitOps.request("git-remote-batch","targets",{targets:[' + JSON.stringify(to) + ']})');
+    await run(
+      wc,
+      'window.devkitOps.request("git-remote-batch","targets",{targets:[' + JSON.stringify(to) + ']})',
+    );
     const socket = createServer();
     await new Promise((resolve) => socket.listen(0, '127.0.0.1', resolve));
     const port = socket.address().port;
@@ -112,8 +158,8 @@ module.exports = async (window, output, installation) => {
     assert.equal(started.error, undefined);
     browser = new BrowserWindow({
       show: false,
-      width: 390,
-      height: 840,
+      width: 360,
+      height: 640,
       webPreferences: { sandbox: true, offscreen: true, partition: 'batch-web', backgroundThrottling: false },
     });
     await browser.loadURL('http://127.0.0.1:' + port + '/#git-remote-batch');
@@ -121,7 +167,7 @@ module.exports = async (window, output, installation) => {
     await fill(web, '.portal-login input[type=password]', options.password);
     await wait(web, 'document.querySelector(".portal-login button[type=submit]:enabled")');
     await run(web, 'document.querySelector(".portal-login button[type=submit]").click()');
-    await preview(web);
+    await preview(web, true);
     assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('确认修改 32 个远端') + ')')));
     await layout(web, 'batch-portal');
     console.log('已验证 32 个项目分页、仅修改本页、撤销、窄屏共享网页预览与权限。');
