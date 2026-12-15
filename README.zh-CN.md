@@ -111,7 +111,7 @@
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 - **Git 仓库管理** · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)<br>
   查看分支历史与差异，按授权管理仓库和评审变更。
-- **Git 远端仓库统一修改** · [git-remote-batch-1.1.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-18bb9c48165a/git-remote-batch-1.1.2.devkit-plugin)<br>
+- **Git 远端仓库统一修改** · [git-remote-batch-1.1.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-0881e83b4874/git-remote-batch-1.1.3.devkit-plugin)<br>
   扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 - **待办清单** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
@@ -190,7 +190,7 @@
 
 #### 交互与辅助
 
-- **离线智能搜索** · [task-search-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/task-search-1.4.0.devkit-plugin)<br>
+- **离线智能搜索** · [task-search-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-0881e83b4874/task-search-1.4.1.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 - **高级终端** · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)<br>
   在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。

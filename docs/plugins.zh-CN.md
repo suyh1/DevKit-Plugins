@@ -338,7 +338,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install git` · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)
 
-#### Git 远端仓库统一修改 · v1.1.2
+#### Git 远端仓库统一修改 · v1.1.3
 
 扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 
@@ -346,7 +346,7 @@
 - **输入** 项目目录、远端名称或地址替换规则
 - **结果** 逐远端预览、修改结果和可撤销的历史记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git-remote-batch` · [git-remote-batch-1.1.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-18bb9c48165a/git-remote-batch-1.1.2.devkit-plugin)
+- `devkit plugin install git-remote-batch` · [git-remote-batch-1.1.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-0881e83b4874/git-remote-batch-1.1.3.devkit-plugin)
 
 #### 待办清单 · v1.3.0
 
@@ -620,7 +620,7 @@
 
 ### 交互与辅助
 
-#### 离线智能搜索 · v1.4.0
+#### 离线智能搜索 · v1.4.1
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -628,7 +628,7 @@
 - **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/task-search-1.4.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-0881e83b4874/task-search-1.4.1.devkit-plugin)
 
 #### 高级终端 · v1.3.0
 
