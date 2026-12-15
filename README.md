@@ -111,7 +111,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 - **Git workbench** · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)<br>
   Inspect history and diffs, review changes and manage repositories with the granted access.
-- **Batch Git remote editor** · [git-remote-batch-1.1.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-86d47d9d5868/git-remote-batch-1.1.1.devkit-plugin)<br>
+- **Batch Git remote editor** · [git-remote-batch-1.1.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-18bb9c48165a/git-remote-batch-1.1.2.devkit-plugin)<br>
   Scan approved project folders, preview Git remote changes, save rules and undo batches.
 - **Todo lists** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
