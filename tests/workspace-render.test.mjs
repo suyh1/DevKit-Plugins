@@ -107,3 +107,59 @@ test('vault waits for the latest masked rows on reactivation and clears revealed
   assert.equal(button(), null);
   assert.equal(field().value, '');
 });
+
+test('batch Git editor keeps remote-specific overrides and selections across pages and filters', async t => {
+  const info = { roots: [{ id: 'root', name: '项目/'.repeat(45) }], rules: [], targets: [], history: [] };
+  const rows = Array.from({ length: 500 }, (_, i) => ({
+    relative: i < 2 ? 'local-copy' : 'project-' + i,
+    remote: i === 0 ? '研发/main' : i === 1 ? 'team.mirror' : 'backup-' + i,
+    old: 'https://old.example/team/' + i + '.git',
+  }));
+  const calls = [];
+  const { container, render } = await mountWorkspace(t, 'git-remote-batch', {}, {
+    'devkit:v1/operations': { opsRequest: async (_, action, input) => {
+      calls.push({ action, input });
+      if (action === 'get') return info;
+      if (action === 'scan') return { rows, remotes: rows.map(r => r.remote) };
+      if (action === 'preview') return { id: 'plan', root: 'root', rows: rows.map((r, i) => ({
+        ...r, next: input.overrides.find(o => o.remote === r.remote)?.next ?? input.to + i + '.git',
+      })) };
+      if (action === 'apply') return { time: 1, rows: [] };
+      throw Error(action);
+    } },
+    'devkit:v1/Confirmation': { useConfirmation: () => async () => true },
+  });
+  const find = selector => container.querySelector(selector);
+  const button = label => [...container.querySelectorAll('button')].find(el => el.textContent.trim() === label);
+  const click = el => act(async () => el.click());
+  const fill = (input, value) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await until(() => button('扫描项目'));
+  assert.equal(find('[list="grb-remotes"]').value, '');
+  await click(button('扫描项目'));
+  assert.equal(calls.at(-1).input.remote, '');
+  assert.equal(find('datalist option').textContent, '研发/main');
+  assert.equal(container.querySelectorAll('article').length, 30);
+  await click(button('使用此前缀'));
+  await fill(find('.grb-pair label:last-child input'), 'https://new.example/');
+  await fill(find('[aria-label="目标地址 local-copy · team.mirror"]'), 'https://new.example/custom.git');
+  await click(button('生成预览'));
+  assert.deepEqual(calls.at(-1).input.overrides, [
+    { relative: 'local-copy', remote: 'team.mirror', next: 'https://new.example/custom.git' },
+  ]);
+  await click(button('清空选择'));
+  await click(find('article input[type="checkbox"]'));
+  await click(button('下一页'));
+  await click(find('article input[type="checkbox"]'));
+  await fill(find('input[type="search"]'), 'team.mirror');
+  assert.equal(container.querySelectorAll('article').length, 1);
+  assert.equal(find('article input[type="checkbox"]').checked, false);
+  assert.equal(find('.grb-remote').textContent, '远端 team.mirror');
+  await click(button('确认修改 2 个远端'));
+  assert.deepEqual(calls.find(call => call.action === 'apply').input, { id: 'plan', selected: [0, 30] });
+  await render({ portal: true, canModify: false, canUndo: false });
+  assert.equal(find('article'), null);
+  assert.equal(button('选择目录'), undefined);
+});

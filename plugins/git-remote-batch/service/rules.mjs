@@ -6,10 +6,14 @@ export function field(value, max = 1024) {
     fail('请输入有效的规则内容。');
   return value.trim();
 }
+export function supportedRemote(name) {
+  return name.length <= 100 && /^[\p{L}\p{N}_][\p{L}\p{N}\p{M}./_-]*$/u.test(name);
+}
 export function remoteName(value) {
-  if (!/^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,99}$/.test(field(value, 100)))
-    fail('远端名称仅支持字母、数字、点、下划线和短横线。');
-  return value.trim();
+  if (value === undefined || value === '') return '';
+  const name = field(value, 100);
+  if (!supportedRemote(name)) fail('远端名称仅支持文字、数字、点、下划线、斜杠和短横线。');
+  return name;
 }
 function host(value) {
   const parts = /^([a-zA-Z0-9][a-zA-Z0-9.-]*)(?::([1-9]\d{0,4}))?$/.exec(value);
@@ -24,7 +28,8 @@ function pathPart(value) {
 // Preserve Git spelling. In particular git@host:path is relative to the SSH
 // account, whereas ssh://git@host/path is absolute.
 export function parse(value, prefix = false) {
-  if (typeof value !== 'string' || value.length > 1024 || /[\s\x00-\x1f\x7f]/.test(value)) fail('无效或过长的地址。');
+  if (typeof value !== 'string' || value.length > 1024 || /[\s\x00-\x1f\x7f]/.test(value))
+    fail('无效或过长的地址。');
   const url = /^(https?:\/\/|ssh:\/\/(?:git@)?)([^/]+)(?:\/(.*))?$/.exec(value);
   const scp = !url && /^(git@)([^:]+):(.*)$/.exec(value);
   if (!url && !scp) fail('仅支持无凭据的 HTTP(S)、ssh:// 或 git@主机:路径 地址。');

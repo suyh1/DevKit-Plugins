@@ -20,10 +20,10 @@
   "descriptionEn": "Scan approved project folders, preview Git remote changes, save rules and undo batches.",
   "entry": "共享栏目 → Git 远端仓库统一修改",
   "entryEn": "Shared workspaces → Batch Git remote editor",
-  "input": "主机目录、远端名和地址替换规则",
-  "inputEn": "Host folder, remote name and address mapping",
-  "output": "逐仓库预览、修改结果和可撤销的历史记录",
-  "outputEn": "Per-repository previews, results and undo history",
+  "input": "主机目录、地址替换规则和可选的远端名称",
+  "inputEn": "Host folder, address mapping and optional remote name",
+  "output": "逐远端预览、修改结果和可撤销的历史记录",
+  "outputEn": "Per-remote previews, results and undo history",
   "permissions": [
     {
       "id": "modify",
@@ -76,8 +76,8 @@
         ],
         "prerequisites": ["主机安装 Git 2.30 或更高版本。桌面管理员添加目录和访客允许的目标前缀。"],
         "steps": [
-          { "title": "扫描", "detail": "选择授权目录和远端名称，可选递归扫描。" },
-          { "title": "预览", "detail": "填写新旧地址规则，核对每个仓库的目标，按需单独调整。" },
+          { "title": "扫描", "detail": "选择授权目录，自动读取各项目的全部远端。需要时可限定远端名称。" },
+          { "title": "预览", "detail": "填写新旧地址规则，按项目和远端名称核对目标，可分别勾选或单独调整。" },
           { "title": "确认", "detail": "勾选后确认修改，可在历史中预览撤销。" }
         ],
         "permissions": [

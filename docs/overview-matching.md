@@ -187,7 +187,7 @@ HTTP(S) 链接指向可用的共享栏目时，会推荐该栏目并保留链接
 
 | 工具或栏目 | 输入特征及用法 |
 | --- | --- |
-| Git 远端仓库统一修改（`git-remote-batch`） | 输入「批量修改 Git 地址」「更换 origin」「GitLab 迁移」打开栏目。`git remote set-url upstream git@new.example.com:group/demo.git` 带入远端名与目标前缀，核对预览后才可执行。 |
+| Git 远端仓库统一修改（`git-remote-batch`） | 输入「批量修改 Git 地址」「更换 origin」「GitLab 迁移」打开栏目，默认自动识别每个仓库的全部远端。`git remote set-url upstream git@new.example.com:group/demo.git` 带入远端名与目标前缀，核对预览后才可执行。 |
 | Git 仓库管理（`git`） | `git status`、`git diff` 或补丁打开工作区。`git add -- "文件路径"` 定位未暂存文件，`git restore --staged 路径`、`git reset HEAD -- 路径` 和 `git diff --cached -- 路径` 定位已暂存差异，`git restore --worktree -- 路径` 定位未暂存差异；命令含多个路径时打开对应分组。`git commit` 定位暂存区并在可提交的工作树中打开提交说明窗口，`git commit --amend` 在已有提交时带入上次提交说明。`git log --graph --decorate --all`、`git log`、`git show` 或完整提交记录打开提交历史；分支、标签、获取与拉取命令打开分支与同步；`git merge topic` 预选目标分支，`git push` 打开推送预览，`git log -- "文件路径"` 带入文件历史，`git clone 地址` 打开桌面克隆弹窗并预填地址。`git stash` 打开贮藏。命令只决定打开的视图。粘贴 `#git/<仓库 ID>` 结尾的共享链接，可选中已登记的对应仓库。 |
 | 日志中心（`logs`） | 带日志级别的记录、MyBatis、Java 线程或 GC 日志 |
 | 监控中心（`monitor`） | HTTP(S) 地址或 TCP 检测地址 |

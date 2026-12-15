@@ -3,11 +3,12 @@ import { randomUUID, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { field, fail, replace, allowed, ruleOf, prefix, remoteName, parse } from './rules.mjs';
-import { scan, inspect, checkRoot, writeRemote, gitReady, reason } from './repositories.mjs';
+import { scan, inspect, checkRoot, maxRows, writeRemotes, gitReady, reason } from './repositories.mjs';
 
 export const reads = ['get', 'scan', 'preview', 'history', 'undo-preview', 'retry-preview', 'status'];
 const deny = () => fail('当前访问未获授权。', 403);
-const publicRow = ({ repo, hash, remotes, ...row }) => row;
+const publicRow = ({ repo, hash, ...row }) => row;
+const remoteKey = (relative, remote) => JSON.stringify([relative, remote]);
 const summary = ({ owner, rows, ...batch }) => ({
   ...batch,
   total: rows.length,
@@ -57,6 +58,8 @@ export async function open({ directory }) {
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
   }
+  // Older batches stored a single remote name on the batch.
+  for (const batch of data.history) for (const row of batch.rows) row.remote ??= batch.remote;
   const plans = new Map();
   const scanning = new Set();
   let job,
@@ -102,7 +105,7 @@ export async function open({ directory }) {
     });
     data = next;
   }
-  // A crash can leave the last row between the journal write and the
+  // A crash can leave the last repository between the journal write and the
   // post-rename verification. Recheck it on demand, without resuming writes.
   async function recover(batch, authorize) {
     if (job?.id === batch.id || !batch.rows.some((row) => row.state === 'pending')) return batch;
@@ -118,7 +121,7 @@ export async function open({ directory }) {
       let state = 'uncertain';
       try {
         await gitReady();
-        const now = await inspect(root, item.relative, batch.remote);
+        const now = await inspect(root, item.relative, item.remote);
         if (!now.reason && now.repo === item.repo) {
           if (now.old === item.next) state = 'done';
           else if (now.old === item.old && now.hash === item.hash) state = 'waiting';
@@ -185,21 +188,24 @@ export async function open({ directory }) {
       } finally {
         scanning.delete(owner);
       }
-      const { rows, ignored, skipped } = scanned;
+      const { rows, ignored, skipped, remotes } = scanned;
       authorize();
       rootFor(root.id);
-      const remotes = [...new Set(rows.flatMap((r) => r.remotes ?? []))];
       if (action === 'scan') return { rows: rows.map(publicRow), ignored, skipped, remotes };
       const overrides = new Map();
       if (input.overrides !== undefined) {
-        if (!Array.isArray(input.overrides) || input.overrides.length > 500) fail('逐项设置无效。');
-        for (const entry of input.overrides)
-          overrides.set(field(entry.relative, 4096), parse(field(entry.next)).full);
+        if (!Array.isArray(input.overrides) || input.overrides.length > maxRows) fail('逐项设置无效。');
+        for (const entry of input.overrides) {
+          const remote = remoteName(entry.remote ?? rule.remote);
+          if (!remote || (rule.remote && remote !== rule.remote)) fail('请指定要单独设置的远端。');
+          field(entry.relative, 4096);
+          overrides.set(remoteKey(entry.relative, remote), parse(field(entry.next)).full);
+        }
       }
       for (const row of rows) {
         if (!row.reason) {
           try {
-            row.next = overrides.get(row.relative) ?? replace(row.old, rule);
+            row.next = overrides.get(remoteKey(row.relative, row.remote)) ?? replace(row.old, rule);
           } catch (e) {
             row.reason = reason(e);
           }
@@ -227,16 +233,18 @@ export async function open({ directory }) {
       await gitReady();
       const rows = [];
       for (const item of batch.rows) {
-        if (!(retry ? ['waiting', 'failed'] : ['done', 'pending', 'uncertain']).includes(item.state)) continue;
+        if (!(retry ? ['waiting', 'failed'] : ['done', 'pending', 'uncertain']).includes(item.state))
+          continue;
         authorize();
         const row = {
           relative: item.relative,
           repo: item.repo,
+          remote: item.remote,
           old: retry ? item.old : item.next,
           next: retry ? item.next : item.old,
         };
         try {
-          const now = await inspect(root, row.relative, batch.remote);
+          const now = await inspect(root, row.relative, row.remote);
           row.hash = now.hash;
           if (now.repo !== item.repo || now.reason || now.old !== row.old) row.reason = '地址已变更或已恢复';
         } catch (e) {
@@ -259,7 +267,8 @@ export async function open({ directory }) {
       if (action === 'add-root') {
         const selected = await checkRoot(field(input.path, 4096));
         const existing = data.roots.find((r) => r.path === selected.path);
-        if (existing && selected.identity !== existing.identity) fail('目录已被替换，请移除旧授权后重新选择。');
+        if (existing && selected.identity !== existing.identity)
+          fail('目录已被替换，请移除旧授权后重新选择。');
         if (existing) return existing.id;
         const root = { ...selected, id: randomUUID() };
         await persist({ ...data, roots: [...data.roots, root] }, authorize);
@@ -301,14 +310,16 @@ export async function open({ directory }) {
       const plan = getPlan(input.id, owner),
         root = rootFor(plan.root);
       if (plan.undo !== (action === 'undo')) deny();
-      if (!Array.isArray(input.selected) || !input.selected.length || input.selected.length > 500)
-        fail('请勾选项目。');
+      if (!Array.isArray(input.selected) || !input.selected.length || input.selected.length > maxRows)
+        fail('请勾选远端。');
       const selected = new Set(input.selected);
       const rows = plan.rows
-        .filter((r) => selected.has(r.relative) && !r.reason)
+        // Indices refer to the immutable preview. Path-only requests are
+        // unambiguous only for legacy single-name plans.
+        .filter((r, index) => !r.reason && (selected.has(index) || (plan.remote && selected.has(r.relative))))
         .map((r) => ({ ...r, state: 'waiting' }));
       if (rows.length !== selected.size) fail('项目不在预览范围内。');
-      if (new Set(rows.map((r) => r.next)).size !== rows.length) fail('多个项目指向同一地址，请核对勾选项。');
+      if (new Set(rows.map((r) => r.next)).size !== rows.length) fail('多个远端指向同一地址，请核对勾选项。');
       for (const row of rows) allowed(row.next, data.targets, admin);
       plans.delete(input.id);
       const batch = {
@@ -331,20 +342,23 @@ export async function open({ directory }) {
       };
       const history = [batch, ...data.history.slice(0, 29)];
       const record = () => persist({ ...data, history });
-      for (const row of rows) {
+      // All selected remotes in a repository share one config hash and lock.
+      for (const group of Map.groupBy(rows, (row) => row.relative).values()) {
         if (job.stop) break;
         authorize();
-        row.state = 'pending';
+        for (const row of group) row.state = 'pending';
         await record();
         try {
-          await writeRemote(root, row, plan.remote, authorize);
-          row.state = 'done';
+          await writeRemotes(root, group, authorize);
+          for (const row of group) row.state = 'done';
         } catch (e) {
-          row.state = e.replaced ? 'uncertain' : 'failed';
-          row.reason = reason(e);
+          for (const row of group) {
+            row.state = e.replaced ? 'uncertain' : 'failed';
+            row.reason = reason(e);
+          }
           if (e.status === 403) job.stop = true;
         }
-        job.finished++;
+        job.finished += group.length;
         await record();
       }
       return visible(batch);

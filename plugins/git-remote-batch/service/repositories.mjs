@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { access, lstat, open, readFile, readdir, realpath, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { fail, parse } from './rules.mjs';
+import { fail, parse, supportedRemote } from './rules.mjs';
 
 const execute = promisify(execFile);
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
@@ -91,14 +91,40 @@ async function configInfo(root, relative) {
 function values(text) {
   return text ? text.slice(0, -1).split('\0') : [];
 }
-export async function inspect(root, relative, remote) {
-  const { folder, repo, hash, file } = await configInfo(root, relative);
+export const maxRows = 2000;
+
+// Only enumerate remotes stored directly in this repository. Included or
+// inherited settings must never become new write targets.
+async function readRemotes(root, relative) {
+  const info = await configInfo(root, relative);
+  const { folder, file } = info;
   const top = (await git(folder, ['rev-parse', '--show-toplevel'])).replace(/\r?\n$/, '');
   if (path.resolve(top) !== folder) fail('不是独立仓库的根目录。');
+  const entries = values(
+    await git(
+      folder,
+      ['config', '--file', file, '--no-includes', '-z', '--get-regexp', '^remote\\..*\\.[^.]+$'],
+      true,
+    ),
+  );
+  const remotes = new Map();
+  for (const entry of entries) {
+    const split = entry.indexOf('\n');
+    const key = split < 0 ? entry : entry.slice(0, split);
+    const dot = key.lastIndexOf('.');
+    const name = key.slice('remote.'.length, dot);
+    if (!remotes.has(name)) remotes.set(name, { urls: [], push: [] });
+    const value = split < 0 ? '' : entry.slice(split + 1);
+    if (key.slice(dot + 1) === 'url') remotes.get(name).urls.push(value);
+    if (key.slice(dot + 1) === 'pushurl') remotes.get(name).push.push(value);
+  }
+  return { folder, repo: info.repo, hash: info.hash, remotes };
+}
+
+async function inspectRemote({ folder, repo, hash, remotes }, remote) {
+  if (!remote || !supportedRemote(remote)) fail('远端名称无效。');
   const key = 'remote.' + remote;
-  const local = async (name) =>
-    values(await git(folder, ['config', '--file', file, '--no-includes', '-z', '--get-all', key + '.' + name], true));
-  const urls = await local('url');
+  const { urls = [], push } = remotes.get(remote) ?? {};
   if (!urls.length) fail('没有本地远端 ' + remote);
   if (urls.length !== 1) fail('存在多个远端地址。');
   const old = urls[0];
@@ -107,17 +133,12 @@ export async function inspect(root, relative, remote) {
   } catch {
     fail('地址含凭据或格式不支持，已隐藏。');
   }
-  const remotes = (await git(folder, ['remote']))
-    .trim()
-    .split(/\r?\n/)
-    .filter((s) => /^[\w.-]{1,100}$/.test(s));
-  const push = await local('pushurl');
   if (push.length) {
     let pushUrl;
     try {
       if (push.length === 1) pushUrl = parse(push[0]).full;
     } catch {}
-    return { old, remotes, push: pushUrl || '已隐藏', reason: '独立推送地址，已跳过' };
+    return { old, push: pushUrl || '已隐藏', reason: '独立推送地址，已跳过' };
   }
   // Reject inherited remotes and rewrite rules even if only the NEW address
   // would be rewritten. No network or credential helper is invoked.
@@ -147,7 +168,10 @@ export async function inspect(root, relative, remote) {
     const actual = await git(folder, ['remote', 'get-url', '--all', ...args, remote]);
     if (actual.replace(/\r?\n$/, '') !== old) fail('生效地址与仓库配置不一致。');
   }
-  return { repo, hash, old, remotes };
+  return { repo, hash, old };
+}
+export async function inspect(root, relative, remote) {
+  return inspectRemote(await readRemotes(root, relative), remote);
 }
 export function reason(error) {
   return error.display
@@ -162,30 +186,57 @@ export async function scan(root, rule, authorize) {
     rows = [];
   let skipped = 0,
     ignored = 0,
-    lastCheck = 0;
-  for (let i = 0; i < queue.length; i++) {
+    lastCheck = 0,
+    projects = 0;
+  const remotes = new Set();
+  function checkAccess() {
     // The host revalidates the signed package on each authorization.
     if (Date.now() - lastCheck >= 250) {
       authorize();
       lastCheck = Date.now();
     }
-    if (rows.length > 500) fail('项目超过 500 个，请选择更小的目录。');
+  }
+  for (let i = 0; i < queue.length; i++) {
+    checkAccess();
     const relative = queue[i];
     let files;
     try {
       files = await readdir(await resolve(root, relative), { withFileTypes: true });
     } catch (e) {
+      if (++projects > 500) fail('项目超过 500 个，请选择更小的目录。');
       rows.push({ relative, reason: reason(e) });
       continue;
     }
     const names = new Set(files.map((f) => f.name));
+    const bare = names.has('HEAD') && names.has('objects') && names.has('refs');
+    if ((names.has('.git') || bare) && ++projects > 500) fail('项目超过 500 个，请选择更小的目录。');
     if (names.has('.git')) {
+      let info;
       try {
-        rows.push({ relative, ...(await inspect(root, relative, rule.remote)) });
+        info = await readRemotes(root, relative);
       } catch (e) {
         rows.push({ relative, reason: reason(e) });
       }
-    } else if (names.has('HEAD') && names.has('objects') && names.has('refs')) {
+      if (info) {
+        const available = [...info.remotes.keys()];
+        const targets = rule.remote ? [rule.remote] : available;
+        if (rows.length + targets.length > maxRows) fail('远端超过 2000 个，请缩小扫描范围或指定远端名称。');
+        for (const name of available) if (supportedRemote(name)) remotes.add(name);
+        if (!targets.length) rows.push({ relative, reason: '未配置本地远端' });
+        for (const remote of targets) {
+          checkAccess();
+          if (!supportedRemote(remote)) {
+            rows.push({ relative, reason: '远端名称格式不支持，已隐藏。' });
+            continue;
+          }
+          try {
+            rows.push({ relative, remote, ...(await inspectRemote(info, remote)) });
+          } catch (e) {
+            rows.push({ relative, remote, reason: reason(e) });
+          }
+        }
+      }
+    } else if (bare) {
       rows.push({ relative, reason: '裸仓库，已跳过' });
       continue;
     } else ignored++;
@@ -205,19 +256,23 @@ export async function scan(root, rule, authorize) {
       queue.push(path.join(relative, file.name));
     }
   }
-  if (rows.length > 500) fail('项目超过 500 个，请选择更小的目录。');
-  return { rows, ignored, skipped };
+  if (rows.length > maxRows) fail('远端超过 2000 个，请缩小扫描范围或指定远端名称。');
+  return { rows, ignored, skipped, remotes: [...remotes] };
 }
 
 // Hold Git's config.lock while Git edits the private copy, then publish
 // atomically only if the exact previewed repository and config still match.
-export async function writeRemote(root, row, remote, authorize) {
-  const current = await inspect(root, row.relative, remote);
-  if (current.repo !== row.repo || current.hash !== row.hash || current.old !== row.old || current.reason)
-    fail('预览后配置已变更，请重新预览。');
-  const info = await configInfo(root, row.relative),
+export async function writeRemotes(root, rows, authorize) {
+  const [first] = rows;
+  const current = await readRemotes(root, first.relative);
+  for (const row of rows) {
+    if (current.repo !== row.repo || current.hash !== row.hash) fail('预览后配置已变更，请重新预览。');
+    const checked = await inspectRemote(current, row.remote);
+    if (checked.old !== row.old || checked.reason) fail('预览后配置已变更，请重新预览。');
+  }
+  const info = await configInfo(root, first.relative),
     lock = info.file + '.lock';
-  if (info.repo !== row.repo || info.hash !== row.hash) fail('配置已变化。');
+  if (info.repo !== first.repo || info.hash !== first.hash) fail('配置已变化。');
   authorize();
   const handle = await open(lock, 'wx', info.mode);
   let replaced = false;
@@ -227,17 +282,31 @@ export async function writeRemote(root, row, remote, authorize) {
     } finally {
       await handle.close();
     }
-    const key = 'remote.' + remote + '.url';
-    await git(info.folder, ['config', '--file', lock, '--fixed-value', '--replace-all', key, row.next, row.old]);
-    const checked = await git(info.folder, ['config', '--file', lock, '-z', '--get-all', key]);
-    const latest = await configInfo(root, row.relative);
-    if (checked !== row.next + '\0' || latest.hash !== row.hash || latest.repo !== row.repo)
-      fail('核对配置失败，请重新预览。');
+    for (const row of rows) {
+      const key = 'remote.' + row.remote + '.url';
+      await git(info.folder, [
+        'config',
+        '--file',
+        lock,
+        '--fixed-value',
+        '--replace-all',
+        key,
+        row.next,
+        row.old,
+      ]);
+      const checked = await git(info.folder, ['config', '--file', lock, '-z', '--get-all', key]);
+      if (checked !== row.next + '\0') fail('核对配置失败，请重新预览。');
+    }
+    const latest = await configInfo(root, first.relative);
+    if (latest.hash !== first.hash || latest.repo !== first.repo) fail('核对配置失败，请重新预览。');
     authorize();
     await rename(lock, info.file);
     replaced = true;
-    const result = await inspect(root, row.relative, remote);
-    if (result.old !== row.next || result.reason) fail('写入后核验失败，请核对当前配置。');
+    const updated = await readRemotes(root, first.relative);
+    for (const row of rows) {
+      const result = await inspectRemote(updated, row.remote);
+      if (result.old !== row.next || result.reason) fail('写入后核验失败，请核对当前配置。');
+    }
   } catch (error) {
     error.replaced = replaced;
     throw error;

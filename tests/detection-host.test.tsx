@@ -37,8 +37,10 @@ const workspaces: Record<WorkspaceModuleId, string> = {
 
 describe('总览匹配清单', () => {
   it('批量改址可从总览带入命令，常规 Git 操作仍进入仓库管理', () => {
-    const input='git remote set-url upstream git@new.example.com:group/demo.git';
-    expect(detectTools(input)[0]).toMatchObject({id:'git-remote-batch',workspaceInput:input});
+    for (const remote of ['upstream', '研发/main', 'team.mirror']) {
+      const input = 'git remote set-url ' + remote + ' git@new.example.com:group/demo.git';
+      expect(detectTools(input)[0]).toMatchObject({id:'git-remote-batch',workspaceInput:input});
+    }
     for (const text of ['批量修改 Git 地址','GitLab 迁移','更换 origin','git remote set-url'])
       expect(detectTools(text)[0]).toMatchObject({id:'git-remote-batch'});
     expect(detectTools('git status').map(s=>s.id)).not.toContain('git-remote-batch');

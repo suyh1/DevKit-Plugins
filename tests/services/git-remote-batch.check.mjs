@@ -15,7 +15,11 @@ async function setup(t, ids = [id]) {
   t.after(() => rm(sessionDir, { recursive: true, force: true, maxRetries: 3 }));
   const buildDir = path.join(sessionDir, 'build');
   await buildPlugins(path.resolve(import.meta.dirname, '../..'), buildDir, ids);
-  const { catalogFile, publicKey, packagesDir, plugins } = await prepareDevPlugins({ buildDir, sessionDir, ids });
+  const { catalogFile, publicKey, packagesDir, plugins } = await prepareDevPlugins({
+    buildDir,
+    sessionDir,
+    ids,
+  });
   const store = createOfficialPluginStore({
     directory: path.join(sessionDir, 'installation'),
     catalogFile,
@@ -121,7 +125,10 @@ test('signed service checks scopes, selection, history, stale previews, undo, re
   await assert.rejects(guest('apply', command, { modify: true }, 'elsewhere'), {
     status: 409,
   });
-  await assert.rejects(guest('apply', { ...command, selected: ['../outside'] }, { modify: true }), /预览范围/);
+  await assert.rejects(
+    guest('apply', { ...command, selected: ['../outside'] }, { modify: true }),
+    /预览范围/,
+  );
   await writeFile(path.join(projects, 'web', '.git/config.lock'), 'busy');
   const batch = await guest('apply', command, { modify: true });
   assert.equal(batch.done, 1);
@@ -181,6 +188,9 @@ test('signed service checks scopes, selection, history, stale previews, undo, re
   // Simulate both possible crash points, before and after the config rename.
   const journal = JSON.parse(json);
   const [written, untouched] = journal.history[0].rows;
+  // Older single-remote history only recorded the name on the batch.
+  delete written.remote;
+  delete untouched.remote;
   written.state = untouched.state = 'pending';
   await writeFile(file, JSON.stringify(journal));
   const restarted = createPluginServices({ plugins: store, directory });
@@ -196,4 +206,76 @@ test('signed service checks scopes, selection, history, stale previews, undo, re
   assert.equal((await reopen('history')).rows[1].state, 'uncertain');
   assert.equal((await reopen('retry-preview')).rows.length, 0);
   assert.equal(url(untouched.relative), from + 'different.git');
+});
+
+test('automatic discovery updates selected remotes independently across mixed repositories', async (t) => {
+  const { services, store, install, sessionDir, directory } = await setup(t);
+  await install(id);
+  const call = async (action, input) => (await services.desktop(id, action, input)).data;
+  const projects = path.join(sessionDir, 'mixed');
+  await mkdir(projects);
+  const root = await call('add-root', { path: projects });
+  const git = (name, ...args) =>
+    execFileSync('git', ['-C', path.join(projects, name), ...args], { encoding: 'utf8' }).trim();
+  const from = 'https://old.example/team/';
+  const to = 'git@new.example:team/';
+  const rule = { root, mode: 'prefix', from, to, recursive: true };
+  const url = (name, remote) => git(name, 'remote', 'get-url', remote);
+  for (const name of ['api-copy', 'web', 'empty']) {
+    await mkdir(path.join(projects, name));
+    git(name, 'init', '-q');
+  }
+  git('api-copy', 'remote', 'add', '研发/main', from + 'sub/api.git');
+  git('web', 'remote', 'add', 'origin', from + 'web.git');
+  git('web', 'remote', 'add', 'team.mirror', from + 'mirror.git');
+  git('web', 'remote', 'add', 'skip', from + 'skip.git');
+  git('web', 'remote', 'add', 'private', 'https://user:secret-token@old.example/team/web.git');
+  const scan = await call('scan', { root });
+  assert.deepEqual(scan.remotes.sort(), ['origin', 'private', 'skip', 'team.mirror', '研发/main']);
+  assert.match(scan.rows.find((r) => r.relative === 'empty').reason, /未配置/);
+  assert.equal(scan.rows.find((r) => r.remote === '研发/main').old, from + 'sub/api.git');
+  assert.ok(!JSON.stringify(scan).includes('secret-token'));
+  const limited = await call('scan', { root, remote: 'team.mirror' });
+  assert.deepEqual(limited.remotes.sort(), scan.remotes);
+  assert.deepEqual(
+    limited.rows.filter((r) => !r.reason).map((r) => r.remote),
+    ['team.mirror'],
+  );
+  await call('save-rule', { ...rule, name: '自动识别' });
+  assert.equal((await call('get')).rules[0].remote, '');
+  const plan = await call('preview', {
+    ...rule,
+    remote: '',
+    overrides: [{ relative: 'web', remote: 'team.mirror', next: to + 'custom.git' }],
+  });
+  assert.equal(plan.rows.find((r) => r.remote === 'origin').next, to + 'web.git');
+  assert.equal(plan.rows.find((r) => r.remote === 'team.mirror').next, to + 'custom.git');
+  await assert.rejects(call('apply', { id: plan.id, selected: ['web'] }), /预览范围/);
+  const selected = plan.rows.flatMap((r, i) => (!r.reason && r.remote !== 'skip' ? [i] : []));
+  assert.equal(selected.length, 3);
+  const lock = path.join(projects, 'api-copy', '.git', 'config.lock');
+  await writeFile(lock, 'busy');
+  const batch = await call('apply', { id: plan.id, selected });
+  assert.equal(batch.done, 2);
+  assert.equal(url('web', 'origin'), to + 'web.git');
+  assert.equal(url('web', 'team.mirror'), to + 'custom.git');
+  assert.equal(url('web', 'skip'), from + 'skip.git');
+  await rm(lock);
+  await services.close();
+  const restarted = createPluginServices({ plugins: store, directory });
+  t.after(() => restarted.close());
+  const reopen = async (action, input) => (await restarted.desktop(id, action, input)).data;
+  const retry = await reopen('retry-preview', { id: batch.id });
+  assert.deepEqual(
+    retry.rows.map((r) => r.remote),
+    ['研发/main'],
+  );
+  assert.equal((await reopen('apply', { id: retry.id, selected: [0] })).done, 1);
+  assert.equal(url('api-copy', '研发/main'), to + 'sub/api.git');
+  const undo = await reopen('undo-preview', { id: batch.id });
+  assert.equal(undo.rows.length, 2);
+  const mirror = undo.rows.findIndex((r) => r.remote === 'team.mirror');
+  assert.equal((await reopen('undo', { id: undo.id, selected: [mirror] })).done, 1);
+  assert.equal(url('web', 'team.mirror'), from + 'mirror.git');
+  assert.equal(url('web', 'origin'), to + 'web.git');
 });
