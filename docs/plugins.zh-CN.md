@@ -338,7 +338,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install git` · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)
 
-#### Git 远端仓库统一修改 · v1.1.0
+#### Git 远端仓库统一修改 · v1.1.1
 
 扫描授权目录内的 Git 仓库，核对新旧地址后批量修改，支持保存规则和按批撤销。
 
@@ -346,7 +346,7 @@
 - **输入** 主机目录、地址替换规则和可选的远端名称
 - **结果** 逐远端预览、修改结果和可撤销的历史记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git-remote-batch` · [git-remote-batch-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-7b74a07f33e4/git-remote-batch-1.1.0.devkit-plugin)
+- `devkit plugin install git-remote-batch` · [git-remote-batch-1.1.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-86d47d9d5868/git-remote-batch-1.1.1.devkit-plugin)
 
 #### 待办清单 · v1.3.0
 

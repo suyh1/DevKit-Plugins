@@ -111,7 +111,7 @@
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 - **Git 仓库管理** · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)<br>
   查看分支历史与差异，按授权管理仓库和评审变更。
-- **Git 远端仓库统一修改** · [git-remote-batch-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-7b74a07f33e4/git-remote-batch-1.1.0.devkit-plugin)<br>
+- **Git 远端仓库统一修改** · [git-remote-batch-1.1.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-86d47d9d5868/git-remote-batch-1.1.1.devkit-plugin)<br>
   扫描授权目录内的 Git 仓库，核对新旧地址后批量修改，支持保存规则和按批撤销。
 - **待办清单** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
