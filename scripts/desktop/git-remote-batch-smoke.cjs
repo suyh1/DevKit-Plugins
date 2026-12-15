@@ -10,15 +10,16 @@ module.exports = async (window, output, installation) => {
   const root = path.join(installation, '项目 集合');
   const from = 'https://old.example.com/team/',
     to = 'git@new.example.com:group/';
-  const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+  const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', windowsHide: true }).trim();
   const repos = [];
   for (let i = 0; i < 32; i++) {
     const name = 'app-' + String(i).padStart(2, '0') + (i === 31 ? '-long'.repeat(10) : '');
     const repo = path.join(root, name);
     await mkdir(repo, { recursive: true });
     git(repo, 'init', '-q');
-    git(repo, 'remote', 'add', 'origin', from + 'subgroup/' + name + '.git');
-    repos.push(repo);
+    const remote = i % 2 ? '研发/main' : 'team.mirror';
+    git(repo, 'remote', 'add', remote, from + 'subgroup/' + name + '.git');
+    repos.push(() => git(repo, 'remote', 'get-url', remote));
   }
   const wc = window.webContents,
     picker = dialog.showOpenDialog;
@@ -77,6 +78,8 @@ module.exports = async (window, output, installation) => {
     await wait(wc, 'document.querySelector(".grb")?.textContent.includes("成功 2 · 失败 0")');
   };
   let browser;
+  const throttled = wc.getBackgroundThrottling();
+  wc.setBackgroundThrottling(false);
   try {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] });
     await hostRequire('./navigation-helpers.cjs')(window).openWorkspace('Git 远端仓库统一修改');
@@ -88,11 +91,11 @@ module.exports = async (window, output, installation) => {
     await layout(wc, 'batch-desktop');
     await click(wc, '清空选择');
     await click(wc, '全选本页');
-    await approve('确认修改 2 个仓库');
-    assert.equal(repos.filter((repo) => git(repo, 'remote', 'get-url', 'origin').startsWith(to)).length, 2);
+    await approve('确认修改 2 个远端');
+    assert.equal(repos.filter((url) => url().startsWith(to)).length, 2);
     await click(wc, '预览撤销');
-    await approve('确认撤销 2 个仓库');
-    assert.ok(repos.every((repo) => git(repo, 'remote', 'get-url', 'origin').startsWith(from)));
+    await approve('确认撤销 2 个远端');
+    assert.ok(repos.every((url) => url().startsWith(from)));
     const { emptySharingServices, sharingDeclarations } = await hostImport('../shared/sharing.mjs');
     const services = emptySharingServices(
       sharingDeclarations(await run(wc, 'window.devkitPlugins.request("snapshot").then(s=>s.registry)')),
@@ -111,7 +114,7 @@ module.exports = async (window, output, installation) => {
       show: false,
       width: 390,
       height: 840,
-      webPreferences: { sandbox: true, partition: 'batch-web', backgroundThrottling: false },
+      webPreferences: { sandbox: true, offscreen: true, partition: 'batch-web', backgroundThrottling: false },
     });
     await browser.loadURL('http://127.0.0.1:' + port + '/#git-remote-batch');
     const web = browser.webContents;
@@ -119,10 +122,11 @@ module.exports = async (window, output, installation) => {
     await wait(web, 'document.querySelector(".portal-login button[type=submit]:enabled")');
     await run(web, 'document.querySelector(".portal-login button[type=submit]").click()');
     await preview(web);
-    assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('确认修改 32 个仓库') + ')')));
+    assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('确认修改 32 个远端') + ')')));
     await layout(web, 'batch-portal');
     console.log('已验证 32 个项目分页、仅修改本页、撤销、窄屏共享网页预览与权限。');
   } finally {
+    wc.setBackgroundThrottling(throttled);
     browser?.destroy();
     dialog.showOpenDialog = picker;
     await run(wc, 'window.devkitProjects.request("stop")');

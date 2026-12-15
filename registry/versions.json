@@ -310,8 +310,8 @@
     "release": "plugins-20261214-fe45fe62bf6e"
   },
   "git-remote-batch": {
-    "version": "1.0.0",
-    "sha256": "ad1b21e52431530436acb5a20b9b94f75c5871f4e900381eeb434425b32443dc",
-    "release": "plugins-20261215-25f175f641a2"
+    "version": "1.1.0",
+    "sha256": "b0173f65a0a7111c8b157c8aa442e191ff4cf061539348dac58625345cbef7dd",
+    "release": "plugins-20261215-7b74a07f33e4"
   }
 }
