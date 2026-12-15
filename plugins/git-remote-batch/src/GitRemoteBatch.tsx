@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
 import { FolderOpen, GitBranch, History } from 'lucide-react';
 import { opsRequest } from 'devkit:v1/operations';
 import { useConfirmation } from 'devkit:v1/Confirmation';
@@ -6,6 +6,7 @@ import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 import { copyText } from 'devkit:v1/clipboard';
 import { pathSuffix } from 'devkit:v1/PathSummary';
 import Skeleton from 'devkit:v1/Skeleton';
+import { parse } from '../service/rules.mjs';
 import './workspace.css';
 
 const modes = {
@@ -29,8 +30,9 @@ type Rule = {
   remote: string;
   recursive: boolean;
   mode: Mode;
-  from: string;
+  from?: string;
   to: string;
+  sshUser?: string;
 };
 const empty: Rule = {
   root: '',
@@ -38,8 +40,9 @@ const empty: Rule = {
   remote: '',
   recursive: true,
   mode: 'prefix',
-  from: '',
+  from: undefined,
   to: '',
+  sshUser: '',
 };
 type Row = {
   relative: string;
@@ -100,6 +103,18 @@ const states: Record<string, string> = {
 const usable = (r: Row) => !!r.next && !r.reason && !r.state;
 const rowKey = (row: Row) => JSON.stringify([row.relative, row.remote]);
 const pageSize = 30;
+
+function sourceValue(url: string, mode: Mode) {
+  try {
+    const { protocol, server, path, base } = parse(url);
+    if (mode === 'host') return server;
+    if (mode === 'protocol') return protocol;
+    const parent = path.slice(0, path.lastIndexOf('/') + 1);
+    return mode === 'group' ? parent.slice(0, -1) : base + parent;
+  } catch {
+    return '';
+  }
+}
 
 // Keep address components together when they fit on a line.
 function Address({ value }: { value: string }) {
@@ -163,7 +178,7 @@ export default function GitRemoteBatch({
   seed,
 }: Props) {
   const [info, setInfo] = useState<Info>(),
-    [rule, setRule] = useState(empty),
+    [draft, setRule] = useState(empty),
     [targets, setTargets] = useState('');
   const [result, setResult] = useState<Result>(),
     [selected, setSelected] = useState(new Set<string>());
@@ -172,6 +187,22 @@ export default function GitRemoteBatch({
     [page, setPage] = useState(0);
   const [overrides, setOverrides] = useState(new Map<string, Pick<Row, 'relative' | 'remote' | 'next'>>());
   const [remotes, setRemotes] = useState<string[]>([]);
+  const [addresses, setAddresses] = useState<string[]>([]);
+  const sources = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const address of addresses) {
+      const value = sourceValue(address, draft.mode);
+      if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    return counts;
+  }, [addresses, draft.mode]);
+  // Undefined follows the scan. An explicit value belongs to the user or a saved rule.
+  const from = draft.from ?? (sources.size === 1 ? [...sources.keys()][0] : '');
+  const rule = {
+    ...draft,
+    from,
+    to: draft.mode === 'protocol' && !draft.to ? (from === 'ssh' ? 'https' : 'ssh') : draft.to,
+  };
   const [message, setMessage] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState('');
@@ -262,11 +293,17 @@ export default function GitRemoteBatch({
     setMessage('');
   }
   function change(next: Partial<Rule>) {
-    setRule((r) => ({ ...r, ...next }));
+    const scopeChanged = 'root' in next || 'remote' in next || 'recursive' in next;
+    setRule((r) => ({
+      ...r,
+      ...(scopeChanged && !('from' in next) ? { from: undefined } : {}),
+      ...next,
+    }));
     setError('');
     setMessage('');
     if ('root' in next || 'recursive' in next) setRemotes([]);
-    if ('root' in next || 'remote' in next || 'recursive' in next) {
+    if (scopeChanged) {
+      setAddresses([]);
       setPanel('');
       show();
       setOverrides(new Map());
@@ -326,6 +363,7 @@ export default function GitRemoteBatch({
       setPanel('');
       historyPosition.current = { id: '', top: 0 };
       setInfo(undefined);
+      setAddresses([]);
       setRemotes([]);
       setOverrides(new Map());
       setProgress('');
@@ -341,11 +379,8 @@ export default function GitRemoteBatch({
     );
     if (match) {
       const url = match[2] ?? '';
-      const to =
-        /^(https?:\/\/[^@/\s]+\/|git@[\w.-]+:|ssh:\/\/git@[\w.:-]+\/)/.test(url) && !/[?#]/.test(url)
-          ? url.slice(0, Math.max(url.lastIndexOf('/'), url.lastIndexOf(':')) + 1)
-          : '';
-      change({ remote: match[1], mode: 'prefix', from: '', to });
+      const to = sourceValue(url, 'prefix');
+      change({ remote: match[1], mode: 'prefix', from: undefined, to });
       setMessage('已带入远端名称及可识别的目标前缀。请核对每个仓库的地址。');
     }
   });
@@ -366,6 +401,17 @@ export default function GitRemoteBatch({
       clearInterval(timer);
     };
   }, [running]);
+  async function scanProjects(tick: number, root: string) {
+    setBusy('scan');
+    const data = await request<Result>('scan', { root, remote: rule.remote, recursive: rule.recursive });
+    if (tick !== generation.current) return;
+    setRule((r) => (r.from === '' ? { ...r, from: undefined } : r));
+    setAddresses(data.rows.flatMap((row) => (row.old && !row.reason ? [row.old] : [])));
+    setOverrides(new Map());
+    setHistory(false);
+    setPanel('');
+    show(data, false);
+  }
   function manage(action: string, input?: unknown) {
     void run(action, async (tick) => {
       let newRoot;
@@ -375,7 +421,11 @@ export default function GitRemoteBatch({
         newRoot = await request<string>(action, { path });
       } else await request(action, input);
       if (tick !== generation.current) return;
-      if (action.endsWith('root')) setRemotes([]);
+      if (action.endsWith('root')) {
+        setRemotes([]);
+        setAddresses([]);
+        setRule((r) => ({ ...r, from: undefined }));
+      }
       if (action === 'targets') setPanel('');
       if (!action.endsWith('rule')) {
         show();
@@ -384,6 +434,7 @@ export default function GitRemoteBatch({
       if (action === 'delete-rule' && rule.name === (input as Rule).name)
         change({ ...empty, root: rule.root });
       await load(tick, newRoot);
+      if (newRoot && tick === generation.current) return scanProjects(tick, newRoot);
       if (tick === generation.current) setMessage(action === 'save-rule' ? '规则已保存。' : '设置已更新。');
     });
   }
@@ -451,6 +502,7 @@ export default function GitRemoteBatch({
         selected: rows.flatMap((r, index) => (usable(r) && selected.has(rowKey(r)) ? [index] : [])),
       });
       if (current !== generation.current) return;
+      setAddresses([]);
       show(batch);
       setOverrides(new Map());
       await load(current);
@@ -650,7 +702,11 @@ export default function GitRemoteBatch({
                 <select
                   title={rule.root ? rootName(rule.root) : undefined}
                   value={rule.root}
-                  onChange={(e) => change({ root: e.target.value })}
+                  onChange={(e) => {
+                    const root = e.target.value;
+                    change({ root });
+                    void run('scan', (tick) => scanProjects(tick, root));
+                  }}
                 >
                   {!info.roots.length && <option value="">尚无授权目录</option>}
                   {info.roots.map((r) => (
@@ -719,7 +775,11 @@ export default function GitRemoteBatch({
                 />{' '}
                 递归扫描
               </label>
-              <button className={btn} disabled={!rule.root} onClick={() => fetchRows('scan', rule)}>
+              <button
+                className={btn}
+                disabled={!rule.root}
+                onClick={() => void run('scan', (tick) => scanProjects(tick, rule.root))}
+              >
                 扫描项目
               </button>
             </div>
@@ -734,8 +794,9 @@ export default function GitRemoteBatch({
                     setOverrides(new Map());
                     change({
                       mode,
-                      from: mode === 'protocol' ? 'https' : '',
-                      to: mode === 'protocol' ? 'ssh' : '',
+                      from: undefined,
+                      to: '',
+                      sshUser: '',
                     });
                   }}
                 >
@@ -759,18 +820,29 @@ export default function GitRemoteBatch({
                           : rule.mode === 'host'
                             ? '主机'
                             : '地址'}
+                    {!i && sources.size > 0 && (
+                      <span className="grb-source-note">
+                        {draft.from === undefined && sources.size === 1
+                          ? ' · 自动识别'
+                          : ' · ' + sources.size + ' 项可选'}
+                      </span>
+                    )}
                     {rule.mode === 'protocol' ? (
                       <select value={rule[key]} onChange={(e) => change({ [key]: e.target.value })}>
+                        {!i && !rule.from && <option value="">选择原协议</option>}
                         {(i ? ['https', 'ssh'] : ['https', 'ssh', 'http']).map((s) => (
                           <option value={s} key={s}>
                             {s.toUpperCase()}
+                            {!i && sources.has(s) ? ' · ' + sources.get(s) + ' 个远端' : ''}
                           </option>
                         ))}
                       </select>
                     ) : (
                       <input
                         value={rule[key]}
-                        placeholder={examples[rule.mode][i]}
+                        list={!i && sources.size ? 'grb-sources' : undefined}
+                        title={rule[key]}
+                        placeholder={!i && sources.size > 1 ? '选择或输入' : examples[rule.mode][i]}
                         onChange={(e) => change({ [key]: e.target.value })}
                       />
                     )}
@@ -778,6 +850,23 @@ export default function GitRemoteBatch({
                 ))}
               </div>
             </div>
+            {rule.mode !== 'protocol' && sources.size > 0 && (
+              <datalist id="grb-sources">
+                {[...sources].map(([value, count]) => (
+                  <option key={value} value={value} label={count + ' 个远端'} />
+                ))}
+              </datalist>
+            )}
+            {rule.mode === 'protocol' && rule.to === 'ssh' && rule.from !== 'ssh' && (
+              <label>
+                SSH 用户名（可选）
+                <input
+                  value={rule.sshUser ?? ''}
+                  placeholder="留空使用 SSH 配置中的用户名"
+                  onChange={(e) => change({ sshUser: e.target.value })}
+                />
+              </label>
+            )}
             {rule.mode === 'template' && (
               <p>
                 用 {'{path}'} 保留前缀后的完整路径，{'{repo}'} 只保留最后一段仓库名。
@@ -999,20 +1088,17 @@ export default function GitRemoteBatch({
                       {r.reason && <p>{r.reason}</p>}
                       {!past && !result.undo && !result.retry && r.old && !r.push && (
                         <div className="grb-line">
-                          {rule.mode === 'prefix' && (
+                          {rule.mode !== 'protocol' && sourceValue(r.old, rule.mode) && (
                             <button
                               className="text-button"
                               disabled={locked}
-                              onClick={() =>
-                                change({
-                                  from: r.old!.slice(
-                                    0,
-                                    Math.max(r.old!.lastIndexOf('/'), r.old!.lastIndexOf(':')) + 1,
-                                  ),
-                                })
-                              }
+                              onClick={() => change({ from: sourceValue(r.old!, rule.mode) })}
                             >
-                              使用此前缀
+                              {rule.mode === 'host'
+                                ? '使用此主机'
+                                : rule.mode === 'group'
+                                  ? '使用此组织'
+                                  : '使用此前缀'}
                             </button>
                           )}
                           <details>

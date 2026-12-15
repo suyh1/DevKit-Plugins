@@ -60,6 +60,9 @@ export async function open({ directory }) {
   }
   // Older batches stored a single remote name on the batch.
   for (const batch of data.history) for (const row of batch.rows) row.remote ??= batch.remote;
+  // Keep the previous destination of saved HTTP-to-SSH conversions.
+  for (const rule of data.rules)
+    if (rule.mode === 'protocol' && rule.to === 'ssh' && rule.from !== 'ssh') rule.sshUser ??= 'git';
   const plans = new Map();
   const scanning = new Set();
   let job,

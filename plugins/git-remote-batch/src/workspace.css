@@ -64,6 +64,10 @@
 .grb-setup > .grb-line:not(.grb-save) {
   align-items: flex-end;
 }
+.grb-source-note {
+  font-size: 12px;
+  color: var(--muted);
+}
 .grb-check {
   min-height: 34px;
 }

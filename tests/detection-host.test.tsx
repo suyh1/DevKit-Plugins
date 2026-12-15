@@ -41,6 +41,10 @@ describe('总览匹配清单', () => {
       const input = 'git remote set-url ' + remote + ' git@new.example.com:group/demo.git';
       expect(detectTools(input)[0]).toMatchObject({id:'git-remote-batch',workspaceInput:input});
     }
+    for (const url of ['ci.bot@forge.example:org/api', 'ssh://ops@forge.example:2222/org/api']) {
+      const input = 'git remote set-url mirror ' + url;
+      expect(detectTools(input)[0]).toMatchObject({id:'git-remote-batch',workspaceInput:input});
+    }
     for (const text of ['批量修改 Git 地址','GitLab 迁移','更换 origin','git remote set-url'])
       expect(detectTools(text)[0]).toMatchObject({id:'git-remote-batch'});
     expect(detectTools('git status').map(s=>s.id)).not.toContain('git-remote-batch');

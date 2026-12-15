@@ -279,3 +279,35 @@ test('automatic discovery updates selected remotes independently across mixed re
   assert.equal(url('web', 'team.mirror'), from + 'mirror.git');
   assert.equal(url('web', 'origin'), to + 'web.git');
 });
+
+test('host migration and undo preserve individual SSH accounts across Git remotes', async (t) => {
+  const { services, install, sessionDir } = await setup(t);
+  await install(id);
+  const call = async (action, input) => (await services.desktop(id, action, input)).data;
+  const projects = path.join(sessionDir, 'ssh-remotes');
+  await mkdir(projects);
+  const git = (...args) => execFileSync('git', ['-C', projects, ...args], { encoding: 'utf8' }).trim();
+  git('init', '-q');
+  const urls = {
+    gitea: 'developer@192.0.2.15:team/orders.git',
+    mirror: 'ssh://release.bot@192.0.2.15/team/mirror.git',
+    secondary: '192.0.2.15:team/other',
+  };
+  for (const [remote, url] of Object.entries(urls)) git('remote', 'add', remote, url);
+  git('remote', 'add', 'hidden', 'ssh://developer:secret-token@192.0.2.15/team/private');
+  const root = await call('add-root', { path: projects });
+  const scan = await call('scan', { root });
+  assert.equal(scan.rows.filter((row) => row.old).length, 3);
+  assert.ok(!JSON.stringify(scan).includes('secret-token'));
+  const plan = await call('preview', { root, mode: 'host', from: '192.0.2.15', to: 'new.example' });
+  assert.ok(!JSON.stringify(plan).includes('secret-token'));
+  const selected = plan.rows.flatMap((row, i) => row.reason ? [] : [i]);
+  assert.equal(selected.length, 3);
+  const batch = await call('apply', { id: plan.id, selected });
+  assert.equal(batch.done, 3);
+  for (const [remote, url] of Object.entries(urls))
+    assert.equal(git('remote', 'get-url', remote), url.replace('192.0.2.15', 'new.example'));
+  const undo = await call('undo-preview', { id: batch.id });
+  assert.equal((await call('undo', { id: undo.id, selected: [0, 1, 2] })).done, 3);
+  for (const [remote, url] of Object.entries(urls)) assert.equal(git('remote', 'get-url', remote), url);
+});

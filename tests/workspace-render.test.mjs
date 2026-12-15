@@ -151,6 +151,7 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
   assert.equal(calls.at(-1).input.remote, '');
   assert.equal(find('datalist option').textContent, '研发/main');
   assert.equal(container.querySelectorAll('article').length, 30);
+  assert.equal(find('.grb-pair input').value, 'https://old.example/team/');
   await click(button('使用此前缀'));
   await fill(find('.grb-pair label:last-child input'), 'https://new.example/');
   await fill(find('[aria-label="目标地址 local-copy · team.mirror"]'), 'https://new.example/custom.git');
@@ -226,4 +227,49 @@ test('batch Git history returns to the same batch and restores focus after openi
     assert.equal(container.querySelector('.grb-history').scrollTop, scroll);
     assert.equal(document.activeElement, container.querySelector(selector));
   }
+});
+
+test('batch Git scan derives sources by mode and leaves ambiguous choices to the user', async t => {
+  const info = { roots: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], rules: [], targets: [], history: [] };
+  const urls = ['ops@one.example:team/a.git', 'ssh://dev@one.example/team/b.git', 'mirror@two.example:other/c.git'];
+  let input;
+  const { container } = await mountWorkspace(t, 'git-remote-batch', {}, {
+    'devkit:v1/operations': { opsRequest: async (_, action, options) => {
+      if (action === 'get') return info;
+      input = options;
+      const addresses = options.root === 'a' ? urls.slice(0, 2) : urls;
+      return { rows: addresses.map((old, i) => ({ old, relative: 'project-' + i, remote: 'remote-' + i })) };
+    } },
+  });
+  const find = selector => container.querySelector(selector);
+  const button = label => [...container.querySelectorAll('button')].find(el => el.textContent.trim() === label);
+  const click = el => act(async () => el.click());
+  const change = (selector, value) => act(async () => {
+    const field = find(selector);
+    field.value = value;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  const mode = value => change('.grb-mapping select', value);
+  const source = () => find('.grb-pair label:first-child :is(input,select)').value;
+  await until(() => button('扫描项目'));
+  await click(button('扫描项目'));
+  assert.equal(source(), '');
+  assert.deepEqual([...container.querySelectorAll('#grb-sources option')].map(o => o.value),
+    ['ops@one.example:team/', 'ssh://dev@one.example/team/']);
+  await mode('group');
+  assert.equal(source(), 'team');
+  await mode('protocol');
+  assert.equal(source(), 'ssh');
+  assert.equal(find('.grb-pair label:last-child select').value, 'https');
+  await mode('host');
+  assert.equal(source(), 'one.example');
+  await change('.grb-source select', 'b');
+  assert.equal(input.root, 'b');
+  assert.equal(source(), '');
+  assert.deepEqual([...container.querySelectorAll('#grb-sources option')].map(o => [o.value, o.getAttribute('label')]),
+    [['one.example', '2 个远端'], ['two.example', '1 个远端']]);
+  await click(button('使用此主机'));
+  assert.equal(source(), 'one.example');
+  await click(button('扫描项目'));
+  assert.equal(source(), 'one.example');
 });

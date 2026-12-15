@@ -8,8 +8,8 @@ const { createServer } = require('node:net');
 
 module.exports = async (window, output, installation) => {
   const root = path.join(installation, '项目 集合');
-  const from = 'https://old.example.com/team/',
-    to = 'git@new.example.com:group/';
+  const from = 'build.agent@old.example.com:team/',
+    to = 'build.agent@new.example.com:team/';
   const git = (repo, ...args) =>
     execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', windowsHide: true }).trim();
   const repos = [];
@@ -81,13 +81,23 @@ module.exports = async (window, output, installation) => {
     );
   }
   async function preview(target, readOnly = false) {
-    const field = '.grb input[placeholder^="https://old"]';
-    await wait(target, 'document.querySelector(' + JSON.stringify(field) + ')?.matches(":enabled")');
+    await wait(target, 'document.querySelector(".grb-mapping select:enabled")');
+    await run(
+      target,
+      `(() => {
+      const mode = document.querySelector('.grb-mapping select');
+      mode.value = 'host';
+      mode.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`,
+    );
+    if (readOnly) await click(target, '扫描项目');
+    await wait(target, 'document.querySelector(".grb-pair input")?.value==="old.example.com"');
+    await layout(target, readOnly ? 'batch-auto-portal' : 'batch-auto-host');
+    const field = '.grb-pair label:last-child input';
     await run(target, 'document.querySelector(' + JSON.stringify(field) + ').focus()');
-    await fill(target, field, from);
+    await fill(target, field, 'new.example.com');
     await run(target, 'new Promise(r=>requestAnimationFrame(()=>r(true)))');
     assert.ok(await run(target, 'document.activeElement.matches(' + JSON.stringify(field) + ')'));
-    await fill(target, '.grb input[placeholder^="git@new"]', to);
     await click(target, '生成预览');
     await wait(target, 'document.querySelector(".grb-footer")?.textContent.includes("32 / 32")');
     assert.equal(
@@ -128,7 +138,7 @@ module.exports = async (window, output, installation) => {
     assert.equal(await run(wc, 'document.querySelector(".grb-path").open'), false);
     assert.equal(await run(wc, 'getComputedStyle(document.querySelector(".grb select")).display'), 'flex');
     await layout(wc, 'batch-settings');
-    await click(wc, '扫描项目');
+    assert.equal(await run(wc, 'document.querySelector(".grb-pair input").value'), from + 'subgroup/');
     await wait(wc, 'document.querySelectorAll(".grb article").length===30');
     await preview(wc);
     await layout(wc, 'batch-desktop');
@@ -170,7 +180,9 @@ module.exports = async (window, output, installation) => {
     await preview(web, true);
     assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('确认修改 32 个远端') + ')')));
     await layout(web, 'batch-portal');
-    console.log('已验证 32 个项目分页、仅修改本页、撤销、窄屏共享网页预览与权限。');
+    console.log(
+      '已验证 SSH 用户名保留、原主机自动识别、32 个项目分页、仅修改本页、撤销、窄屏共享网页预览与权限。',
+    );
   } finally {
     wc.setBackgroundThrottling(throttled);
     browser?.destroy();
