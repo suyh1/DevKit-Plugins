@@ -15,6 +15,44 @@ export function remoteName(value) {
   if (!supportedRemote(name)) fail('远端名称仅支持文字、数字、点、下划线、斜杠和短横线。');
   return name;
 }
+export function targetName(value) {
+  const name = remoteName(value);
+  if (
+    name &&
+    (name.includes('..') ||
+      name.endsWith('.') ||
+      name.split('/').some((part) => !part || part.startsWith('.') || part.endsWith('.lock')))
+  )
+    fail('新远端名称不符合 Git 引用命名规则。');
+  return name;
+}
+
+// A remote owns a whole refs/remotes/<name>/ namespace, including on
+// case-insensitive filesystems. Never merge two namespaces during a rename.
+export function overlaps(a, b) {
+  a = a.normalize().toLowerCase();
+  b = b.normalize().toLowerCase();
+  return a === b || a.startsWith(b + '/') || b.startsWith(a + '/');
+}
+
+export function selectionProblem(rows) {
+  const addresses = new Map();
+  const names = new Map();
+  for (const row of rows) {
+    // Existing aliases of the same URL can be renamed without changing it.
+    const changed = row.next !== row.old;
+    if (addresses.has(row.next) && (changed || addresses.get(row.next)))
+      return '多个远端指向同一地址，请取消重复勾选或单独设置目标。';
+    addresses.set(row.next, changed);
+    if (!row.nextRemote) continue;
+    const used = names.get(row.relative) ?? [];
+    if (used.some((name) => overlaps(name, row.nextRemote)))
+      return '同一项目内的新名称冲突，请只选一个远端或逐项设置不同名称。';
+    used.push(row.nextRemote);
+    names.set(row.relative, used);
+  }
+  return '';
+}
 function host(value) {
   const parts = /^([a-zA-Z0-9][a-zA-Z0-9._-]*)(?::([1-9]\d{0,4}))?$/.exec(value);
   if (!parts || +parts[2] > 65535 || parts[1].includes('..')) fail('请检查主机名与端口。');
@@ -57,9 +95,15 @@ export const prefix = (value) => parse(field(value), true).full;
 export function ruleOf(input) {
   const mode = input.mode,
     remote = remoteName(input.remote);
+  const rule = {
+    mode,
+    remote,
+    recursive: input.recursive === true,
+    nextRemote: targetName(input.nextRemote),
+  };
+  if (mode === 'rename') return { ...rule, from: '', to: '' };
   let from = field(input.from),
     to = field(input.to);
-  const rule = { mode, remote, recursive: input.recursive === true };
   switch (mode) {
     case 'prefix':
       from = prefix(from);
@@ -92,6 +136,7 @@ export function ruleOf(input) {
   return { ...rule, from, to };
 }
 export function replace(old, { mode, from, to, sshUser }) {
+  if (mode === 'rename') return old;
   const { path, server, base, scheme, separator, protocol } = parse(old);
   if (mode === 'host' && server === from) {
     if (separator.startsWith(':') && to.includes(':')) fail('简写 SSH 地址不能指定端口，请用地址前缀替换。');

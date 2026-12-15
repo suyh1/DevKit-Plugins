@@ -572,8 +572,8 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
       return { suggestions: [...matches.values()] };
     }
   }
-  if (/^(?:批量修改\s*git\s*(?:远端(?:仓库|地址)?|地址)|更换\s*origin|gitlab\s*迁移|git\s+remote\s+set-url(?:\s+.*)?)$/i.test(text))
-    rules.paste('git-remote-batch', '预览多个项目的远端地址修改', text);
+  if (/^(?:批量修改\s*git\s*(?:远端(?:仓库|地址)?|地址)|更换\s*origin|gitlab\s*迁移|(?:批量)?(?:修改\s*git\s*远端名称|git\s*远端改名)|git\s+remote\s+(?:set-url|rename)(?:\s+.*)?)$/i.test(text))
+    rules.paste('git-remote-batch', '预览多个项目的远端改名或地址修改', text);
   const gitCommand = /^git\s+(status|diff|add|restore|reset|commit|log|show|branch|switch|tag|fetch|pull|push|stash|clone|merge)(?:\s|$)/i.exec(text);
   if (gitCommand || /^(?:diff --git |On branch [^\n]+\r?\n|commit [a-f\d]{40}(?:\s|$))/i.test(text)) {
     const command = gitCommand?.[1].toLowerCase();

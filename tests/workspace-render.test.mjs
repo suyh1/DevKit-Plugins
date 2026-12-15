@@ -273,3 +273,67 @@ test('batch Git scan derives sources by mode and leaves ambiguous choices to the
   await click(button('扫描项目'));
   assert.equal(source(), 'one.example');
 });
+
+test('git remote rename pre-fills both names without starting a scan or modification', async t => {
+  let receive;
+  const calls = [];
+  const { container } = await mountWorkspace(t, 'git-remote-batch', {}, {
+    'devkit:v1/useInputSeed': { useInputSeed(active, seed, apply) { if (active) receive = apply; } },
+    'devkit:v1/operations': { opsRequest: async (_, action) => {
+      calls.push(action);
+      return { roots: [{ id: 'root', name: 'repos' }], rules: [], targets: [], history: [] };
+    } },
+  });
+  await until(() => receive);
+  await act(async () => receive('git remote rename gitea team/main'));
+  assert.equal(container.querySelector('.grb-mapping select').value, 'rename');
+  assert.equal(container.querySelector('[list="grb-remotes"]').value, 'gitea');
+  assert.equal(container.querySelector('[aria-label="新远端名称"]').value, 'team/main');
+  assert.deepEqual(calls, ['get']);
+});
+
+test('batch Git rename supports per-remote names and blocks selected conflicts within one repository', async t => {
+  const info = { roots: [{ id: 'root', name: 'repos' }], rules: [], targets: [], history: [] };
+  const rows = ['one', 'two'].map(remote => ({ relative: 'same', remote, old: 'team@source:group/repo.git' }));
+  let input;
+  const { container } = await mountWorkspace(t, 'git-remote-batch', {}, {
+    'devkit:v1/operations': { opsRequest: async (_, action, options) => {
+      if (action === 'get') return info;
+      if (action === 'scan') return { rows };
+      assert.equal(action, 'preview');
+      input = options;
+      return { id: 'plan', root: 'root', rows: rows.map(row => ({
+        ...row, next: row.old, nextRemote: input.overrides.find(o => o.remote === row.remote)?.nextRemote || input.nextRemote,
+      })) };
+    } },
+  });
+  const find = selector => container.querySelector(selector);
+  const button = label => [...container.querySelectorAll('button')].find(el => el.textContent.trim() === label);
+  const click = el => act(async () => el.click());
+  const fill = (selector, value) => act(async () => {
+    const el = find(selector);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await until(() => button('扫描项目'));
+  await click(button('扫描项目'));
+  await fill('[aria-label="新远端名称"]', 'central');
+  await click(button('仅修改远端名称'));
+  assert.equal(find('.grb-pair'), null);
+  await click(button('生成预览'));
+  assert.equal(input.mode, 'rename');
+  assert.equal(input.nextRemote, 'central');
+  assert.match(find('.grb-remote').textContent, /one → central/);
+  assert.match(find('[role=alert]').textContent, /名称冲突/);
+  assert.equal(button('确认修改 2 个远端').disabled, true);
+  await click(find('article input[type=checkbox]'));
+  assert.equal(button('确认修改 1 个远端').disabled, false);
+  await fill('[aria-label="新远端名称 same · one"]', 'backup');
+  assert.match(find('.grb-pending').textContent, /backup/);
+  assert.equal(button('确认修改 1 个远端'), undefined);
+  await click(button('重新生成预览'));
+  assert.deepEqual(input.overrides, [{ relative: 'same', remote: 'one', nextRemote: 'backup' }]);
+  assert.equal(button('确认修改 2 个远端').disabled, false);
+  assert.equal(find('.grb-next'), null);
+  assert.match(find('.grb-remote').textContent, /one → backup/);
+});

@@ -112,6 +112,18 @@ test('signed service checks scopes, selection, history, stale previews, undo, re
   assert.equal((await desktop('get')).rules.length, 1);
   assert.equal((await guest('get', {})).rules.length, 0);
   await assert.rejects(guest('add-root', { path: sessionDir }, { modify: true }), { status: 403 });
+  const rename = { root, remote: 'upstream', mode: 'rename', nextRemote: 'mirror', recursive: true };
+  const blocked = await guest('preview', rename);
+  assert.ok(blocked.rows.every((r) => r.reason));
+  await desktop('targets', { targets: ['https://up.example/'] });
+  const permitted = await guest('preview', rename);
+  const renameCmd = { id: permitted.id, selected: ['web'] };
+  await assert.rejects(guest('apply', renameCmd), { status: 403 });
+  const renamed = await guest('apply', renameCmd, { modify: true });
+  assert.equal(renamed.done, 1);
+  const restore = await guest('undo-preview', { id: renamed.id });
+  assert.equal((await guest('undo', { id: restore.id, selected: ['web'] }, { undo: true })).done, 1);
+  await desktop('targets', { targets: [] });
   const denied = await guest('preview', rule);
   assert.ok(denied.rows.every((r) => r.reason));
   assert.ok(!JSON.stringify(denied).includes('secret-token'));
@@ -301,7 +313,7 @@ test('host migration and undo preserve individual SSH accounts across Git remote
   assert.ok(!JSON.stringify(scan).includes('secret-token'));
   const plan = await call('preview', { root, mode: 'host', from: '192.0.2.15', to: 'new.example' });
   assert.ok(!JSON.stringify(plan).includes('secret-token'));
-  const selected = plan.rows.flatMap((row, i) => row.reason ? [] : [i]);
+  const selected = plan.rows.flatMap((row, i) => (row.reason ? [] : [i]));
   assert.equal(selected.length, 3);
   const batch = await call('apply', { id: plan.id, selected });
   assert.equal(batch.done, 3);
@@ -310,4 +322,130 @@ test('host migration and undo preserve individual SSH accounts across Git remote
   const undo = await call('undo-preview', { id: batch.id });
   assert.equal((await call('undo', { id: undo.id, selected: [0, 1, 2] })).done, 3);
   for (const [remote, url] of Object.entries(urls)) assert.equal(git('remote', 'get-url', remote), url);
+});
+
+test('remote rename follows upstream refs, handles conflicts and reverses both changes', async (t) => {
+  const { services, store, install, sessionDir, directory } = await setup(t);
+  await install(id);
+  const call = async (action, input) => (await services.desktop(id, action, input)).data;
+  const projects = path.join(sessionDir, 'rename');
+  await mkdir(projects);
+  const git = (...args) =>
+    execFileSync('git', ['-C', projects, ...args], { encoding: 'utf8', windowsHide: true }).trim();
+  git('init', '-q', '-b', 'main');
+  git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    '-c',
+    'commit.gpgsign=false',
+    'commit',
+    '--allow-empty',
+    '-qm',
+    'init',
+  );
+  const url = 'developer@old.example:team/orders.git';
+  git('remote', 'add', 'gitea', url);
+  git('remote', 'add', 'other', url);
+  git('update-ref', 'refs/remotes/gitea/main', 'HEAD');
+  git('symbolic-ref', 'refs/remotes/gitea/HEAD', 'refs/remotes/gitea/main');
+  git('branch', '--set-upstream-to=gitea/main');
+  git('config', 'branch.main.pushRemote', 'gitea');
+  git('config', 'remote.pushDefault', 'gitea');
+  const head = git('rev-parse', 'HEAD');
+  const check = (name, target) => {
+    assert.equal(git('remote', 'get-url', name), target);
+    assert.equal(git('remote', 'get-url', 'other'), url);
+    assert.equal(git('config', 'branch.main.remote'), name);
+    assert.equal(git('config', 'branch.main.pushRemote'), name);
+    assert.equal(git('config', 'remote.pushDefault'), name);
+    assert.equal(git('config', 'remote.' + name + '.fetch'), '+refs/heads/*:refs/remotes/' + name + '/*');
+    assert.equal(git('rev-parse', '--symbolic-full-name', '@{upstream}'), 'refs/remotes/' + name + '/main');
+    assert.equal(git('symbolic-ref', 'refs/remotes/' + name + '/HEAD'), 'refs/remotes/' + name + '/main');
+    assert.equal(git('rev-parse', '@{upstream}'), head);
+    assert.equal(git('rev-parse', 'HEAD'), head);
+  };
+  const root = await call('add-root', { path: projects });
+  const input = { root, remote: 'gitea', mode: 'rename', nextRemote: 'gitlab' };
+  const preview = (patch) => call('preview', { ...input, ...patch });
+  const apply = (plan, selected = [0]) => call('apply', { id: plan.id, selected });
+  const undo = async (batch) => {
+    const plan = await call('undo-preview', { id: batch.id });
+    assert.equal(plan.rows[0].remote, 'gitlab');
+    assert.equal(plan.rows[0].nextRemote, 'gitea');
+    assert.equal((await call('undo', { id: plan.id, selected: [0] })).done, 1);
+    check('gitea', url);
+  };
+  await call('save-rule', { ...input, name: '改名' });
+  assert.equal((await call('get')).rules[0].nextRemote, 'gitlab');
+  await assert.rejects(preview({ nextRemote: 'bad..name' }), /名称/);
+  assert.match((await preview({ nextRemote: 'other' })).rows[0].reason, /冲突/);
+  assert.match((await preview({ nextRemote: 'gitea' })).rows[0].reason, /无需修改/);
+  const both = await preview({ remote: '' });
+  await assert.rejects(apply(both, [0, 1]), /名称冲突/);
+  const stale = await preview();
+  git('remote', 'add', 'gitlab', 'https://occupied.example/team/repo');
+  assert.equal((await apply(stale)).done, 0);
+  assert.equal(git('remote', 'get-url', 'gitlab'), 'https://occupied.example/team/repo');
+  git('remote', 'remove', 'gitlab');
+  check('gitea', url);
+  const one = await preview({
+    remote: '',
+    nextRemote: '',
+    overrides: [{ relative: '.', remote: 'gitea', nextRemote: 'gitlab' }],
+  });
+  const index = one.rows.findIndex((r) => r.remote === 'gitea');
+  assert.equal(one.rows[index].next, url);
+  const first = await apply(one, [index]);
+  assert.equal(first.done, 1, JSON.stringify(first.rows));
+  check('gitlab', url);
+  await undo(first);
+  const change = { mode: 'host', from: 'old.example', to: 'new.example' };
+  const lock = path.join(projects, '.git/config.lock');
+  const second = await preview(change);
+  await writeFile(lock, 'busy');
+  const failed = await apply(second);
+  assert.equal(failed.done, 0);
+  await rm(lock);
+  check('gitea', url);
+  const retry = await call('retry-preview', { id: failed.id });
+  const done = await apply(retry);
+  assert.equal(done.done, 1, JSON.stringify(done.rows));
+  check('gitlab', url.replace('old.', 'new.'));
+  await undo(done);
+  const last = await apply(await preview());
+  await services.close();
+  const file = path.join(directory, 'sharing/git-remote-batch.json');
+  const journal = JSON.parse(await readFile(file, 'utf8'));
+  journal.history[0].rows[0].state = 'pending';
+  await writeFile(file, JSON.stringify(journal));
+  const restarted = createPluginServices({ plugins: store, directory });
+  t.after(() => restarted.close());
+  const recovered = (await restarted.desktop(id, 'history', { id: last.id })).data;
+  assert.equal(recovered.done, 1);
+  assert.equal(recovered.rows[0].nextRemote, 'gitlab');
+});
+
+test('an interrupted combined change rolls the remote name back before publishing URLs', async (t) => {
+  const { checkRoot, scan, writeRemotes } =
+    await import('../../plugins/git-remote-batch/service/repositories.mjs');
+  const project = await mkdtemp(path.join(tmpdir(), 'devkit-rename-rollback-'));
+  t.after(() => rm(project, { recursive: true, force: true, maxRetries: 3 }));
+  const git = (...args) => execFileSync('git', ['-C', project, ...args], { encoding: 'utf8' }).trim();
+  git('init', '-q');
+  git('remote', 'add', 'old', 'https://old.example/app.git');
+  const root = await checkRoot(project);
+  const { rows } = await scan(root, {}, () => {});
+  const row = { ...rows[0], nextRemote: 'new', next: 'https://new.example/app.git' };
+  let checks = 0;
+  await assert.rejects(
+    writeRemotes(root, [row], () => {
+      if (++checks === 2) throw Object.assign(Error('revoked'), { status: 403 });
+    }),
+    { status: 403 },
+  );
+  assert.equal(checks, 2);
+  assert.equal(git('remote'), 'old');
+  assert.equal(git('remote', 'get-url', 'old'), row.old);
 });

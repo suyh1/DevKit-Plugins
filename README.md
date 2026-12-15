@@ -112,7 +112,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 - **Git workbench** · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)<br>
   Inspect history and diffs, review changes and manage repositories with the granted access.
 - **Batch Git remote editor** · [git-remote-batch-1.1.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-18bb9c48165a/git-remote-batch-1.1.2.devkit-plugin)<br>
-  Scan approved project folders, preview Git remote changes, save rules and undo batches.
+  Scan approved project folders, preview and change Git remote names and URLs, save rules and undo batches.
 - **Todo lists** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
 - **Whiteboard** · [whiteboard-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/whiteboard-1.3.0.devkit-plugin)<br>

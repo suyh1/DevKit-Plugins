@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { allowed, parse, ruleOf, replace } from './service/rules.mjs';
+import { allowed, parse, ruleOf, replace, selectionProblem } from './service/rules.mjs';
 
 const old = 'https://old.example/team/sub/Api.git';
 const apply = (mode, from, to, url = old) => replace(url, ruleOf({ mode, from, to, remote: 'origin' }));
@@ -81,4 +81,15 @@ it('uses the chosen login or the SSH configuration when converting from HTTP', (
   expect(convert('git')).toBe('git@old.example:team/sub/Api.git');
   expect(convert('dev-ops')).toBe('dev-ops@old.example:team/sub/Api.git');
   expect(() => convert('user:password')).toThrow();
+});
+
+it('checks remote names and reference collisions per repository', () => {
+  for (const nextRemote of ['--help', '../other', 'a/hidden.lock', 'a/.private', 'a//b', 'a.', 'a b'])
+    expect(() => ruleOf({ mode: 'rename', nextRemote })).toThrow();
+  const rule = ruleOf({ mode: 'rename', nextRemote: '研发/primary' });
+  expect(replace(old, rule)).toBe(old);
+  const row = { relative: 'project', nextRemote: 'mirror', old, next: old };
+  expect(selectionProblem([row, { ...row, relative: 'copy' }])).toBe('');
+  expect(selectionProblem([row, { ...row, nextRemote: 'MIRROR/team' }])).toMatch(/冲突/);
+  expect(selectionProblem([row, { ...row, nextRemote: 'other' }])).toBe('');
 });

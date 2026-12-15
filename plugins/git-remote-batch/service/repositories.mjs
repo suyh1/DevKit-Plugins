@@ -3,11 +3,16 @@ import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { access, lstat, open, readFile, readdir, realpath, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { fail, parse, supportedRemote } from './rules.mjs';
+import { fail, parse, supportedRemote, overlaps, targetName } from './rules.mjs';
 
 const execute = promisify(execFile);
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
-Object.assign(env, { GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' });
+Object.assign(env, {
+  GIT_TERMINAL_PROMPT: '0',
+  GIT_OPTIONAL_LOCKS: '0',
+  GIT_NO_LAZY_FETCH: '1',
+  LC_ALL: 'C',
+});
 let binary;
 export async function gitReady() {
   if (binary) return;
@@ -113,9 +118,10 @@ async function readRemotes(root, relative) {
     const key = split < 0 ? entry : entry.slice(0, split);
     const dot = key.lastIndexOf('.');
     const name = key.slice('remote.'.length, dot);
-    if (!remotes.has(name)) remotes.set(name, { urls: [], push: [] });
+    if (!remotes.has(name)) remotes.set(name, { urls: [], push: [], fetch: [] });
     const value = split < 0 ? '' : entry.slice(split + 1);
     if (key.slice(dot + 1) === 'url') remotes.get(name).urls.push(value);
+    if (key.slice(dot + 1) === 'fetch') remotes.get(name).fetch.push(value);
     if (key.slice(dot + 1) === 'pushurl') remotes.get(name).push.push(value);
   }
   return { folder, repo: info.repo, hash: info.hash, remotes };
@@ -170,8 +176,13 @@ async function inspectRemote({ folder, repo, hash, remotes }, remote) {
   }
   return { repo, hash, old };
 }
-export async function inspect(root, relative, remote) {
-  return inspectRemote(await readRemotes(root, relative), remote);
+export async function inspect(root, relative, remote, alternate) {
+  const info = await readRemotes(root, relative);
+  if (alternate && info.remotes.has(alternate)) {
+    if (info.remotes.has(remote)) fail('新旧远端同时存在，请核对名称。');
+    remote = alternate;
+  }
+  return { ...(await inspectRemote(info, remote)), remote };
 }
 export function reason(error) {
   return error.display
@@ -260,9 +271,167 @@ export async function scan(root, rule, authorize) {
   return { rows, ignored, skipped, remotes: [...remotes] };
 }
 
+// Ask Git to move remote-tracking refs, symbolic HEAD, fetch refspecs and
+// upstream configuration together. No repository hook is needed for this.
+async function renameState(info) {
+  const names = new Set([...info.remotes.keys(), ...lines(await git(info.folder, ['remote']))]);
+  const refs = lines(
+    await git(info.folder, [
+      'for-each-ref',
+      '--format=%(refname:strip=2) %(objectname) %(symref)',
+      'refs/remotes/',
+    ]),
+  );
+  const tracking = values(
+    await git(
+      info.folder,
+      ['config', '-z', '--get-regexp', '^(branch\\..*\\.(remote|pushremote)|remote\\.pushdefault)$'],
+      true,
+    ),
+  );
+  return { names, refs, tracking };
+}
+const lines = (s) => s.split(/\r?\n/).filter(Boolean);
+
+function checkRename({ names, refs, tracking }, { remote, nextRemote }) {
+  targetName(remote);
+  if (!names.has(remote)) fail('原远端已不存在，请重新预览。');
+  for (const name of names) {
+    if (overlaps(name, nextRemote)) fail('新远端名称已存在或与现有名称冲突，请另选名称。');
+    if (name !== remote && overlaps(name, remote)) fail('原远端与其他远端共用跟踪分支路径，请单独核对。');
+  }
+  if (refs.some((ref) => overlaps(ref.split(' ')[0], nextRemote)))
+    fail('新名称下已有远端跟踪分支，请另选名称。');
+  if (tracking.some((entry) => entry.endsWith('\n' + nextRemote)))
+    fail('已有分支或推送配置使用该名称，请先核对。');
+}
+
+export async function checkRenames(root, rows, authorize) {
+  const changes = rows.filter((row) => row.nextRemote && !row.reason);
+  for (const [relative, group] of Map.groupBy(changes, (row) => row.relative)) {
+    authorize();
+    try {
+      const info = await readRemotes(root, relative);
+      const state = await renameState(info);
+      for (const row of group) {
+        try {
+          if (row.repo !== info.repo || row.hash !== info.hash) fail('配置已变化，请重新预览。');
+          checkRename(state, row);
+        } catch (error) {
+          row.reason = reason(error);
+        }
+      }
+    } catch (error) {
+      for (const row of group) row.reason = reason(error);
+    }
+  }
+}
+
+async function renameRemote(info, from, to) {
+  await git(info.folder, [
+    '-c',
+    'core.hooksPath=' + path.join(info.folder, '.git', 'config'),
+    '-c',
+    'core.fsmonitor=false',
+    'remote',
+    'rename',
+    '--',
+    from,
+    to,
+  ]);
+}
+
+function verifyTracking(before, after, from, to) {
+  const refs = new Set(after.refs);
+  const tracking = new Set(after.tracking);
+  for (const ref of before.refs) {
+    if (!ref.startsWith(from + '/')) continue;
+    const moved = (to + ref.slice(from.length)).replace(
+      ' refs/remotes/' + from + '/',
+      ' refs/remotes/' + to + '/',
+    );
+    if (!refs.has(moved) || (from !== to && refs.has(ref))) fail('远端跟踪分支未完整迁移。');
+  }
+  for (const entry of before.tracking) {
+    if (entry.endsWith('\n' + from) && !tracking.has(entry.slice(0, -from.length) + to))
+      fail('分支的上游或推送设置未完整迁移。');
+  }
+}
+
+export async function writeRemotes(root, rows, authorize) {
+  const changes = rows.filter((row) => row.nextRemote);
+  if (!changes.length) return writeAddresses(root, rows, authorize);
+  const { relative, repo, hash } = rows[0];
+  let current = await readRemotes(root, relative);
+  if (current.repo !== repo || current.hash !== hash) fail('预览后配置已变更，请重新预览。');
+  const before = await renameState(current);
+  for (const row of rows) {
+    const checked = await inspectRemote(current, row.remote);
+    if (checked.old !== row.old || checked.reason || row.hash !== hash || row.repo !== repo)
+      fail('预览后配置已变更，请重新预览。');
+    if (row.nextRemote) checkRename(before, row);
+  }
+  const completed = [];
+  try {
+    for (const row of changes) {
+      const latest = await configInfo(root, relative);
+      if (latest.repo !== repo || latest.hash !== current.hash) fail('配置已变化，请重新预览。');
+      if (await stat(latest.file + '.lock')) fail('配置已锁定，请稍后重试。');
+      authorize();
+      const fetch = current.remotes
+        .get(row.remote)
+        .fetch.map((spec) =>
+          spec.replace(':refs/remotes/' + row.remote + '/', ':refs/remotes/' + row.nextRemote + '/'),
+        );
+      await renameRemote(current, row.remote, row.nextRemote);
+      completed.push(row);
+      current = await readRemotes(root, relative);
+      if (current.repo !== repo || current.remotes.has(row.remote)) fail('远端改名后核验失败。');
+      if (JSON.stringify(current.remotes.get(row.nextRemote)?.fetch) !== JSON.stringify(fetch))
+        fail('远端跟踪分支的拉取规则未完整迁移。');
+      const renamed = await inspectRemote(current, row.nextRemote);
+      if (renamed.old !== row.old || renamed.reason) fail('远端改名后地址不一致。');
+      verifyTracking(before, await renameState(current), row.remote, row.nextRemote);
+    }
+    const updates = rows
+      .filter((row) => row.old !== row.next)
+      .map((row) => ({
+        ...row,
+        remote: row.nextRemote ?? row.remote,
+        hash: current.hash,
+      }));
+    if (updates.length) await writeAddresses(root, updates, authorize);
+  } catch (error) {
+    // Git acquires its own config locks. Reverse completed renames only if
+    // nothing else changed and the URL transaction hasn't been published.
+    if (error.replaced) throw error;
+    try {
+      for (const row of completed.reverse()) {
+        const latest = await readRemotes(root, relative);
+        if (latest.repo !== repo || latest.hash !== current.hash || latest.remotes.has(row.remote))
+          throw error;
+        await renameRemote(latest, row.nextRemote, row.remote);
+        current = await readRemotes(root, relative);
+      }
+      const restored = await readRemotes(root, relative);
+      if (restored.repo !== repo || restored.hash !== current.hash) throw error;
+      const after = await renameState(restored);
+      for (const row of changes) {
+        if (!restored.remotes.has(row.remote) || restored.remotes.has(row.nextRemote)) throw error;
+        verifyTracking(before, after, row.remote, row.remote);
+      }
+    } catch {
+      error.replaced = true;
+      error.display = true;
+      error.message = '改名未完整完成，请核对远端名称、地址和分支跟踪设置。';
+    }
+    throw error;
+  }
+}
+
 // Hold Git's config.lock while Git edits the private copy, then publish
 // atomically only if the exact previewed repository and config still match.
-export async function writeRemotes(root, rows, authorize) {
+async function writeAddresses(root, rows, authorize) {
   const [first] = rows;
   const current = await readRemotes(root, first.relative);
   for (const row of rows) {

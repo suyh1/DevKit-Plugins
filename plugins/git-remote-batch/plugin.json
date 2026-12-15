@@ -8,7 +8,7 @@
   "category": "task.manage",
   "domains": ["code", "collaboration"],
   "primaryEntry": "workspaces/git-remote-batch",
-  "outcome": "批量更新并撤销项目的 Git 远端地址",
+  "outcome": "批量更新 Git 远端名称和地址，支持按批撤销",
   "icon": "code",
   "kind": "workspace",
   "capability": "workspace-ui-v1",
@@ -16,19 +16,19 @@
   "service": {},
   "styles": true,
   "components": ["GitRemoteBatch"],
-  "description": "扫描授权目录内的 Git 仓库，核对新旧地址后批量修改，支持保存规则和按批撤销。",
-  "descriptionEn": "Scan approved project folders, preview Git remote changes, save rules and undo batches.",
+  "description": "扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。",
+  "descriptionEn": "Scan approved project folders, preview and change Git remote names and URLs, save rules and undo batches.",
   "entry": "共享栏目 → Git 远端仓库统一修改",
   "entryEn": "Shared workspaces → Batch Git remote editor",
-  "input": "主机目录、地址替换规则和可选的远端名称",
-  "inputEn": "Host folder, address mapping and optional remote name",
+  "input": "项目目录、远端名称或地址替换规则",
+  "inputEn": "Host folder, remote rename or URL mapping",
   "output": "逐远端预览、修改结果和可撤销的历史记录",
   "outputEn": "Per-remote previews, results and undo history",
   "permissions": [
     {
       "id": "modify",
-      "label": "修改远端地址",
-      "detail": "在授权目录内改为管理员允许的目标地址，并管理个人规则。",
+      "label": "修改远端名称和地址",
+      "detail": "在授权目录内修改远端名称和地址，同步分支跟踪设置，并管理个人规则。目标地址需在允许范围内。",
       "risk": "write"
     },
     { "id": "undo", "label": "撤销远端修改", "detail": "在授权范围内恢复自己的批量修改。", "risk": "write" }
@@ -42,24 +42,27 @@
       "name": "Git 远端仓库统一修改",
       "icon": "GitBranch",
       "badge": "共享",
-      "hint": "预览、替换与撤销远端地址",
-      "description": "扫描项目目录，批量调整 Git 服务器、组织路径和协议。",
-      "english": "Preview and update Git remote URLs in approved folders",
+      "hint": "预览、修改与撤销远端名称和地址",
+      "description": "扫描项目目录，批量修改 Git 远端名称、服务器、组织路径和协议。",
+      "english": "Preview and update Git remote names and URLs in approved folders",
       "commands": [
         "Git 远端仓库统一修改",
         "批量修改 Git 远端",
         "批量修改 Git 地址",
         "更换 origin",
         "GitLab 迁移",
-        "git remote set-url"
+        "git remote set-url",
+        "批量修改 Git 远端名称",
+        "git remote rename"
       ],
-      "examples": ["将多个仓库的 HTTPS 地址换成 SSH", "批量变更 Git 服务器地址"],
+      "examples": ["git remote rename gitea gitlab", "将多个仓库的 HTTPS 地址换成 SSH", "批量变更 Git 服务器地址"],
       "readLabel": "授权项目的远端地址与个人修改记录",
       "guide": {
         "id": "git-remote-batch",
-        "tagline": "迁移 Git 服务器后批量更新项目地址",
-        "summary": "只改共享主机上已有仓库的远端配置，不联网、不搬迁代码。没有独立推送地址时，推送将跟随新地址。",
+        "tagline": "批量更改本地 Git 远端名称和地址",
+        "summary": "改名会同步更新本地分支跟踪关系，不改服务器上的仓库名，不推送代码。",
         "scenarios": [
+          "只把 gitea 改为 gitlab，或同时更换主机地址。",
           "统一修改 GitLab 域名、组织路径或切换到 SSH。",
           "在历史中恢复选错组织的项目，保留其他仓库的新地址。"
         ],
@@ -77,11 +80,12 @@
         "prerequisites": ["主机安装 Git 2.30 或更高版本。桌面管理员添加目录和访客允许的目标前缀。"],
         "steps": [
           { "title": "扫描", "detail": "选择目录自动扫描，已选目录可点「扫描项目」刷新。默认读取各项目的全部远端。" },
-          { "title": "预览", "detail": "切换到「域名或 IP 替换」，核对自动识别的原主机或从多项中选择。填写新主机，预览每个远端的 SSH 用户名和仓库路径。" },
+          { "title": "改名", "detail": "在新远端名称中填写目标名称，留空保留原名。仅改名时在修改方式中选「仅修改远端名称」。" },
+          { "title": "预览", "detail": "更换服务器时选「域名或 IP 替换」，核对自动识别的原主机并填写新主机。生成预览，逐项核对名称和地址。" },
           { "title": "确认", "detail": "勾选后确认修改，可在历史中预览撤销。" }
         ],
         "permissions": [
-          { "key": "modify", "detail": "修改远端及保存规则。" },
+          { "key": "modify", "detail": "修改远端名称和地址及保存规则。" },
           { "key": "undo", "detail": "撤销自己的修改。" }
         ],
         "storage": "主机 sharing/git-remote-batch.json，保留最近 30 批记录。",

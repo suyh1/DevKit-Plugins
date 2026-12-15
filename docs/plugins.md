@@ -340,10 +340,10 @@ Inspect history and diffs, review changes and manage repositories with the grant
 
 #### Batch Git remote editor · v1.1.2
 
-Scan approved project folders, preview Git remote changes, save rules and undo batches.
+Scan approved project folders, preview and change Git remote names and URLs, save rules and undo batches.
 
 - **Open** Shared workspaces → Batch Git remote editor
-- **Input** Host folder, address mapping and optional remote name
+- **Input** Host folder, remote rename or URL mapping
 - **Result** Per-remote previews, results and undo history
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install git-remote-batch` · [git-remote-batch-1.1.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-18bb9c48165a/git-remote-batch-1.1.2.devkit-plugin)

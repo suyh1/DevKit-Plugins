@@ -2,8 +2,28 @@ import { atomicFile, configGroup } from 'devkit:service';
 import { randomUUID, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { field, fail, replace, allowed, ruleOf, prefix, remoteName, parse } from './rules.mjs';
-import { scan, inspect, checkRoot, maxRows, writeRemotes, gitReady, reason } from './repositories.mjs';
+import {
+  field,
+  fail,
+  replace,
+  allowed,
+  ruleOf,
+  prefix,
+  remoteName,
+  parse,
+  targetName,
+  selectionProblem,
+} from './rules.mjs';
+import {
+  scan,
+  inspect,
+  checkRoot,
+  checkRenames,
+  maxRows,
+  writeRemotes,
+  gitReady,
+  reason,
+} from './repositories.mjs';
 
 export const reads = ['get', 'scan', 'preview', 'history', 'undo-preview', 'retry-preview', 'status'];
 const deny = () => fail('当前访问未获授权。', 403);
@@ -94,7 +114,7 @@ export async function open({ directory }) {
     if (!row.reason) {
       try {
         if (!row.next) row.reason = '旧地址不匹配';
-        else if (row.old === row.next) row.reason = '无需修改';
+        else if (row.old === row.next && !row.nextRemote) row.reason = '无需修改';
         else allowed(row.next, data.targets, admin);
       } catch (e) {
         row.reason = reason(e);
@@ -124,10 +144,11 @@ export async function open({ directory }) {
       let state = 'uncertain';
       try {
         await gitReady();
-        const now = await inspect(root, item.relative, item.remote);
+        const now = await inspect(root, item.relative, item.remote, item.nextRemote);
         if (!now.reason && now.repo === item.repo) {
-          if (now.old === item.next) state = 'done';
-          else if (now.old === item.old && now.hash === item.hash) state = 'waiting';
+          if (now.remote === (item.nextRemote ?? item.remote) && now.old === item.next) state = 'done';
+          else if (now.remote === item.remote && now.old === item.old && now.hash === item.hash)
+            state = 'waiting';
         }
       } catch {
         // Unavailable repositories must remain in manual review.
@@ -202,19 +223,27 @@ export async function open({ directory }) {
           const remote = remoteName(entry.remote ?? rule.remote);
           if (!remote || (rule.remote && remote !== rule.remote)) fail('请指定要单独设置的远端。');
           field(entry.relative, 4096);
-          overrides.set(remoteKey(entry.relative, remote), parse(field(entry.next)).full);
+          if (rule.mode === 'rename' && entry.next) fail('仅改名时不能指定目标地址。');
+          const next = entry.next === undefined ? undefined : parse(field(entry.next)).full;
+          const nextRemote = targetName(entry.nextRemote);
+          if (!next && !nextRemote) fail('请指定目标地址或新远端名称。');
+          overrides.set(remoteKey(entry.relative, remote), { next, nextRemote });
         }
       }
       for (const row of rows) {
         if (!row.reason) {
           try {
-            row.next = overrides.get(remoteKey(row.relative, row.remote)) ?? replace(row.old, rule);
+            const override = overrides.get(remoteKey(row.relative, row.remote));
+            row.next = override?.next ?? replace(row.old, rule);
+            const name = override?.nextRemote || rule.nextRemote;
+            if (row.next && name && name !== row.remote) row.nextRemote = name;
           } catch (e) {
             row.reason = reason(e);
           }
           check(row, admin);
         }
       }
+      await checkRenames(root, rows, authorize);
       return {
         ...savePlan({
           owner,
@@ -242,19 +271,25 @@ export async function open({ directory }) {
         const row = {
           relative: item.relative,
           repo: item.repo,
-          remote: item.remote,
+          remote: retry ? item.remote : (item.nextRemote ?? item.remote),
+          nextRemote: item.nextRemote ? (retry ? item.nextRemote : item.remote) : undefined,
           old: retry ? item.old : item.next,
           next: retry ? item.next : item.old,
         };
         try {
           const now = await inspect(root, row.relative, row.remote);
           row.hash = now.hash;
+          // A crash may have interrupted the operation after Git renamed
+          // the remote but before the URL change was committed.
+          if (!retry && item.state === 'uncertain' && row.nextRemote && now.old === item.old)
+            row.old = now.old;
           if (now.repo !== item.repo || now.reason || now.old !== row.old) row.reason = '地址已变更或已恢复';
         } catch (e) {
           row.reason = reason(e);
         }
         rows.push(check(row, admin));
       }
+      await checkRenames(root, rows, authorize);
       return savePlan({
         owner,
         root: root.id,
@@ -299,8 +334,10 @@ export async function open({ directory }) {
         const rules = data.rules.filter((r) => r.owner !== owner || r.name !== name);
         if (action === 'save-rule') {
           if (rules.filter((r) => r.owner === owner).length >= 50) fail('最多保存 50 条规则。');
+          const rule = ruleOf(input);
+          if (rule.mode === 'rename' && !rule.nextRemote) fail('保存改名规则前请填写新远端名称。');
           rules.push({
-            ...ruleOf(input),
+            ...rule,
             owner,
             name,
             root: rootFor(input.root).id,
@@ -322,7 +359,8 @@ export async function open({ directory }) {
         .filter((r, index) => !r.reason && (selected.has(index) || (plan.remote && selected.has(r.relative))))
         .map((r) => ({ ...r, state: 'waiting' }));
       if (rows.length !== selected.size) fail('项目不在预览范围内。');
-      if (new Set(rows.map((r) => r.next)).size !== rows.length) fail('多个远端指向同一地址，请核对勾选项。');
+      const conflict = selectionProblem(rows);
+      if (conflict) fail(conflict);
       for (const row of rows) allowed(row.next, data.targets, admin);
       plans.delete(input.id);
       const batch = {
@@ -345,7 +383,7 @@ export async function open({ directory }) {
       };
       const history = [batch, ...data.history.slice(0, 29)];
       const record = () => persist({ ...data, history });
-      // All selected remotes in a repository share one config hash and lock.
+      // Keep one journal entry per remote, but execute and stop at repository boundaries.
       for (const group of Map.groupBy(rows, (row) => row.relative).values()) {
         if (job.stop) break;
         authorize();

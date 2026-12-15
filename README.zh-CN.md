@@ -112,7 +112,7 @@
 - **Git 仓库管理** · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)<br>
   查看分支历史与差异，按授权管理仓库和评审变更。
 - **Git 远端仓库统一修改** · [git-remote-batch-1.1.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-18bb9c48165a/git-remote-batch-1.1.2.devkit-plugin)<br>
-  扫描授权目录内的 Git 仓库，核对新旧地址后批量修改，支持保存规则和按批撤销。
+  扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 - **待办清单** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
 - **白板** · [whiteboard-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/whiteboard-1.3.0.devkit-plugin)<br>

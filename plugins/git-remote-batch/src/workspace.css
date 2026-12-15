@@ -264,6 +264,8 @@
   border-radius: 0 0 14px 14px;
 }
 .grb-footer [role='alert'] {
+  max-height: 20vh;
+  overflow: auto;
   margin-bottom: 6px;
 }
 .grb-submit {
@@ -311,6 +313,17 @@
 }
 .grb article details {
   flex: 1 1 160px;
+}
+.grb article details label {
+  display: block;
+  margin-top: 6px;
+}
+.grb .grb-rename-only {
+  display: inline-flex;
+  color: var(--accent);
+}
+.grb .grb-names .grb-grow {
+  flex-basis: 178px;
 }
 .grb code {
   font: 12px/1.5 var(--font-mono);
@@ -362,7 +375,8 @@
   .grb-box {
     padding: 10px;
   }
-  .grb-setup .grb-grow {
+  .grb-setup .grb-grow,
+  .grb .grb-names .grb-grow {
     flex-basis: 100%;
   }
   .grb-tools {

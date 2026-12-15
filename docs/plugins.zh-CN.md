@@ -340,10 +340,10 @@
 
 #### Git 远端仓库统一修改 · v1.1.2
 
-扫描授权目录内的 Git 仓库，核对新旧地址后批量修改，支持保存规则和按批撤销。
+扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 
 - **入口** 共享栏目 → Git 远端仓库统一修改
-- **输入** 主机目录、地址替换规则和可选的远端名称
+- **输入** 项目目录、远端名称或地址替换规则
 - **结果** 逐远端预览、修改结果和可撤销的历史记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install git-remote-batch` · [git-remote-batch-1.1.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-18bb9c48165a/git-remote-batch-1.1.2.devkit-plugin)

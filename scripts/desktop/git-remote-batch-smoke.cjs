@@ -13,6 +13,7 @@ module.exports = async (window, output, installation) => {
   const git = (repo, ...args) =>
     execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', windowsHide: true }).trim();
   const repos = [];
+  const newRemote = 'new-team/primary';
   for (let i = 0; i < 32; i++) {
     const name = 'app-' + String(i).padStart(2, '0') + (i === 31 ? '-long'.repeat(10) : '');
     const repo = path.join(root, name);
@@ -20,13 +21,17 @@ module.exports = async (window, output, installation) => {
     git(repo, 'init', '-q');
     const remote = i % 2 ? '研发/main' : 'team.mirror';
     git(repo, 'remote', 'add', remote, from + 'subgroup/' + name + '.git');
-    repos.push(() => git(repo, 'remote', 'get-url', remote));
+    repos.push({
+      remote,
+      current: () => git(repo, 'remote'),
+      url: (name) => git(repo, 'remote', 'get-url', name),
+    });
   }
   const wc = window.webContents,
     picker = dialog.showOpenDialog;
   const run = (target, code) => target.executeJavaScript(code, true);
   async function wait(target, expr) {
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 600; i++) {
       if (await run(target, 'Boolean(' + expr + ')')) return;
       await new Promise((resolve) => setTimeout(resolve, 75));
     }
@@ -92,6 +97,7 @@ module.exports = async (window, output, installation) => {
     );
     if (readOnly) await click(target, '扫描项目');
     await wait(target, 'document.querySelector(".grb-pair input")?.value==="old.example.com"');
+    await fill(target, '.grb-names input[aria-label="新远端名称"]', newRemote);
     await layout(target, readOnly ? 'batch-auto-portal' : 'batch-auto-host');
     const field = '.grb-pair label:last-child input';
     await run(target, 'document.querySelector(' + JSON.stringify(field) + ').focus()');
@@ -103,6 +109,9 @@ module.exports = async (window, output, installation) => {
     assert.equal(
       await run(target, '!!document.querySelector(".grb-select, .grb article input[type=checkbox]")'),
       !readOnly,
+    );
+    assert.ok(
+      await run(target, 'document.querySelector(".grb-remote").textContent.includes("→ new-team/primary")'),
     );
     await checkFooter(target);
     await run(target, 'document.querySelector(".grb-skip").focus()');
@@ -123,6 +132,12 @@ module.exports = async (window, output, installation) => {
     assert.equal(
       await run(wc, 'document.querySelectorAll("dialog.confirm-dialog[open] strong").length >= 3'),
       true,
+    );
+    assert.ok(
+      await run(
+        wc,
+        'document.querySelector("dialog.confirm-dialog[open]").textContent.includes("new-team/primary")',
+      ),
     );
     await run(wc, 'document.querySelector("dialog.confirm-dialog .confirm-discard").click()');
     await wait(wc, 'document.querySelector(".grb")?.textContent.includes("成功 2 · 失败 0")');
@@ -145,10 +160,14 @@ module.exports = async (window, output, installation) => {
     await click(wc, '清空选择');
     await click(wc, '全选本页');
     await approve('确认修改 2 个远端');
-    assert.equal(repos.filter((url) => url().startsWith(to)).length, 2);
+    const changed = repos.filter((repo) => repo.current() === newRemote);
+    assert.equal(changed.length, 2);
+    assert.ok(changed.every((repo) => repo.url(newRemote).startsWith(to)));
     await click(wc, '预览撤销');
     await approve('确认撤销 2 个远端');
-    assert.ok(repos.every((url) => url().startsWith(from)));
+    assert.ok(
+      repos.every((repo) => repo.current() === repo.remote && repo.url(repo.remote).startsWith(from)),
+    );
     const { emptySharingServices, sharingDeclarations } = await hostImport('../shared/sharing.mjs');
     const services = emptySharingServices(
       sharingDeclarations(await run(wc, 'window.devkitPlugins.request("snapshot").then(s=>s.registry)')),
@@ -181,7 +200,7 @@ module.exports = async (window, output, installation) => {
     assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('确认修改 32 个远端') + ')')));
     await layout(web, 'batch-portal');
     console.log(
-      '已验证 SSH 用户名保留、原主机自动识别、32 个项目分页、仅修改本页、撤销、窄屏共享网页预览与权限。',
+      '已验证 SSH 用户名保留、原主机自动识别、32 个项目分页、仅本页同时改名改址、撤销、窄屏共享网页预览与权限。',
     );
   } finally {
     wc.setBackgroundThrottling(throttled);

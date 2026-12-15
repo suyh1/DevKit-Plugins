@@ -7,3 +7,6 @@ export function parse(value: string, prefix?: boolean): {
   base: string;
   full: string;
 };
+export function selectionProblem(
+  rows: { relative: string; nextRemote?: string; old?: string; next?: string }[],
+): string;
