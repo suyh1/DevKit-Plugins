@@ -95,7 +95,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
   const [browsing,setBrowsing] = useState(false);
   const [pages, setPages] = useState<KnowledgePage[]>(),
     [directories, setDirectories] = useState<string[]>([]);
-  const [manual, setManual] = useState<{ ids: string[]; error?: string }>();
+  const [manual, setManual] = useState<{ ids: string[]; error?: string; hidden?: number }>();
   const [folder, setFolder] = useState<string | null>(null),
     [project, setProject] = useState(''),
     [tag, setTag] = useState(''),
@@ -307,6 +307,23 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
           <h1>{name}</h1>
         </div>
         <div>
+          {developer && !!manual?.ids.length && (
+            <button type="button" className="secondary-button kb-manual" onClick={() => {
+              setQuery('');
+              setFolder('Linux 命令大全');
+              setProject('');
+              setTag('');
+              setJump(undefined);
+              setBrowsing(true);
+              navigate('folder:Linux 命令大全');
+              requestAnimationFrame(() => {
+                const first = grid.current?.querySelector<HTMLButtonElement>('.kb-card');
+                const group = first?.closest('details');
+                if (group) group.open = true;
+                first?.focus();
+              });
+            }}>Linux 命令手册 · {manual.ids.length} 篇</button>
+          )}
           <button className="icon-button" aria-label="刷新文档" onClick={() => void refresh()}>
             <RefreshCw size={16} />
           </button>
@@ -335,6 +352,19 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
           )}
         </div>
       </header>
+      {developer && !portal && !!manual?.hidden && <p className="pc-notice" role="status">
+        旧版文档设置隐藏了 {manual.hidden} 篇 Linux 命令手册。
+        <button type="button" className="text-button" disabled={busy} onClick={async () => {
+          if (!await confirm({ title: '恢复隐藏的手册章节', detail: '将在开发文档中重新显示这些只读章节，保留自建文档和已编辑的副本。', confirm: '恢复显示' })) return;
+          setBusy(true);
+          try {
+            await request('restore-manual');
+            await refresh();
+            navigate('folder:Linux 命令大全');
+          } catch (e) { setError((e as Error).message); }
+          finally { setBusy(false); }
+        }}>恢复显示</button>
+      </p>}
       {developer && manualRevision && manual?.error && <p className="pc-notice" role="status">
         {portal ? '共享主机暂未提供 Linux 命令手册。' : manual.error}{' '}
         {!portal && onManageManual && <button type="button" className="text-button" onClick={onManageManual}>管理 Linux 命令手册插件</button>}

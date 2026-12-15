@@ -96,7 +96,25 @@ async function buildPackages(directory) {
   }
   validateVariants(plugins);
   if (Buffer.byteLength(JSON.stringify({schema:2,plugins,signature:'x'.repeat(88)})) > 256*1024) throw Error('Catalog exceeds 256 KiB');
-  return plugins;
+  // Hosts import a batch one package at a time, in catalog order. Keep the
+  // category order for unrelated entries and emit required providers first.
+  const ordered = new Set(), visiting = new Set();
+  function visit(item) {
+    if (ordered.has(item)) return;
+    if (visiting.has(item)) throw Error('Circular plugin dependency: ' + item.id);
+    visiting.add(item);
+    for (const rule of item.requires ?? []) {
+      if (rule.optional) continue;
+      for (const provider of plugins) {
+        if (provider.provides?.some(p => p.id === rule.id && p.version >= rule.min && p.version <= rule.max))
+          visit(provider);
+      }
+    }
+    visiting.delete(item);
+    ordered.add(item);
+  }
+  plugins.forEach(visit);
+  return [...ordered];
 }
 
 if (development) {

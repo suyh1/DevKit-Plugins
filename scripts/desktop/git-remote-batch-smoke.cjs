@@ -1,0 +1,130 @@
+const { hostRequire, hostImport } = require('./harness.cjs');
+const { BrowserWindow, dialog } = require('electron');
+const { execFileSync } = require('node:child_process');
+const { mkdir, writeFile } = require('node:fs/promises');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { createServer } = require('node:net');
+
+module.exports = async (window, output, installation) => {
+  const root = path.join(installation, '项目 集合');
+  const from = 'https://old.example.com/team/',
+    to = 'git@new.example.com:group/';
+  const git = (repo, ...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+  const repos = [];
+  for (let i = 0; i < 32; i++) {
+    const name = 'app-' + String(i).padStart(2, '0') + (i === 31 ? '-long'.repeat(10) : '');
+    const repo = path.join(root, name);
+    await mkdir(repo, { recursive: true });
+    git(repo, 'init', '-q');
+    git(repo, 'remote', 'add', 'origin', from + 'subgroup/' + name + '.git');
+    repos.push(repo);
+  }
+  const wc = window.webContents,
+    picker = dialog.showOpenDialog;
+  const run = (target, code) => target.executeJavaScript(code, true);
+  async function wait(target, expr) {
+    for (let i = 0; i < 240; i++) {
+      if (await run(target, 'Boolean(' + expr + ')')) return;
+      await new Promise((resolve) => setTimeout(resolve, 75));
+    }
+    throw Error(expr + '\n' + (await run(target, 'document.body.innerText.slice(-1400)')));
+  }
+  const button = (name) =>
+    '[...document.querySelectorAll(".grb button")].find(b=>b.textContent.trim()===' + JSON.stringify(name) + ')';
+  async function click(target, name) {
+    const b = button(name);
+    await wait(target, b + '?.matches(":enabled")');
+    await run(target, b + '.click()');
+  }
+  async function fill(target, selector, value) {
+    await wait(target, 'document.querySelector(' + JSON.stringify(selector) + ')?.matches(":enabled")');
+    await run(
+      target,
+      '{const input=document.querySelector(' +
+        JSON.stringify(selector) +
+        '); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,' +
+        JSON.stringify(value) +
+        '); input.dispatchEvent(new Event("input",{bubbles:true}));}',
+    );
+  }
+  async function layout(target, filename) {
+    await run(target, 'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+    const overflow = await run(
+      target,
+      '[document.documentElement,...document.querySelectorAll(".grb,.grb article,.grb .grb-line,.grb button")].filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>e.className)',
+    );
+    assert.deepEqual(overflow, []);
+    await writeFile(path.join(output, filename + '.png'), (await target.capturePage()).toPNG());
+  }
+  async function preview(target) {
+    const field = '.grb input[placeholder^="https://old"]';
+    await wait(target, 'document.querySelector(' + JSON.stringify(field) + ')?.matches(":enabled")');
+    await run(target, 'document.querySelector(' + JSON.stringify(field) + ').focus()');
+    await fill(target, field, from);
+    await run(target, 'new Promise(r=>requestAnimationFrame(()=>r(true)))');
+    assert.ok(await run(target, 'document.activeElement.matches(' + JSON.stringify(field) + ')'));
+    await fill(target, '.grb input[placeholder^="git@new"]', to);
+    await click(target, '生成预览');
+    await wait(target, 'document.querySelector(".grb")?.textContent.includes("已选 32 / 32")');
+    await click(target, '下一页');
+    await wait(target, 'document.querySelectorAll(".grb article").length===2');
+  }
+  const approve = async (name) => {
+    await click(wc, name);
+    await wait(wc, 'document.querySelector("dialog.confirm-dialog[open] .confirm-discard")');
+    await run(wc, 'document.querySelector("dialog.confirm-dialog .confirm-discard").click()');
+    await wait(wc, 'document.querySelector(".grb")?.textContent.includes("成功 2 · 失败 0")');
+  };
+  let browser;
+  try {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [root] });
+    await hostRequire('./navigation-helpers.cjs')(window).openWorkspace('Git 远端仓库统一修改');
+    await click(wc, '选择目录');
+    await layout(wc, 'batch-settings');
+    await click(wc, '扫描项目');
+    await wait(wc, 'document.querySelectorAll(".grb article").length===30');
+    await preview(wc);
+    await layout(wc, 'batch-desktop');
+    await click(wc, '清空选择');
+    await click(wc, '全选本页');
+    await approve('确认修改 2 个仓库');
+    assert.equal(repos.filter((repo) => git(repo, 'remote', 'get-url', 'origin').startsWith(to)).length, 2);
+    await click(wc, '预览撤销');
+    await approve('确认撤销 2 个仓库');
+    assert.ok(repos.every((repo) => git(repo, 'remote', 'get-url', 'origin').startsWith(from)));
+    const { emptySharingServices, sharingDeclarations } = await hostImport('../shared/sharing.mjs');
+    const services = emptySharingServices(
+      sharingDeclarations(await run(wc, 'window.devkitPlugins.request("snapshot").then(s=>s.registry)')),
+    );
+    assert.deepEqual(services['git-remote-batch'], { enabled: false, modify: false, undo: false });
+    services['git-remote-batch'].enabled = true;
+    await run(wc, 'window.devkitOps.request("git-remote-batch","targets",{targets:[' + JSON.stringify(to) + ']})');
+    const socket = createServer();
+    await new Promise((resolve) => socket.listen(0, '127.0.0.1', resolve));
+    const port = socket.address().port;
+    await new Promise((resolve) => socket.close(resolve));
+    const options = { host: '127.0.0.1', port, password: 'smoke-temporary', services };
+    const started = await run(wc, 'window.devkitProjects.request("start",' + JSON.stringify(options) + ')');
+    assert.equal(started.error, undefined);
+    browser = new BrowserWindow({
+      show: false,
+      width: 390,
+      height: 840,
+      webPreferences: { sandbox: true, partition: 'batch-web', backgroundThrottling: false },
+    });
+    await browser.loadURL('http://127.0.0.1:' + port + '/#git-remote-batch');
+    const web = browser.webContents;
+    await fill(web, '.portal-login input[type=password]', options.password);
+    await wait(web, 'document.querySelector(".portal-login button[type=submit]:enabled")');
+    await run(web, 'document.querySelector(".portal-login button[type=submit]").click()');
+    await preview(web);
+    assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('确认修改 32 个仓库') + ')')));
+    await layout(web, 'batch-portal');
+    console.log('已验证 32 个项目分页、仅修改本页、撤销、窄屏共享网页预览与权限。');
+  } finally {
+    browser?.destroy();
+    dialog.showOpenDialog = picker;
+    await run(wc, 'window.devkitProjects.request("stop")');
+  }
+};

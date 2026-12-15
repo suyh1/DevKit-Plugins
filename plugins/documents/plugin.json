@@ -13,12 +13,13 @@
   "outcome": "维护团队文档与版本",
   "icon": "book",
   "kind": "workspace",
+  "provides": [{ "id": "documents", "version": 1 }],
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {
     "resources": true
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "contributes": {
     "workspaces": [
       "knowledge",

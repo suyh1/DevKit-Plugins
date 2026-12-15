@@ -1,0 +1,11 @@
+{
+  "workspaces/git-remote-batch": {
+    "choose": {"surfaces":["desktop"],"permission":"enabled","write":false,"scope":"shared","maxBytes":1024},
+    "add-root remove-root targets": {"surfaces":["desktop"],"permission":"modify","write":true,"scope":"shared","maxBytes":65536},
+    "get scan preview history undo-preview retry-preview status": {"surfaces":["desktop","portal"],"permission":"enabled","write":false,"scope":"own","maxBytes":1048576},
+    "save-rule delete-rule": {"surfaces":["desktop","portal"],"permission":"modify","write":true,"scope":"own","maxBytes":16384},
+    "apply": {"surfaces":["desktop","portal"],"permission":"modify","write":true,"scope":"shared","maxBytes":65536},
+    "undo": {"surfaces":["desktop","portal"],"permission":"undo","write":true,"scope":"shared","maxBytes":65536},
+    "stop": {"surfaces":["desktop","portal"],"permission":"enabled","anyPermission":["modify","undo"],"write":true,"scope":"own","maxBytes":1024}
+  }
+}

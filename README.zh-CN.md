@@ -29,8 +29,8 @@
   切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。
 - **字体检查** · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)<br>
   预览字体，核对字重和字符覆盖。WOFF2 提供容器信息与预览，完整覆盖统计请用 TTF、OTF 或 WOFF。
-- **Linux 命令手册** · [linux-manual-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/linux-manual-1.3.0.devkit-plugin)<br>
-  离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。
+- **Linux 命令手册** · [linux-manual-1.3.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/linux-manual-1.3.1.devkit-plugin)<br>
+  请先安装或更新并启用「团队知识库与开发文档」。在「共享栏目 → 开发文档管理 → Linux 命令手册」离线查阅 23 篇分类文档，可另存副本。
 - **Parquet 数据查看** · [parquet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/parquet-1.3.0.devkit-plugin)<br>
   先看字段和类型，再选择列、起始行和行数，检查缺失值。
 - **SQLite 离线查看器** · [sqlite-viewer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/sqlite-viewer-1.3.0.devkit-plugin)<br>
@@ -107,10 +107,12 @@
   记录发布申请、审批结果、执行状态和回退信息。
 - **数据库与缓存** · [db-workbench-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/db-workbench-1.3.0.devkit-plugin)<br>
   浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
-- **团队知识库与开发文档** · [documents-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/documents-1.3.0.devkit-plugin)<br>
+- **团队知识库与开发文档** · [documents-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/documents-1.4.0.devkit-plugin)<br>
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 - **Git 仓库管理** · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)<br>
   查看分支历史与差异，按授权管理仓库和评审变更。
+- **Git 远端仓库统一修改** · [git-remote-batch-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/git-remote-batch-1.0.0.devkit-plugin)<br>
+  扫描授权目录内的 Git 仓库，核对新旧地址后批量修改，支持保存规则和按批撤销。
 - **待办清单** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
 - **白板** · [whiteboard-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/whiteboard-1.3.0.devkit-plugin)<br>
@@ -188,7 +190,7 @@
 
 #### 交互与辅助
 
-- **离线智能搜索** · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)<br>
+- **离线智能搜索** · [task-search-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/task-search-1.4.0.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 - **高级终端** · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)<br>
   在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。

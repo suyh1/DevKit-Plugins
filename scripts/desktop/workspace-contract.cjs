@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 exports.selector = slot => {
-    const content = { mock: '.mock-layout', whiteboard: '.board-layout', relay: '.relay-workspace',
+    const content = { 'git-remote-batch': '.grb', mock: '.mock-layout', whiteboard: '.board-layout', relay: '.relay-workspace',
       'project-todos': '.td-shell', 'project-archive': '.project-archive' }[slot];
     return content;
 };

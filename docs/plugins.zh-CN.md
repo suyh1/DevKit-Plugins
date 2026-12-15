@@ -54,15 +54,15 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install font-inspector` · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)
 
-#### Linux 命令手册 · v1.3.0
+#### Linux 命令手册 · v1.3.1
 
-离线查阅 23 篇分类手册中的 Linux 命令与中文示例。可将章节另存为自己的文档。
+请先安装或更新并启用「团队知识库与开发文档」。在「共享栏目 → 开发文档管理 → Linux 命令手册」离线查阅 23 篇分类文档，可另存副本。
 
-- **入口** 开发文档管理 → Linux 命令大全，在提供文档的主机上安装
+- **入口** 在文档主机先启用「团队知识库与开发文档」，再启用手册。打开共享栏目 → 开发文档管理 → Linux 命令手册
 - **输入** 命令名、用法片段或中文关键词
 - **结果** 定位到匹配段落的只读手册，停用后仍保留自建文档和副本
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install linux-manual` · [linux-manual-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/linux-manual-1.3.0.devkit-plugin)
+- `devkit plugin install linux-manual` · [linux-manual-1.3.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/linux-manual-1.3.1.devkit-plugin)
 
 #### Parquet 数据查看 · v1.3.0
 
@@ -318,7 +318,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install db-workbench` · [db-workbench-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/db-workbench-1.3.0.devkit-plugin)
 
-#### 团队知识库与开发文档 · v1.3.0
+#### 团队知识库与开发文档 · v1.4.0
 
 在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 
@@ -326,7 +326,7 @@
 - **输入** Markdown、附件、项目引用或修订记录
 - **结果** 可按权限共享的文章、目录与历史版本
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install documents` · [documents-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/documents-1.3.0.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/documents-1.4.0.devkit-plugin)
 
 #### Git 仓库管理 · v1.3.0
 
@@ -337,6 +337,16 @@
 - **结果** 提交图、差异预览和操作记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install git` · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)
+
+#### Git 远端仓库统一修改 · v1.0.0
+
+扫描授权目录内的 Git 仓库，核对新旧地址后批量修改，支持保存规则和按批撤销。
+
+- **入口** 共享栏目 → Git 远端仓库统一修改
+- **输入** 主机目录、远端名和地址替换规则
+- **结果** 逐仓库预览、修改结果和可撤销的历史记录
+- **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
+- `devkit plugin install git-remote-batch` · [git-remote-batch-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/git-remote-batch-1.0.0.devkit-plugin)
 
 #### 待办清单 · v1.3.0
 
@@ -610,7 +620,7 @@
 
 ### 交互与辅助
 
-#### 离线智能搜索 · v1.3.0
+#### 离线智能搜索 · v1.4.0
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -618,7 +628,7 @@
 - **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/task-search-1.4.0.devkit-plugin)
 
 #### 高级终端 · v1.3.0
 

@@ -195,6 +195,8 @@ test('a running portal serves only signed and authorized resources, preserves in
   assert.equal((await post('lan-hosts/terminal-open', editor)).status, 200);
   assert.deepEqual(lanCalls, ['terminal-open']);
 
+  await assert.rejects(plugins.change('documents', 'disable'), /documents/);
+  await plugins.change('linux-manual', 'disable');
   await plugins.change('documents', 'disable');
   await expectPlugins(reader, []);
   assert.equal((await get(assets + 'documents/ui.js', reader)).status, 404);

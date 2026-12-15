@@ -54,15 +54,15 @@ Preview typefaces and inspect weights and glyph coverage. WOFF2 provides contain
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install font-inspector` · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)
 
-#### Linux command reference · v1.3.0
+#### Linux command reference · v1.3.1
 
-Browse Linux commands and examples offline in 23 Chinese chapters. Edit your own copy of a chapter.
+Install or update and enable Knowledge base and developer docs first. Open Developer docs → Linux command reference to browse 23 offline chapters and save copies.
 
-- **Open** Developer documentation → Linux commands, installed on the documentation host
+- **Open** Enable Knowledge base and developer docs on the host first, then open Developer docs → Linux command reference
 - **Input** A command, a usage example or a Chinese keyword
 - **Result** Read-only chapters open at the matching passage. Disabling the plugin keeps user documents and copies.
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install linux-manual` · [linux-manual-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/linux-manual-1.3.0.devkit-plugin)
+- `devkit plugin install linux-manual` · [linux-manual-1.3.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/linux-manual-1.3.1.devkit-plugin)
 
 #### Parquet viewer · v1.3.0
 
@@ -318,7 +318,7 @@ Browse schemas, query data and inspect caches. Writes require a separate grant a
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install db-workbench` · [db-workbench-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/db-workbench-1.3.0.devkit-plugin)
 
-#### Knowledge base and developer docs · v1.3.0
+#### Knowledge base and developer docs · v1.4.0
 
 Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
 
@@ -326,7 +326,7 @@ Write, search and restore pages in two separate libraries and optionally mount t
 - **Input** Markdown, attachments, project links or revisions
 - **Result** Articles, folders and revision history shared by permission
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install documents` · [documents-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/documents-1.3.0.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/documents-1.4.0.devkit-plugin)
 
 #### Git workbench · v1.3.0
 
@@ -337,6 +337,16 @@ Inspect history and diffs, review changes and manage repositories with the grant
 - **Result** Commit graph, diff previews and operation results
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install git` · [git-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/git-1.3.0.devkit-plugin)
+
+#### Batch Git remote editor · v1.0.0
+
+Scan approved project folders, preview Git remote changes, save rules and undo batches.
+
+- **Open** Shared workspaces → Batch Git remote editor
+- **Input** Host folder, remote name and address mapping
+- **Result** Per-repository previews, results and undo history
+- **Compatibility** Plugin API 4 · All desktop platforms
+- `devkit plugin install git-remote-batch` · [git-remote-batch-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/git-remote-batch-1.0.0.devkit-plugin)
 
 #### Todo lists · v1.3.0
 
@@ -610,7 +620,7 @@ Show the open tab count in the status menu.
 
 ### Interaction
 
-#### Offline smart search · v1.3.0
+#### Offline smart search · v1.4.0
 
 Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 
@@ -618,7 +628,7 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
 - **Result** Suggested tools or shared actions
 - **Compatibility** Plugin API 2 · All desktop platforms
-- `devkit plugin install task-search` · [task-search-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/task-search-1.3.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/task-search-1.4.0.devkit-plugin)
 
 #### Advanced terminal · v1.3.0
 

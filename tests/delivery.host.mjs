@@ -91,6 +91,12 @@ test('official tools, workspaces and local drivers install from independent sign
   assert.deepEqual(local.map(item => item.id).sort(),selected.map(item => item.id).sort());
   for (const item of local) {
     const {id} = item;
+    // Each case starts with an empty store, including after the provider
+    // itself has already finished its install/uninstall round trip.
+    const providers = (item.requires ?? []).filter(r=>!r.optional).map(r=>
+      local.find(p=>p.provides?.some(c=>c.id===r.id && c.version>=r.min && c.version<=r.max)));
+    if (providers.length) await assert.rejects(offline.installOffline(id,item.sha256,item.filename), /需要能力/);
+    for (const p of providers) await offline.installOffline(p.id,p.sha256,p.filename);
     await offline.installOffline(id,item.sha256,item.filename);
     assert.equal(offline.current(id).sha256,item.sha256);
     assert.throws(() => offline.publicFile(id,'server/driver.mjs'));
@@ -102,6 +108,7 @@ test('official tools, workspaces and local drivers install from independent sign
     await offline.change(id,'uninstall');
     assert.equal(offline.has(id),false);
     assert.ok(online.has(id));
+    for (const p of providers) await offline.change(p.id,'uninstall');
   }
   assert.equal(offline.list().some(row => row.online),false);
 });

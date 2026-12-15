@@ -27,7 +27,7 @@ const examples: Partial<Record<ToolId, string>> = {
 const workspaces: Record<WorkspaceModuleId, string> = {
   logs: '[WARN] cache unavailable', http: 'GET /hello HTTP/1.1', monitor: 'tcp://localhost:8080',
   'dev-docs': 'df -h', git: 'git status', projects: '{"format":"devkit-project-center"}', knowledge: '# 交接记录', 'project-todos': '- [ ] 核对订单',
-  'project-archive': '代码项目打包',
+  'project-archive': '代码项目打包', 'git-remote-batch': 'git remote set-url origin git@new.example.com:group/demo.git',
   'file-shares': 'D:\\资料\\年度报告', transfer: 'report.xlsx', mock: '{"type":"object","properties":{}}',
   relay: 'B 通过 A 访问 C', whiteboard: '设计稿.png', nginx: 'server { listen 80; }', jar: 'java -jar app.jar', 'lan-hosts': 'ssh dev@server',
   'db-workbench': 'app.sqlite', containers: 'docker compose up -d', 'cron-jobs': '*/15 * * * *',
@@ -36,6 +36,13 @@ const workspaces: Record<WorkspaceModuleId, string> = {
 };
 
 describe('总览匹配清单', () => {
+  it('批量改址可从总览带入命令，常规 Git 操作仍进入仓库管理', () => {
+    const input='git remote set-url upstream git@new.example.com:group/demo.git';
+    expect(detectTools(input)[0]).toMatchObject({id:'git-remote-batch',workspaceInput:input});
+    for (const text of ['批量修改 Git 地址','GitLab 迁移','更换 origin','git remote set-url'])
+      expect(detectTools(text)[0]).toMatchObject({id:'git-remote-batch'});
+    expect(detectTools('git status').map(s=>s.id)).not.toContain('git-remote-batch');
+  });
   it('保留结构化敏感匹配并带入共享栏目草稿', () => {
     const rules = '{"rules":[{"effect":"allow","action":"read"}],"password":"example"}';
     expect(detectTools(rules)).toEqual(expect.arrayContaining([

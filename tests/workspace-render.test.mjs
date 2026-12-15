@@ -5,6 +5,7 @@ import { descriptors } from '../scripts/descriptors.mjs';
 import { mountWorkspace } from './workspace-render.mjs';
 
 const reads = {
+  'git-remote-batch': [{ roots: [], rules: [], targets: [], history: [] }, undefined, '重试'],
   'project-todos': [{ documents: [] }, '新建清单', '刷新清单'],
   'project-archive': [{ roots: [], jobs: [], hosts: [], presets: [] }, '新建规则', '重新读取'],
   'audit-release': [{ releases: [], audit: [] }, '新建发布单'],

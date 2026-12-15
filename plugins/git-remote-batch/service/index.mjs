@@ -1,0 +1,366 @@
+import { atomicFile, configGroup } from 'devkit:service';
+import { randomUUID, createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { field, fail, replace, allowed, ruleOf, prefix, remoteName, parse } from './rules.mjs';
+import { scan, inspect, checkRoot, writeRemote, gitReady, reason } from './repositories.mjs';
+
+export const reads = ['get', 'scan', 'preview', 'history', 'undo-preview', 'retry-preview', 'status'];
+const deny = () => fail('当前访问未获授权。', 403);
+const publicRow = ({ repo, hash, remotes, ...row }) => row;
+const summary = ({ owner, rows, ...batch }) => ({
+  ...batch,
+  total: rows.length,
+  done: rows.filter((r) => r.state === 'done').length,
+  pending: rows.filter((r) => r.state === 'pending' || r.state === 'uncertain').length,
+});
+const visible = ({ rows, ...batch }) => ({
+  ...summary({ ...batch, rows }),
+  rows: rows.map(publicRow),
+});
+
+export async function desktop(manager, action, input, { dialog, authorize }) {
+  if (action === 'choose') {
+    const result = await dialog.showOpenDialog({
+      properties: ['openDirectory'],
+    });
+    return { data: result.filePaths[0] || '' };
+  }
+  return {
+    data: await manager.request(action, input, {
+      admin: true,
+      actor: '桌面端',
+      owner: 'desktop',
+      authorize,
+    }),
+  };
+}
+export async function shared(manager, action, input, { session, token, access }) {
+  const actor = session.visitor || '共享访客';
+  const owner = session.visitor
+    ? 'visitor:' + actor
+    : 'session:' + createHash('sha256').update(token).digest('hex');
+  return manager.request(action, input, {
+    owner,
+    actor,
+    modify: access.modify,
+    undo: access.undo,
+    authorize: access.authorize,
+  });
+}
+
+export async function open({ directory }) {
+  const file = path.join(await configGroup(directory, 'sharing'), 'git-remote-batch.json');
+  let data = { roots: [], targets: [], rules: [], history: [] };
+  try {
+    data = JSON.parse(await readFile(file, 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  const plans = new Map();
+  const scanning = new Set();
+  let job,
+    writing = false;
+  function rootFor(id) {
+    return data.roots.find((r) => r.id === id) ?? fail('授权目录已失效，请重新选择。', 409);
+  }
+  function savePlan(plan) {
+    const id = randomUUID();
+    for (const [key, value] of plans)
+      if (value.expires <= Date.now() || value.owner === plan.owner) plans.delete(key);
+    if (plans.size >= 64) fail('预览过多，请稍后重试。');
+    plans.set(id, { ...plan, expires: Date.now() + 600000 });
+    return {
+      id,
+      rows: plan.rows.map(publicRow),
+      remote: plan.remote,
+      root: plan.root,
+      undo: plan.undo,
+      retry: plan.retry,
+    };
+  }
+  function getPlan(id, owner) {
+    const plan = plans.get(id);
+    if (!plan || plan.owner !== owner || plan.expires <= Date.now()) fail('预览已失效，请重新生成。', 409);
+    return plan;
+  }
+  function check(row, admin) {
+    if (!row.reason) {
+      try {
+        if (!row.next) row.reason = '旧地址不匹配';
+        else if (row.old === row.next) row.reason = '无需修改';
+        else allowed(row.next, data.targets, admin);
+      } catch (e) {
+        row.reason = reason(e);
+      }
+    }
+    return row;
+  }
+  async function persist(next, authorize) {
+    await atomicFile(file, JSON.stringify(next), 0o600, {
+      beforeReplace: authorize,
+    });
+    data = next;
+  }
+  // A crash can leave the last row between the journal write and the
+  // post-rename verification. Recheck it on demand, without resuming writes.
+  async function recover(batch, authorize) {
+    if (job?.id === batch.id || !batch.rows.some((row) => row.state === 'pending')) return batch;
+    const root = data.roots.find((r) => r.id === batch.root);
+    if (!root) return batch;
+    const rows = [];
+    for (const item of batch.rows) {
+      if (item.state !== 'pending') {
+        rows.push(item);
+        continue;
+      }
+      authorize();
+      let state = 'uncertain';
+      try {
+        await gitReady();
+        const now = await inspect(root, item.relative, batch.remote);
+        if (!now.reason && now.repo === item.repo) {
+          if (now.old === item.next) state = 'done';
+          else if (now.old === item.old && now.hash === item.hash) state = 'waiting';
+        }
+      } catch {
+        // Unavailable repositories must remain in manual review.
+      }
+      rows.push({ ...item, state });
+    }
+    authorize();
+    rootFor(root.id);
+    return { ...batch, rows };
+  }
+  async function request(action, input = {}, ctx) {
+    const { admin, owner, actor, authorize } = ctx;
+    authorize();
+    if (!admin) {
+      if (['add-root', 'remove-root', 'targets'].includes(action)) deny();
+      if (['apply', 'save-rule', 'delete-rule'].includes(action) && !ctx.modify) deny();
+      if (action === 'undo' && !ctx.undo) deny();
+    }
+    const own = (batch) => admin || batch.owner === owner;
+    const history = (id) =>
+      data.history.find((b) => b.id === id && own(b) && (admin || data.roots.some((r) => r.id === b.root))) ??
+      deny();
+    if (action === 'get') {
+      return {
+        roots: data.roots.map((r) => ({
+          id: r.id,
+          name: admin ? r.path : path.basename(r.path),
+        })),
+        targets: data.targets,
+        rules: data.rules
+          .filter((r) => r.owner === owner && data.roots.some((x) => x.id === r.root))
+          .map(({ owner, ...rule }) => rule),
+        history: data.history
+          .filter((b) => own(b) && (admin || data.roots.some((r) => r.id === b.root)))
+          .map(summary),
+      };
+    }
+    if (action === 'history') return visible(await recover(history(input.id), authorize));
+    if (action === 'stop' || action === 'status') {
+      if (!job || job.owner !== owner) return null;
+      if (action === 'stop') {
+        if (!admin && !(job.undo ? ctx.undo : ctx.modify)) deny();
+        job.stop = true;
+      }
+      return { total: job.total, finished: job.finished, stop: job.stop };
+    }
+    if (action === 'scan' || action === 'preview') {
+      const root = rootFor(input.root);
+      const rule =
+        action === 'preview'
+          ? ruleOf(input)
+          : {
+              remote: remoteName(input.remote),
+              recursive: input.recursive === true,
+            };
+      if (scanning.has(owner) || scanning.size >= 4) fail('正在扫描，请稍后重试。', 409);
+      scanning.add(owner);
+      let scanned;
+      try {
+        scanned = await scan(root, rule, authorize);
+      } finally {
+        scanning.delete(owner);
+      }
+      const { rows, ignored, skipped } = scanned;
+      authorize();
+      rootFor(root.id);
+      const remotes = [...new Set(rows.flatMap((r) => r.remotes ?? []))];
+      if (action === 'scan') return { rows: rows.map(publicRow), ignored, skipped, remotes };
+      const overrides = new Map();
+      if (input.overrides !== undefined) {
+        if (!Array.isArray(input.overrides) || input.overrides.length > 500) fail('逐项设置无效。');
+        for (const entry of input.overrides)
+          overrides.set(field(entry.relative, 4096), parse(field(entry.next)).full);
+      }
+      for (const row of rows) {
+        if (!row.reason) {
+          try {
+            row.next = overrides.get(row.relative) ?? replace(row.old, rule);
+          } catch (e) {
+            row.reason = reason(e);
+          }
+          check(row, admin);
+        }
+      }
+      return {
+        ...savePlan({
+          owner,
+          root: root.id,
+          remote: rule.remote,
+          rows,
+          undo: false,
+        }),
+        ignored,
+        skipped,
+        remotes,
+      };
+    }
+    if (action === 'undo-preview' || action === 'retry-preview') {
+      const retry = action === 'retry-preview';
+      const batch = await recover(history(input.id), authorize),
+        root = rootFor(batch.root);
+      if (batch.undo || job?.id === batch.id) fail('无法撤销此批次。');
+      await gitReady();
+      const rows = [];
+      for (const item of batch.rows) {
+        if (!(retry ? ['waiting', 'failed'] : ['done', 'pending', 'uncertain']).includes(item.state)) continue;
+        authorize();
+        const row = {
+          relative: item.relative,
+          repo: item.repo,
+          old: retry ? item.old : item.next,
+          next: retry ? item.next : item.old,
+        };
+        try {
+          const now = await inspect(root, row.relative, batch.remote);
+          row.hash = now.hash;
+          if (now.repo !== item.repo || now.reason || now.old !== row.old) row.reason = '地址已变更或已恢复';
+        } catch (e) {
+          row.reason = reason(e);
+        }
+        rows.push(check(row, admin));
+      }
+      return savePlan({
+        owner,
+        root: root.id,
+        remote: batch.remote,
+        rows,
+        undo: !retry,
+        retry,
+      });
+    }
+    if (writing) fail('主机正在处理另一项修改，请稍后重试。', 409);
+    writing = true;
+    try {
+      if (action === 'add-root') {
+        const selected = await checkRoot(field(input.path, 4096));
+        const existing = data.roots.find((r) => r.path === selected.path);
+        if (existing && selected.identity !== existing.identity) fail('目录已被替换，请移除旧授权后重新选择。');
+        if (existing) return existing.id;
+        const root = { ...selected, id: randomUUID() };
+        await persist({ ...data, roots: [...data.roots, root] }, authorize);
+        return root.id;
+      }
+      if (action === 'remove-root') {
+        rootFor(input.id);
+        await persist(
+          {
+            ...data,
+            roots: data.roots.filter((r) => r.id !== input.id),
+            rules: data.rules.filter((r) => r.root !== input.id),
+          },
+          authorize,
+        );
+        return;
+      }
+      if (action === 'targets') {
+        if (!Array.isArray(input.targets) || input.targets.length > 100) fail('最多允许 100 个目标前缀。');
+        await persist({ ...data, targets: [...new Set(input.targets.map(prefix))] }, authorize);
+        return;
+      }
+      if (action === 'save-rule' || action === 'delete-rule') {
+        const name = field(input.name, 64);
+        const rules = data.rules.filter((r) => r.owner !== owner || r.name !== name);
+        if (action === 'save-rule') {
+          if (rules.filter((r) => r.owner === owner).length >= 50) fail('最多保存 50 条规则。');
+          rules.push({
+            ...ruleOf(input),
+            owner,
+            name,
+            root: rootFor(input.root).id,
+          });
+        }
+        await persist({ ...data, rules }, authorize);
+        return;
+      }
+      if (action !== 'apply' && action !== 'undo') fail('操作无效。');
+      const plan = getPlan(input.id, owner),
+        root = rootFor(plan.root);
+      if (plan.undo !== (action === 'undo')) deny();
+      if (!Array.isArray(input.selected) || !input.selected.length || input.selected.length > 500)
+        fail('请勾选项目。');
+      const selected = new Set(input.selected);
+      const rows = plan.rows
+        .filter((r) => selected.has(r.relative) && !r.reason)
+        .map((r) => ({ ...r, state: 'waiting' }));
+      if (rows.length !== selected.size) fail('项目不在预览范围内。');
+      if (new Set(rows.map((r) => r.next)).size !== rows.length) fail('多个项目指向同一地址，请核对勾选项。');
+      for (const row of rows) allowed(row.next, data.targets, admin);
+      plans.delete(input.id);
+      const batch = {
+        id: randomUUID(),
+        root: root.id,
+        actor,
+        owner,
+        time: Date.now(),
+        remote: plan.remote,
+        undo: plan.undo,
+        rows,
+      };
+      job = {
+        id: batch.id,
+        owner,
+        undo: plan.undo,
+        total: rows.length,
+        finished: 0,
+        stop: false,
+      };
+      const history = [batch, ...data.history.slice(0, 29)];
+      const record = () => persist({ ...data, history });
+      for (const row of rows) {
+        if (job.stop) break;
+        authorize();
+        row.state = 'pending';
+        await record();
+        try {
+          await writeRemote(root, row, plan.remote, authorize);
+          row.state = 'done';
+        } catch (e) {
+          row.state = e.replaced ? 'uncertain' : 'failed';
+          row.reason = reason(e);
+          if (e.status === 403) job.stop = true;
+        }
+        job.finished++;
+        await record();
+      }
+      return visible(batch);
+    } finally {
+      job = undefined;
+      writing = false;
+    }
+  }
+  return {
+    async request(action, input, ctx) {
+      try {
+        return await request(action, input ?? {}, ctx);
+      } catch (error) {
+        if (error.display || error.status === 403 || error.status === 401) throw error;
+        fail('无法处理请求，请检查目录、配置文件及主机权限。', 400);
+      }
+    },
+  };
+}

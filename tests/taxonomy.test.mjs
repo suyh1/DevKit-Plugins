@@ -17,13 +17,13 @@ const packages = baseline.flatMap(p=>(p.targets ?? ['all']).map(target=>({...p,p
 
 test('C01 baseline counts and targets',()=>{
   validateVariants(packages);
-  assert.equal(packages.length,43);
-  assert.equal(packages.flatMap(entries).length,58);
-  assert.equal(filterCatalog(packages).length,38);
-  assert.equal(filterCatalog(packages).flatMap(r=>r.matches).length,53);
+  assert.equal(packages.length,44);
+  assert.equal(packages.flatMap(entries).length,59);
+  assert.equal(filterCatalog(packages).length,39);
+  assert.equal(filterCatalog(packages).flatMap(r=>r.matches).length,54);
   for (const platform of Object.keys(targets)) {
     const applicable=packages.filter(p=>p.kind!=='driver'||p.platforms.includes(platform));
-    assert.equal(filterCatalog(applicable).length,38);
+    assert.equal(filterCatalog(applicable).length,39);
     assert.equal(applicable.filter(p=>p.kind==='runtime').length,3);
   }
 });

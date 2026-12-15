@@ -4,7 +4,7 @@ const { once } = require('node:events');
 const { createServer } = require('node:net');
 const { BrowserWindow } = require('electron');
 
-module.exports = async function developmentDocsSmoke(desktop) {
+module.exports = async function developmentDocsSmoke(desktop, output) {
   const library = '.kb-center[aria-label="开发文档管理"]';
   const writeInput = (selector, value) => `(() => {
     const input = document.querySelector(${JSON.stringify(selector)});
@@ -61,8 +61,12 @@ module.exports = async function developmentDocsSmoke(desktop) {
   assert.ok(await desktop.webContents.executeJavaScript(`document.querySelector('${library} .kb-actions').textContent.includes('编辑副本')`));
   await desktop.webContents.executeJavaScript('location.hash = "#dev-docs/search:journalctl"');
   await wait(desktop.webContents, `document.querySelector('${library} .kb-location')?.textContent === 'journalctl'`);
-  await desktop.webContents.executeJavaScript('location.hash = "#dev-docs/folder:" + encodeURIComponent("Linux 命令大全")');
+  await desktop.webContents.executeJavaScript(`document.querySelector('${library} .kb-manual').click()`);
   await wait(desktop.webContents, `document.querySelector('${library} select[aria-label="筛选目录"]')?.value === '/Linux 命令大全' && document.querySelector('${library} .kb-reader h2')`);
+  if (output) {
+    await desktop.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+    await require('node:fs/promises').writeFile(require('node:path').join(output, 'linux-manual.png'), (await desktop.webContents.capturePage()).toPNG());
+  }
   await exercise(desktop, false);
   const wc = desktop.webContents;
   await wc.executeJavaScript(`document.querySelector('${library} .kb-header .run-button').click()`);
@@ -106,10 +110,12 @@ module.exports = async function developmentDocsSmoke(desktop) {
       web.reload();
       await loaded;
     };
+    await wc.executeJavaScript('window.devkitPlugins.request("disable", "linux-manual")');
     await revisit('disable');
     await wait(web.webContents, 'document.querySelector(".portal-empty")');
     assert.ok(await web.webContents.executeJavaScript('!document.querySelector(".portal-nav-row, #tab-dev-docs, #panel-dev-docs:not([hidden]), [data-missing-plugin]")'));
     await revisit('enable');
+    await wc.executeJavaScript('window.devkitPlugins.request("enable", "linux-manual")');
     await wait(web.webContents, `document.querySelector('#panel-dev-docs:not([hidden]) ${library} .kb-card')`);
     assert.deepEqual(await web.webContents.executeJavaScript('[...document.querySelectorAll(".portal-sidebar .portal-nav-row button:first-child")].map(item => item.title)'), ['开发文档管理']);
     console.log('已验证开发文档桌面与窄屏网页的分类、全文检索、目录焦点、只读权限和插件可用性');

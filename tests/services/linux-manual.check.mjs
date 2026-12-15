@@ -53,5 +53,11 @@ serviceTest('manual is read-only, reloads by revision and never replaces persona
   revision = 'c';
   const reopened = await createKnowledgeBase(root, 'dev-docs', plugins);
   assert.deepEqual((await reopened.request('library')).manual.ids, ['linux-one']);
+  assert.equal((await reopened.request('library')).manual.hidden, 1);
+  await reopened.request('restore-manual');
   await reopened.close();
+  const restored = await createKnowledgeBase(root, 'dev-docs', plugins);
+  assert.deepEqual((await restored.request('library')).manual.ids, ['linux-one','linux-three']);
+  assert.equal((await restored.request('history', edited))[0].body, 'example-two');
+  await restored.close();
 });

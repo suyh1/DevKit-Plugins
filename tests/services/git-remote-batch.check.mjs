@@ -1,0 +1,199 @@
+import { fromHost } from './host.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, mkdir, writeFile, symlink, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+const { buildPlugins } = await fromHost('scripts/dev-plugins.mjs');
+const { prepareDevPlugins } = await fromHost('scripts/dev-plugin-fixture.mjs');
+const { createOfficialPluginStore } = await fromHost('server/official-plugins.mjs');
+const { createPluginServices } = await fromHost('server/plugin-services.mjs');
+const id = 'git-remote-batch';
+async function setup(t, ids = [id]) {
+  const sessionDir = await mkdtemp(path.join(tmpdir(), 'devkit-remotes-'));
+  t.after(() => rm(sessionDir, { recursive: true, force: true, maxRetries: 3 }));
+  const buildDir = path.join(sessionDir, 'build');
+  await buildPlugins(path.resolve(import.meta.dirname, '../..'), buildDir, ids);
+  const { catalogFile, publicKey, packagesDir, plugins } = await prepareDevPlugins({ buildDir, sessionDir, ids });
+  const store = createOfficialPluginStore({
+    directory: path.join(sessionDir, 'installation'),
+    catalogFile,
+    publicKey,
+    devPackages: packagesDir,
+  });
+  const install = async (name) =>
+    store.importFile(path.join(packagesDir, plugins.find((p) => p.id === name).filename));
+  const directory = path.join(sessionDir, 'configs');
+  await mkdir(directory);
+  const services = createPluginServices({ plugins: store, directory });
+  t.after(() => services.close());
+  return { services, store, install, sessionDir, directory };
+}
+test('manual activation requires documents and 23 chapters follow live enablement', async (t) => {
+  const { services, store, install } = await setup(t, ['linux-manual', 'documents']);
+  const lib = async () => (await services.desktop('dev-docs', 'library', {})).data;
+  await assert.rejects(install('linux-manual'), /documents/);
+  await install('documents');
+  assert.equal((await lib()).manual, undefined);
+  await install('linux-manual');
+  assert.equal((await lib()).manual.ids.length, 23);
+  await assert.rejects(store.change('documents', 'disable'), /documents/);
+  await store.change('linux-manual', 'disable');
+  assert.equal((await lib()).manual, undefined);
+  await store.change('linux-manual', 'enable');
+  assert.ok((await lib()).pages.some((p) => p.body.includes('df -h')));
+});
+test('signed service checks scopes, selection, history, stale previews, undo, retry and redaction', async (t) => {
+  const { services, store, install, sessionDir, directory } = await setup(t);
+  await install(id);
+  const desktop = async (a, input) => (await services.desktop(id, a, input)).data;
+  const guest = (action, input, access = {}, visitor = 'reader') =>
+    services.guest({
+      section: id,
+      action,
+      services: { [id]: { enabled: true, ...access } },
+      request: { method: 'POST' },
+      session: { visitor },
+      token: 'session-' + visitor,
+      audit: { record() {} },
+      body: async () => input,
+      ensureCurrentSession() {},
+      json(status, data) {
+        assert.equal(status, 200);
+        return data;
+      },
+    });
+  const projects = path.join(sessionDir, '开发 项目');
+  await mkdir(projects);
+  const root = await desktop('add-root', { path: projects });
+  const from = 'https://old.example/team/',
+    to = 'git@new.example:group/';
+  const rule = {
+    root,
+    from,
+    to,
+    remote: 'origin',
+    mode: 'prefix',
+    recursive: true,
+    name: '团队迁移',
+  };
+  const git = (name, ...args) =>
+    execFileSync('git', ['-C', path.join(projects, name), ...args], {
+      encoding: 'utf8',
+    }).trim();
+  const nested = path.join('backend', 'api-copy');
+  for (const [name, url] of [
+    ['web', from + 'web.git'],
+    [nested, from + 'sub/api.git'],
+    ['other', 'https://old.example/team2/other.git'],
+    ['push', from + 'push.git'],
+    ['empty', ''],
+    ['secret', 'https://user:secret-token@old.example/team/private'],
+    ['multi', from + 'one'],
+    ['rewrite', from + 'rewrite.git'],
+  ]) {
+    await mkdir(path.join(projects, name), { recursive: true });
+    git(name, 'init', '-q');
+    if (url) git(name, 'remote', 'add', 'origin', url);
+  }
+  git('rewrite', 'config', 'url.https://unexpected.example/.insteadOf', to);
+  git('web', 'remote', 'add', 'upstream', 'https://up.example/web.git');
+  git('push', 'remote', 'set-url', '--push', 'origin', 'git@push.example:group/new.git');
+  git('multi', 'config', '--add', 'remote.origin.url', from + 'two');
+  if (process.platform !== 'win32') await symlink(sessionDir, path.join(projects, 'outside'));
+  const url = (name) => git(name, 'remote', 'get-url', 'origin');
+  assert.equal((await desktop('scan', { ...rule, recursive: false })).rows.length, 7);
+  await desktop('save-rule', rule);
+  assert.equal((await desktop('get')).rules.length, 1);
+  assert.equal((await guest('get', {})).rules.length, 0);
+  await assert.rejects(guest('add-root', { path: sessionDir }, { modify: true }), { status: 403 });
+  const denied = await guest('preview', rule);
+  assert.ok(denied.rows.every((r) => r.reason));
+  assert.ok(!JSON.stringify(denied).includes('secret-token'));
+  await desktop('targets', { targets: [to, from] });
+  const plan = await guest('preview', rule);
+  const selected = plan.rows.filter((r) => !r.reason).map((r) => r.relative);
+  assert.deepEqual(selected.sort(), [nested, 'web'].sort());
+  assert.equal(plan.rows.find((r) => r.relative === nested).next, to + 'sub/api.git');
+  const command = { id: plan.id, selected };
+  await assert.rejects(guest('apply', command), { status: 403 });
+  await assert.rejects(guest('apply', command, { modify: true }, 'elsewhere'), {
+    status: 409,
+  });
+  await assert.rejects(guest('apply', { ...command, selected: ['../outside'] }, { modify: true }), /预览范围/);
+  await writeFile(path.join(projects, 'web', '.git/config.lock'), 'busy');
+  const batch = await guest('apply', command, { modify: true });
+  assert.equal(batch.done, 1);
+  assert.equal(url(nested), to + 'sub/api.git');
+  assert.equal(url('web'), from + 'web.git');
+  await assert.rejects(guest('apply', command, { modify: true }), {
+    status: 409,
+  });
+  await assert.rejects(guest('history', { id: batch.id }, {}, 'elsewhere'), {
+    status: 403,
+  });
+  await rm(path.join(projects, 'web', '.git/config.lock'));
+  const retry = await guest('retry-preview', { id: batch.id });
+  assert.equal(retry.rows.length, 1);
+  const result = await guest('apply', { id: retry.id, selected: ['web'] }, { modify: true });
+  assert.equal(result.done, 1);
+  assert.equal(url('web'), to + 'web.git');
+  assert.equal(git('web', 'remote', 'get-url', 'upstream'), 'https://up.example/web.git');
+  const undo = await guest('undo-preview', { id: result.id });
+  const undoCmd = { id: undo.id, selected: ['web'] };
+  await assert.rejects(guest('undo', undoCmd, { modify: true }), {
+    status: 403,
+  });
+  assert.equal((await guest('undo', undoCmd, { undo: true })).done, 1);
+  assert.equal(url('web'), from + 'web.git');
+  const stale = await desktop('undo-preview', { id: batch.id });
+  git(nested, 'remote', 'set-url', 'origin', from + 'manual.git');
+  assert.equal((await desktop('undo', { id: stale.id, selected: [nested] })).done, 0);
+  assert.equal(url(nested), from + 'manual.git');
+  const conflict = await desktop('preview', {
+    ...rule,
+    overrides: selected.map((relative) => ({
+      relative,
+      next: to + 'same.git',
+    })),
+  });
+  await assert.rejects(desktop('apply', { id: conflict.id, selected }), /同一地址/);
+  const revoked = await guest('preview', rule);
+  await desktop('targets', { targets: [] });
+  await assert.rejects(guest('apply', { id: revoked.id, selected }, { modify: true }), { status: 403 });
+  const stopPlan = await desktop('preview', rule);
+  const running = desktop('apply', { id: stopPlan.id, selected });
+  for (let i = 0; i < 100 && !(await desktop('status')); i++)
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  const stopped = await desktop('stop');
+  const partial = await running;
+  assert.ok(stopped?.stop);
+  assert.deepEqual(
+    partial.rows.map((r) => r.state),
+    ['done', 'waiting'],
+  );
+  assert.equal((await desktop('retry-preview', { id: partial.id })).rows.length, 1);
+  await services.close();
+  const file = path.join(directory, 'sharing/git-remote-batch.json');
+  const json = await readFile(file, 'utf8');
+  assert.ok(!json.includes('secret-token'));
+  // Simulate both possible crash points, before and after the config rename.
+  const journal = JSON.parse(json);
+  const [written, untouched] = journal.history[0].rows;
+  written.state = untouched.state = 'pending';
+  await writeFile(file, JSON.stringify(journal));
+  const restarted = createPluginServices({ plugins: store, directory });
+  t.after(() => restarted.close());
+  const reopen = async (action) => (await restarted.desktop(id, action, { id: partial.id })).data;
+  assert.deepEqual(
+    (await reopen('history')).rows.map((r) => r.state),
+    ['done', 'waiting'],
+  );
+  assert.equal((await reopen('undo-preview')).rows[0].relative, written.relative);
+  assert.equal((await reopen('retry-preview')).rows[0].relative, untouched.relative);
+  git(untouched.relative, 'remote', 'set-url', 'origin', from + 'different.git');
+  assert.equal((await reopen('history')).rows[1].state, 'uncertain');
+  assert.equal((await reopen('retry-preview')).rows.length, 0);
+  assert.equal(url(untouched.relative), from + 'different.git');
+});

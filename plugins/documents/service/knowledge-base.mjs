@@ -81,6 +81,13 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
   let queue = Promise.resolve();
   async function update(action, input, { actor = '桌面端', authorize }) {
     authorize?.();
+    if (action === 'restore-manual') {
+      const manual = readManual && await readManual();
+      if (!manual?.pages.length) fail(409, '请先启用 Linux 命令手册。');
+      await persist(pages, folders, authorize, null);
+      manualIds = null;
+      return;
+    }
     if (action === 'create-folder') {
       const folder = folderName(input.folder);
       if (!folder) fail(400, '请输入目录名称。');
@@ -119,8 +126,8 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
     folders = nextFolders;
     return page ? current(page) : null;
   }
-  async function persist(next, nextFolders, authorize) {
-    const json = JSON.stringify({ version: 2, pages: next, folders: nextFolders, manualIds });
+  async function persist(next, nextFolders, authorize, included = manualIds) {
+    const json = JSON.stringify({ version: 2, pages: next, folders: nextFolders, manualIds: included });
     if (Buffer.byteLength(json) > 32 * 1024 * 1024) fail(413, '知识库的 32 MiB 存储空间已满。');
     await atomicFile(file, json, 0o600, { beforeReplace: authorize });
   }
@@ -134,14 +141,15 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
         const all = [...pages.map(current), ...chapters];
         if (action === 'library') return {
           pages: all, folders: [...new Set([...folders, ...chapters.map(page => page.folder)])],
-          ...(manual && { manual: { ids: chapters.map(page => page.id), error: manual.error } }),
+          ...(manual && { manual: { ids: chapters.map(page => page.id), error: manual.error,
+            hidden: manual.pages.filter(page => !owned.has(page.id)).length - chapters.length } }),
         };
         return input?.summary === true
           ? all.map(({ id, title, project, folder, tags }) => ({ id, title, project, folder, tags }))
           : all;
       }
       if (action === 'history') return requirePage(input?.id).history;
-      if (!['create', 'save', 'restore', 'remove', 'create-folder'].includes(action))
+      if (!(readManual && action === 'restore-manual') && !['create', 'save', 'restore', 'remove', 'create-folder'].includes(action))
         fail(404, '未知的知识库操作。');
       if (!input || typeof input !== 'object') fail(400, '文档请求无效。');
       const result = queue.then(() => update(action, input, context));

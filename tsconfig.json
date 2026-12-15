@@ -17,6 +17,7 @@
       "plugins/env-vault",
       "plugins/fleet-radar",
       "plugins/git",
+      "plugins/git-remote-batch",
       "plugins/incident-blackbox",
       "plugins/mock-data",
       "plugins/protocol-lab",

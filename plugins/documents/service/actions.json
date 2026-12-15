@@ -5,6 +5,7 @@
     "save restore remove create-folder": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000}
   },
   "workspaces/dev-docs": {
+    "restore-manual": {"surfaces":["desktop"],"permission":"edit","write":true,"scope":"shared","maxBytes":1024},
     "list library history workspace-resources": {"surfaces":["desktop","portal"],"permission":"enabled","write":false,"scope":"shared","maxBytes":4100000},
     "create": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000},
     "save restore remove create-folder": {"surfaces":["desktop","portal"],"permission":"edit","write":true,"scope":"shared","maxBytes":4100000}

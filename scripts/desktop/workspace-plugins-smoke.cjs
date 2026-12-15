@@ -10,7 +10,7 @@ module.exports = async (window, ids, install, wait) => {
   const { openSharedPanel, openWorkspace } = hostRequire('./navigation-helpers.cjs')(window);
   const action = (name,id) => js('window.devkitPlugins.request(' + JSON.stringify(name) + ',' + JSON.stringify(id) + ')');
   const pages = [
-    ['documents','团队知识库'], ['documents','开发文档管理'], ['git','Git 仓库管理'], ['db-workbench','数据库与缓存工作台'],
+    ['documents','团队知识库'], ['documents','开发文档管理'], ['git','Git 仓库管理'], ['git-remote-batch','Git 远端仓库统一修改'], ['db-workbench','数据库与缓存工作台'],
     ['containers','容器与 Compose 管理'], ['cron-jobs','定时任务调度中心'], ['runbooks','运维脚本库与参数化手册'],
     ['traffic-proxy','HTTP 代理与故障注入'], ['protocol-lab','网络与串口协议调试'], ['fleet-radar','多机环境基线比对'],
     ['incident-blackbox','故障快照与复盘'], ['audit-release','发布单与操作审计中心'], ['env-vault','团队环境配置与密钥中心'],
@@ -94,11 +94,13 @@ module.exports = async (window, ids, install, wait) => {
   await wait('!!' + title);
   await js('{const input=' + title + '; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,"保留未保存标题");input.dispatchEvent(new Event("input",{bubbles:true}));}');
   for (const operation of ['disable', 'uninstall']) {
+    if (ids.includes('linux-manual')) await action('disable', 'linux-manual');
     await action(operation, 'documents');
     await checkDocuments(false);
     await checkDirectory(ids.filter(id => id !== 'documents'));
     if (operation === 'disable') await action('enable', 'documents');
     else await install('documents');
+    if (ids.includes('linux-manual')) await action('enable', 'linux-manual');
     await openWorkspace('团队知识库');
     await wait(title + '?.checkVisibility()');
     assert.ok(await js('!!' + pin));
