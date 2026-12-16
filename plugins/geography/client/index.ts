@@ -1,6 +1,7 @@
 import { geoDefaults, validateGeoOptions } from '../geo-config';
 import { mergeGeoOutput } from './results';
 import GeoWorkbench from './GeoWorkbench';
+import { PointChanges } from './PointChanges';
 import MapPreview from './MapPreview';
 
 export const tools = {
@@ -21,5 +22,6 @@ export const tools = {
       ext: 'csv',
     },
   },
+  'coord-convert': { Report: PointChanges },
   'geojson-map': { Preview: MapPreview },
 };

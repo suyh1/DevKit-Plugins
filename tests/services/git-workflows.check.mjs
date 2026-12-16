@@ -2,7 +2,7 @@ import { fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, readFile, rm, realpath } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, realpath, rename, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 const { createGitWorkspace } = await serviceFixture('git');
@@ -126,7 +126,7 @@ serviceTest(
     assert.ok((await call('state', {}, login('writer'))).files.some((f) => f.path === 'private.txt'));
     // Create a long history with fast-import in the isolated fixture.
     const script = Array.from(
-      { length: 205 },
+      { length: 2000 },
       (_, i) =>
         'commit refs/heads/long\ncommitter Review <review@example.invalid> ' +
         (1800000000 + i) +
@@ -143,7 +143,17 @@ serviceTest(
     assert.equal(firstPage.commits.length, 200);
     assert.equal(firstPage.more, true);
     const second = await call('history', { offset: 200, snapshot: firstPage.snapshot }, login('reader'));
-    assert.ok(second.commits.length > 0);
+    assert.equal(second.commits.length, 200);
+    const last = await call(
+      'history',
+      { offset: 2000, branch: 'refs/heads/long', snapshot: firstPage.snapshot },
+      login('reader'),
+    );
+    assert.deepEqual(
+      last.commits.map((c) => c.id),
+      [initial],
+    );
+    assert.equal(last.more, false);
     assert.match(await call('show', { commit: initial }, login('reader')), /Initial body/);
     assert.equal(
       (await call('history', { path: file, query: 'Initial body', field: 'message' }, login('reader'))).commits[0]
@@ -493,5 +503,259 @@ serviceTest(
     await change('apply-continue', { index: (await call('state')).operation.index });
     assert.equal(git('show', 'HEAD:one'), 'combined');
     assert.equal((await call('state')).operation, null);
+  },
+);
+
+serviceTest(
+  'worktree locks, missing folders and uncommitted edits on both sides of a shared common directory',
+  async (t) => {
+    const { git, call, write, commit, root, dir, manager, id } = await reviewFixture(t);
+    await write('original.txt', 'initial\n');
+    const tip = commit('start');
+    await write('original.txt', 'staged version\n');
+    git('add', 'original.txt');
+    await write('original.txt', 'dirty working version\n');
+    await write('new.txt', 'work in progress\n');
+    const before = git('status', '--porcelain=v2');
+    const other = path.join(dir, '带 空格的临时工作树');
+    git('branch', 'other');
+    git('worktree', 'add', other, 'other');
+    git('worktree', 'lock', '--reason', 'fixture', other);
+    const trees = await call('worktrees');
+    assert.equal(trees.length, 2);
+    const linked = trees.find((row) => !row.current);
+    assert.equal(linked.branch, 'other');
+    assert.equal(linked.locked, true);
+    assert.equal(path.relative(linked.folder, other), '');
+    const [, second] = await manager.request('register', { root: other });
+    await writeFile(path.join(other, 'original.txt'), 'linked work\n');
+    const repoIds = [id, second.id];
+    const states = await Promise.all(repoIds.map((id) => manager.request('state', { id })));
+    const attempts = await Promise.allSettled(
+      repoIds.map((id, i) => manager.request('tag', { id, name: 'v' + i, revision: states[i].revision })),
+    );
+    assert.equal(attempts.filter((row) => row.status === 'fulfilled').length, 1);
+    const skipped = attempts.findIndex((row) => row.status === 'rejected');
+    assert.equal(attempts[skipped].reason.status, 409);
+    assert.match(attempts[skipped].reason.message, /关联工作树/);
+    await manager.request('tag', {
+      id: repoIds[skipped],
+      name: 'v' + skipped,
+      revision: states[skipped].revision,
+    });
+    assert.equal(git('rev-parse', 'v0'), tip);
+    assert.equal(git('rev-parse', 'v1'), tip);
+    assert.equal(git('status', '--porcelain=v2'), before);
+    assert.equal(git('show', ':original.txt'), 'staged version');
+    assert.equal(await readFile(path.join(root, 'original.txt'), 'utf8'), 'dirty working version\n');
+    assert.equal(await readFile(path.join(other, 'original.txt'), 'utf8'), 'linked work\n');
+    await assert.rejects(call('worktree-add', { name: 'third' }), { status: 404 });
+    git('worktree', 'unlock', other);
+    await rename(other, path.join(dir, 'relocated'));
+    assert.equal((await call('worktrees')).find((row) => !row.current).missing, true);
+  },
+);
+
+serviceTest(
+  'a private preview never moves refs or writes a dirty index, and rejects stale or external operation journals',
+  async (t) => {
+    const { git, call, change, write, commit, root } = await reviewFixture(t);
+    await write('one', 'one\n');
+    const first = commit('start');
+    git('switch', '-c', 'topic');
+    await write('one', 'topic\n');
+    const source = commit('source');
+    await write('second', 'new\n');
+    const end = commit('second');
+    const plan = () => call('rebase-plan', { count: 2 });
+    const clean = git('show-ref');
+    assert.equal((await plan()).base, first);
+    assert.equal(git('show-ref'), clean);
+    await assert.rejects(call('rebase-execute', { count: 2 }), { status: 404 });
+    git('config', 'init.defaultBranch', 'topic');
+    await assert.rejects(plan(), { status: 409 });
+    git('config', 'init.defaultBranch', 'main');
+    git('tag', 'published', source);
+    await assert.rejects(plan(), { status: 409 });
+    git('tag', '-d', 'published');
+    await write('second', 'unstaged\n');
+    await assert.rejects(plan(), { status: 409 });
+    git('add', 'second');
+    await assert.rejects(plan(), { status: 409 });
+    assert.equal(git('show', ':second'), 'unstaged');
+    assert.equal(git('rev-parse', 'HEAD'), end);
+    git('commit', '-m', 'save');
+    git('switch', 'main');
+    await write('one', 'main\n');
+    const target = commit('base');
+    const request = { source, kind: 'cherry-pick' };
+    const token = (await call('apply-commit-plan', request)).token;
+    const pick = () => change('apply-commit', { ...request, token });
+    await write('untracked', 'sensitive\n');
+    await assert.rejects(pick(), { status: 409 });
+    assert.equal(await readFile(path.join(root, 'untracked'), 'utf8'), 'sensitive\n');
+    await rm(path.join(root, 'untracked'));
+    await pick();
+    const output = await readFile(path.join(root, 'one'), 'utf8');
+    await write('one', 'edited during conflict\n');
+    await assert.rejects(change('apply-abort', {}), { status: 409 });
+    assert.equal(await readFile(path.join(root, 'one'), 'utf8'), 'edited during conflict\n');
+    await write('one', output);
+    await change('apply-abort', {});
+    assert.equal(git('rev-parse', 'HEAD'), target);
+    assert.throws(() => git('cherry-pick', source));
+    assert.deepEqual((await call('state')).operation, { kind: 'external' });
+    const unmanaged = await call('conflict', { path: 'one' });
+    await assert.rejects(
+      change('resolve', { path: 'one', side: 'manual', token: unmanaged.token, text: 'denied' }),
+      { status: 409 },
+    );
+    await assert.rejects(change('apply-abort', {}), { status: 409 });
+    assert.equal(git('rev-parse', 'CHERRY_PICK_HEAD'), source);
+  },
+);
+
+serviceTest(
+  'shallow boundaries, replaced paths, empty files and old snapshots do not fabricate a lineage',
+  async (t) => {
+    const { git, call, write, commit, root, dir, manager } = await reviewFixture(t);
+    const file = '同名文件.txt';
+    await write(file, 'original\n');
+    const first = commit('first');
+    const snapshot = (await call('history')).snapshot;
+    git('rm', file);
+    commit('delete');
+    await write(file, 'replacement\n');
+    await write('empty', '');
+    await write('large', 'x'.repeat(384 * 1024 + 1));
+    const tip = commit('replace');
+    await assert.rejects(call('history', { snapshot, offset: 200 }), { status: 409 });
+    const data = { commit: tip, path: file };
+    assert.deepEqual(
+      (await call('file-history', data)).rows.map((r) => r.id),
+      [tip],
+    );
+    assert.equal((await call('trace-line', { ...data, line: 1 })).id, tip);
+    for (const path of ['empty', file])
+      await assert.rejects(call('trace-line', { ...data, path, line: 2 }), { status: 400 });
+    await assert.rejects(call('trace-line', { ...data, path: 'large', line: 1 }), { status: 413 });
+    assert.equal(
+      (await call('compare-files', { base: first, target: tip, mode: 'direct', path: 'large' })).truncated,
+      true,
+    );
+    const shallow = path.join(dir, 'shallow');
+    git('clone', '--no-local', '--depth', '1', root, shallow);
+    const [, clone] = await manager.request('register', { root: shallow });
+    const local = (action, value) => manager.request(action, { ...value, id: clone.id });
+    await assert.rejects(local('compare-files', { target: tip, mode: 'commit' }), { status: 409 });
+    await assert.rejects(local('compare-files', { target: tip, base: tip, mode: 'fork' }), { status: 409 });
+    assert.deepEqual((await local('compare-files', { target: tip, base: tip, mode: 'direct' })).files, []);
+    assert.equal((await local('trace-line', { ...data, line: 1 })).previous, null);
+  },
+);
+
+serviceTest('multiple-base reviews reject an ambiguous fork but still compare two endpoints', async (t) => {
+  const { git, call, write, commit } = await reviewFixture(t);
+  await write('base', 'base');
+  const common = commit('common');
+  const tree = git('rev-parse', 'HEAD^{tree}');
+  const create = (label, ...parents) =>
+    git('commit-tree', tree, ...parents.flatMap((p) => ['-p', p]), '-m', label);
+  const a = create('a', common),
+    b = create('b', common);
+  const left = create('left', a, b),
+    right = create('right', b, a);
+  git('branch', 'left', left);
+  git('branch', 'right', right);
+  const args = { base: left, target: right };
+  await assert.rejects(call('compare-files', { ...args, mode: 'fork' }), { status: 409 });
+  assert.deepEqual((await call('compare-files', { ...args, mode: 'direct' })).files, []);
+  assert.equal((await call('compare-files', { target: left, mode: 'commit' })).from, a);
+  await assert.rejects(call('apply-commit-plan', { kind: 'cherry-pick', source: right }), { status: 409 });
+});
+
+serviceTest(
+  'recovery after amend and undo protects unstaged, staged and untracked content and rejects expired records',
+  async (t) => {
+    const { git, call, change, write, commit, root } = await reviewFixture(t);
+    await write('one', 'base\n');
+    const start = commit('first');
+    await write('one', 'second\n');
+    const old = commit('second');
+    await write('one', 'amended\n');
+    git('add', 'one');
+    git('commit', '--amend', '-m', 'amended');
+    const amended = git('rev-parse', 'HEAD');
+    await change('undo-commit', { head: amended });
+    await write('one', 'unstaged\n');
+    await write('local', 'untouched\n');
+    const before = git('status', '--porcelain=v2');
+    const list = await call('recovery-list');
+    for (const commit of [amended, old]) {
+      const { key } = list.find((r) => r.commit === commit);
+      const { token } = await call('recovery-preview', { key });
+      const name = 'restore/' + commit.slice(0, 10);
+      await change('recovery-branch', { key, token, name });
+      assert.equal(git('rev-parse', name), commit);
+      assert.equal(git('rev-parse', 'HEAD'), start);
+      assert.equal(git('status', '--porcelain=v2'), before);
+      assert.equal(git('show', ':one'), 'amended');
+      assert.equal(await readFile(path.join(root, 'one'), 'utf8'), 'unstaged\n');
+      assert.equal(await readFile(path.join(root, 'local'), 'utf8'), 'untouched\n');
+    }
+    git('reflog', 'expire', '--expire=all', '--all');
+    assert.deepEqual(await call('recovery-list'), []);
+    await assert.rejects(call('recovery-preview', { key: list.at(-1).key }), { status: 409 });
+  },
+);
+
+serviceTest(
+  'add/add, edit/delete and binary conflicts: reject stale edits and retry staging without rewriting the worktree',
+  async (t) => {
+    const { git, call, change, write, commit, root } = await reviewFixture(t);
+    await write('delete.txt', 'initial\n');
+    await write('image.bin', Buffer.from([0, 1]));
+    commit('base');
+    git('switch', '-c', 'topic');
+    git('rm', 'delete.txt');
+    await write('add.txt', 'from topic\n');
+    await write('image.bin', Buffer.from([0, 2]));
+    commit('topic');
+    git('switch', 'main');
+    await write('delete.txt', 'edited\n');
+    await write('add.txt', 'on main\n');
+    await write('image.bin', Buffer.from([0, 3]));
+    commit('main');
+    assert.throws(() => git('merge', 'topic'));
+    const review = (path) => call('conflict', { path });
+    const old = await review('add.txt');
+    assert.equal(old.base.exists, false);
+    const del = await review('delete.txt');
+    assert.equal(del.base.text, 'initial\n');
+    assert.equal(del.theirs.exists, false);
+    const binary = await review('image.bin');
+    assert.equal(binary.merged, null);
+    assert.equal(binary.ours.text, null);
+    await assert.rejects(
+      change('resolve', { path: 'image.bin', side: 'manual', text: 'wrong', token: binary.token }),
+      { status: 400 },
+    );
+    await write('add.txt', 'external\n');
+    const text = 'combined\n';
+    const save = (token) => change('resolve', { path: 'add.txt', side: 'manual', token, text });
+    await assert.rejects(save(old.token), { status: 409 });
+    const external = await review('add.txt');
+    const lock = path.join(root, '.git', 'index.lock');
+    await writeFile(lock, 'test', { flag: 'wx' });
+    await assert.rejects(save(external.token), /工作区已更新，暂存未完成/);
+    await rm(lock);
+    const saved = await review('add.txt');
+    assert.equal(saved.merged, text);
+    const filename = path.join(root, 'add.txt');
+    const file = await stat(filename);
+    await save(saved.token);
+    assert.equal((await stat(filename)).mtimeMs, file.mtimeMs);
+    assert.equal(git('show', ':add.txt'), 'combined');
+    await assert.rejects(save(saved.token), { status: 409 });
   },
 );

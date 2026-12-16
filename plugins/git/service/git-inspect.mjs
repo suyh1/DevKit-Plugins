@@ -71,6 +71,9 @@ export async function traceLine(root, head, { commit, path, line }) {
   if (Number(match[2]) > 384 * 1024) fail(413, '此文件超过 384 KiB，请查看文件提交历史。');
   const bytes = await git(root, ['cat-file', 'blob', match[1]], { bytes: true, limit: 384 * 1024 });
   if (bytes.includes(0) || !Buffer.from(bytes.toString('utf8')).equals(bytes)) fail(400, '仅支持 UTF-8 文本。');
+  let lines = bytes.length && bytes.at(-1) !== 10 ? 1 : 0;
+  for (const byte of bytes) if (byte === 10) lines++;
+  if (line > lines) fail(400, '此版本中没有所选行，请检查文件历史。');
   const output = await git(root, [
     'blame',
     '--no-textconv',

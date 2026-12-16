@@ -21,8 +21,8 @@
       "telnet"
     ]
   },
-  "description": "在主机清单中打开独立的 Telnet 终端，连接结束后释放会话。",
-  "descriptionEn": "Open a separate Telnet terminal from the host list and release it on disconnect.",
+  "description": "Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后释放会话。",
+  "descriptionEn": "Telnet sends data in plain text. Open this terminal on a trusted network and disconnect to release the session.",
   "entry": "主机清单 → Telnet",
   "entryEn": "Hosts → Telnet",
   "input": "已保存的 Telnet 连接",
@@ -45,7 +45,7 @@
       "slot": "telnet",
       "kind": "terminal",
       "name": "Telnet",
-      "detail": "连接网络终端",
+      "detail": "明文连接，内容未经加密",
       "port": 23,
       "title": "终端设置",
       "fields": [

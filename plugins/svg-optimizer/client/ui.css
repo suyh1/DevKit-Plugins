@@ -2,3 +2,9 @@
 .svg-comparison figure { display:grid; grid-template-rows:1fr auto; min-width:0; margin:0; overflow:hidden; border:1px solid var(--line); border-radius:9px; background:var(--surface); }
 .svg-comparison img { display:block; width:100%; height:clamp(130px,22vh,230px); padding:12px; object-fit:contain; }
 .svg-comparison figcaption { padding:8px 12px; border-top:1px solid var(--line); color:var(--muted); font:12px/1.5 var(--font-mono); }
+
+.svg-report nav { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+.svg-report [aria-pressed=true] { color:var(--accent); background:var(--tint); }
+.svg-report figure[hidden] { display:none; }
+.svg-report details { padding:8px 12px; min-width:0; }
+.svg-report pre { overflow:auto; max-height:35dvh; }

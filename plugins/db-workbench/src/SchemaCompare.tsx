@@ -15,7 +15,7 @@ function Capture({label,connections,value,apply,canExport}:{label:string;connect
   async function run(fn:(token:number)=>Promise<void>){
     const token=++seq.current;
     working(true);note('');
-    try{await fn(token)}catch(error){if(seq.current===token)note((error as Error).message)}
+    try{await fn(token)}catch(error){if(seq.current===token)note('操作未完成，无法核实结果。'+(error as Error).message)}
     finally{if(seq.current===token)working(false)}
   }
   return <section style={{minWidth:0,display:'grid',alignContent:'start',gap:8}}>
@@ -76,9 +76,22 @@ export function SchemaCompare({connections,close,canExport}:{connections:Connect
    if(!a||!b)return;
    try{return {rows:schemaDiff(a,b,mapped)}}catch(error){return {error:(error as Error).message}}
  },[a,b,mapped]);
- const rows=result?.rows?.filter(x=>(x.table+' '+x.item+' '+x.field).includes(filter));
+ const [target,chooseTable]=useState(''),[kind,chooseKind]=useState('');
+ const byTable=useMemo(()=>{
+   const counts=new Map<string,Map<string,number>>();
+   for(const {table,item,field} of result?.rows??[]){
+     if(!(table+' '+item+' '+field).includes(filter))continue;
+     const types=counts.get(table)??new Map<string,number>();
+     const type=item.split(' ')[0];
+     types.set(type,(types.get(type)??0)+1);
+     counts.set(table,types);
+   }
+   return Array.from(counts);
+ },[result,filter]);
+ function selectObject(table:string,type:string){chooseTable(table);chooseKind(type);more(50);note('')}
+ const rows=result?.rows?.filter(x=>(!target||target===x.table)&&(!kind||x.item.split(' ')[0]===kind)&&(x.table+' '+x.item+' '+x.field).includes(filter));
  const exportable=isOpsDesktop()||canExport;
- const reset=()=>{note('');confirmMap(false);search('');more(50)};
+ const reset=()=>{note('');confirmMap(false);chooseTable('');chooseKind('');search('');more(50)};
  return <Modal title="结构快照对比" closeLabel="关闭对比" wide close={close}>
   <p>仅查元数据，按相同引擎、模式、表名和字段名比较。单侧可见不表示已删除。默认值和索引定义可能含业务常量，请核对后再导出。</p>
   <div style={{display:'grid',gap:16,gridTemplateColumns:'repeat(auto-fit,minmax(min(265px,100%),1fr))',overflowWrap:'anywhere'}}>
@@ -88,14 +101,33 @@ export function SchemaCompare({connections,close,canExport}:{connections:Connect
   {a&&b&&a.database!==b.database&&<label><input type="checkbox" checked={mapped} onChange={e=>confirmMap(e.target.checked)}/>确认将 {a.database} 与 {b.database} 的同模式同名表配对</label>}
   {result?.error&&<p role="alert">{result.error}</p>}
   {rows&&result?.rows&&<>
-    <div className="ops-toolbar"><input placeholder="筛选表、字段、索引" value={filter} onChange={e=>{search(e.target.value);more(50)}}/>
+    <div className="ops-toolbar">
+      <label className="ops-field">差异类别<select value={kind} onChange={e=>selectObject(target,e.target.value)}>
+        <option value="">全部类别</option><option value="表">采集范围</option><option>字段</option><option>索引</option>
+      </select></label>
+      <input aria-label="筛选表、字段、索引" placeholder="筛选表、字段、索引" value={filter} onChange={e=>{search(e.target.value);selectObject('',kind)}}/>
       <span>筛选出 {rows.length} / {result.rows.length} 项差异</span>
       {exportable&&<button className="secondary-button" onClick={()=>void saveText(renderDiff(rows),'结构差异.md').then(note).catch(e=>note(e.message))}>另存筛选结果 Markdown</button>}
     </div>
     {message&&<p role="status">{message}</p>}
-    <div style={{maxHeight:'35vh',overflow:'auto',overflowWrap:'anywhere'}}>
-    {rows.slice(0,limit).map((x,i)=><details key={i}><summary>{x.table} · {x.item} · {x.field}</summary><p>基准　{x.before||'空'}</p><p>对照　{x.after||'空'}</p></details>)}
+    <div style={{display:'flex',flexWrap:'wrap',gap:14,overflowWrap:'anywhere'}}>
+     <nav aria-label="有差异的表和对象" style={{flex:'1 1 185px',minWidth:0,maxHeight:'30vh',overflow:'auto'}}>
+      <button className="text-button" aria-pressed={!target} onClick={()=>selectObject('','')}>全部表（{byTable.length}）</button>
+      {byTable.map(([table,types])=><details key={table}>
+       <summary>{table}（{Array.from(types.values()).reduce((a,b)=>a+b,0)}）</summary>
+       <div style={{display:'flex',gap:4,flexWrap:'wrap',marginInlineStart:12}}>
+        <button className="text-button" aria-pressed={target===table&&!kind} onClick={()=>selectObject(table,'')}>整张表</button>
+        {Array.from(types,([type,count])=><button key={type} className="text-button" aria-pressed={target===table&&kind===type}
+          onClick={()=>selectObject(table,type)}>{type==='表'?'采集范围':type}（{count}）</button>)}
+       </div>
+      </details>)}
+     </nav>
+     <div key={JSON.stringify([target,kind,filter])} style={{flex:'3 1 300px',minWidth:0,maxHeight:'35vh',overflow:'auto'}}>
+      {target&&<strong>{target} · {kind||'全部类别'}</strong>}
+      {!rows.length&&<p>当前范围没有匹配的差异。</p>}
+    {rows.slice(0,limit).map(x=><details key={JSON.stringify([x.table,x.item,x.field])}><summary>{x.table} · {x.item} · {x.field}</summary><p>基准　{x.before||'空'}</p><p>对照　{x.after||'空'}</p></details>)}
     {rows.length>limit&&<button onClick={()=>more(limit+50)}>再显示 50 条</button>}</div>
+    </div>
   </>}
  </Modal>
 }

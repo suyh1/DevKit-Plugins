@@ -1,0 +1,26 @@
+.session-search, .session-search-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.session-search > :first-child:not(button) {
+  flex: 1 1 156px;
+  min-width: 0;
+  max-width: 100%;
+}
+.session-search input {
+  width: 100%;
+  min-width: 0;
+}
+.session-search-controls output {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.session-search-controls output:empty {display: none;}
+@media (max-width: 640px) {
+  .session-search, .session-search > :first-child:not(button) { flex-basis: 100%; }
+}

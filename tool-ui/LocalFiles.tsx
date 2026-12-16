@@ -80,8 +80,12 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
           <MotionButton className="run-button" onClick={busy ? onCancel : onRun}>
             {busy ? '停止' : d.action}
           </MotionButton>
-          <div className="editor-footer" style={{ border: 0, padding: 0 }}>
+          <div
+            className="editor-footer"
+            style={{ border: 0, padding: 0, display: 'inline-flex', minWidth: 'max-content', flex: 'none' }}
+          >
             <button
+              style={{ minWidth: 'max-content', whiteSpace: 'nowrap', paddingInline: 10, fontSize: 'inherit' }}
               disabled={busy}
               className="secondary-button"
               onClick={() => {
@@ -123,6 +127,8 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
         style={{
           display: 'grid',
           alignContent: 'start',
+          gridTemplateColumns: 'minmax(0,1fr)',
+          gridAutoRows: 'max-content',
           overflow: 'auto',
           minWidth: 0,
           minHeight: 0,
@@ -187,6 +193,7 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
                 {saveLocation || '另存时选择目标位置'}
               </div>
             )}
+            {!report.blob && saveLocation && <small role="status">{saveLocation}</small>}
             <Preview key={task.elapsed} {...{ report, change, o, download, slot, run: onRun }} />
           </>
         )}

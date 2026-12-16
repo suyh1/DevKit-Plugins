@@ -26,7 +26,9 @@ function selfTime(s: Span) {
   return s.issues.length ? null : s.end - s.start - total;
 }
 export function traces(source: string) {
-  const root = JSON.parse(source);
+  if (!source.trim() || source.length > 4000000) throw Error('请选择含有效内容的 Jaeger JSON，最多 400 万字符。');
+  let root;
+  try { root = JSON.parse(source); } catch { throw Error('请检查 Jaeger 导出文件的 JSON 格式。'); }
   if (!Array.isArray(root?.data) || !root.data.length)
     throw Error('需要 Jaeger 导出 JSON，包含非空 data 数组。');
   const groups = new Map<string, Map<string, Span>>();
@@ -107,9 +109,19 @@ export function traces(source: string) {
         if (s.start < parent.start || s.end > parent.end) s.issues.push('时钟异常');
       }
       const stack = new Set<string>();
-      for (let node: Span | undefined = s; node && !visited.has(node.id); node = index.get(node.parent)) {
+      for (let node: Span | undefined = s; node; node = index.get(node.parent)) {
+        if (visited.has(node.id)) {
+          // A later span can join a parent chain already known to be cyclic.
+          if (node.issues.includes('循环引用') || node.issues.includes('父链含循环'))
+            for (const id of stack) index.get(id)!.issues.push('父链含循环');
+          break;
+        }
         if (stack.has(node.id)) {
-          for (const id of stack) index.get(id)!.issues.push('循环引用');
+          let withinCycle = false;
+          for (const id of stack) {
+            if (id === node.id) withinCycle = true;
+            index.get(id)!.issues.push(withinCycle ? '循环引用' : '父链含循环');
+          }
           break;
         }
         stack.add(node.id);

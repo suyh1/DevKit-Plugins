@@ -6,7 +6,10 @@ export function Fields({text}) {
 }
 export function Preview({file,options:o}){
   const [fontFamily, setFontFamily] = useState('');
+  const [size, resize] = useState(32), [weight, setWeight] = useState(400);
+  const [unavailable, failed] = useState(false);
   useEffect(() => {
+    setFontFamily(''); failed(false);
     if (!file || typeof FontFace === 'undefined') { setFontFamily(''); return; }
     const name = `devkit-font-preview-${Date.now()}`;
     let active = true;
@@ -17,19 +20,26 @@ export function Preview({file,options:o}){
         loaded = f;
         document.fonts.add(f);
         setFontFamily(name);
-      }).catch(() => { if (active) setFontFamily(''); });
-    } catch { setFontFamily(''); }
+      }).catch(() => { if (active) failed(true); });
+    } catch { failed(true); }
     return () => {
       active = false;
       if (loaded) document.fonts.delete(loaded);
     };
   }, [file]);
-  return fontFamily ? (<div className="font-preview-waterfall" style={{ fontFamily: `"${fontFamily}", sans-serif`, padding: '14px 16px', border: '1px solid var(--line)', borderRadius: '10px', background: 'var(--soft)', display: 'grid', gap: '8px' }}>
-              {[28, 20, 15, 12].map((sz) => (
-                <div key={sz} style={{ fontSize: `${sz}px`, lineHeight: 1.4, wordBreak: 'break-word' }}>
-                  <small style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--muted)', marginRight: '8px' }}>{sz}px</small>
-                  {o.previewText || 'DevKit 开发者工具箱 0123456789 AaBbCc 汉字排版预览'}
-                </div>
-              ))}
-            </div>) : null;
+  if (!file) return null;
+  if (unavailable || typeof FontFace === 'undefined') return <p role="status">此字体无法在当前浏览器中预览，仍可检查文件信息。</p>;
+  if (!fontFamily) return <p role="status">正在读取样字…</p>;
+  const sample = o.previewText || 'DevKit 开发者工具箱 0123456789 AaBbCc 汉字排版预览';
+  return <section className="font-sample">
+    <div>
+      <label>字号 · {size} px<input type="range" min={12} max={96} value={size} onChange={e=>resize(Number(e.target.value))}/></label>
+      <label>字重 · {weight}<input type="range" min={100} max={900} step={100} value={weight} onChange={e=>setWeight(Number(e.target.value))}/></label>
+    </div>
+    <p style={{fontFamily:'"'+fontFamily+'", sans-serif',fontWeight:weight,fontSize:size}}>{sample}</p>
+    <small>字重由浏览器匹配或合成。缺失的字符可能用系统字体显示。</small>
+    <details><summary>比较常用字号</summary>
+      {[28,20,15,12].map(sz=><p key={sz}><small>{sz} px</small> <span style={{fontFamily:'"'+fontFamily+'", sans-serif',fontSize:sz}}>{sample}</span></p>)}
+    </details>
+  </section>;
 }

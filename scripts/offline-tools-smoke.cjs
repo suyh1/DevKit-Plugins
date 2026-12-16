@@ -1,0 +1,252 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+
+// These custom workbenches use the public plugin SDK, with no data-file-tool
+// host. Run after the existing sample and disable/enable checks. Use generated
+// documents, browser File objects and an isolated save dialog on every OS.
+const sources = {
+  'openapi-check': [
+    ['订单.yaml', "openapi: 3.1.0\ninfo: {title: Order, version: '1'}\npaths:\n  /orders/{id}:\n    get:\n      operationId: fetch\n      responses: {'200': {description: ok}}\n  /orders:\n    get:\n      operationId: fetch\n      responses: {'200': {description: ok}}"],
+  ],
+  'table-cluster': [['公司.csv', '公司,编号\nＡ公司,001\nA公司,1']],
+  'json-query': [['订单.json', '[{"id":"001","price":3},{"id":"007","price":26}]']],
+  'quartz-preview': [['月末.txt', '0 0 10 L * ?']],
+  'xsd-check': [
+    ['订单.xml', '<order>abc</order>'],
+    ['订单.xsd', '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="order" type="xs:integer"/></xs:schema>'],
+  ],
+  'ipv6-range': [['网段.txt', '2001:db8::/127\n1::2::3']],
+  'graphql-check': [
+    ['请求.graphql', 'query Orders { missing }'],
+    ['类型.graphql', 'type Query { orders: String }'],
+  ],
+  'trace-view': [['调用链.json', JSON.stringify({ data: [{
+    traceID: 'abc', processes: { p: { serviceName: '订单中心' } },
+    spans: Array.from({ length: 51 }, (_, i) => ({
+      spanID: String(i + 1), processID: 'p', operationName: '查单' + i, startTime: 100 + i * 5, duration: 2,
+    })),
+  }] })]],
+  'log-patterns': [
+    ['发布前.log', 'ERROR HTTP 401 token=sample-before\n    at org.site.Test(Test.java:4)'],
+    ['发布后.log', 'ERROR HTTP 403 token=sample-after'],
+  ],
+  'xml-json': [['商品.xml', '<item id="001">前<qty>2</qty><!--核对-->后</item>']],
+};
+
+module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
+  if (!Object.hasOwn(sources, id) && !['file-join', 'rename-preview', 'pdf-pages', 'screenshot-ocr'].includes(id)) return;
+  const root = 'document.querySelector(' + JSON.stringify(pane) + ')';
+  const all = selector => '[...' + root + '.querySelectorAll(' + JSON.stringify(selector) + ')]';
+  const text = root + '.innerText';
+  const has = value => waitFor(text + '.includes(' + JSON.stringify(value) + ')');
+  const button = label => all('button') + '.find(b=>b.textContent.trim()===' + JSON.stringify(label) + ')';
+  const click = label => js(button(label) + '.click()');
+  const status = state => all('.status-' + state) + '.length > 0';
+  const run = async (label, expected = 'success') => {
+    if (label) await click(label);
+    else await js(all('.run-button') + '[0].click()');
+    await waitFor(status(expected));
+  };
+  const setField = async (selector, index, value) => {
+    const node = all(selector) + '[' + index + ']';
+    await js('(' + ((el, value) => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, value);
+      el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    }).toString() + ')(' + node + ',' + JSON.stringify(value) + ')');
+    await waitFor(node + '.value===' + JSON.stringify(value));
+  };
+  async function choose(index, files, multiple = false) {
+    const node = all(multiple ? 'input[type=file][multiple]' : 'input[type=file]') + '[' + index + ']';
+    const data = files.map(([name, bytes, type]) => [name, Buffer.from(bytes).toString('base64'), type || 'text/plain']);
+    await js('(' + ((input, files) => {
+      const selection = new DataTransfer();
+      for (const [name, encoded, type] of files) {
+        const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
+        selection.items.add(new File([bytes], name, { type }));
+      }
+      input.files = selection.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }).toString() + ')(' + node + ',' + JSON.stringify(data) + ')');
+  }
+  // Text and Blob exports both use the desktop save IPC. Check the actual
+  // receipt, the filename suggested to the dialog, then reopen its contents.
+  const save = async (label, filename) => {
+    const file = await saveCase(window, id, () => click(label));
+    if (filename) assert.equal(path.basename(file), filename);
+    await has(file);
+    return fs.readFile(file, filename ? undefined : 'utf8');
+  };
+  const binary = name => save('另存 ' + name, name);
+  const plain = 'input:not([type]),input[type=text]';
+  const upload = async (index, file) => {
+    await choose(index, [file]);
+    await waitFor(all('textarea') + '[' + index + ']?.value===' + JSON.stringify(file[1]));
+    await waitFor(status('idle') + ' || ' + status('stale'));
+  };
+  try {
+    if (sources[id]) {
+      for (const [i, file] of sources[id].entries()) await upload(i, file);
+      if (id === 'quartz-preview') {
+        await setField(plain, 0, 'Asia/Shanghai');
+        await setField(plain, 1, '2024-02-01T00:00:00');
+      }
+      await run();
+    }
+    switch (id) {
+      case 'openapi-check': {
+        await has('OP001');
+        await has('PATH002');
+        const report = JSON.parse(await save('另存完整结果 .json'));
+        const problem = report.diagnostics.find(d => d.ruleId === 'OP001');
+        assert.equal(problem.line, 10);
+        await click('第 10 行');
+        await waitFor('document.activeElement.matches("textarea") && document.activeElement.value.slice(document.activeElement.selectionStart,document.activeElement.selectionEnd).includes("operationId: fetch")');
+        break;
+      }
+      case 'table-cluster': {
+        await has('1 组候选');
+        await js(all('summary') + '[0].click()');
+        await click('归并到此值');
+        await has('已确认 1 / 1 组');
+        const copy = await save('另存清洗副本 .csv');
+        assert.deepEqual(copy.trim().split(/\r?\n/), ['公司,编号', 'Ａ公司,001', 'Ａ公司,1']);
+        assert.match(await save('另存映射 .csv'), /A公司,Ａ公司/);
+        break;
+      }
+      case 'json-query': {
+        assert.deepEqual(JSON.parse(await save('另存完整结果 .json')), ['007']);
+        break;
+      }
+      case 'quartz-preview': {
+        await has('2024-02-29 10:00:00');
+        await js(all('summary') + '[0].click()');
+        await has('本月最后一天');
+        break;
+      }
+      case 'xsd-check': {
+        await has('XML 未通过校验');
+        await upload(0, ['修正.xml', '<order>21</order>']);
+        await run();
+        await has('XML 符合本地 XSD');
+        break;
+      }
+      case 'ipv6-range': {
+        await has('1 行需修正');
+        await click('第 2 行');
+        await waitFor('document.activeElement.matches("textarea") && document.activeElement.value.slice(document.activeElement.selectionStart,document.activeElement.selectionEnd)==="1::2::3"');
+        break;
+      }
+      case 'graphql-check': {
+        await has('missing');
+        await upload(0, ['修正.graphql', 'query Orders { orders }']);
+        await run();
+        await has('操作与本地类型定义匹配');
+        break;
+      }
+      case 'file-join': {
+        const { parquetWriteBuffer } = await import('hyparquet-writer');
+        const table = parquetWriteBuffer({ columnData: [
+          { name: 'id', data: ['001', '001', '2'] }, { name: 'total', type: 'INT32', data: [42, 20, 15] },
+        ] });
+        await choose(0, [['订单.csv', 'id,name\n001,A\n1,B']]);
+        await has('订单.csv');
+        await choose(1, [['明细.parquet', table]]);
+        await has('明细.parquet');
+        await run();
+        await has('联接预计 2 行');
+        await has('重复键行 1');
+        assert.equal(await js('!!' + button('另存 join.csv')), false);
+        await run('已核对联接规模，执行查询');
+        await has('生成 2 行');
+        const csv = (await binary('join.csv')).toString('utf8').trim().split(/\r?\n/);
+        assert.deepEqual(csv.slice(1).sort(), ['001,A,001,20', '001,A,001,42']);
+        break;
+      }
+      case 'rename-preview': {
+        await choose(0, [['照片 1.jpg', ''], ['旅行 1.jpg', ''], ['COM1.txt', '']], true);
+        await waitFor(status('idle') + ' || ' + status('stale'));
+        await run();
+        await has('目标重名');
+        await has('非法名称或平台保留名');
+        await has('0 项写入');
+        break;
+      }
+      case 'pdf-pages': {
+        const { PDFDocument } = require('pdf-lib');
+        const pdf = async widths => {
+          const doc = await PDFDocument.create();
+          for (const width of widths) doc.addPage([width, 400]).drawText('Page ' + width);
+          return doc.save();
+        };
+        await choose(0, [['左.pdf', await pdf([100, 200]), 'application/pdf']]);
+        await has('左.pdf');
+        await choose(1, [['右.pdf', await pdf([300]), 'application/pdf']]);
+        await has('右.pdf');
+        await setField(plain, 0, 'A:3');
+        await run(null, 'error');
+        await has('页码越界');
+        assert.equal(await js('!!' + button('另存 pages.pdf')), false);
+        await setField(plain, 0, 'B:1@90,A:2-1');
+        await run();
+        await has('合计 3 页');
+        const canvases = all('canvas[aria-label$=缩略图]');
+        await waitFor(canvases + '.length===3 && ' + canvases + '.every(c=>Math.max(c.width,c.height)===260)');
+        const reopened = await PDFDocument.load(await binary('pages.pdf'));
+        assert.deepEqual(reopened.getPages().map(p => [p.getWidth(), p.getRotation().angle]), [[300, 90], [200, 0], [100, 0]]);
+        break;
+      }
+      case 'screenshot-ocr': {
+        // A blank canvas is independent of platform fonts. Then verify that
+        // only the manually corrected text reaches the exported TXT.
+        const base64 = await js('(' + (() => {
+          const c = document.createElement('canvas');
+          c.width = 330;
+          c.height = 96;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          return c.toDataURL().split(',')[1];
+        }).toString() + ')()');
+        await choose(0, [['空白.png', Buffer.from(base64, 'base64'), 'image/png']]);
+        await has('空白.png');
+        await run();
+        await has('未识别到文字');
+        assert.equal(await js(button('另存 screenshot.txt') + '.disabled'), true);
+        await setField('textarea[aria-label=校对文字]', 0, '订单 001');
+        assert.equal((await binary('screenshot.txt')).toString('utf8'), '订单 001');
+        break;
+      }
+      case 'trace-view': {
+        await has('订单中心');
+        await click('下一页');
+        await has('查单50');
+        await js(all('summary') + '.at(-1).click()');
+        await click('收起跨度详情');
+        await waitFor('document.activeElement===' + all('summary') + '.at(-1)');
+        break;
+      }
+      case 'log-patterns': {
+        await has('2 种模式');
+        await js(all('summary') + '.at(-1).click()');
+        await has('[隐藏]');
+        assert.doesNotMatch(await js(all('details') + '.map(n=>n.textContent).join("")'), /sample-before|sample-after/);
+        await js(all('details[open] button') + '.find(b=>b.textContent.trim()==="收起样例").click()');
+        await waitFor('document.activeElement===' + all('summary') + '.at(-1)');
+        break;
+      }
+      case 'xml-json': {
+        const result = JSON.parse(await save('另存完整结果 .json'));
+        assert.deepEqual(result[0].children.map(child => child.kind), ['text', 'element', 'comment', 'text']);
+        await upload(0, ['文档.json', JSON.stringify(result)]);
+        await setField('select', 0, 'json');
+        await run();
+        assert.equal(await save('另存完整结果 .xml'), sources[id][0][1]);
+        break;
+      }
+    }
+  } catch (cause) {
+    const statusText = await js(all('[role=status]') + '.map(el=>el.innerText).join(" ")');
+    throw new Error(id + ' 文件回归失败 ' + statusText.slice(0, 220), { cause });
+  }
+};

@@ -10,3 +10,9 @@ it('filters projects and sorts without losing identifiers', () => {
   expect(() => query('[0.00000000000000000001,1e-800]', '@')).toThrow(/精度/);
   expect(() => query(input, 'sort_by(@,&bad)')).toThrow(/执行失败/);
 });
+
+it('rejects unsafe numeric conversions and sums inside query results', () => {
+  expect(() => query('"9007199254740993"', 'to_number(@)')).toThrow('精度');
+  expect(() => query('[9007199254740991,2]', '{total:sum(@)}')).toThrow('精度');
+  expect(query('[9007199254740990,1]', 'sum(@)').export).toBe('9007199254740991');
+});

@@ -35,7 +35,7 @@ export default function GitFileGroup({
   edit: boolean;
   busy: boolean;
   onSelect: (path: string) => void;
-  onDiscard: (paths: string[]) => void;
+  onDiscard?: (paths: string[]) => void;
   onApply: (paths: string[]) => Promise<boolean>;
 }) {
   const [checked, setChecked] = useState<string[]>([]);
@@ -113,7 +113,7 @@ export default function GitFileGroup({
             {scope}
           </button>
         )}
-        {edit && !staged && targets.length > 0 && (
+        {edit && onDiscard && !staged && targets.length > 0 && (
           <button
             type="button"
             className="icon-button git-file-action"
@@ -176,7 +176,7 @@ export default function GitFileGroup({
                 <span dir="auto">{file.path}</span>
                 <em data-code={status}>{file.conflict ? '冲突' : statusNames[status] || '改动'}</em>
               </button>
-              {edit && !staged && !file.conflict && (
+              {edit && onDiscard && !staged && !file.conflict && (
                 <button
                   type="button"
                   className="icon-button git-file-action"

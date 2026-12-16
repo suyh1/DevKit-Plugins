@@ -123,7 +123,7 @@
 - **VNC 与 RDP 远程桌面** · [remote-desktop-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/remote-desktop-1.3.0.devkit-plugin)<br>
   在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。
 - **Telnet 终端** · [telnet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/telnet-1.3.0.devkit-plugin)<br>
-  在主机清单中打开独立的 Telnet 终端，连接结束后释放会话。
+  Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后释放会话。
 
 <a name="category-task.manage"></a>
 
@@ -221,7 +221,7 @@
 - **离线智能搜索** · [task-search-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-0881e83b4874/task-search-1.4.1.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 - **高级终端** · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)<br>
-  在当前终端中查找历史输出、定位匹配行或保存当前缓冲区。
+  按 Enter 或 Shift+Enter 在当前会话的匹配行之间移动，按 Esc 关闭查找。可单独另存当前缓冲区。
 
 ### 基础支持
 
@@ -238,11 +238,11 @@
 - **串口驱动（macOS Apple Silicon）** · [serial-driver-darwin-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-darwin-arm64-1.3.0.devkit-plugin)<br>
   为终端和协议调试提供本机串口支持，按运行主机的平台安装。
 - **远程托管运行时（Windows x64）** · [ssh-node-win32-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-win32-x64-1.3.0.devkit-plugin)<br>
-  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。
+  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。支持 Windows x64、Linux x64 和 Linux ARM64。macOS 目标机需自备 Node.js。目标机已有兼容版本时可省略。
 - **远程托管运行时（Linux x64）** · [ssh-node-linux-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-linux-x64-1.3.0.devkit-plugin)<br>
-  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。
+  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。支持 Windows x64、Linux x64 和 Linux ARM64。macOS 目标机需自备 Node.js。目标机已有兼容版本时可省略。
 - **远程托管运行时（Linux ARM64）** · [ssh-node-linux-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-linux-arm64-1.3.0.devkit-plugin)<br>
-  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。按目标机选包，已有兼容 Node.js 时可省略。
+  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。支持 Windows x64、Linux x64 和 Linux ARM64。macOS 目标机需自备 Node.js。目标机已有兼容版本时可省略。
 <!-- end downloads -->
 
 ## 构建官方插件

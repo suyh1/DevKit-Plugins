@@ -144,7 +144,7 @@ test('a running portal serves only signed and authorized resources, preserves in
     assert.equal(registry.workspaces['dev-docs'], expected.includes('documents') && cookie !== reader ? 'documents' : undefined);
     assert.equal(registry.features['linux-manual'], expected.includes('linux-manual') ? 'linux-manual' : undefined);
     assert.equal(registry.protocols.ftp, expected.includes('file-transfer') ? 'file-transfer' : undefined);
-    assert.deepEqual(styles.sort(), expected.filter(id => id === 'documents' || id === 'project-archive' || id === 'mock-data' || id === 'remote-desktop').sort());
+    assert.deepEqual(styles.sort(), expected.filter(id => id === 'documents' || id === 'project-archive' || id === 'mock-data' || id === 'remote-desktop' || id === 'terminal-tools').sort());
     assert.deepEqual(installed.sort(), [...expected].sort());
     assert.deepEqual(revisions, Object.fromEntries(expected.map(id => [id, plugins.current(id).sha256])));
   }

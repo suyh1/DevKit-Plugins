@@ -16,9 +16,17 @@ export function PauseChart({ text }: { text: string }) {
     selected = Math.min(cursor, rows.length - 1),
     event = rows[selected];
   const max = Math.max(1, ...rows.map((r) => +r[3]));
+  const peak = useMemo(()=>all.reduce((candidate,r,i)=>+r[3]>+all[candidate][3]?i:candidate,0),[all]);
+  function jumpToPeak() {
+    const nextStart=Math.max(0,Math.min(peak-60,all.length-200));
+    setAt(nextStart);setCursor(peak-nextStart);
+  }
   return (
     <MotionDetails className="workbench-disclosure" open>
       <summary>GC 停顿 · {all.length} 次</summary>
+      {!!all.length&&<button type="button" className="secondary-button gc-peak" onClick={jumpToPeak}>
+        最长停顿 · {all[peak][3]} ms · {all[peak][1]} · 第 {all[peak][0]} 行
+      </button>}
       <svg viewBox="0 0 800 130" role="img" aria-label="按日志先后绘制的停顿毫秒">
         {rows.map((r, i) => {
           const height = (+r[3] / max) * 118;
@@ -33,7 +41,7 @@ export function PauseChart({ text }: { text: string }) {
               fill={i === selected ? 'var(--text)' : 'var(--accent)'}
             >
               <title>
-                {r[1]} · {r[2]} · {r[3]} ms · {r[4]}
+                {r[1]+' · '+r[2]+' · '+r[3]+' ms · '+r[4]}
               </title>
             </rect>
           );
@@ -62,16 +70,47 @@ export function PauseChart({ text }: { text: string }) {
 export function ThreadGroups({ text }: { text: string }) {
   const rows = useMemo(() => parseCsv(text, ',', true, Number.MAX_SAFE_INTEGER).slice(1), [text]);
   const [selected, select] = useState(0);
-  const row = rows[selected] ?? rows[0];
+  const [state,filter]=useState('');
+  const [back,previous]=useState<number>();
+  const counts = new Map<string,number>();
+  for(const group of rows)counts.set(group[0],(counts.get(group[0])||0)+Number(group[1]));
+  const indexed = new Map(rows.map((row,i)=>[row,i]));
+  const visible=rows.filter(r=>!state||r[0]===state);
+  const row = visible.includes(rows[selected]) ? rows[selected] : visible[0] ?? rows[0];
   if (!row) return null;
+  const owners = new Set(row[3].split('\n').map(line=>line.split(' → ')[1]).filter(name=>name&&name!=='未知'));
   return <div className="thread-inspector">
+    <div className="thread-counts">
+      {[...counts].map(([name,count])=><button type="button" key={name} aria-pressed={state===name}
+        className="secondary-button" onClick={()=>filter(name===state?'':name)}>{name} · {count}</button>)}
+    </div>
     <label>线程状态与同栈组<select value={rows.indexOf(row)} onChange={e => select(Number(e.target.value))}>
-      {rows.map((group, i) => <option key={i} value={i}>{group[0]} · {group[1]} 个线程 · {group[2].split('\n')[0]}</option>)}
+      {visible.map((group, i) => <option key={i} value={indexed.get(group)}>{group[0]} · {group[1]} 个线程 · {group[2].split('\n')[0]}</option>)}
     </select></label>
     <section aria-label="线程详情"><h3>{row[0]} · {row[1]} 个线程</h3>
+      {back!=null&&<button type="button" className="text-button" onClick={()=>{select(back);filter('');previous(undefined)}}>返回原线程组</button>}
+      {!!row[3]&&rows.map((group,i)=>group!==row&&group[2].split('\n').some(name=>owners.has(name))?
+        <button type="button" key={i} className="text-button" onClick={()=>{previous(rows.indexOf(row));filter('');select(i)}}>查看持锁线程组 · {group[2].split('\n')[0]}</button>:null)}
       <dl><dt>线程名</dt><dd><pre>{row[2]}</pre></dd>
         <dt>等待锁 → 持有者</dt><dd><pre>{row[3] || '无已记录的等待锁'}</pre></dd>
         <dt>调用栈</dt><dd><pre>{row[4] || '无可用栈帧'}</pre></dd></dl></section>
   </div>;
 }
 
+
+export function MavenPaths({text}:{text:string}) {
+  const rows=useMemo(()=>parseCsv(text,',',true,Number.MAX_SAFE_INTEGER).slice(1),[text]);
+  const [query,search]=useState(''),[limit,more]=useState(50);
+  const visible=rows.filter(row=>row[0].toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="maven-paths">
+    <label>定位组件 <input type="search" value={query} placeholder="名称或版本" onChange={e=>{search(e.target.value);more(50)}}/></label>
+    <span role="status"> {visible.length} 条路径</span>
+    <div key={query}>
+      {visible.slice(0,limit).map((row,i)=><details key={i}>
+        <summary>{row[0]} {row[3]&&' · '+row[3]}</summary>
+        <ol>{row[2].split(' → ').map((name,j)=><li key={j}>{name}</li>)}</ol>
+      </details>)}
+      {visible.length>limit&&<button className="text-button" onClick={()=>more(limit+50)}>再显示 50 项</button>}
+    </div>
+  </section>;
+}

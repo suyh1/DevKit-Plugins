@@ -48,7 +48,7 @@
       "name": "FTP",
       "detail": "FTP / FTPS 文件传输",
       "port": 21,
-      "title": "FTP 登录与传输",
+      "title": "FTP / FTPS 登录与传输",
       "login": {
         "user": "anonymous",
         "passwordLabel": "FTP 密码"

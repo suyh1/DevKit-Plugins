@@ -2,7 +2,7 @@ import {
   TextInput, SegmentedControl, workspaceModules, RelatedLink, useWorkspaceGuard, fileShareRequest,
   publishedShares, Modal, ModalCancel, ModalForm,
 } from './todo-plugin-api';
-import { useId, useMemo, useState, useLayoutEffect, useRef } from 'react';
+import { useId, useMemo, useState, useEffect, useRef } from 'react';
 import { CalendarDays, GitBranch, Layers, LayoutList, Link2, ListChecks, Play, Repeat2 } from 'lucide-react';
 import { todoGroupAt, todoTaskTitle } from '../shared/todo-text.mjs';
 import type { TodoModel } from '../shared/todo-text.mjs';
@@ -23,9 +23,9 @@ export default function TodoSyntaxActions({ active, model, editor, line, locked,
   const modules = workspaceModules.filter(item => available(workspaces, item.id));
   const [draft, setDraft] = useState<{ action: TodoSyntaxAction; fields: TodoSyntaxFields; model: TodoModel } | null>(null);
   const plannedFocus = useRef<number | null>(null);
-  // Apply the edit target when the dialog closes, before another outline
-  // click can move the selection. A delayed frame could undo that click.
-  useLayoutEffect(() => {
+  // Modal restores its opener in passive cleanup. Move to the edited line
+  // after that cleanup, without a later frame that might undo an outline jump.
+  useEffect(() => {
     if (draft || plannedFocus.current === null) return;
     const target = plannedFocus.current;
     plannedFocus.current = null;

@@ -1,4 +1,4 @@
-import { ConflictBlocks } from './GitConflictBlocks';
+import { ConflictBlocks, splitConflicts, type ConflictSide } from './GitConflictBlocks';
 import { LineSelection } from './GitLineSelection';
 import { TextArea } from 'devkit:v1/TextControl';
 import { useEffect, useState } from 'react';
@@ -6,8 +6,7 @@ import { Check, GitMerge, Layers, Minus, Plus } from 'lucide-react';
 import { useGitRead, type Change, type GitMutation } from './git-api';
 import Skeleton from 'devkit:v1/Skeleton';
 import FileMeta from 'devkit:v1/FileMeta';
-import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
-import { remoteAccess } from 'devkit:v1/remote';
+import { useConfirmation } from 'devkit:v1/Confirmation';
 
 export function DiffText({
   text,
@@ -102,10 +101,12 @@ export function FileReview({
   edit,
   busy,
   mutate,
+  discardable,
   onReviewed,
   onChanged,
 }: Props & {
   onChanged: (path: string, staged: boolean) => void;
+  discardable: boolean;
   onReviewed: (path: string, staged: boolean, token: string) => void;
 }) {
   const { data, error, loading } = useGitRead<Review>(
@@ -175,7 +176,7 @@ export function FileReview({
               >
                 {staged ? <Minus size={14} /> : <Plus size={14} />} {label}整个文件
               </button>
-              {!staged && (
+              {discardable && !staged && (
                 <button
                   type="button"
                   className="text-button"
@@ -211,7 +212,7 @@ export function FileReview({
                 key={data.token}
                 text={data.text || '无文本差异。'}
                 onHunk={edit && data.hunks.length ? apply : undefined}
-                onDiscardHunk={edit && !staged && data.hunks.length ? discard : undefined}
+                onDiscardHunk={edit && discardable && !staged && data.hunks.length ? discard : undefined}
                 actionLabel={label}
                 busy={busy || loading}
               />
@@ -225,7 +226,12 @@ export function FileReview({
 
 type Side = { exists: boolean; text: string | null };
 type Conflict = { token: string; base: Side; ours: Side; theirs: Side; merged: string | null };
-export function ConflictReview(props: Props) {
+export type ConflictDraft = { token: string; text: string };
+type ConflictProps = Props & {
+  saved?: ConflictDraft;
+  setSaved: (draft?: ConflictDraft) => void;
+};
+export function ConflictReview(props: ConflictProps) {
   const { portal, id, file, generation } = props;
   const { data, error, loading } = useGitRead<Conflict>(
     portal,
@@ -250,32 +256,25 @@ export function ConflictReview(props: Props) {
     </article>
   );
 }
-function ConflictEditor({ data, file, busy, edit, mutate, id, portal }: Props & { data: Conflict }) {
-  const draftKey =
-    'devkit.git.conflict:' +
-    JSON.stringify([portal ? remoteAccess()?.visitor || '共享口令' : '本机', id, file.path, data.token]);
-  const [draft, setDraft] = useState(() => {
-    try {
-      return sessionStorage.getItem(draftKey) ?? data.merged ?? '';
-    } catch {
-      return data.merged ?? '';
-    }
-  });
-  const [draftError, setDraftError] = useState('');
+function ConflictEditor({ data, file, busy, edit, mutate, saved, setSaved }: ConflictProps & { data: Conflict }) {
+  const draft = edit && saved?.token === data.token ? saved.text : (data.merged ?? '');
+  const [active, show] = useState<ConflictSide>('ours');
+  const blocks = splitConflicts(draft);
+  const unchanged = data.merged === draft;
+  const crlf = data.merged?.includes('\r\n') && !/(^|[^\r])\n/.test(data.merged);
   const confirm = useConfirmation();
-  useBeforeUnload(!!draftError && draft !== data.merged);
   function updateDraft(value: string) {
-    setDraft(value);
-    try {
-      if (value === data.merged) sessionStorage.removeItem(draftKey);
-      else sessionStorage.setItem(draftKey, value);
-      setDraftError('');
-    } catch {
-      setDraftError('浏览器无法保存草稿。离开前请先保存冲突处理结果。');
-    }
+    if (edit) setSaved(value === data.merged ? undefined : { token: data.token, text: value });
   }
   const resolve = async (side: 'ours' | 'theirs' | 'manual') => {
-    const label = side === 'manual' ? '保存编辑结果' : side === 'ours' ? '采用当前版本' : '采用合入版本';
+    const label =
+      side === 'manual'
+        ? unchanged
+          ? '暂存磁盘上的结果'
+          : '保存编辑结果'
+        : side === 'ours'
+          ? '采用当前版本'
+          : '采用合入版本';
     if (
       !(await confirm({
         title: label + '？',
@@ -284,21 +283,25 @@ function ConflictEditor({ data, file, busy, edit, mutate, id, portal }: Props & 
       }))
     )
       return;
-    const saved = await mutate(
+    const succeeded = await mutate(
       'resolve',
       { path: file.path, token: data.token, side, ...(side === 'manual' ? { text: draft } : {}) },
       '已解决文件冲突',
     );
-    if (saved)
-      try {
-        sessionStorage.removeItem(draftKey);
-      } catch {
-        /* Storage unavailable. */
-      }
+    if (succeeded) setSaved();
   };
   return (
-    <div className="git-conflict-editor">
-      {edit && data.merged !== null && <ConflictBlocks busy={busy} value={draft} update={updateDraft} />}
+    <div className="git-conflict-editor" data-view={blocks.length ? active : 'result'}>
+      {edit && data.merged !== null && (
+        <ConflictBlocks
+          blocks={blocks}
+          busy={busy}
+          value={draft}
+          update={updateDraft}
+          active={active}
+          show={show}
+        />
+      )}
       <details>
         <summary>查看完整版本与共同祖先</summary>
         <div className="git-sides">
@@ -318,15 +321,19 @@ function ConflictEditor({ data, file, busy, edit, mutate, id, portal }: Props & 
       {edit && data.merged !== null && (
         <label>
           编辑合并结果
-          <TextArea value={draft} onChange={(e) => updateDraft(e.target.value)} spellCheck={false} />
-          {draftError && <p role="alert">{draftError}</p>}
+          <TextArea
+            value={draft}
+            onChange={(e) => updateDraft(crlf ? e.target.value.replace(/\r?\n/g, '\r\n') : e.target.value)}
+            spellCheck={false}
+          />
+          {saved?.token === data.token && <small>本次会话已保留草稿。撤销编辑权限后会清除。</small>}
           <button
             className="run-button"
-            disabled={busy || /^<{7,} |^>{7,} /m.test(draft)}
+            disabled={busy || /^(?:<{7,}|>{7,}|\|{7,})(?:[ \t]|\r?$)/m.test(draft)}
             onClick={() => void resolve('manual')}
           >
             <Check size={15} />
-            保存并暂存这个文件
+            {unchanged ? '暂存磁盘上的结果' : '保存并暂存这个文件'}
           </button>
         </label>
       )}

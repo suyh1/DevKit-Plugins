@@ -1,12 +1,20 @@
 import { expect, it } from 'vitest';
 import { once } from 'node:events';
 import { MockBinding } from '@serialport/binding-mock';
-import { openSerial } from './serial.mjs';
+import { openSerial, serialFailure } from './serial.mjs';
 import { buildPlugin } from './build.mjs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
+
+it.each([
+  ['EBUSY', '占用'], ['EACCES','访问权限'], ['ENOENT','已断开'], ['EIO','通信参数'],
+])('串口错误 %s 不回显原始设备路径', (code, text) => {
+  const message = serialFailure({code, message:'/private/device'});
+  expect(message).toContain(text);
+  expect(message).not.toContain('/private');
+});
 
 it('preserves line endings, flow control and close behavior with a simulated port', async () => {
   const host = { address:'COM3', baudRate:9600, dataBits:7, stopBits:2, parity:'odd', flowControl:'software', lineEnding:'lf' };

@@ -21,7 +21,7 @@ export function Samples({ text:source }: { text: string }) {
   const selected = Math.min(cursor, bars.length - 1);
   const current = bars[selected];
   if(!current)return <p>此区间没有可用采样。</p>;
-  const readout = <>
+  const readout = <div className="profile-readout">
    {rows.length>180&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
       <button type="button" className="secondary-button" disabled={!start} onClick={()=>{move(start-180);setCursor(0)}}>上一段</button>
       <span>{timeline?origin+' 至 '+(origin+total)+' ms':(start+1)+' 至 '+(start+bars.length)+' 项'}</span>
@@ -30,7 +30,8 @@ export function Samples({ text:source }: { text: string }) {
     <label className="analysis-cursor">采样
     <input type="range" min={0} max={bars.length - 1} value={selected} onChange={e => setCursor(Number(e.target.value))} />
     <output style={{overflowWrap:'anywhere'}}>{start+selected + 1}. {current.label} · {timeline?'起点 '+(current.start+origin)+' ms':'累计 '+current.cumulative+' ms'} · 自身 {current.duration} ms</output>
-  </label></>;
+  </label>
+  <details><summary>逐层查看调用栈</summary><ol>{current.label.split(" → ").map((frame,i)=><li key={i}>{frame}</li>)}</ol></details></div>;
   if (timeline) {
     const depth = Math.min(
       35,
@@ -53,7 +54,7 @@ export function Samples({ text:source }: { text: string }) {
                 fill={palette[(name.length + j) % 6]}
               >
                 <title>
-                  {name} · {bar.duration} ms
+                  {name+' · '+bar.duration+' ms'}
                 </title>
               </rect>
             )),
@@ -95,7 +96,8 @@ export function Frames({text}:{text:string}) {
   <label>映射状态 <select value={status} onChange={e=>{setStatus(e.target.value);show(50)}}>
    <option value="">全部</option>{[...new Set(rows.map(r=>r[1]))].map(x=><option key={x}>{x}</option>)}
   </select> · {filtered.length} 帧</label>
-  <div style={{maxHeight:'42dvh',overflow:'auto',overflowWrap:'anywhere'}}>
+  <div className="frame-details" key={status}>
+   {!filtered.length&&<p role="status">当前筛选没有匹配帧。</p>}
    {filtered.slice(0,limit).map((r,i)=><details key={i+r[0]} style={{paddingBlock:7}}>
      <summary>{r[1]} · {r[0]}</summary>
      {r[2]&&<code>{r[2]}:{r[3]}:{r[4]} {r[5]}</code>}
@@ -104,4 +106,28 @@ export function Frames({text}:{text:string}) {
    {filtered.length>limit&&<button className="secondary-button" onClick={()=>show(limit+50)}>再显示 50 帧</button>}
   </div>
  </MotionDetails>;
+}
+
+export function BundleChanges({text}:{text:string}) {
+  const rows=useMemo(()=>parseCsv(text,',',true,Number.MAX_SAFE_INTEGER).slice(1),[text]);
+  const [kind,setKind]=useState('growth'),[query,setQuery]=useState(''),[limit,setLimit]=useState(40);
+  const visible=rows.filter(r=>(kind==='all'||(kind==='growth'?+r[3]>0:+r[3]<0))&&r[0].toLowerCase().includes(query.toLowerCase()));
+  const total=rows.reduce((sum,r)=>sum+Number(r[3]),0);
+  return <section className="bundle-changes">
+    <header>
+      <strong>本次与基准相差 {total>0?'+':''}{total.toLocaleString()} 字节</strong>
+      <input aria-label="筛选产物" placeholder="输入产物路径" value={query} onChange={e=>{setQuery(e.target.value);setLimit(40)}}/>
+      <select aria-label="体积变化范围" value={kind} onChange={e=>{setKind(e.target.value);setLimit(40)}}>
+        <option value="growth">增长</option><option value="shrink">减少</option><option value="all">全部</option>
+      </select>
+      <span role="status">{visible.length} 项</span>
+    </header>
+    <div key={kind+query} className="frame-details">
+      {visible.slice(0,limit).map(row=><details key={row[0]}>
+        <summary>{Number(row[3])>0?'+':''}{Number(row[3]).toLocaleString()} 字节 · {row[0]}</summary>
+        <small>基准 {Number(row[1]).toLocaleString()} 字节 → 本次 {Number(row[2]).toLocaleString()} 字节</small>
+      </details>)}
+      {visible.length>limit&&<button className="text-button" onClick={()=>setLimit(limit+40)}>再显示 40 项</button>}
+    </div>
+  </section>;
 }

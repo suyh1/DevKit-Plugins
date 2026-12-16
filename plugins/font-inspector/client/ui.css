@@ -1,0 +1,12 @@
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) .file-layout { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) .file-layout > section { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) .file-output-panel:has(.file-result-empty):not(:has(.file-options > *, .font-sample, .file-error, [role=status])) { display:none; }
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) :is(.file-options, .file-panel-title, .analysis-data, .file-source) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) .file-output-panel .file-options { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) pre[role=status] { max-height:30dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) .analysis-table-scroll { max-height:min(58dvh,650px); }
+:is([data-file-tool="font-inspect"], [data-file-tool$="/font-inspect"]) .analysis-table-scroll th { position:sticky; top:0; background:var(--surface); z-index:1; }
+.font-sample { display:grid; gap:12px; overflow-wrap:anywhere; }
+.font-sample > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr)); gap:12px; }
+.font-sample p { padding:12px; margin:0; line-height:1.5; max-height:46dvh; overflow:auto; background:var(--soft); border-radius:10px; }
+.font-sample summary { cursor:pointer; }

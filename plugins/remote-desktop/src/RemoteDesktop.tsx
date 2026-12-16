@@ -15,6 +15,7 @@ export default function RemoteDesktop({ host, close, direct }: { host: Connectio
   const terminal = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
   const [drive, setDrive] = useState(false);
+  const [original, setOriginal] = useState(false), [local, setLocal] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLElement>(null);
   const [maximized, setMaximized] = useState(false), [full, setFull] = useState(false);
@@ -30,6 +31,7 @@ export default function RemoteDesktop({ host, close, direct }: { host: Connectio
   function resetScreen() {
     if (document.fullscreenElement === screen.current && screen.current) void document.exitFullscreen().catch(() => {});
     setDrive(false); setMaximized(false); setRemote(''); setNotice('');
+    setLocal(false); setOriginal(false); terminal.current = false;
   }
   const session = useRef<ReturnType<typeof openRemoteDesktop> | null>(null);
   const [phase, setPhase] = useState<'idle' | 'connecting' | 'connected'>('idle');
@@ -59,6 +61,7 @@ export default function RemoteDesktop({ host, close, direct }: { host: Connectio
       password.value = '';
     }}>
       {error && <p className="pc-error" role="alert">{error}</p>}
+      {!vnc && <small>网页 RDP 通过共享主机网关连接。主机桌面端的系统客户端会单独打开。</small>}
       {vnc && <SegmentedControl label="VNC 连接方式" value={route} options={[{ value: 'direct', label: '共享主机直连' }, { value: 'gateway', label: 'guacd 网关' }]} onChange={value => { setRoute(value); setError(''); }} />}
       {route === 'gateway' && <>
         <Field label={vnc ? "VNC 用户名（选填）" : "远程桌面用户名"}><TextInput name="username" data-modal-focus autoComplete="username" required={!vnc} maxLength={256} /></Field>
@@ -72,6 +75,9 @@ export default function RemoteDesktop({ host, close, direct }: { host: Connectio
       <SessionDock full={full || maximized}><div className="lan-rdp-toolbar">
         {full || maximized ? <strong className="lan-gateway-name">{host.name}</strong> : null}
         <span role="status">{phase === 'connecting' ? '正在连接目标远程桌面…' : notice || '远程桌面已连接'}</span><div>
+        {phase === 'connected' && <button type="button" className="text-button" aria-pressed={local} onClick={() => {
+          session.current?.setLocalInput(!local); setLocal(!local);
+        }}>{local ? '恢复远端输入' : '切回本地输入'}</button>}
         {(full || maximized) && <DockButton panel="tools" />}
         <button type="button" className="text-button" onClick={() => {
           if (full) void document.exitFullscreen();
@@ -81,21 +87,25 @@ export default function RemoteDesktop({ host, close, direct }: { host: Connectio
         }}>{full || maximized ? '退出全屏' : '会话全屏'}</button>
       </div></div>
       <DockTools inline={!full && !maximized}><div className="lan-rdp-toolbar lan-gateway-tools">
-        {phase === 'connected' && <SessionToolGroup label="画面"><button type="button" className="text-button" onClick={() => session.current?.capture()}>复制画面</button></SessionToolGroup>}
+        {phase === 'connected' && <SessionToolGroup label="画面">
+          <button type="button" className="text-button" aria-pressed={original} onClick={() => {
+            session.current?.setOriginalSize(!original); setOriginal(!original);
+          }}>{original ? '适配窗口' : '原始比例'}</button>
+          <button type="button" className="text-button" onClick={() => session.current?.capture()}>复制画面</button></SessionToolGroup>}
         <SessionToolGroup label="远端输入">
-          {vnc && phase === 'connected' && <label title="Ctrl+C 和 Ctrl+V 使用远端终端的复制粘贴快捷键"><input type="checkbox" defaultChecked={terminal.current} onChange={e => { terminal.current = e.target.checked; viewport.current?.querySelector<HTMLElement>('[tabindex]')?.focus(); }} />终端复制粘贴</label>}
-          <button type="button" className="text-button" disabled={phase !== 'connected'} onClick={() => session.current?.secureAttention()}>发送 Ctrl+Alt+Del</button>
+          {vnc && phase === 'connected' && <label title="Ctrl+C 和 Ctrl+V 使用远端终端的复制粘贴快捷键"><input type="checkbox" disabled={local} defaultChecked={terminal.current} onChange={e => { terminal.current = e.target.checked; viewport.current?.querySelector<HTMLElement>('[tabindex]')?.focus(); }} />终端复制粘贴</label>}
+          <button type="button" className="text-button" disabled={phase !== 'connected' || local} onClick={() => session.current?.secureAttention()}>发送 Ctrl+Alt+Del</button>
         </SessionToolGroup>
-        {drive && phase === 'connected' && <SessionToolGroup label="文件"><input type="file" ref={picker} multiple hidden onChange={event => {
+        {drive && !local && phase === 'connected' && <SessionToolGroup label="文件"><input type="file" ref={picker} multiple hidden onChange={event => {
           const files = Array.from(event.target.files || []); event.target.value = '';
           if (files.length) void session.current?.sendFiles(files).catch(error => setNotice(error.message));
         }} /><button type="button" className="text-button" title="远端文件资源管理器中的 DevKit 磁盘；将文件放进 Download 可下载到本机" onClick={() => picker.current?.click()}>发送文件</button></SessionToolGroup>}
         <SessionToolGroup label="连接"><button type="button" className="secondary-button" onClick={disconnect}>断开连接</button></SessionToolGroup>
       </div>
-      {!vnc && phase === 'connected' && <SessionClipboard protocol="web-rdp" remote={remote} send={text => session.current?.paste(text)} />}
+      {!vnc && !local && phase === 'connected' && <SessionClipboard protocol="web-rdp" remote={remote} send={text => session.current?.paste(text)} />}
       </DockTools>
       </SessionDock>
-      <div data-session-focus className="lan-rdp-viewport" ref={viewport} />
+      <div data-session-focus className="lan-rdp-viewport" data-original={original} data-local={local} ref={viewport} />
     </section>
   </Modal>;
 }

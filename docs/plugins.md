@@ -416,7 +416,7 @@ Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the sy
 
 #### Telnet terminal · v1.3.0
 
-Open a separate Telnet terminal from the host list and release it on disconnect.
+Telnet sends data in plain text. Open this terminal on a trusted network and disconnect to release the session.
 
 - **Open** Hosts → Telnet
 - **Input** A saved Telnet connection
@@ -772,7 +772,7 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 
 #### Advanced terminal · v1.3.0
 
-Find previous output, jump to matching lines or save the current terminal buffer.
+Use Enter or Shift+Enter to find matching lines in this session. Esc closes search. Save the current buffer separately.
 
 - **Open** Hosts → Terminal → Advanced terminal
 - **Input** Current terminal scrollback and search text
@@ -801,7 +801,7 @@ Enable local serial ports in the terminal and protocol lab. Match the host platf
 
 #### Remote Node.js runtime · v1.3.0
 
-Supply a portable runtime when the SSH target lacks compatible Node.js. Choose the target platform. Skip this if Node.js is already available.
+Supply a portable runtime when the SSH target lacks compatible Node.js. Windows x64, Linux x64 and Linux ARM64 are supported. macOS targets need an existing Node.js installation.
 
 - **Open** Remote hosts → Remote hosting
 - **Input** SSH target and hosting settings

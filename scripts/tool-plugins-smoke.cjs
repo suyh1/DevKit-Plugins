@@ -116,16 +116,17 @@ module.exports = async function toolPlugins(window, tools, install, waitFor, {na
     }
     const entries = await checkEntries(plugin.tools, true);
     for (const [index,id] of plugin.tools.entries()) {
-      const fileTool = ['jar-inspect','excel-inspect','parquet-view','sqlite-inspect','font-inspect','pixel-diff','image-compress','favicon-kit'].includes(id);
-      const button = find(fileTool ? '.file-run-actions .run-button' : '.run-button');
       await js('[...document.querySelectorAll(".tab-close")].reverse().forEach(b=>b.click())');
       if (id === 'code-format') {
         await js('document.querySelector(\'.sidebar button[title="工作台"]\').click()');
         await waitFor('!!document.querySelector(".overview-workspace:not([hidden]) .smart-open input[type=file]")');
       } else {
         await openTool(entries.find(e=>e.id===id).name);
-        await waitFor('!!' + button);
+        await waitFor('!!' + find('.run-button'));
       }
+      // Route every file entry, including comparisons, to its real fixture.
+      const fileTool = id !== 'code-format' && await js('!!' + find('> [data-file-tool]'));
+      const button = find(fileTool ? '.file-run-actions .run-button' : '.run-button');
       const beforeRun = async () => {
         if (index === 0) {
           const taskId = await currentTab();
@@ -142,10 +143,15 @@ module.exports = async function toolPlugins(window, tools, install, waitFor, {na
         await checkFormatter(beforeRun);
       } else {
         await waitFor('!!' + find('.editor-footer button'));
+        const localFiles = ['file-join', 'pdf-pages', 'screenshot-ocr'].includes(id);
+        // Local handles are deliberately dropped on disable. Reload the
+        // sample only after the plugin has been re-enabled in this case.
+        if (localFiles) await beforeRun();
         await sample();
-        await beforeRun();
+        if (!localFiles) await beforeRun();
         await js(button + '.click()');
         await waitFor('!!' + find('.status-success'));
+        await require('./offline-tools-smoke.cjs')({ window, pane, id, js, waitFor, saveCase });
       }
       assert.equal(await js(find('h1') + '.textContent'),entries.find(e=>e.id===id).name);
       console.log('Validated plugin tool',id);

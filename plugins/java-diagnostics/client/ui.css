@@ -4,3 +4,22 @@
 .thread-inspector dd { margin-inline-start: 0; }
 .thread-inspector pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; }
 @media (max-width: 760px) { .thread-inspector { grid-template-columns: minmax(0, 1fr); } }
+
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) .file-layout { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) .file-layout > section { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) .file-output-panel:has(.file-result-empty):not(:has(.file-options > *, .font-sample, .file-error, [role=status])) { display:none; }
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) :is(.file-options, .file-panel-title, .analysis-data, .file-source) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) .file-output-panel .file-options { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) pre[role=status] { max-height:30dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) .analysis-table-scroll { max-height:min(58dvh,650px); }
+:is([data-file-tool="jar-inspect"], [data-file-tool$="/jar-inspect"]) .analysis-table-scroll th { position:sticky; top:0; background:var(--surface); z-index:1; }
+.thread-counts { display:flex; flex-wrap:wrap; gap:6px; }
+.thread-counts [aria-pressed=true] { background:var(--tint); color:var(--accent); }
+.thread-inspector :is(label,select,button,dd),.maven-paths input { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.thread-inspector select { text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.thread-inspector pre { overflow:auto; max-height:36dvh; }
+.maven-paths { min-width:0; overflow-wrap:anywhere; }
+.maven-paths > div { max-height:44dvh; overflow:auto; }
+.maven-paths details { padding-block:8px; }
+.maven-paths summary { cursor:pointer; }
+.gc-peak { white-space:normal; overflow-wrap:anywhere; }

@@ -123,7 +123,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 - **VNC and RDP remote desktop** · [remote-desktop-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/remote-desktop-1.3.0.devkit-plugin)<br>
   Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
 - **Telnet terminal** · [telnet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/telnet-1.3.0.devkit-plugin)<br>
-  Open a separate Telnet terminal from the host list and release it on disconnect.
+  Telnet sends data in plain text. Open this terminal on a trusted network and disconnect to release the session.
 
 <a name="category-task.manage"></a>
 
@@ -221,7 +221,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 - **Offline smart search** · [task-search-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-0881e83b4874/task-search-1.4.1.devkit-plugin)<br>
   Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 - **Advanced terminal** · [terminal-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/terminal-tools-1.3.0.devkit-plugin)<br>
-  Find previous output, jump to matching lines or save the current terminal buffer.
+  Use Enter or Shift+Enter to find matching lines in this session. Esc closes search. Save the current buffer separately.
 
 ### Support
 
@@ -238,11 +238,11 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 - **Serial driver (macOS Apple Silicon)** · [serial-driver-darwin-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/serial-driver-darwin-arm64-1.3.0.devkit-plugin)<br>
   Enable local serial ports in the terminal and protocol lab. Match the host platform.
 - **Remote Node.js runtime (Windows x64)** · [ssh-node-win32-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-win32-x64-1.3.0.devkit-plugin)<br>
-  Supply a portable runtime when the SSH target lacks compatible Node.js. Choose the target platform. Skip this if Node.js is already available.
+  Supply a portable runtime when the SSH target lacks compatible Node.js. Windows x64, Linux x64 and Linux ARM64 are supported. macOS targets need an existing Node.js installation.
 - **Remote Node.js runtime (Linux x64)** · [ssh-node-linux-x64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-linux-x64-1.3.0.devkit-plugin)<br>
-  Supply a portable runtime when the SSH target lacks compatible Node.js. Choose the target platform. Skip this if Node.js is already available.
+  Supply a portable runtime when the SSH target lacks compatible Node.js. Windows x64, Linux x64 and Linux ARM64 are supported. macOS targets need an existing Node.js installation.
 - **Remote Node.js runtime (Linux ARM64)** · [ssh-node-linux-arm64-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ssh-node-linux-arm64-1.3.0.devkit-plugin)<br>
-  Supply a portable runtime when the SSH target lacks compatible Node.js. Choose the target platform. Skip this if Node.js is already available.
+  Supply a portable runtime when the SSH target lacks compatible Node.js. Windows x64, Linux x64 and Linux ARM64 are supported. macOS targets need an existing Node.js installation.
 <!-- end downloads -->
 
 ## Build

@@ -25,6 +25,7 @@ export type GitState = {
   operation?: {kind:'cherry-pick'|'revert';source:string;index:string}|{kind:'external'}|null;
   snapshot: string;
   upstream: string;
+  tracked?: boolean;
   ahead: number;
   behind: number;
   files: Change[];

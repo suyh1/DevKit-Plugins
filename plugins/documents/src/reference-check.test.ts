@@ -10,7 +10,13 @@ it('按稳定页面与同名标题定位，忽略代码和外链，缺页不暴�
  const first=await checkReferences([source,target],'knowledge',new Map(),signal);
  expect(first.issues).toEqual([{kind:'不可核实',line:2,source:'a'},{kind:'无入链',line:0,source:'a'}]);
  const second=await checkReferences([source,page('b','# 标题',2)],'knowledge',first.index,signal);
- expect(second.index.get('a')).toBe(first.index.get('a'));
+ expect(second.index.get('a')?.links).toBe(first.index.get('a')?.links);
+ expect(second.index.get('a')?.checked).not.toBe(first.index.get('a')?.checked);
+ const renamed={...target,title:'新名称',folder:'根/子/孙',revision:3};
+ const repaired=await checkReferences([source,renamed],'knowledge',second.index,signal);
+ expect(repaired.issues.some(x=>x.kind==='标题已失效')).toBe(false);
+ const unrelated=await checkReferences([source,renamed,page('x','# 无关')],'knowledge',repaired.index,signal);
+ expect(unrelated.index.get('a')).toBe(repaired.index.get('a'));
  expect(second.issues[0]).toMatchObject({kind:'标题已失效',line:1,target:'b'});
  const third=await checkReferences([source],'knowledge',second.index,signal);
  expect(third.index.has('b')).toBe(false);

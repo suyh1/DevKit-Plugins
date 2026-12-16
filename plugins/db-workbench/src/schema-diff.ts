@@ -6,7 +6,7 @@ const text=(value:unknown)=>{
   return value;
 };
 const fields=(rows:unknown,count:number,max:number)=>{
-  if(!Array.isArray(rows)||rows.length>=max)throw Error('字段或索引列表异常，或已达到采集上限。请缩小表范围。');
+  if(!Array.isArray(rows)||rows.length>max)throw Error('字段或索引列表异常，或已超过采集上限。请缩小表范围。');
   const names=new Set<string>();
   return rows.map(r=>{
     if(!Array.isArray(r)||r.length!==count||typeof r[0]!=='string'||names.has(r[0]))throw Error('字段或索引名重复，或结构无效。');

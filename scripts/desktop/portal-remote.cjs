@@ -80,14 +80,38 @@ exports.checkSession = async ({ window, fixture, js, wait, button, fill, selecto
     await received;
     assert.deepEqual(await fs.readFile(downloaded), fileBytes);
     const dimensions = window.getSize();
+    const viewport = await js('[innerWidth, innerHeight]');
     try {
       window.setSize(520, 700);
       await wait('window.innerWidth <= 520');
       await wait('Array.from(document.querySelectorAll(".lan-rdp-toolbar button")).every(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; })');
     } finally { window.setSize(...dimensions); }
+    // Native resize returns before the renderer reflows the clipboard. Only send
+    // pointer input after both the viewport and the hit target have settled.
+    await wait(`innerWidth === ${viewport[0]} && innerHeight === ${viewport[1]}`);
+    await wait(`(async () => {
+      const field = document.querySelector('.lan-session-clipboard textarea:not([readonly])');
+      if (!field || field.disabled) return false;
+      const start = field.getBoundingClientRect();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const end = field.getBoundingClientRect();
+      return start.x === end.x && start.y === end.y && start.width === end.width &&
+        start.height === end.height && end.height > 0 && end.width > 0;
+    })()`);
+    window.focus();
+    window.webContents.focus();
     await fill('.lan-session-clipboard textarea:not([readonly])', '本地文本');
     await button('发送到远端', '.lan-session-clipboard button');
     await wait('document.querySelector(".lan-session-clipboard [role=status]").textContent.includes("已发送")');
+    await button('原始比例', '.lan-rdp-toolbar button');
+    await wait('document.querySelector(".lan-rdp-viewport").dataset.original === "true"');
+    await button('适配窗口', '.lan-rdp-toolbar button');
+    await wait('document.querySelector(".lan-rdp-viewport").dataset.original === "false"');
+    await button('切回本地输入', '.lan-rdp-toolbar button');
+    await wait('document.querySelector(".lan-rdp-viewport [tabindex]").inert');
+    assert.equal(await js('[...document.querySelectorAll(".lan-rdp-toolbar button")].find(el => el.textContent.includes("Ctrl+Alt+Del")).disabled'), true);
+    await button('恢复远端输入', '.lan-rdp-toolbar button');
+    await wait('document.activeElement === document.querySelector(".lan-rdp-viewport [tabindex]")');
     await button('会话全屏', '.lan-rdp-toolbar button');
     await wait('!!(document.fullscreenElement || document.querySelector(".lan-rdp-maximized"))');
     await wait('document.querySelector(".lan-rdp-view .lan-dock-panel").inert');

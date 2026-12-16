@@ -38,6 +38,16 @@
       "workflow": "convert",
       "fields": [
         {
+          "key": "form",
+          "label": "Quartz Java 2.x 语法",
+          "default": "auto",
+          "entries": [
+            ["auto", "六段或七段"],
+            ["six", "六段 · 不含年份"],
+            ["seven", "七段 · 指定年份"]
+          ]
+        },
+        {
           "key": "zone",
           "label": "IANA 时区（留空使用本地）",
           "default": ""
@@ -54,6 +64,7 @@
         }
       ],
       "defaults": {
+        "form": "auto",
         "zone": "",
         "start": "",
         "count": "10"

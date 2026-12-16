@@ -17,9 +17,10 @@ export function mysqlPlan(input:string){
     if(depth>64||queue.length>100000)throw Error('计划过深或过大，请缩小分析范围。');
     if(x&&typeof x==='object') for(const v of Object.values(x)) if(v && typeof v==='object')queue.push([v,depth+1]);
   }
+  const childPath=(base:string,key:string)=>base+(/^[A-Za-z_]\w*$/.test(key)?'.'+key:'['+JSON.stringify(key)+']');
   function visit(v:unknown,name:string,path:string,depth:number){
     if(rows.length>5000||path.length>1000)throw Error('计划节点过多，请缩小范围。');
-    if(Array.isArray(v)){v.forEach((item,i)=>visit(item,name,path+'['+i+']',depth+1));return}
+    if(Array.isArray(v)&&paths.has(name)){v.forEach((item,i)=>visit(item,name,path+'['+i+']',depth+1));return}
     if(!v||typeof v!=='object')return;
     const n=v as Record<string,unknown>,table=name==='table';
     const fields=Object.entries(n).filter(([k,x])=>metadata.has(k)||!x||typeof x!=='object');
@@ -30,8 +31,11 @@ export function mysqlPlan(input:string){
       n.using_filesort===true?'文件排序':n.using_filesort===false?'未用文件排序':'',
       raw.length>8000?raw.slice(0,8000)+'…（已截取，按路径回查原文）':raw]);
     if(!paths.has(name))return;
-    for(const [key,child] of Object.entries(n))if(child&&typeof child==='object'&&!metadata.has(key))visit(child,key,path+'.'+key,depth+1);
+    for(const [key,child] of Object.entries(n))if(child&&typeof child==='object'&&!metadata.has(key))visit(child,key,childPath(path,key),depth+1);
   }
   visit(root.query_block,'query_block','$.query_block',0);
+  for(const [name,value] of Object.entries(root)){
+    if(name!=='query_block'&&value&&typeof value==='object')visit(value,name,childPath('$',name),0);
+  }
   return csv(rows);
 }

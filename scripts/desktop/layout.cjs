@@ -74,6 +74,9 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
       if(a==='create') { createdBoard={...v,id:'keyboard-board',revision:1,count:0,marks:[]}; boardCount=1; return {data:createdBoard}; }
       return {data:a==='list'?{version:String(boardCount),items:boards()}:boards().find(b=>b.id===v?.id)};
     }};location.hash='#whiteboard'`);
+  await wait("qa('[data-board-id]').length === 2 && !q('.board-library-bar')");
+  await web("q('[data-board-id=b0]').click()");
+  await wait("q('.board-name h2')?.textContent==='画板样本 0'");
   for(const n of [2,80]) {
     await web("boardCount="+n);
     for(const width of [1340,390]) {
@@ -101,6 +104,8 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
     }
   }
   await web("boardCount=79");
+  await wait("!q('.board-name h2') && document.activeElement.dataset.boardId==='b78'");
+  await web("document.activeElement.click()");
   await wait("document.activeElement===q('.board-name h2') && q('.board-name h2').textContent==='画板样本 78'");
   await web("q('.board-library-bar button').click()");
   await wait("document.activeElement.dataset.boardId==='b78'");

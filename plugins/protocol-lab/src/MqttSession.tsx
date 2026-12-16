@@ -22,8 +22,17 @@ export function MqttSession({close}:{close:()=>void}){
       const n=seq.current;
       try{
         const next=await request(id,'read');
-        if(active&&n===seq.current)show(next);
-      }catch(e){if(active&&n===seq.current)note((e as Error).message)}
+        if(active&&n===seq.current){
+          show(next);
+          if(next.status==='closed'){setPass('');setUser('');setValue('');return}
+        }
+      }catch(e){
+        if(active&&n===seq.current){
+          show(blank);setPass('');setUser('');setValue('');note((e as Error).message);
+          void request(id,'close').catch(()=>{});
+        }
+        return;
+      }
       if(active)timeout=setTimeout(read,1200);
     };
     timeout=setTimeout(read,500);
@@ -49,7 +58,13 @@ export function MqttSession({close}:{close:()=>void}){
         if(op==='connect'||op==='close')setPass('');
         if(op==='close'){setUser('');setValue('')}
       }
-    }catch(e){if(seq.current===n)note((e as Error).message)}
+    }catch(e){
+      if(seq.current===n){
+        if(op==='connect')setPass('');
+        if(op==='close'){show(blank);setPass('');setUser('');setValue('')}
+        note((e as Error).message);
+      }
+    }
     finally{if(seq.current===n)lock(false)}
   }
   return <Modal title="MQTT 3.1.1 · 本机调试" wide close={close} closeLabel="关闭会话并清除消息">

@@ -32,3 +32,20 @@
 .lan-rdp-active .lan-gateway-tools { position: static; }
 .lan-inline-tools .lan-gateway-tools { justify-content: flex-start; }
 .lan-gateway-name { overflow-wrap: anywhere; }
+.lan-rdp-viewport[data-original=true] {
+  overflow: auto;
+  place-items: safe center;
+  overscroll-behavior: contain;
+}
+.lan-rdp-viewport[data-local=true] { touch-action: pan-x pan-y; }
+.lan-rdp-toolbar, .lan-rdp-toolbar > div, .lan-session-clipboard label {
+  min-width: 0;
+  max-width: 100%;
+}
+.lan-rdp-toolbar button[aria-pressed=true] { background: var(--tint); color: var(--accent); }
+@media (max-width: 560px) {
+  .lan-rdp-toolbar > div { width: 100%; }
+  .lan-rdp-toolbar > div button { min-height: 36px; white-space: normal; }
+  .lan-rdp-toolbar .lan-gateway-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lan-rdp-view:not(:fullscreen, .lan-rdp-maximized) .lan-rdp-viewport { height: 52dvh; }
+}

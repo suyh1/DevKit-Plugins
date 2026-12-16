@@ -34,6 +34,9 @@ export function jpegInfo(bytes:ArrayBuffer) {
     if(len<2||end>n)throw Error('JPEG 段长度损坏。');
     if(marker===0xda&&width&&height) {
       if(width*height>24_000_000)throw Error('单幅图片上限为 2400 万像素。');
+      let tail=n-2;
+      while(tail>=end&&v.getUint16(tail)!==0xffd9)tail--;
+      if(tail<end)throw Error('JPEG 缺少结束标记，请使用完整原图。');
       return {tags:[...tags],orientation,width,height};
     }
     if([0xc0,0xc1,0xc2].includes(marker)&&len>=8){

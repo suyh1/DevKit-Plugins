@@ -1,0 +1,12 @@
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .file-layout { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .file-layout > section { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .file-output-panel:has(.file-result-empty):not(:has(.file-options > *, .font-sample, .file-error, [role=status])) { display:none; }
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) :is(.file-options, .file-panel-title, .analysis-data, .file-source) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .file-output-panel .file-options { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) pre[role=status] { max-height:30dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .analysis-table-scroll { max-height:min(58dvh,650px); }
+:is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .analysis-table-scroll th { position:sticky; top:0; background:var(--surface); z-index:1; }
+.sqlite-browse { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr)); gap:10px; min-width:0; }
+.sqlite-browse > :is(small,div) { grid-column:1/-1; }
+.sqlite-browse > div { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.sqlite-browse select { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

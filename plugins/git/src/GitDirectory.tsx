@@ -41,6 +41,8 @@ export function GitDirectory({
   const [now, setNow] = useState(Date.now);
   const controller = useRef<AbortController | null>(null),
     returnTo = useRef<HTMLButtonElement | null>(null);
+  // Local calls may still be running after cancellation. Count them until they settle.
+  const inFlight = useRef(new Set<Promise<void>>());
   const named = useMemo(
     () => repos.filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase())),
     [query, repos],
@@ -81,24 +83,38 @@ export function GitDirectory({
     );
     const abort = new AbortController();
     controller.current = abort;
+    async function read(id: string) {
+      let row: Entry;
+      try {
+        row = { data: await gitRequest<Summary>(portal, 'summary', { id }, abort.signal) };
+      } catch (e) {
+        row = { error: (e as Error).message };
+      }
+      if (!abort.signal.aborted) {
+        update((old) => ({ ...old, [id]: row }));
+        setNow(Date.now());
+      }
+    }
     async function worker() {
+      const pool = inFlight.current;
       while (!abort.signal.aborted && pending.length) {
-        const id = pending.shift()!;
-        let row: Entry;
-        try {
-          row = { data: await gitRequest<Summary>(portal, 'summary', { id }, abort.signal) };
-        } catch (e) {
-          row = { error: (e as Error).message };
+        if (pool.size >= 3) {
+          await Promise.race(pool);
+          continue;
         }
-        if (!abort.signal.aborted) {
-          update((old) => ({ ...old, [id]: row }));
-          setNow(Date.now());
+        const task = read(pending.shift()!);
+        pool.add(task);
+        try {
+          await task;
+        } finally {
+          pool.delete(task);
         }
       }
     }
     setRunning(!!pending.length);
     void Promise.all(Array.from({ length: 3 }, worker)).then(() => {
       if (!abort.signal.aborted) {
+        skip.current = !!retry;
         setRunning(false);
         scan(false);
         requestRetry('');

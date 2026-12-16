@@ -99,9 +99,9 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
   );
   const js = (code) => window.webContents.executeJavaScript(code, true),
     root = 'document.querySelector(' + JSON.stringify(selector) + ')';
-  if (id === 'pixel-diff') {
+  if (['pixel-diff','excel-compare','lighthouse-compare'].includes(id)) {
     const files = await js('[...' + root + '.querySelectorAll(".file-source .file-name")].map(el => el.title)');
-    assert.deepEqual(files, [name, 'second.png']);
+    assert.deepEqual(files, [name, name.replace(/^[^.]+/, 'second')]);
   }
   await beforeRun?.();
   await js(root + ".querySelector('.file-run-actions .run-button').click()");
@@ -118,7 +118,7 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
         const csv = await require('node:fs/promises').readFile(file, 'utf8');
         assert.equal(csv.trim().replace(/\r\n/g, '\n'), 'id,price,gross,name,flag\n1,42,84,widget,3');
       }
-      if (id === 'font-inspect' && !await js(root + '.querySelector(".font-preview-waterfall") !== null')) {
+      if (id === 'font-inspect' && !await js(root + '.querySelector(".font-preview-waterfall, .font-sample > p[style]") !== null')) {
         await new Promise(resolve => setTimeout(resolve, 60));
         continue;
       }
@@ -134,7 +134,7 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
             name = options.defaultPath;
             return { canceled: false, filePath };
           };
-          await js('[...' + root + '.querySelectorAll("button")].find(b=>b.textContent==="下载结果" || b.textContent==="下载图标 ZIP").click()');
+          await js('[...' + root + '.querySelectorAll("button")].find(b=>["下载结果", "下载所选版本", "下载图标 ZIP"].includes(b.textContent.trim())).click()');
           for (let retry = 0; retry < 100; retry++) {
             try { bytes = await fs.readFile(filePath); break; }
             catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -169,5 +169,6 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
     if (error) throw Error(id + ': ' + error);
     await new Promise((r) => setTimeout(r, 60));
   }
-  assert.fail(id + ' 未得到预期产物 ' + expected);
+  const content = await js(root + '.innerText.slice(0, 450)');
+  assert.fail(id + ' 未得到预期产物 ' + expected + '。实际结果为 ' + content);
 };

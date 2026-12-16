@@ -48,9 +48,9 @@
       "slot": "serial",
       "kind": "device",
       "name": "串口",
-      "detail": "连接本机设备",
+      "detail": "使用运行主机的串口",
       "port": 0,
-      "title": "串口参数",
+      "title": "运行主机串口参数",
       "addressHint": "COM3 或 /dev/ttyUSB0",
       "summary": {
         "key": "baudRate",

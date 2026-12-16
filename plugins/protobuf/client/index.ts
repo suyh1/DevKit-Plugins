@@ -1,6 +1,8 @@
+import Changes from './Changes';
 import type {Opt} from '../../../sdk/tool';
 export const tools={
   'proto-diff':{
+    Report:Changes,
     reportOptions({mode}:Opt) {
       if (mode!=='encode' && mode!=='decode') return {};
       const encode=mode==='encode';

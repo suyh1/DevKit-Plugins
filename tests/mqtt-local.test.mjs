@@ -44,6 +44,45 @@ test('desktop MQTT clean session, split ACK, scoped QoS1 publish and unsubscribe
   assert.throws(()=>req('read'));req('close');req('close');
  }finally{sessions.close()}
 });
+test('explicit reconnect starts empty, memory limits and owner shutdown apply to pending sessions',()=>{
+ const sockets=[];
+ const manager=mqttSessions(()=>{
+  const socket=Object.assign(new EventEmitter(),{authorized:true,writes:[],write(data){this.writes.push(data)},destroy(){this.killed=true}});
+  sockets.push(socket);return socket;
+ });
+ const sessionId=randomUUID();
+ const req=(op,v={},owner=1)=>manager.request('mqtt-'+op,{sessionId,port:8883,channel:'a',qos:0,...v},owner);
+ try{
+  const open=()=>{
+   req('connect');
+   const socket=sockets.at(-1);socket.emit('secureConnect');socket.emit('data',Buffer.from([32,2,0,0]));
+   assert.equal(req('read').status,'connected');
+   return socket;
+  };
+  const a=open();
+  const full='x'.repeat(64*1024);
+  assert.throws(()=>req('publish',{value:full+'x'}),/64 KiB/);
+  for(let i=0;i<4;i++)req('publish',{value:full});
+  assert.equal(req('read').dropped,1);
+  assert.equal(req('read').messages.length,3);
+  req('subscribe');
+  a.emit('close');
+  assert.equal(sockets.length,1);
+  assert.equal(req('read').status,'closed');
+  const b=open();
+  assert.equal(b.writes.length,1);
+  assert.deepEqual(req('read').messages,[]);
+  assert.equal(req('read').waiting,undefined);
+  assert.equal(req('read').subscription,'');
+  for(let i=0;i<11;i++)req('connect',{sessionId:randomUUID(),username:'test',password:'secret'},2);
+  assert.throws(()=>req('connect',{sessionId:randomUUID()},2),/12/);
+  manager.release(2);
+  assert.ok(sockets.slice(2).every(socket=>socket.killed));
+  assert.ok(!b.killed);
+  req('close');manager.close();req('close');
+  assert.ok(sockets.every(socket=>socket.killed));
+ }finally{manager.close()}
+});
 test('reject invalid TLS and wipe sensitive buffers on disconnect or shutdown',()=>{
  const x=fixture(false);
  assert.equal(x.writes.length,0);assert.match(x.req('read').error,/TLS/);

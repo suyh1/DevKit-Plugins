@@ -5,6 +5,7 @@ import {
   localReads,
   localWrites,
   operationState,
+  matchingOperation,
 } from './git-local.mjs';
 import { compareFiles, traceLine, fileHistory } from './git-inspect.mjs';
 import { git, patches, fail } from './git-command.mjs';
@@ -550,6 +551,12 @@ export async function createGitWorkspace(directory) {
                 ahead: 0,
                 behind: 0,
               };
+        const journal = filename + '.operation-' + createHash('sha256').update(repo.id).digest('hex') + '.json';
+        if (current.operation && current.operation.kind !== 'external') {
+          const tracked = !portal && !repo.published && (await matchingOperation(current, journal));
+          const allowed = tracked && (await checkPrivate(repo, repositories).then(() => true, () => false));
+          if (!allowed) current.operation = { kind: 'external' };
+        }
         if (mutation && value.revision !== current.revision) fail(409, '仓库已变化，请刷新后重新核对。');
         if (
           current.operation &&
@@ -561,7 +568,6 @@ export async function createGitWorkspace(directory) {
           )
         )
           fail(409, '本机有未完成的 Git 操作，请先核对当前工作树。');
-        const journal = filename + '.operation-' + createHash('sha256').update(repo.id).digest('hex') + '.json';
         const result = local
           ? await localAction(repo.root, current, action, value, verify, journal)
           : await perform(repo.root, action, value, current, verify, rights.worktree);

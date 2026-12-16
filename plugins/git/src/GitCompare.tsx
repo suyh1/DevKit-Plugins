@@ -37,8 +37,18 @@ function TraceResult({
   commit,
   path,
   line,
-}: { commit: string; path: string; line: number } & Context) {
-  const { data, error } = useGitRead<Trace>(portal, 'trace-line', { id, commit, path, line }, true, generation);
+  traces,
+}: { commit: string; path: string; line: number; traces: Map<string, Trace> } & Context) {
+  const key = JSON.stringify([commit, path, line]);
+  const cached = traces.get(key);
+  const result = useGitRead<Trace>(portal, 'trace-line', { id, commit, path, line }, !cached, generation);
+  const data = cached || (!result.loading ? result.data : undefined);
+  const error = !cached && result.error;
+  useEffect(() => {
+    if (!data || cached) return;
+    if (traces.size >= 128) traces.delete(traces.keys().next().value!);
+    traces.set(key, data);
+  }, [cached, data, key, traces]);
   return (
     <span role="status" className="git-line-origin">
       {error ||
@@ -74,9 +84,9 @@ function FileDiff({
   target,
   mode,
   path,
-  onLimit,
-}: { mode: string; path: string; onLimit: () => void } & Compare) {
-  const { data, error } = useGitRead<{ text: string; truncated: boolean; from: string }>(
+  onLoad,
+}: { mode: string; path: string; onLoad: (limited: boolean) => void } & Compare) {
+  const { data, error, loading } = useGitRead<{ text: string; truncated: boolean; from: string }>(
     portal,
     'compare-files',
     { id, base, target, mode, path },
@@ -87,8 +97,9 @@ function FileDiff({
     [row, setRow] = useState(-1);
   const history = useGitRead<Lineage>(portal, 'file-history', { id, commit: target, path }, expanded, generation);
   useEffect(() => {
-    if (data?.truncated) onLimit();
-  }, [data?.truncated]);
+    if (data && !loading) onLoad(!!data.truncated);
+  }, [data, loading]);
+  const traces = useMemo(() => new Map<string, Trace>(), [portal, id, generation, mode, path, base, target]);
   const cache = useMemo(() => {
     const cache = new Map<number, { line: number; commit: string }>();
     if (!data) return cache;
@@ -104,6 +115,7 @@ function FileDiff({
         started = true;
         return;
       }
+      if (data.truncated && s === '… 差异较大，仅显示前段。') return;
       if (!started || !s || s[0] === '\\') return;
       if (s[0] === '-') {
         if (data.from) cache.set(i, { commit: data.from, line: old });
@@ -163,7 +175,16 @@ function FileDiff({
               >
                 {src.line}
               </button>
-              {i === row && <TraceResult {...src} path={path} id={id} portal={portal} generation={generation} />}
+              {i === row && (
+                <TraceResult
+                  traces={traces}
+                  {...src}
+                  path={path}
+                  id={id}
+                  portal={portal}
+                  generation={generation}
+                />
+              )}
             </>
           ) : null;
         }}
@@ -177,6 +198,7 @@ export function CommitComparison({ portal, id, generation, base, target, seen }:
   const mode = base ? kind : 'commit';
   const [page, setPage] = useState(0),
     [selected, select] = useState('');
+  const [loaded, markLoaded] = useState('');
   const [limits, limit] = useState<Set<string>>(() => new Set());
   const local = useRef(new Set<string>()),
     progress = seen || local.current;
@@ -242,6 +264,7 @@ export function CommitComparison({ portal, id, generation, base, target, seen }:
                   key={f.path}
                   onClick={(e) => {
                     button.current = e.currentTarget;
+                    markLoaded('');
                     select(f.path);
                   }}
                 >
@@ -279,7 +302,11 @@ export function CommitComparison({ portal, id, generation, base, target, seen }:
                 <b>{selected}</b>
                 <button
                   className="secondary-button"
-                  disabled={limits.has(selected)}
+                  disabled={
+                    !progress.has(marker(selectedFile)) &&
+                    (limits.has(selected) ||
+                      (!selectedFile.binary && loaded !== JSON.stringify([generation, mode, selected])))
+                  }
                   onClick={() => {
                     const k = marker(selectedFile);
                     if (progress.has(k)) progress.delete(k);
@@ -302,7 +329,10 @@ export function CommitComparison({ portal, id, generation, base, target, seen }:
                   target={target}
                   mode={mode}
                   path={selected}
-                  onLimit={() => limit((prev) => new Set(prev).add(selected))}
+                  onLoad={(limited) => {
+                    if (limited) limit((prev) => new Set(prev).add(selected));
+                    else markLoaded(JSON.stringify([generation, mode, selected]));
+                  }}
                 />
               )}
             </>

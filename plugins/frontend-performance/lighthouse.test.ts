@@ -12,6 +12,20 @@ it('预算与增量分开，零基准不除零，URL 移除敏感查询',()=>{
  expect(out).toContain('缺失');
  expect(out).not.toContain('secret');
 });
+it('设备和节流信息不同不比较，屏幕字段乱序仍可比较，异常负值视为未测',()=>{
+ const a=JSON.parse(sample(2000)),b=JSON.parse(sample(3000));
+ a.configSettings.screenEmulation={width:390,height:800};
+ b.configSettings.screenEmulation={height:800,width:390};
+ const run=()=>lighthouse(JSON.stringify(a),{target:JSON.stringify(b),lcpDelta:'100'});
+ expect(run()).toContain('2000,3000,1000,50%');
+ b.configSettings.formFactor='desktop';
+ expect(run()).toContain('设备');
+ expect(run()).not.toContain('退化超限');
+ b.configSettings.formFactor='mobile';
+ a.configSettings.throttling={};b.configSettings.throttling={};
+ expect(run()).toContain('节流参数');
+ expect(lighthouse(sample(-1),{target:sample(0)})).toContain('LCP,ms,缺失');
+});
 it('不兼容条件、主版本及单位阻止退化判断',()=>{
  const x=lighthouse(sample(20),{target:sample(400,'11.0.0','b'),lcpDelta:'4'});
  expect(x).toContain('主版本、最终 URL');

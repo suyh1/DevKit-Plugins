@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { act } from 'react';
+import { act, createElement } from 'react';
 import { mountWorkspace } from './workspace-render.mjs';
 
 async function git(t, portal) {
@@ -289,6 +289,10 @@ test('history-only visitors can open the last file, trace a line and restore foc
   await click(file);
   await click([...container.querySelectorAll('.git-line-button')].at(-1));
   assert.match(container.textContent, /old\.js/);
+  const trace = [...container.querySelectorAll('.git-line-button')].at(-1);
+  await click(trace);
+  await click(trace);
+  assert.match(container.textContent, /old\.js/);
   await click(button(container, '标为已看'));
   await click(button(container, '返回文件'));
   assert.equal(window.document.activeElement, file);
@@ -346,4 +350,354 @@ test('two conflict blocks can be merged independently and undone without losing 
   assert.match(draft(), /<<<<<<< HEAD\nC/);
   await click('先传入后当前');
   assert.equal(draft(), 'first\nA\nkeep me\nD\nC\n');
+});
+
+test('slow local checks stay bounded across cancelled pages, stop, retry and a full 200-repository pass', async (t) => {
+  const repos = Array.from({ length: 200 }, (_, i) => ({ id: String(i), name: 'repo-' + i }));
+  const starts = [],
+    releases = [];
+  let peak = 0,
+    stall = true;
+  const { container } = await mountWorkspace(
+    t,
+    'git',
+    { portal: false, edit: true },
+    {
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/operations': {
+        opsRequest: async (_, action, v) => {
+          if (action === 'list') return repos;
+          assert.equal(action, 'summary');
+          starts.push(v.id);
+          if (stall)
+            await new Promise((resolve) => {
+              releases.push(resolve);
+              peak = Math.max(peak, releases.length);
+            });
+          if (v.id === '50' && stall) throw new Error('暂时不可读');
+          return { branch: 'main', head: 'abc', checked: Date.now(), changed: 0, conflicts: 0 };
+        },
+      },
+    },
+  );
+  const click = (label) =>
+    act(async () => [...container.querySelectorAll('button')].find((b) => b.textContent === label).click());
+  const release = () => act(async () => releases.splice(0).forEach((resolve) => resolve()));
+  assert.deepEqual(starts, ['0', '1', '2']);
+  await click('下一页');
+  await click('下一页');
+  assert.equal(peak, 3);
+  await release();
+  assert.deepEqual(starts.slice(3), ['50', '51', '52']);
+  await release();
+  await click('停止检查');
+  await release();
+  assert.equal(starts.length, 9);
+  assert.match(container.textContent, /已检查 2 个/);
+  assert.match(container.textContent, /暂时不可读/);
+  stall = false;
+  await click('重试');
+  assert.doesNotMatch(container.textContent, /暂时不可读/);
+  assert.deepEqual(starts.slice(9), ['50']);
+  stall = true;
+  await click('检查所有可见仓库');
+  const total = starts.length;
+  await click('停止检查');
+  await release();
+  assert.equal(starts.length, total);
+  stall = false;
+  await click('检查所有可见仓库');
+  assert.equal(starts.length, total + 200);
+  assert.deepEqual(
+    starts.slice(total),
+    repos.map((r) => r.id),
+  );
+  assert.match(container.textContent, /已检查 200 个/);
+});
+
+test('history page 201 keeps the snapshot, separates binary counts and waits for complete diffs', async (t) => {
+  const commits = Array.from({ length: 201 }, (_, i) => ({
+    id: 'commit-' + i,
+    date: '2026-01-01',
+    parents: [],
+    subject: 'fix ' + i,
+    author: 'tester',
+  }));
+  let finish;
+  const { container, window } = await mountWorkspace(
+    t,
+    'git',
+    { portal: true, edit: false },
+    {
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/remote': {
+        remoteRequest: async (_, action, v) => {
+          if (action === 'list')
+            return [
+              { id: 'one', name: 'app', published: true, access: { worktree: false, edit: false, sync: false } },
+            ];
+          if (action === 'state')
+            return {
+              branch: 'main',
+              worktree: false,
+              head: commits[0].id,
+              files: [],
+              references: [],
+              remotes: [],
+              commits: commits.slice(0, 200),
+              snapshot: 'first',
+              more: true,
+            };
+          if (action === 'history') {
+            assert.equal(v.offset, 200);
+            assert.equal(v.snapshot, 'first');
+            return { commits: commits.slice(200), more: false, snapshot: 'first' };
+          }
+          if (action === 'compare-files') {
+            assert.equal(v.target, 'commit-200');
+            if (v.path)
+              return new Promise((resolve) => {
+                finish = resolve;
+              });
+            return {
+              from: 'previous',
+              files: [
+                { path: 'large.txt', status: 'M', before: 'a', after: 'b', added: 1, removed: 2 },
+                { path: 'binary.bin', binary: true, status: 'A' },
+              ],
+            };
+          }
+          assert.fail(action);
+        },
+      },
+    },
+  );
+  const button = (label) => [...container.querySelectorAll('button')].find((b) => b.textContent === label);
+  const click = (b) => act(async () => b.click());
+  assert.equal(container.querySelectorAll('.git-commit-row').length, 200);
+  await click(button('下一页'));
+  const commit = container.querySelector('.git-commit-row');
+  assert.match(commit.textContent, /fix 200/);
+  await click(commit);
+  await click(container.querySelector('.git-delta-row'));
+  assert.equal(button('标为已看').disabled, true);
+  await act(async () =>
+    finish({ text: '@@ -1 +1 @@\n-before\n+after\n… 差异较大，仅显示前段。', truncated: true, from: 'previous' }),
+  );
+  assert.equal(button('标为已看').disabled, true);
+  assert.equal(container.querySelectorAll('.git-line-button').length, 2);
+  assert.match(container.textContent, /未读 2 · 二进制 1 · 已发现超限 1/);
+  await click(button('返回文件'));
+  await click(button('返回提交'));
+  assert.equal(window.document.activeElement, commit);
+  await click(button('上一页'));
+  assert.equal(container.querySelectorAll('.git-commit-row').length, 200);
+});
+
+test('read-only rebase keyboard preview can reorder and fold without dispatching writes', async (t) => {
+  const actions = [];
+  const { container, window } = await mountWorkspace(
+    t,
+    'git',
+    { portal: false, edit: true, seed: { mode: 'history' } },
+    {
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/operations': {
+        opsRequest: async (_, action, v) => {
+          actions.push(action);
+          if (action === 'list') return [{ id: 'one', name: 'app', published: false }];
+          if (action === 'state')
+            return {
+              head: 'abc',
+              branch: 'topic',
+              worktree: true,
+              commits: [],
+              files: [],
+              references: [],
+              remotes: [],
+            };
+          if (action === 'rebase-plan') {
+            assert.equal(v.count, 3);
+            return {
+              branch: 'topic',
+              base: 'base',
+              rows: ['first', 'second', 'third'].map((id) => ({ id, subject: id })),
+            };
+          }
+          assert.fail(action);
+        },
+      },
+    },
+  );
+  const click = (element) => act(async () => element.click());
+  const button = (label) => [...container.querySelectorAll('button')].find((b) => b.textContent === label);
+  if (!button('变基预演')) await click(container.querySelector('button[value="history"]'));
+  await click(button('变基预演'));
+  const rows = () => [...container.querySelectorAll('.git-reorder')];
+  const second = rows()[1];
+  await click(second.querySelector('input'));
+  assert.match(container.textContent, /预计 2 次提交/);
+  second.focus();
+  await act(async () =>
+    second.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true })),
+  );
+  assert.equal(rows()[0], second);
+  assert.equal(second.querySelector('input').checked, false);
+  assert.match(container.textContent, /预计 3 次提交/);
+  assert.equal(window.document.activeElement, second);
+  assert.deepEqual(actions, ['list', 'state', 'rebase-plan']);
+});
+
+test('portal conflict drafts are memory-only, scoped to a login, removed on revocation and never leaked by a reused visitor name', async (t) => {
+  const freshSession = () => {
+    const slots = new Map();
+    return {
+      read(schema) {
+        return slots.get(schema);
+      },
+      publish(schema, draft) {
+        if (draft) slots.set(schema, draft.data);
+        else slots.delete(schema);
+        return () => {};
+      },
+      text() {
+        return JSON.stringify([...slots.values()]);
+      },
+    };
+  };
+  const first = freshSession(),
+    second = freshSession();
+  let allowed = true;
+  const { container, window, render } = await mountWorkspace(
+    t,
+    'git',
+    { portal: true, edit: true, draftSession: first },
+    {
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/remote': {
+        remoteAccess: () => ({ visitor: 'same', role: 'editor' }),
+        remoteRequest: async (_, action) => {
+          if (action === 'list')
+            return [
+              { id: 'one', name: 'app', published: true, access: { edit: allowed, worktree: true, sync: false } },
+            ];
+          if (action === 'state')
+            return {
+              worktree: true,
+              head: 'abc',
+              mergeHead: 'def',
+              branch: 'topic',
+              commits: [],
+              references: [],
+              remotes: [],
+              files: [{ path: 'one', index: 'U', work: 'U', conflict: true }],
+            };
+          if (action === 'conflict')
+            return {
+              token: 'same-token',
+              base: { exists: false },
+              ours: { exists: true, text: 'ours' },
+              theirs: { exists: true, text: 'theirs' },
+              merged: 'source text',
+            };
+          assert.fail(action);
+        },
+      },
+    },
+  );
+  const click = (selector) => act(async () => container.querySelector(selector).click());
+  const draft = () => container.querySelector('.git-conflict-editor textarea');
+  const write = (text) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(draft(), text);
+      draft().dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+  await click('.git-path');
+  await write('private first');
+  assert.match(first.text(), /private first/);
+  assert.doesNotMatch(JSON.stringify(window.sessionStorage), /private first/);
+  await render({ active: false });
+  await render({ active: true });
+  await click('.git-path');
+  assert.equal(draft().value, 'private first');
+  await render({ draftSession: second });
+  await click('.git-path');
+  assert.equal(draft().value, 'source text');
+  await write('private second');
+  allowed = false;
+  await click('[aria-label="刷新仓库"]');
+  assert.equal(draft(), null);
+  assert.equal(second.text(), '[]');
+  allowed = true;
+  await click('[aria-label="刷新仓库"]');
+  await click('.git-path');
+  assert.equal(draft().value, 'source text');
+  await write('private third');
+  await render({ edit: false });
+  assert.equal(draft(), null);
+  assert.equal(second.text(), '[]');
+});
+
+test('an unknown upstream stays unknown, the context links to repository selection and external operations are read-only', async (t) => {
+  const { container, window } = await mountWorkspace(
+    t,
+    'git',
+    { portal: false, edit: true, canSync: true },
+    {
+      'devkit:v1/FloatingDetails': {
+        default: ({ className, children }) => createElement('details', { className }, children),
+      },
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/operations': {
+        opsRequest: async (_, action) => {
+          if (action === 'list') return [{ id: 'one', name: 'app', published: false }];
+          if (action === 'state')
+            return {
+              worktree: true,
+              branch: 'topic',
+              head: 'abc',
+              files: [{ path: 'one', index: 'U', work: 'U', conflict: true }],
+              commits: [],
+              references: [],
+              remotes: ['origin'],
+              operation: { kind: 'external' },
+              upstream: 'origin/main',
+              tracked: false,
+              ahead: 0,
+              behind: 0,
+            };
+          if (action === 'conflict')
+            return {
+              token: 'token',
+              base: { exists: false },
+              ours: { exists: true, text: 'ours' },
+              theirs: { exists: true, text: 'theirs' },
+              merged: 'source',
+            };
+          assert.fail(action);
+        },
+      },
+    },
+  );
+  const click = (selector) => act(async () => container.querySelector(selector).click());
+  assert.match(container.textContent, /上游状态未知/);
+  assert.doesNotMatch(container.textContent, /↑ 0 ↓ 0/);
+  const menu = container.querySelector('.git-hero-main');
+  await click('.git-hero-main summary');
+  assert.ok(menu.open);
+  await click('.git-context button');
+  assert.equal(menu.open, false);
+  assert.equal(window.document.activeElement, container.querySelector('.git-repo-bar select'));
+  await click('.git-path');
+  assert.match(container.textContent, /未完成的 Git 操作/);
+  assert.equal(
+    container.querySelector('.git-conflict-editor textarea, .git-push, .git-file-action, .git-open-commit'),
+    null,
+  );
+  await act(async () =>
+    [...container.querySelectorAll('button')].find((b) => b.textContent === '分支与同步').click(),
+  );
+  assert.match(container.textContent, /领先 未知/);
+  assert.match(container.textContent, /落后 未知/);
+  assert.equal(container.querySelector('.git-push'), null);
 });

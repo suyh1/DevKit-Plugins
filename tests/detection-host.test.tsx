@@ -54,6 +54,11 @@ const workspaces: Record<WorkspaceModuleId, string> = {
 };
 
 describe('总览匹配清单', () => {
+  it('按单表列数与两表联接区分 Parquet 任务', () => {
+    for (const query of ['Parquet 有多少列', '帮我数一下 Parquet 一共有几列', '查看 Parquet 文件字段'])
+      expect(inspectContent(query).suggestions[0]?.id, query).toBe('parquet-view');
+    expect(inspectContent('联接 CSV 和 Parquet').suggestions[0]?.id).toBe('file-join');
+  });
   it('批量改址可从总览带入命令，常规 Git 操作仍进入仓库管理', () => {
     for (const remote of ['upstream', '研发/main', 'team.mirror']) {
       const input = 'git remote set-url ' + remote + ' git@new.example.com:group/demo.git';

@@ -347,9 +347,15 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
           await fill('SESSION READY');
           await click('.lan-terminal-message','下一行');
           await wait('document.querySelector(".lan-terminal-message [role=status]").textContent.includes("已定位到第")');
+          await wait('document.querySelector(".lan-terminal-message output")?.textContent.includes(" / ")');
           await fill('missing value');
           await click('.lan-terminal-message','上一行');
           await wait('document.querySelector(".lan-terminal-message [role=status]").textContent.includes("没有匹配")');
+          await wait('document.querySelector(".lan-terminal-message output")?.textContent === "0 行"');
+          await click('.lan-terminal-message', '关闭查找');
+          await wait('!' + field);
+          await click('.lan-terminal-message', '查找终端输出');
+          await wait(field + '.value === ""');
           await js('window.devkitPlugins.request("disable","terminal-tools")');
           await wait('!'+field);
           assert.ok(await js('document.querySelector(".xterm-rows").textContent.includes("Telnet session ready")'));
@@ -358,7 +364,14 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
           await wait(field+'.value===""');
           console.log('Terminal lookup, live removal and clean remount passed.');
         }
-        if (mode === 'ftp') await wait('document.querySelector(".lan-file-session")?.textContent.includes("readme.txt")');
+        if (mode === 'ftp') {
+          await wait('document.querySelector(".lan-file-session")?.textContent.includes("readme.txt")');
+          await js('document.querySelector(".lan-file-session button[aria-label=\\"下载 readme.txt\\"]").click()');
+          await wait('document.querySelector(".transfer-review-route")?.textContent.includes("readme.txt")');
+          assert.ok(await js('document.querySelector(".transfer-review-list").textContent.includes("明文")'));
+          await js('document.querySelector(".transfer-review-list button").click()');
+          await wait('!document.querySelector(".transfer-review-list")');
+        }
         if (mode === 'serial') await wait('document.querySelector("[role=tabpanel]:not([hidden]) [role=status]")?.textContent.includes("串口")');
       }
       assert.equal(await js('document.querySelectorAll(".lan-terminal-tabs [role=tab]").length'), 3);

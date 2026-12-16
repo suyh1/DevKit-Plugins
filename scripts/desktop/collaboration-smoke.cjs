@@ -224,11 +224,11 @@ module.exports = async function collaborationSmoke(window, output) {
         window.devkitDesktop = { lanHosts: async (action,value) => {
           if (action === 'list') return {data:hosts};
           if (value.jumpHostId !== (value.address === '192.0.2.1' ? undefined : 'A')) throw Error('Unexpected SSH path');
-          if (action === 'routing-fingerprint') {
+          if (action === 'ssh-ipv4-fingerprint') {
             if ('password' in value) throw Error('Password sent before confirmation');
             return {data:{fingerprint}};
           }
-          if (action !== 'routing-enroll' || value.fingerprint !== fingerprint || value.password !== 'fixture') throw Error('Unexpected enrollment');
+          if (action !== 'ssh-ipv4-enroll' || value.fingerprint !== fingerprint || value.password !== 'fixture') throw Error('Unexpected enrollment');
           const role=value.address==='192.0.2.1'?'A':peer;
           const host={id:role,name:role,mode:'ssh',address:value.address,user:value.user,port:value.port,jumpHostId:value.jumpHostId,fingerprint};
           hosts.push(host); profiles[role]=host.id; window.routingTrace.push(role);
@@ -487,7 +487,7 @@ module.exports = async function collaborationSmoke(window, output) {
     await click(web, current, '创建第一个接口');
     await fill(web, current + '.collab-fields input', '订单列表');
     await web('document.querySelectorAll(' + JSON.stringify(current + '.collab-check input') + ')[1].click()');
-    await click(web, current, '保存接口');
+    await click(web, current, '保存并发布');
     await wait(web, '!!document.querySelector(".collab-url")');
     const url = await web('document.querySelector(".collab-url").textContent');
     const orders = (await (await fetch(url)).json()).items;
@@ -516,7 +516,7 @@ module.exports = async function collaborationSmoke(window, output) {
       window.finishSave = () => { window.fetch = original; window.releaseSave?.(); };
     })()`);
     try {
-      await click(web, current, '保存接口');
+      await click(web, current, '保存并发布');
       await wait(web, '!!window.releaseSave');
       assert.equal(await web('document.querySelector(".mock-library-tools .floating-details-body button").disabled'), true);
     } finally {
@@ -563,7 +563,7 @@ module.exports = async function collaborationSmoke(window, output) {
       await click(web,current,'预览响应');
       await wait(web,'document.querySelector(".mock-preview .cm-content")?.textContent.includes("42")');
       await web('document.querySelectorAll(".mock-publish input")[1].click()');
-      await click(web,current,'保存接口');
+      await click(web,current,'保存并发布');
       await wait(web,'!!document.querySelector(".mock-calls .collab-url")');
       const target = (await web('document.querySelector(".mock-calls .collab-url").textContent')).replace(/\/1$/, '/42')+'?page=2';
       assert.equal((await (await fetch(target)).json()).id,42);
@@ -578,7 +578,7 @@ module.exports = async function collaborationSmoke(window, output) {
       await fill(web,current+'input[list="mock-project-names"]','商城回归');
       await fill(web,current+'.mock-route .collab-fields label:nth-child(3) input','/products');
       await web('document.querySelectorAll(".mock-publish input")[1].click()');
-      await click(web,current,'保存接口');
+      await click(web,current,'保存并发布');
       await wait(web,'document.querySelector(".mock-calls .collab-url")?.textContent.endsWith("/products")');
       const base = await web('document.querySelector(".mock-calls details .collab-url").textContent');
       assert.equal((await (await fetch(base+'/products')).json()).length,5);
@@ -604,10 +604,10 @@ module.exports = async function collaborationSmoke(window, output) {
     })()`);
     await wait(
       web,
-      `[...document.querySelectorAll(${JSON.stringify(current + 'button')})].some(b=>b.textContent.startsWith('导出 PNG · ') && !b.disabled)`,
+      `[...document.querySelectorAll(${JSON.stringify(current + 'button')})].some(b=>b.textContent.trim()==='导出 PNG' && b.title==='导出为 同步标注.png' && !b.disabled)`,
     );
     await wait(web, '!!document.querySelector("canvas[aria-label=共享标注画布]")');
-    const boardId = await web('location.hash.split("/")[1]');
+    const boardId = await web('decodeURIComponent(location.hash.split("/").at(-1))');
     await web('document.querySelector(".board-library-bar button").click()');
     await fill(web, current + '[aria-label="查找白板"]', 'missing-board');
     await wait(web, 'document.body.innerText.includes("没有匹配的画板")');
@@ -633,11 +633,14 @@ module.exports = async function collaborationSmoke(window, output) {
       browser.webContents.sendInputEvent(event);
     await wait(
       web,
-      'document.querySelector(".portal-page:not([hidden]) .board-editor details summary")?.textContent.includes("（1）")',
+      'document.querySelector(".portal-page:not([hidden]) .board-editor .collab-actions button[aria-expanded]")?.textContent.trim()==="标注记录 · 1"',
     );
     const board = await desktop(
       'window.devkitCollab.request("whiteboard","read",{id:' + JSON.stringify(boardId) + '})',
     );
+    assert.equal(board.error, undefined, board.error);
+    assert.equal(board.data.id, boardId);
+    assert.equal(board.data.name, '同步标注');
     assert.equal(board.data.marks.length, 1);
     assert.equal(board.data.image, true);
     const pixels = await web(
@@ -654,24 +657,29 @@ module.exports = async function collaborationSmoke(window, output) {
     await click(web, current, '原图对照');
     await wait(web, canvasPixels + ' === ' + JSON.stringify(annotated));
 
-    const record = "document.querySelector('.board-record-picker select')";
-    await web(`(() => { const select = ${record}; select.selectedIndex = 1; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await click(web, current, '标注记录 · 1');
+    await wait(web, '!!document.querySelector(".board-records [data-mark]")');
+    await web('document.querySelector(".board-records [data-mark]").click()');
     await wait(web, canvasPixels + ' !== ' + JSON.stringify(annotated));
-    await web(`(() => { const select = ${record}; select.selectedIndex = 0; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await click(web, current, '标注记录 · 1');
+    await click(web, current + '.board-records ', '取消定位');
     await wait(web, canvasPixels + ' === ' + JSON.stringify(annotated));
-    const exported = path.join(output, 'collab-export.png');
-    const done = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('PNG export timed out')), 8000);
-      browser.webContents.session.once('will-download', (_event, item) => {
-        item.setSavePath(exported);
-        item.once('done', (_e, state) => {
-          clearTimeout(timer);
-          state === 'completed' ? resolve() : reject(new Error(state));
+    async function downloadBoard(filename) {
+      const exported = path.join(output, filename);
+      const done = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('PNG export timed out')), 8000);
+        browser.webContents.session.once('will-download', (_event, item) => {
+          item.setSavePath(exported);
+          item.once('done', (_e, state) => {
+            clearTimeout(timer);
+            state === 'completed' ? resolve() : reject(new Error(state));
+          });
         });
       });
-    });
-    await Promise.all([done, click(web, current, '导出 PNG · 同步标注')]);
-    const png = await fs.readFile(exported);
+      await Promise.all([done, click(web, current, '导出 PNG')]);
+      return fs.readFile(exported);
+    }
+    const png = await downloadBoard('collab-export.png');
     assert.equal(png.readUInt32BE(16), 800);
     assert.equal(png.readUInt32BE(20), 420);
     await wait(web, 'document.querySelector(".portal-page:not([hidden]) h1")?.textContent==="截图协作白板"');
@@ -711,12 +719,12 @@ module.exports = async function collaborationSmoke(window, output) {
       browser.webContents.sendInputEvent({type:'mouseDown', ...point, button:'left', clickCount:1});
       browser.webContents.sendInputEvent({type:'mouseMove', x:point.x+24, y:point.y+20, modifiers:['leftButtonDown']});
       browser.webContents.sendInputEvent({type:'mouseUp', x:point.x+24, y:point.y+20, button:'left', clickCount:1});
-      await wait(web, 'document.querySelector(".board-editor details summary")?.textContent.includes("（2）")');
+      await wait(web, 'document.querySelector(".board-editor .collab-actions button[aria-expanded]")?.textContent.trim()==="标注记录 · 2"');
       const updated = await desktop('window.devkitCollab.request("whiteboard","read",{id:' + JSON.stringify(boardId) + '})');
       assert.equal(updated.data.marks.at(-1).tool, 'ellipse');
       await wait(web, getTool('.board-undo') + '?.disabled === false');
       await web(getTool('.board-undo') + '.click()');
-      await wait(web, 'document.querySelector(".board-editor details summary")?.textContent.includes("（1）")');
+      await wait(web, 'document.querySelector(".board-editor .collab-actions button[aria-expanded]")?.textContent.trim()==="标注记录 · 1"');
       await wait(web, getTool('.board-undo') + '?.disabled === false');
     }
     assert.ok(await web('document.documentElement.scrollWidth <= innerWidth'));
@@ -725,6 +733,17 @@ module.exports = async function collaborationSmoke(window, output) {
       'document.querySelector(".board-editor canvas")?.getContext("2d").getImageData(0,0,1,1).data[0] === 237',
     );
     await capture('collab-whiteboard-mobile');
+    await web('document.querySelector(' + JSON.stringify(libraryToggle) + ').click()');
+    await wait(web, '!!document.querySelector(".board-add summary")');
+    await web('document.querySelector(".board-add summary").click()');
+    await fill(web, '.board-add [aria-label="新画板名称"]', '空白导图');
+    await web('document.querySelector(".board-blank-options summary").click()');
+    const dims = await web('document.querySelector(".board-size-preview").innerText.match(/[0-9]+/g).map(Number)');
+    await click(web, '.board-blank-options ', '创建空白画板');
+    await wait(web, 'document.querySelector(".board-name h2")?.textContent==="空白导图"');
+    const blank = await downloadBoard('collab-blank.png');
+    assert.deepEqual([blank.readUInt32BE(16), blank.readUInt32BE(20)], dims);
+
     await web('location.hash="mock"');
     await wait(web, '!!document.querySelector(".portal-page:not([hidden]) .mock-code-panel")');
     assert.ok(await web('document.documentElement.scrollWidth <= innerWidth'));

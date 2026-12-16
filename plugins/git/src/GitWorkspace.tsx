@@ -1,8 +1,11 @@
+import type { ConflictDraft } from './GitReview';
+import FloatingDetails from 'devkit:v1/FloatingDetails';
+import { remoteAccess } from 'devkit:v1/remote';
 import { OperationBanner, LocalTools } from './GitLocal';
 import { GitDirectory, directoryScope } from './GitDirectory';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { TextArea } from 'devkit:v1/TextControl';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Archive,
   ArrowDown,
@@ -58,6 +61,7 @@ const branchName = (state: GitState) => (state.branch === '(detached)' ? '分离
 type CommitDraft = {
   repo: string;
   message?: string;
+  conflicts?: Record<string, ConflictDraft>;
   amend?: { head: string; message?: string; active: boolean };
 };
 type Drafts = Record<string, CommitDraft>;
@@ -246,6 +250,7 @@ function Changes({
       return;
     await mutate('undo-commit', { head: lastCommit.id }, '已撤销上次提交');
   };
+  const conflictKey = current ? JSON.stringify(current.file.path) : '';
   const reviewProps = current
     ? { id, portal, file: current.file, staged: current.staged, generation, edit, busy, mutate }
     : null;
@@ -268,7 +273,7 @@ function Changes({
           {delivery}
         </div>
       )}
-      {discard && edit && (
+      {discard && edit && !state.operation && (
         <Modal title="放弃未暂存更改？" closeLabel="保留更改" close={() => setDiscard(undefined)} busy={busy}>
           <div className="pc-modal-body">
             <p>
@@ -456,7 +461,7 @@ function Changes({
                 select({ path, staged });
               }}
               onApply={(paths) => applyFiles(paths, staged)}
-              onDiscard={requestDiscard}
+              onDiscard={state.operation ? undefined : requestDiscard}
             />
           ))}
           {!items.length && (
@@ -487,11 +492,22 @@ function Changes({
             </button>
           </div>
           {current?.file.conflict ? (
-            <ConflictReview key={current.file.path} {...reviewProps} />
+            <ConflictReview
+              key={current.file.path}
+              {...reviewProps}
+              saved={draft.conflicts?.[conflictKey]}
+              setSaved={(content) => {
+                const conflicts = { ...draft.conflicts };
+                if (content) conflicts[conflictKey] = content;
+                else delete conflicts[conflictKey];
+                updateDraft({ conflicts: Object.keys(conflicts).length ? conflicts : undefined });
+              }}
+            />
           ) : (
             <FileReview
               key={JSON.stringify([current?.file.path, current?.staged])}
               {...reviewProps}
+              discardable={!state.operation}
               onReviewed={rememberReview}
               onChanged={(path, staged) => {
                 forgetReviews([path]);
@@ -620,11 +636,11 @@ function References({
         <div className="git-counts">
           <span>
             <ArrowUp size={16} />
-            领先 <b>{state.upstream ? state.ahead : '—'}</b>
+            领先 <b>{state.upstream ? (state.tracked === false ? '未知' : state.ahead) : '—'}</b>
           </span>
           <span>
             <ArrowDown size={16} />
-            落后 <b>{state.upstream ? state.behind : '—'}</b>
+            落后 <b>{state.upstream ? (state.tracked === false ? '未知' : state.behind) : '—'}</b>
           </span>
         </div>
         {remote ? (
@@ -722,6 +738,15 @@ function RepositoryView({
       refresh();
     }
   };
+  const key = JSON.stringify([repo.id, state?.branch, state?.branch === '(detached)' ? state.head : null]);
+  const draft = drafts[key] ?? { repo: repo.id };
+  useLayoutEffect(() => {
+    if (!state || loading || !edit || !draft.conflicts) return;
+    const pending = new Set(state.files.filter((f) => f.conflict).map((f) => JSON.stringify(f.path)));
+    const keep = Object.entries(draft.conflicts).filter(([path]) => pending.has(path));
+    if (keep.length !== Object.keys(draft.conflicts).length)
+      updateDraft({ conflicts: keep.length ? Object.fromEntries(keep) : undefined });
+  }, [state, loading, edit, draft.conflicts]);
   if (!state)
     return error ? (
       <p role="alert" className="git-error">
@@ -730,16 +755,19 @@ function RepositoryView({
     ) : (
       <Skeleton kind="projects" label="正在读取仓库" />
     );
-  const key = JSON.stringify([repo.id, state.branch, state.branch === '(detached)' ? state.head : null]);
-  const draft = drafts[key] ?? { repo: repo.id };
   const updateDraft: UpdateDraft = (patch) =>
     setDrafts((previous) => {
       const next = { ...previous, [key]: { ...previous[key], ...patch, repo: repo.id } };
       const item = next[key];
-      if (!item.message && !item.amend?.active && item.amend?.message === undefined) delete next[key];
+      if (!item.conflicts && !item.message && !item.amend?.active && item.amend?.message === undefined)
+        delete next[key];
       return next;
     });
-  const delivery = sync && state.worktree && (
+  const external = state.operation?.kind === 'external';
+  const canEdit = edit && !external;
+  const canManage = edit && !state.operation;
+  const canSync = sync && !state.operation;
+  const delivery = canSync && state.worktree && (
     <GitDelivery
       open={pushOpen}
       setOpen={setPushOpen}
@@ -756,20 +784,40 @@ function RepositoryView({
     <>
       <div className="git-view-bar">
         <section className="git-hero">
-          <div className="git-hero-main">
-            <span>
-              <GitBranch size={16} />
-              当前分支
-            </span>
-            <details>
-              <summary title={branchName(state)}>{branchName(state)}</summary>
-              <p>{branchName(state)}</p>
+          <FloatingDetails className="git-hero-main" panelTitle="仓库与分支">
+            <summary title={repo.name + ' · ' + branchName(state)}>
+              <span>{repo.name}</span>
+              <span>
+                <GitBranch size={14} />
+                <b>{branchName(state)}</b>
+              </span>
+            </summary>
+            <section className="git-context">
+              <strong>{repo.name}</strong>
+              {repo.root && !portal && <p>{repo.root}</p>}
+              <p>当前分支　{branchName(state)}</p>
+              {state.upstream && <p>上游　{state.upstream}</p>}
               <p>
                 <code>{state.head.slice(0, 8) || 'HEAD'}</code>
                 {latest?.subject || (state.head ? '当前提交' : '等待首次提交')}
               </p>
-            </details>
-          </div>
+              <button
+                className="text-button"
+                disabled={busy}
+                onClick={(event) => {
+                  const context = event.currentTarget.closest('details');
+                  if (context) context.open = false;
+                  const select = event.currentTarget
+                    .closest('.git-workspace')
+                    ?.querySelector<HTMLSelectElement>('.git-repo-bar select');
+                  select?.focus();
+                  select?.scrollIntoView?.({ block: 'center' });
+                }}
+              >
+                选择仓库
+              </button>
+            </section>
+          </FloatingDetails>
           <div className="git-numbers">
             {state.worktree && (
               <div>
@@ -778,10 +826,27 @@ function RepositoryView({
               </div>
             )}
             <div>
-              <b>{state.upstream ? '↑ ' + state.ahead + ' ↓ ' + state.behind : '—'}</b>
-              <span>{!state.worktree ? '仅提交历史' : state.upstream ? '本地跟踪记录' : '未设置上游'}</span>
+              <b>{state.upstream && state.tracked !== false ? '↑ ' + state.ahead + ' ↓ ' + state.behind : '—'}</b>
+              <span>
+                {!state.worktree
+                  ? '仅提交历史'
+                  : !state.upstream
+                    ? '未设置上游'
+                    : state.tracked === false
+                      ? '上游状态未知'
+                      : '本地跟踪记录'}
+              </span>
             </div>
           </div>
+          <button
+            className="icon-button"
+            aria-label="更新仓库状态"
+            title="更新仓库状态"
+            disabled={busy || loading}
+            onClick={refresh}
+          >
+            <RefreshCw size={16} />
+          </button>
         </section>
         {state.worktree && (
           <SegmentedControl
@@ -807,6 +872,7 @@ function RepositoryView({
           state={state}
           mutate={mutate}
           busy={busy || loading}
+          editable={canEdit}
           review={() => onModeChange('changes')}
         />
       )}
@@ -823,7 +889,7 @@ function RepositoryView({
           onChanges={() => onModeChange('changes')}
           state={state}
           mutate={mutate}
-          edit={edit}
+          edit={canManage}
           busy={busy || loading}
         />
       )}
@@ -832,14 +898,14 @@ function RepositoryView({
           seed={seed?.mode === 'changes' ? seed : undefined}
           delivery={delivery}
           onPreviewPush={
-            sync && state.remotes.length && state.branch !== '(detached)' ? () => setPushOpen(true) : undefined
+            canSync && state.remotes.length && state.branch !== '(detached)' ? () => setPushOpen(true) : undefined
           }
           draft={draft}
           updateDraft={updateDraft}
           state={state}
           id={repo.id}
           portal={portal}
-          edit={edit}
+          edit={canEdit}
           busy={busy || loading}
           mutate={mutate}
           generation={generation}
@@ -862,7 +928,7 @@ function RepositoryView({
           state={state}
           portal={portal}
           id={repo.id}
-          edit={edit}
+          edit={canManage}
           busy={busy || loading}
           mutate={mutate}
           generation={generation}
@@ -875,19 +941,34 @@ function RepositoryView({
             portal={portal}
             id={repo.id}
             generation={generation}
-            edit={edit}
+            edit={canManage}
             busy={busy || loading}
             mutate={mutate}
           />
           {delivery}
-          <References state={state} edit={edit} sync={sync} busy={busy || loading} mutate={mutate} />
+          <References state={state} edit={canManage} sync={canSync} busy={busy || loading} mutate={mutate} />
         </>
       )}
     </>
   );
 }
 
-export default function GitWorkspace({
+// The host creates a new in-memory DraftSession on login. Visitor names alone
+// cannot separate two logins made with the same credentials.
+const sessionIds = new WeakMap<DraftSession, number>();
+let nextSession = 0;
+export default function GitWorkspace(props: Parameters<typeof SessionWorkspace>[0]) {
+  const session = props.draftSession;
+  if (session && !sessionIds.has(session)) sessionIds.set(session, ++nextSession);
+  const identity = JSON.stringify([
+    props.portal === true,
+    props.portal ? remoteAccess()?.visitor : '',
+    session && sessionIds.get(session),
+  ]);
+  return <SessionWorkspace key={identity} {...props} />;
+}
+
+function SessionWorkspace({
   active,
   portal = false,
   edit = !portal,
@@ -902,7 +983,8 @@ export default function GitWorkspace({
   canSync?: boolean;
   seed?: import('./git-api').GitSeed;
 }) {
-  const [drafts, setDrafts] = useState<Drafts>(() => (edit ? (draftSession?.read<Drafts>('git-v1') ?? {}) : {}));
+  const schema = portal ? 'git-v1:portal:' + JSON.stringify(remoteAccess()?.visitor ?? '') : 'git-v1';
+  const [drafts, setDrafts] = useState<Drafts>(() => (edit ? (draftSession?.read<Drafts>(schema) ?? {}) : {}));
   const [request, setRequest] = useState<{ id: number; value?: GitSeed }>({ id: 0 });
   const [mode, setMode] = useState<GitMode>('changes'),
     [selected, setSelected] = useState('');
@@ -919,10 +1001,11 @@ export default function GitWorkspace({
   useCardLight(container, active && !!repos && !repos.length, '[data-resource-card]');
   // Keep the drafts outside RepositoryView, which unmounts on every page
   // switch. Only a successful list response can revoke access to one repo.
-  const dirty = edit && Object.values(drafts).some((d) => !!d.message || d.amend?.message !== undefined);
+  const dirty =
+    edit && Object.values(drafts).some((d) => !!d.conflicts || !!d.message || d.amend?.message !== undefined);
   useBeforeUnload(dirty);
-  useWorkspaceDraft(draftSession, 'git-v1', dirty ? { resource: repo?.id || selected, data: drafts } : null);
-  useEffect(() => {
+  useWorkspaceDraft(draftSession, schema, dirty ? { resource: repo?.id || selected, data: drafts } : null);
+  useLayoutEffect(() => {
     if (edit && (!repos || list.loading)) return;
     const visible = new Set(repos?.filter((r) => r.access?.edit !== false).map((r) => r.id));
     setDrafts((previous) => {
@@ -1151,7 +1234,7 @@ export default function GitWorkspace({
           )}
           {repo ? (
             <RepositoryView
-              key={JSON.stringify([repo.id, request.id, repo.access])}
+              key={JSON.stringify([repo.id, request.id, repo.access, portal ? remoteAccess()?.visitor : ''])}
               repo={repo}
               drafts={drafts}
               setDrafts={setDrafts}

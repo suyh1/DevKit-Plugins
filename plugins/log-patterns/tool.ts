@@ -89,7 +89,8 @@ export function compare(left: string, right: string, o: Opt) {
   return {
     summary: rows.length + ' 种模式 · 仅比较次数',
     message: '前 ' + a.window + '。后 ' + b.window + '。导出前仍需核对自定义敏感字段。',
-    columns: ['变化', '前', '后', '差值', '模式', '前行号', '前样例', '后行号', '后样例'],
+    headings: ['变化', '前', '后', '差值', '模式', '前行号', '前样例', '后行号', '后样例'],
+    counts: Object.fromEntries(['新增','增加','减少','消失','不变'].map(k=>[k,rows.filter(row=>row[0]===k).length])),
     rows,
     lineColumn: 5,
     rightColumn: 7,

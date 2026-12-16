@@ -83,7 +83,9 @@ export function OperationBanner({
   mutate,
   busy,
   review,
+  editable,
 }: {
+  editable: boolean;
   state: GitState;
   mutate: GitMutation;
   busy: boolean;
@@ -92,7 +94,7 @@ export function OperationBanner({
   const confirm = useConfirmation();
   const task = state.operation;
   if (!task) return null;
-  if (task.kind === 'external') return <p role="status">本机有未完成的 Git 操作，请在主机核对。</p>;
+  if (!editable || task.kind === 'external') return <p role="status">本机有未完成的 Git 操作，请在主机核对。</p>;
   const name = task.kind === 'revert' ? '反做' : '挑选';
   const conflicts = state.files.filter((f) => f.conflict).length;
   return (
@@ -276,6 +278,7 @@ function Rearrange({ plan }: { plan: Reorder }) {
       <p>
         {plan.branch} · 从 {plan.base.slice(0, 8)} 开始 · 预计 {rows.length - merged.length} 次提交
       </p>
+      <small>聚焦任一行后按 Alt + ↑ 或 Alt + ↓ 调整顺序。合并以预演中的新顺序为准。</small>
       <details>
         <summary>查看原顺序</summary>
         {plan.rows.map((x) => (
@@ -286,7 +289,21 @@ function Rearrange({ plan }: { plan: Reorder }) {
       </details>
       <div className="git-rows">
         {rows.map((r, i) => (
-          <div className="git-reorder" key={r.id}>
+          <div
+            className="git-reorder"
+            key={r.id}
+            role="group"
+            tabIndex={0}
+            aria-label={`第 ${i + 1} 条，${r.subject}`}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+            onKeyDown={(event) => {
+              if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              const delta = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+              if (!delta) return;
+              event.preventDefault();
+              if (i + delta >= 0 && i + delta < rows.length) move(i, delta);
+            }}
+          >
             <span>
               {i + 1}. {r.id.slice(0, 8)} · {r.subject}
             </span>

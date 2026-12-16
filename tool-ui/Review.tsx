@@ -139,6 +139,8 @@ export function createReview(meta, Details?) {
         style={{
           display: 'grid',
           alignContent: 'start',
+          gridTemplateColumns: 'minmax(0,1fr)',
+          gridAutoRows: 'max-content',
           gap: 12,
           minWidth: 0,
           minHeight: 0,
@@ -160,8 +162,12 @@ export function createReview(meta, Details?) {
           <MotionButton className="run-button" disabled={!!pending} onClick={busy ? onCancel : onRun}>
             {busy ? '停止' : d.action}
           </MotionButton>
-          <div className="editor-footer" style={{ padding: 0, border: 0 }}>
+          <div
+            className="editor-footer"
+            style={{ border: 0, padding: 0, display: 'inline-flex', minWidth: 'max-content', flex: 'none' }}
+          >
             <button
+              style={{ minWidth: 'max-content', whiteSpace: 'nowrap', paddingInline: 10, fontSize: 'inherit' }}
               className="secondary-button"
               disabled={busy}
               onClick={() => edit({ input: d.sample, options: { ...d.defaults }, fileName: '' })}
@@ -233,6 +239,7 @@ export function createReview(meta, Details?) {
                 <small>{saved || '保存时选择位置，筛选仅影响预览。'}</small>
               </div>
             )}
+            {result.noSave && <small role="status">{saved || '另存时选择目标位置。'}</small>}
             {Details && (
               <Details key={task.output.slice(0, 100)} {...{ task, o, result, option, save, edit, locate }} />
             )}

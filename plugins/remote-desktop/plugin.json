@@ -135,7 +135,7 @@
       "slot": "rdp",
       "kind": "display",
       "name": "RDP",
-      "detail": "连接远程桌面",
+      "detail": "桌面调用系统客户端，网页走网关",
       "title": "远程桌面",
       "port": 3389,
       "launch": "open-rdp",

@@ -1,5 +1,4 @@
-import { useEffect, useImperativeHandle, useRef } from 'react';
-import type { Ref } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Compartment, EditorSelection, EditorState, Prec, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { indentWithTab, isolateHistory } from '@codemirror/commands';
@@ -15,7 +14,7 @@ export type TodoEditorHandle = {
   applySyntax(body: string, edits: [line: number, text: string][]): boolean;
 };
 type Props = {
-  body: string; readOnly: boolean; sourceMode: boolean; editorRef: Ref<TodoEditorHandle>;
+  body: string; readOnly: boolean; sourceMode: boolean; editorRef: (editor: TodoEditorHandle | null) => void;
   onChange: (body: string) => void; onSave: () => void; onArchive: (count: number) => void; onLine: (line: number) => void;
   onOpenReference: (reference: Pick<TodoReference, 'kind' | 'name'>) => void;
   onConfirmCompletion: (pendingChecks: number) => Promise<boolean>;
@@ -126,35 +125,39 @@ export default function TodoTextEditor(props: Props) {
     else latest.current.onNotice('将光标放在要打开的引用内。');
     return true;
   };
-  useImperativeHandle(props.editorRef, () => ({
-    run(command) {
-      const editor = view.current;
-      if (!editor) return;
-      if (command === 'archive') archive(editor);
-      else if (command === 'new' || command === 'child') insertTask(editor, command);
-      else if (command === 'open-reference') openReference(editor);
-      else changeLines(editor, command);
-      if (!confirming.current) editor.focus();
-    },
-    jump(number) {
-      const editor = view.current;
-      if (!editor) return;
-      const line = editor.state.doc.line(Math.max(1, Math.min(editor.state.doc.lines, number)));
-      editor.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
-      editor.focus();
-    },
-    applySyntax(body, edits) {
-      const editor = view.current;
-      if (!editor || editor.state.readOnly || editor.composing || editor.state.doc.toString() !== body) return false;
-      if (!edits.length) return true;
-      const changes = [...edits].sort(([a], [b]) => a - b).map(([number, insert]) => {
-        const line = editor.state.doc.line(number);
-        return { from: line.from, to: line.to, insert };
-      });
-      editor.dispatch({ changes, annotations: isolateHistory.of('full') });
-      return true;
-    },
-  }), []);
+  const { editorRef } = props;
+  useLayoutEffect(() => {
+    editorRef({
+      run(command) {
+        const editor = view.current;
+        if (!editor) return;
+        if (command === 'archive') archive(editor);
+        else if (command === 'new' || command === 'child') insertTask(editor, command);
+        else if (command === 'open-reference') openReference(editor);
+        else changeLines(editor, command);
+        if (!confirming.current) editor.focus();
+      },
+      jump(number) {
+        const editor = view.current;
+        if (!editor) return;
+        const line = editor.state.doc.line(Math.max(1, Math.min(editor.state.doc.lines, number)));
+        editor.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
+        editor.focus();
+      },
+      applySyntax(body, edits) {
+        const editor = view.current;
+        if (!editor || editor.state.readOnly || editor.composing || editor.state.doc.toString() !== body) return false;
+        if (!edits.length) return true;
+        const changes = [...edits].sort(([a], [b]) => a - b).map(([number, insert]) => {
+          const line = editor.state.doc.line(number);
+          return { from: line.from, to: line.to, insert };
+        });
+        editor.dispatch({ changes, annotations: isolateHistory.of('full') });
+        return true;
+      },
+    });
+    return () => editorRef(null);
+  }, [editorRef]);
   useEffect(() => {
     if (!host.current) return;
     const editor = new EditorView({

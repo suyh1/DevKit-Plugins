@@ -43,7 +43,7 @@ export function LineSelection({
     return map;
   }, [groups]);
   const payload = { id, path, staged, token, lines: [...chosen] };
-  const plan = useGitRead<string>(portal, 'line-preview', payload, preview && chosen.size > 0, generation);
+  const plan = useGitRead<string>(portal, 'line-preview', payload, editable && preview && chosen.size > 0, generation);
   function mark(i: number) {
     const key = refs.get(i);
     if (key === undefined || !editable) return null;
@@ -95,7 +95,7 @@ export function LineSelection({
           </>
         )}
       </div>
-      {preview && (
+      {editable && preview && (
         <>
           {plan.error ? (
             <p role="alert">{plan.error}</p>

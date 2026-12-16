@@ -84,5 +84,6 @@
       }
     }
   ],
-  "client": true
+  "client": true,
+  "styles": true
 }

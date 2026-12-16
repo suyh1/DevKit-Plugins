@@ -66,3 +66,19 @@
 .task-pane :is(.geo-table) th { position: sticky; top: 0; z-index: 1; background: var(--soft); color: var(--muted); font: 600 12px/1.6 var(--font-ui); }
 .task-pane :is(.geo-table) tbody tr:nth-child(even) { background: color-mix(in srgb, var(--soft) 55%, var(--surface)); }
 .task-pane .geo-point { background: var(--soft); }
+
+.geography-preview, .geo-point-changes { min-width:0; overflow-wrap:anywhere; }
+.geography-preview nav,.geography-preview nav label,.geo-point-changes > div { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.geography-preview [aria-pressed=true] { color:var(--accent); background:var(--tint); }
+.geography-preview select { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.geography-preview .geography-list:not([hidden]) { display:grid; gap:6px; grid-template-columns:minmax(0,1fr); overflow:auto; max-height:50dvh; margin-block:10px; }
+.geography-list button { justify-content:flex-start; white-space:normal; overflow-wrap:anywhere; }
+.geography-scene { overflow:auto; max-height:64dvh; }
+.geo-point-changes { padding:12px; border-radius:10px; background:var(--surface); }
+.geo-point-changes label { display:grid; gap:6px; margin-bottom:8px; }
+.geo-workbench { container-type:inline-size; }
+.geo-workbench .geo-run-row { position:sticky; bottom:0; background:var(--surface); z-index:1; }
+@container (max-width:650px) {
+  .geo-workbench .geo-input-grid, .geo-workbench .geo-value-row, .geo-point-changes > div { display:grid; grid-template-columns:minmax(0,1fr); }
+  .geo-workbench .geo-copy-actions { flex-wrap:wrap; }
+}

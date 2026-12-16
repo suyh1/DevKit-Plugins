@@ -1,3 +1,4 @@
+import Changes from './Changes';
 import type {Opt} from '../../../sdk/tool';
 
 function frontendLanguage(name: string) {
@@ -8,7 +9,7 @@ function frontendLanguage(name: string) {
 }
 
 export const tools={'code-format':{
-  formatSettings:true,
+  formatSettings:true, Result:Changes,
   fileOptions(fileName:string) {
     const language=frontendLanguage(fileName.match(/\.([a-z]+)$/i)?.[1]??'');
     if(language) return {language};
@@ -22,6 +23,6 @@ export const tools={'code-format':{
     const language = options.language === 'babel' ? 'javascript' : options.language === 'typescript' ? 'typescript' : ['css', 'scss'].includes(options.language) ? 'css' : options.language === 'html' ? 'html' : 'text';
     const extension = options.language === 'babel' ? 'jsx' : options.language === 'typescript' ? 'tsx' : options.language;
     const samples: Record<string, string> = { typescript: 'type User={name:string;active:boolean};const user:User={name:"Alice",active:true}', css: '.card{display:flex;gap:16px;color:#147d64}', scss: '$accent:#147d64;.card{color:$accent;&:hover{opacity:.8}}', html: '<main><h1>DevKit</h1><p>你好，开发者</p></main>' };
-    return { input: language, output: language, extension, sample: samples[options.language] };
+    return { preview:true, input: language, output: language, extension, sample: samples[options.language] };
   },
 }};

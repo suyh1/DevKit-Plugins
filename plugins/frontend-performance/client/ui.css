@@ -1,0 +1,8 @@
+.profile-readout, .bundle-changes, .frame-details { min-width:0; overflow-wrap:anywhere; }
+.profile-readout details { padding-block:8px; }
+.profile-readout ol, .frame-details { max-height:42dvh; overflow:auto; }
+.frame-details pre { max-height:32dvh; overflow:auto; }
+.bundle-changes header { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.bundle-changes input, .bundle-changes select { min-width:0; max-width:100%; }
+.bundle-changes details { padding-block:8px; }
+.frame-details summary { cursor:pointer; }

@@ -1,0 +1,16 @@
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) .file-layout { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) .file-layout > section { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) .file-output-panel:has(.file-result-empty):not(:has(.file-options > *, .font-sample, .file-error, [role=status])) { display:none; }
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) :is(.file-options, .file-panel-title, .analysis-data, .file-source) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) .file-output-panel .file-options { grid-template-columns:minmax(0,1fr); }
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) pre[role=status] { max-height:30dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) .analysis-table-scroll { max-height:min(58dvh,650px); }
+:is([data-file-tool="excel-inspect"], [data-file-tool$="/excel-inspect"]) .analysis-table-scroll th { position:sticky; top:0; background:var(--surface); z-index:1; }
+.excel-sheet-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+.excel-sheet-controls small { overflow-wrap:anywhere; }
+.excel-sheet-tabs { display:flex; gap:6px; overflow:auto; padding-block:4px; }
+.excel-sheet-tabs button { flex:none; max-width:24ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@container (min-width: 720px) { .excel-sheet-controls:has(.excel-sheet-tabs) label { display:none; } }
+@container (max-width: 719px) { .excel-sheet-controls .excel-sheet-tabs { display:none; } }
+
+.excel-sheet-controls select { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

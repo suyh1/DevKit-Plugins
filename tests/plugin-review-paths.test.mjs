@@ -44,37 +44,56 @@ test('compare after permissions change filters stored snapshot sources on the se
  const folder=await temporary(t);
  const {createIncidentBlackbox}=await serviceFixture('incident-blackbox');
  let changed=false;
+ const plugins=new Set(['containers']);
  const manager=await createIncidentBlackbox(folder,{
-   monitor:()=>({request:async()=>({monitors:[{id:'x',name:'hidden monitor',state:'up',samples:[{at:new Date().toISOString(),elapsed:13}]}]})}),
+   plugins,
+   containers:()=>({request:async()=>({containers:[{id:'docker',name:'private container',state:'running'}]})}),
+   monitor:()=>({request:async()=>{
+     if(changed)throw Error('monitor unavailable');
+     return {monitors:[{id:'x',name:'hidden monitor',state:'up',samples:[{at:new Date().toISOString(),elapsed:13}]}]};
+   }}),
    jar:()=>({request:async(action)=>action==='get'?{instances:[{id:'x',name:changed?'new':'old'}]}:action==='statuses'?[{id:'x',state:'running',pid:5}]:{}})
  });
  t.after(()=>manager.close());
  const before=(await manager.request('capture',{title:'one'})).snapshot;
  changed=true;
  const after=(await manager.request('capture',{title:'two'})).snapshot;
- const report=await manager.request('compare',{before:before.id,id:after.id},{sources:{jar:{enabled:true}}});
+ const pair={before:before.id,id:after.id};
+ const observed=await manager.request('compare',pair);
+ assert.ok(observed.rows.some(x=>x.source==='容器'&&x.before?.name==='private container'));
+ assert.ok(observed.rows.some(x=>x.source==='监控'&&x.coverage==='未知'&&x.reason==='样本不足'));
+ plugins.delete('containers');
+ const reduced=await manager.request('compare',pair);
+ assert.doesNotMatch(JSON.stringify(reduced),/private container|容器/);
+ const report=await manager.request('compare',pair,{sources:{jar:{enabled:true}}});
  assert.equal(report.rows.length,1);
  assert.equal(report.rows[0].reason,'名称');
  assert.deepEqual(report.summary.map(x=>x.source),['应用服务']);
  assert.doesNotMatch(JSON.stringify(report),/hidden monitor/);
 });
 test('mock coverage revocation removes project and finding rows without writing any mock',async t=>{
- let denied=false;
+ let denied=false,saved='';
  const empty={value:[],refresh:async()=>{},error:''};
  const route={id:'m',name:'mock',path:'/item',method:'GET',project:'mine',published:false,statuses:[200]};
  const project={id:'p',name:'private project',endpoints:[{id:'api',path:'/item',method:'GET',responses:[{status:'200'}]}]};
  const app=await mountWorkspace(t,'mock-data',{edit:false},{
    'devkit:v1/related':{workspaceRestriction:()=>denied?'forbidden':''},
+   'devkit:v1/endpoints':{readEndpoints:async()=>denied?[]:[project]},
+   'devkit:v1/files':{saveText:async text=>{saved=text;return '已保存'}},
    'devkit:v1/collaboration':{
     useCollabList:()=>({...empty,value:[route]}),
     useLive:()=>({...empty,value:[project]}),
-    collab:async()=>assert.fail('no mutation')
+    collab:async(module,action)=>{assert.equal(action,'list');assert.equal(module,'mock');return [route]}
    }
  });
  const ui=controls(app);
  await ui.click('检查覆盖');await ui.select(0,'p');await ui.select(1,'1');
  assert.match(app.container.textContent,/缺响应/);
+ await ui.click('另存覆盖统计');
+ assert.equal(JSON.parse(saved).expected,1);
+ assert.doesNotMatch(saved,/private project|endpoint|route/);
  denied=true;await app.render();
+ assert.equal(ui.button('另存覆盖统计'),undefined);
  assert.doesNotMatch(app.container.textContent,/private project|缺响应|查看定义/);
  assert.match(app.container.textContent,/无法核对/);
 });

@@ -61,6 +61,10 @@ export function preview(input: string, o: Opt) {
   const f = input.toUpperCase().trim().split(/\s+/);
   if ((f.length !== 6 && f.length !== 7) || input.length > 300)
     throw Error('需要 Quartz 六段或七段表达式。五段请使用 Unix Cron 工具。');
+  if (o.form && !['auto','six','seven'].includes(o.form))
+    throw Error('仅支持 Quartz Java 2.x 的六段或七段格式。');
+  if (o.form === 'six' && f.length !== 6) throw Error('当前选择六段，请去掉年份或选择七段。');
+  if (o.form === 'seven' && f.length !== 7) throw Error('当前选择七段，请补上年份。');
   const seconds = set(f[0], 0, 59),
     minutes = set(f[1], 0, 59),
     hours = set(f[2], 0, 23);
@@ -77,6 +81,14 @@ export function preview(input: string, o: Opt) {
   const rows: Array<Array<string | number>> = [];
   outer: for (let d = start.startOf('day'); d <= end; d = d.plus({ days: 1 })) {
     if (!year.includes(d.year) || !month.includes(d.month) || !matches(d)) continue;
+    const rule = f[3] === '?' ? '星期 ' + f[5] : '日期 ' + f[3];
+    const hit = ['日','一','二','三','四','五','六'][d.weekday % 7];
+    const reason = rule + ' · 周' + hit + ' · ' + (
+      f[5].includes('#') ? '本月第 ' + Math.ceil(d.day / 7) + ' 个周' + hit
+      : f[5].length > 1 && f[5].endsWith('L') ? '本月最后一个周' + hit
+      : f[3].endsWith('W') ? '月内最近工作日'
+      : f[3].startsWith('L') ? '距本月最后一天 ' + (d.daysInMonth! - d.day) + ' 天'
+      : '符合日期和月份范围');
     for (const hour of hours) {
       if (d.hasSame(start, 'day') && hour < start.hour) continue;
       for (const minute of minutes) {
@@ -94,7 +106,7 @@ export function preview(input: string, o: Opt) {
             t.toFormat('yyyy-MM-dd HH:mm:ss'),
             t.toFormat('ZZ'),
             t.toMillis(),
-            (f[3] === '?' ? '星期 ' + f[5] : '日期 ' + f[3]) +
+            reason +
               (offsets.length > 1 ? ' · 重复时间取较晚一次' : ''),
           ]);
           if (rows.length >= count) break outer;
@@ -108,7 +120,8 @@ export function preview(input: string, o: Opt) {
       '搜索至 ' +
       end.toISODate() +
       '。问号表示不限定，L 表示最后，W 取月内最近工作日，# 指本月第几次。跳过不存在的时间，重复时间取较晚一次。',
-    columns: ['触发时间', 'UTC 偏移', '时间戳（毫秒）', '命中原因'],
+    fields: ['秒', '分', '时', '日', '月', '星期', '年'].map((name, index) => [name, f[index] ?? '任意']),
+    headings: ['触发时间', 'UTC 偏移', '时间戳（毫秒）', '命中原因'],
     rows,
   };
 }

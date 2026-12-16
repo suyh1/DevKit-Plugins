@@ -78,8 +78,14 @@ export function ScreenshotBoard({ active, edit }: PageProps) {
       if (index) index.scrollTop = anchor.current.scroll;
       target = Array.from(index?.querySelectorAll<HTMLButtonElement>('[data-board-id]') || []).find(el => el.dataset.boardId === selected) ||
         index?.querySelector('button') || library.current?.querySelector('input');
-    } else if (goToTitle.current === selected || (previousSelection.current && !list.value?.some(b => b.id === previousSelection.current))) {
-      target = root.current?.querySelector('.board-name h2, .board-create .file-pick-button, .board-waiting');
+    } else if (!selected && previousSelection.current) {
+      const index = library.current?.querySelector<HTMLElement>('.board-rows');
+      if (index) index.scrollTop = anchor.current.scroll;
+      const rows = index?.querySelectorAll<HTMLButtonElement>('[data-board-id]');
+      target = rows?.length ? rows[Math.min(rows.length - 1, anchor.current.index)]
+        : root.current?.querySelector('.board-index input, .board-drop-start, .board-waiting');
+    } else if (selected && goToTitle.current === selected) {
+      target = root.current?.querySelector('.board-name h2');
     }
     previousSelection.current = selected;
     if (!target) return;
@@ -399,9 +405,10 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
           </button>
           <button
             disabled={!ready || !!preview}
+            title={board ? '导出为 ' + board.name + '.png' : '导出 PNG'}
             onClick={() =>
               void op.run(async () => {
-                if (!board || !image) throw new Error('截图尚未加载，请稍后导出。');
+                if (!board || (board.image && !image)) throw new Error('截图尚未加载，请稍后导出。');
                 const output = document.createElement('canvas');
                 output.width = board.width;
                 output.height = board.height;

@@ -208,10 +208,13 @@ export async function resolveConflict(root, file, value, authorize) {
       Buffer.byteLength(value.text) > textLimit
     )
       fail(400, '仅支持编辑 384 KiB 以内的 UTF-8 文本。');
-    if(/^<{7,} |^>{7,} /m.test(value.text)) fail(409,'请先处理剩余的冲突标记。');
+    if (/^(?:<{7,}|>{7,}|\|{7,})(?:[ \t]|\r?$)/m.test(value.text)) fail(409,'请先处理剩余的冲突标记。');
     const { target, info } = await targetInfo(root, file.path);
     if (!info?.isFile()) fail(409, '文件类型已经变化。');
-    await atomicFile(target, Buffer.from(value.text), info.mode, { beforeReplace: authorize });
+    // If a prior write succeeded but staging failed, preserve the verified file
+    // (including its metadata) and retry only the index update.
+    if (value.text !== preview.merged)
+      await atomicFile(target, Buffer.from(value.text), info.mode, { beforeReplace: authorize });
   } else {
     if (!['ours', 'theirs'].includes(value.side)) fail(400, '请选择冲突解决方式。');
     if (!preview[value.side].exists) return git(root, ['rm', '--', file.path]);

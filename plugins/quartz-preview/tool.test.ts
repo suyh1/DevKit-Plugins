@@ -17,3 +17,12 @@ it('skips a missing civil time and chooses the later offset for a repeated hour'
   expect(run('0 30 2 * * ?', '2024-03-10', zone)).toBe('2024-03-11 02:30:00');
   expect(preview('0 30 1 * * ?', { start: '2024-11-03', zone, count: '1' }).rows[0][1]).toBe('-05:00');
 });
+
+it('matches the declared six- or seven-field form and explains the local weekday', () => {
+  const args = { start:'2024-02-01', zone:'UTC', count:'1' };
+  expect(() => preview('0 0 6 L * ? 2024', {...args,form:'six'})).toThrow('六段');
+  expect(() => preview('0 0 6 L * ?', {...args,form:'seven'})).toThrow('年份');
+  const result = preview('0 0 6 ? * MON#2 2024',{...args,form:'seven'});
+  expect(result.rows[0][3]).toContain('第 2 个周一');
+  expect(result.fields[6]).toEqual(['年','2024']);
+});

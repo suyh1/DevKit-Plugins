@@ -28,6 +28,11 @@ export default function FaviconPreview({
         <h2>图标预览</h2>
         <small>{hasFile ? (valid ? '当前母图' : '无法预览') : '示例母图'}</small>
       </div>
+      <div className="favicon-sizes" role="group" aria-label="图标尺寸预览">
+        {[16,32,128].map(size=><figure key={size}>
+          <div style={{width:size,height:size}}>{icon}</div><figcaption>{size} × {size}</figcaption>
+        </figure>)}
+      </div>
       <div className="favicon-stage">
         <figure className="favicon-browser">
           <div className="favicon-window" aria-hidden="true">

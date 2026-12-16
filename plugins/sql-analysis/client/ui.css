@@ -10,3 +10,14 @@
 }
 .analysis-node-readout { position:sticky; top:0; padding:.5rem; background:var(--surface); }
 .workbench-disclosure .analysis-plan > div { flex-wrap:wrap; }
+
+.sql-peaks { display:flex; flex-wrap:wrap; gap:6px; }
+.sql-peaks button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.sql-peaks button[aria-pressed=true] { background:var(--tint); color:var(--accent); }
+.sql-review { display:block; min-width:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow-wrap:anywhere; }
+.sql-review > div, .sql-review pre, .analysis-plan { max-height:44dvh; overflow:auto; }
+.sql-review details { padding-block:8px; }
+.sql-review summary { cursor:pointer; }
+.sql-review pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.sql-review h3 { margin-block:0 8px; font-size:15px; }
+.analysis-node-readout { overflow-wrap:anywhere; }

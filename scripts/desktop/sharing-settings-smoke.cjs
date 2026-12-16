@@ -295,6 +295,9 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         (await window.webContents.capturePage()).toPNG(),
       );
       if (await js('!matchMedia("(forced-colors: active)").matches')) {
+        window.focus();
+        window.webContents.focus();
+        await wait('document.hasFocus()');
         await js('document.querySelector(".sharing-panel select").showPicker()');
         await wait('!!document.querySelector(".sharing-panel select:open")');
         assert.ok(await js(`(() => {
@@ -310,12 +313,18 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       }
       if (width === 375) {
         const visible = window.isVisible();
+        console.log('Checking close while hidden',width);
         window.hide();
         try {
           await wait('document.hidden');
           await close();
         } finally {
-          if (visible) window.show();
+          if (visible) {
+            window.show();
+            window.focus();
+            await wait('!document.hidden');
+          }
+          console.log('Sharing panel closed and visibility restored',width);
         }
       } else {
         await close();
@@ -497,7 +506,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
           }
         })()`);
         await click('登录', '.portal-login button', web);
-        await wait('!!document.querySelector(".portal-page:not([hidden]) .td-documents")', web);
+        await wait('!!document.querySelector(".portal-page:not([hidden]) .td-workspace :is(.td-documents,.td-empty)")', web);
       };
       await login('', 'global-sharing-test-only');
       assert.equal(await web('document.querySelector(".td-documents nav")'), null);
@@ -554,12 +563,23 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         '  ☐ 核对下载 @验收 @after(build) @repeat(每周一)', '    ? [ ] ZIP 完整', '    :: 接着 验证只读下载',
         '  ☐ 跟进认证 @wait(小周) @review(2000-01-01)', '  ☐ 打开工具 [[工具:JSON 格式化]]', '  ☐ 打开共享 [[共享:文件共享测试]]',
       ].join('\n');
-      const filter = (mode, execute) => execute(`(() => {
-        const select = document.querySelector('.td-outline select');
-        select.value = ${JSON.stringify(mode)};
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      })()`);
+      const openOutline = async execute => {
+        if (!await execute('!!document.querySelector(".td-outline")')) {
+          await click('大纲', '.td-toolbar button', execute);
+        }
+        await wait('!!document.querySelector(".td-outline select")', execute);
+      };
+      const filter = async (mode, execute) => {
+        await openOutline(execute);
+        await execute(`(() => {
+          const select = document.querySelector('.td-outline select');
+          select.value = ${JSON.stringify(mode)};
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        })()`);
+        await wait('document.querySelector(".td-outline select")?.value === ' + JSON.stringify(mode), execute);
+      };
       const jump = async (title, execute) => {
+        await openOutline(execute);
         const button = `[...document.querySelectorAll('.td-outline-task')].find(item => item.querySelector('span[title]')?.textContent.startsWith(${JSON.stringify(title)}))`;
         await wait(`!!${button}`, execute);
         await execute(`${button}.click()`);
@@ -574,7 +594,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       })()`);
       await navigate('待办清单');
       await importTodo(js, syntaxBody, '桌面扩展语法');
-      await click('大纲', toolbar);
+      await openOutline(js);
       if (await js('document.querySelector(".td-toolbar [title=查看原始语法]")?.getAttribute("aria-pressed") === "true"')) {
         await click('源码', toolbar);
       }
@@ -596,6 +616,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await fillSyntax('input', '验证只读下载和文件名', js);
       await click('写入清单', '.td-syntax-form button');
       await wait(`${editorContents}.includes(":: 续做 验证只读下载和文件名")`);
+      await wait('document.activeElement.matches(".td-editor .cm-content") && document.querySelector(".td-editor .cm-activeLine")?.textContent.includes("验证只读下载和文件名")');
       await filter('view:待验收', js);
       await wait('document.querySelectorAll(".td-outline-task").length === 1');
       await wait('document.querySelector(".td-outline-task").textContent.includes("验收 0/1")');
@@ -645,13 +666,14 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await click('退出', 'dialog[open] button', web);
       await login('', 'global-sharing-test-only');
       await importTodo(web, syntaxBody, '网页扩展语法');
-      await click('大纲', toolbar, web);
+      await openOutline(web);
       await click('自定义视图', syntaxToolbar, web);
       await wait('!!document.querySelector(".td-syntax-form input")', web);
       await fillSyntax('input', '网页待办', web);
       await click('写入清单', '.td-syntax-form button', web);
       await wait('Array.from(document.querySelectorAll(".td-outline option")).some(option => option.textContent === "网页待办")', web);
-      // The syntax form moves the editor to the new view on the next frame.
+      // After the modal restores its opener, the edit must take focus and
+      // an immediate outline jump must still win.
       await wait('document.activeElement.matches(".td-editor .cm-content") && document.querySelector(".td-editor .cm-activeLine")?.textContent.includes("网页待办")', web);
       await jump('核对下载', web);
       await wait('document.querySelector(".td-editor .cm-activeLine")?.textContent.includes("核对下载")', web);
@@ -669,6 +691,8 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await filter('follow-up', web);
       await wait('document.querySelector(".td-outline-task")?.textContent.includes("跟进认证") && document.querySelector(".td-follow-up").textContent === "1 项回访到期"', web);
       await filter('all', web);
+      await click('大纲', toolbar, web);
+      await wait('!document.querySelector(".td-outline")', web);
       browser.setContentSize(375, 780);
       await wait('Math.abs(innerWidth - 375) <= 1', web);
       assert.ok(await web('[...document.querySelectorAll(".td-toolbar")].every(bar => bar.scrollWidth <= bar.clientWidth)'));
@@ -688,7 +712,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await click('网页扩展语法', '.td-documents nav button', web);
       assert.equal(await web('!!document.querySelector(".td-syntax-toolbar")'), false);
       await wait('!!document.querySelector(".td-preview-check[aria-disabled=true]")', web);
-      await click('大纲', toolbar, web);
+      await openOutline(web);
       await jump('核对网页下载', web);
       await jump('打开共享', web);
       await click('打开引用', toolbar, web);

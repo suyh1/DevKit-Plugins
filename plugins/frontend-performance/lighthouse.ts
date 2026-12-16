@@ -5,6 +5,11 @@ const fields=[
  ['tbt','total-blocking-time','TBT','millisecond','ms'],
  ['size','total-byte-weight','传输体积','byte','字节'],
 ] as const;
+function settings(value:unknown) {
+  if(!value||typeof value!=='object'||Array.isArray(value))return '';
+  const entries=Object.entries(value).sort(([a],[b])=>a.localeCompare(b));
+  return entries.length?JSON.stringify(entries):'';
+}
 function environment(input:string) {
   const data=JSON.parse(input);
   if(!data?.audits||typeof data.lighthouseVersion!=='string') throw Error('请提供完整 Lighthouse JSON 报告。');
@@ -19,9 +24,9 @@ function environment(input:string) {
       '主版本':/^\d+\./.test(data.lighthouseVersion)?data.lighthouseVersion.split('.')[0]:'',
       '最终 URL':url.href,
       '设备':config.formFactor||config.emulatedFormFactor,
-      '屏幕模拟':JSON.stringify(config.screenEmulation||null),
+      '屏幕模拟':config.screenEmulation===undefined?'默认':settings(config.screenEmulation),
       '节流策略':config.throttlingMethod,
-      '节流参数':throttle?JSON.stringify(Object.entries(throttle).sort(([a],[b])=>a.localeCompare(b))):config.throttlingMethod==='provided'?'provided':''
+      '节流参数':settings(throttle)||(config.throttlingMethod==='provided'?'provided':'')
     }
   };
 }
@@ -35,7 +40,7 @@ function value(audit:{scoreDisplayMode?:string;numericUnit?:string;numericValue?
   if(!audit)return '缺失';
   if(['notApplicable','error'].includes(audit.scoreDisplayMode??''))return '不适用';
   if(audit.numericUnit!==unit)return '单位不符';
-  return typeof audit.numericValue==='number'&&Number.isFinite(audit.numericValue)?audit.numericValue:'缺失';
+  return typeof audit.numericValue==='number'&&Number.isFinite(audit.numericValue)&&audit.numericValue>=0?audit.numericValue:'缺失';
 }
 const round=(n:number)=>Number(n.toFixed(6));
 const protect=(s:string)=>/^[\s]*[=+@-]/.test(s)?"'"+s:s;

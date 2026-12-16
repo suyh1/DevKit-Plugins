@@ -1,2 +1,9 @@
 .diagram-scroll { overflow:auto; max-height:60dvh; border:1px solid var(--line); border-radius:8px; }
 .diagram-scroll img { display:block; width:100%; max-height:none; object-fit:contain; }
+
+.diagram-preview nav { display:flex; flex-wrap:wrap; gap:8px; margin-block:6px; }
+.diagram-preview .diagram-scroll { background:var(--surface); }
+.diagram-preview .diagram-scroll>div { margin-inline:auto; }
+.diagram-preview[data-expanded=true] .diagram-scroll { height:78dvh; max-height:78dvh; }
+.diagram-preview pre { max-height:56dvh; overflow:auto; }
+.diagram-preview small { overflow-wrap:anywhere; }

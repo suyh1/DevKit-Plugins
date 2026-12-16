@@ -1,6 +1,7 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {saveText} from 'devkit:v1/files';
 import {readEndpoints} from 'devkit:v1/endpoints';
-import {useLive} from 'devkit:v1/collaboration';
+import {collab,useLive} from 'devkit:v1/collaboration';
 import {openWorkspaceLink} from 'devkit:v1/navigation';
 import {workspaceRestriction} from 'devkit:v1/related';
 import {inspectCoverage,type RouteRecord} from './coverage';
@@ -25,6 +26,30 @@ export function MockCoverage({routes,close}:{routes:RouteRecord[];close:()=>void
     [selected,routes,prefix,collection,ok]);
   const denied=workspaceRestriction('http')||workspaceRestriction('mock')||projects.error;
   const list=report?.findings.filter(i=>!filter||i.kind===filter)??[];
+  const [saving,save]=useState(false),[message,note]=useState('');
+  const version=useRef(0);
+  useEffect(()=>{
+    ++version.current;save(false);note('');
+    return ()=>{++version.current};
+  },[project,collection,prefix,filter,denied]);
+  async function exportCoverage(){
+    if(!report||denied||saving)return;
+    const token=++version.current;
+    save(true);note('');
+    try{
+      const [fresh,mocks]=await Promise.all([load(),collab<RouteRecord[]>('mock','list')]);
+      if(token!==version.current)return;
+      const next=fresh.find(p=>p.id===project);
+      const subset=mocks.filter(r=>(r.project||'')===collection);
+      if(!next||!subset.length||workspaceRestriction('http')||workspaceRestriction('mock'))throw Error('无法核对当前权限，请重新读取。');
+      const now=inspectCoverage(next.endpoints,subset,prefix);
+      if(JSON.stringify(now)!==JSON.stringify(report))throw Error('声明已更改，请复查后重新导出。');
+      const findings=now.findings.filter(f=>!filter||f.kind===filter).map(({kind,name,detail})=>({kind,name,detail}));
+      const result=await saveText(JSON.stringify({...now,findings},null,2),'Mock-覆盖检查.json');
+      if(token===version.current)note(result);
+    }catch(e){if(token===version.current){note((e as Error).message);void projects.refresh()}}
+    finally{if(token===version.current)save(false)}
+  }
   function reset(){setFilter('');setLimit(50)}
   return <section className="mock-coverage">
     <div className="collab-bar"><h2>检查覆盖</h2><button onClick={close}>返回模拟接口</button></div>
@@ -46,6 +71,8 @@ export function MockCoverage({routes,close}:{routes:RouteRecord[];close:()=>void
         <h3>操作覆盖 {ratio(report.covered,report.total)} · 响应覆盖 {ratio(report.matched,report.expected)}</h3>
         <label>筛选问题 <select value={filter} onChange={e=>{setFilter(e.target.value);setLimit(50)}}><option value="">全部</option>
           {[...new Set(report.findings.map(i=>i.kind))].map(k=><option key={k}>{k}</option>)}</select> · {list.length} 条</label>
+        <button className="secondary-button" disabled={saving} onClick={()=>void exportCoverage()}>另存覆盖统计与筛选问题 JSON</button>
+        {message&&<p role="status">{message}</p>}
         <div className="mock-coverage-list">
         {list.slice(0,limit).map((f,i)=><div className="collab-bar" key={i}>
           <span><strong>{f.kind}</strong>　<code>{f.name}</code>　{f.detail}</span>

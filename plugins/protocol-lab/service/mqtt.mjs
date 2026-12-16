@@ -40,6 +40,7 @@ function session(port,username,password,connect){
   function close(reason=''){
     if(status==='closed')return;
     status='closed';error=reason;
+    user?.fill(0);pass?.fill(0);
     clearInterval(heartbeat);clearTimeout(timeout);clearTimeout(ping);clearTimeout(waiting?.timer);
     waiting=undefined;subscription='';messages=[];count=0;input=Buffer.alloc(0);
     sock.destroy();
@@ -49,7 +50,8 @@ function session(port,username,password,connect){
     if(status!=='connecting')return;
     if(!sock.authorized){close('TLS 证书未通过校验。');return}
     const flags=2|(user?128:0)|(pass?64:0);
-    sock.write(frame(0x10,utf('MQTT'),bytes(4,flags),word(60),utf(clientId),...[user,pass].filter(Boolean)));
+    const hello=frame(0x10,utf('MQTT'),bytes(4,flags),word(60),utf(clientId),...[user,pass].filter(Boolean));
+    sock.write(hello,()=>hello.fill(0));
     user?.fill(0);pass?.fill(0);
   });
   sock.on('error',()=>close('连接失败，请检查本机代理端口和 TLS 证书。'));

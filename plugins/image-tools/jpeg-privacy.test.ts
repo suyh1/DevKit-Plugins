@@ -12,6 +12,9 @@ it('读取方向 1–8、位置标记与缩略图，不修改输入',()=>{
   expect(jpegInfo(src.buffer)).toEqual({orientation:o,width:7,height:13,tags:['EXIF','GPS','缩略图目录']});
   expect(src).toEqual(before);
  }
+ const truncated=sample(1).slice(0,-1),copy=truncated.slice();
+ expect(()=>jpegInfo(truncated.buffer)).toThrow(/结束标记/);
+ expect(truncated).toEqual(copy);
  expect(()=>jpegInfo(sample(9).buffer)).toThrow(/方向/);
  expect(()=>jpegInfo(sample(1).slice(0,12).buffer)).toThrow(/长度/);
 });

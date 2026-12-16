@@ -38,19 +38,24 @@ export function splitConflicts(text: string) {
   }
   return start !== -1 ? [] : blocks;
 }
+export type ConflictSide = 'ours' | 'theirs' | 'base' | 'result';
 export function ConflictBlocks({
   value,
   update,
   busy,
+  active,
+  show,
+  blocks,
 }: {
   value: string;
   update: (value: string) => void;
   busy: boolean;
+  blocks: ReturnType<typeof splitConflicts>;
+  active: ConflictSide;
+  show: (side: ConflictSide) => void;
 }) {
-  const blocks = splitConflicts(value);
   const [step, go] = useState(0),
     [undo, record] = useState<{ before: string; result: string; index: number }>();
-  const [active, show] = useState<'ours' | 'theirs' | 'base'>('ours');
   const index = Math.min(step, Math.max(0, blocks.length - 1));
   const current = blocks[index];
   const apply = (choice: string) => {
@@ -89,9 +94,9 @@ export function ConflictBlocks({
       {current && (
         <>
           <div className="git-actions git-block-tabs">
-            {(['ours', 'theirs', 'base'] as const).map((k) => (
+            {(['ours', 'theirs', 'base', 'result'] as const).map((k) => (
               <button key={k} className="text-button" aria-pressed={active === k} onClick={() => show(k)}>
-                {{ ours: '当前', theirs: '传入', base: '祖先' }[k]}
+                {{ ours: '当前', theirs: '传入', base: '祖先', result: '结果' }[k]}
               </button>
             ))}
           </div>
@@ -110,7 +115,7 @@ export function ConflictBlocks({
               <pre>{current.base ?? '当前标记未包含祖先。请在完整版本中查看。'}</pre>
             </section>
           </div>
-          <div className="git-review-tools">
+          <div className="git-review-tools git-combine">
             <button className="text-button" disabled={busy} onClick={() => apply(current.ours + current.theirs)}>
               先当前后传入
             </button>

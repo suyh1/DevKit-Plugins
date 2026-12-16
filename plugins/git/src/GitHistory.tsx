@@ -2,7 +2,7 @@ import { ApplyCommit, type LocalProps } from './GitLocal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, GitCommitHorizontal, GitFork, GitMerge, Radio, Search, Tag } from 'lucide-react';
 import { graphStart, layoutGraph, type GraphCursor } from './git-graph';
-import type { GitState, Reference } from './git-api';
+import type { Commit, GitState, Reference } from './git-api';
 import { useGitRead } from './git-api';
 import Skeleton from 'devkit:v1/Skeleton';
 import FileMeta from 'devkit:v1/FileMeta';
@@ -151,7 +151,7 @@ export function GitHistory({
   const [advanced, configure] = useState({ author: '', since: '', until: '', branch: '' });
   const [filter, setFilter] = useState({ query: '', path: initialPath, field: 'message', ...advanced }),
     [cursor, setCursor] = useState({ offset: 0, snapshot: '' }),
-    [selected, select] = useState(''),
+    [selected, select] = useState<Commit>(),
     [base, setBase] = useState('');
   const [pageStarts, setPageStarts] = useState<GraphCursor[]>([graphStart]);
   const offset = cursor.offset;
@@ -196,9 +196,9 @@ export function GitHistory({
     }
     return grouped;
   }, [state.references]);
-  const current = visible?.find((c) => c.id === selected);
+  const current = selected;
   const [originSnapshot, setOrigin] = useState('');
-  const changed = !!originSnapshot && originSnapshot !== state.snapshot;
+  const changed = !!current && !!originSnapshot && originSnapshot !== state.snapshot;
   return (
     <div className="git-split git-history-layout devkit-bento" data-details={!!current}>
       <section className="git-panel">
@@ -215,7 +215,7 @@ export function GitHistory({
             setPageStarts([graphStart]);
             setFilter({ field, query: query.trim(), path: path.trim(), ...advanced });
             setCursor({ offset: 0, snapshot: '' });
-            select('');
+            select(undefined);
           }}
         >
           <select aria-label="搜索字段" value={field} onChange={(e) => setField(e.target.value)}>
@@ -299,7 +299,7 @@ export function GitHistory({
               aria-pressed={c.id === current?.id}
               onClick={(e) => {
                 previous.current = e.currentTarget;
-                select(c.id);
+                select(c);
                 setOrigin(state.snapshot);
               }}
             >
@@ -330,9 +330,10 @@ export function GitHistory({
           <button
             className="text-button"
             disabled={!offset}
-            onClick={() =>
-              setCursor({ offset: Math.max(0, offset - 200), snapshot: page?.snapshot || state.snapshot })
-            }
+            onClick={() => {
+              select(undefined);
+              setCursor({ offset: Math.max(0, offset - 200), snapshot: page?.snapshot || state.snapshot });
+            }}
           >
             上一页
           </button>
@@ -340,6 +341,7 @@ export function GitHistory({
             className="text-button"
             disabled={!page?.more}
             onClick={() => {
+              select(undefined);
               setPageStarts([...pageStarts.slice(0, offset / 200 + 1), graph.next]);
               setCursor({ offset: offset + 200, snapshot: page!.snapshot });
             }}
@@ -360,14 +362,14 @@ export function GitHistory({
         {current && (
           <>
             <div className="git-review-tools">
-              <button ref={back} className="text-button" onClick={() => select('')}>
+              <button ref={back} className="text-button" onClick={() => select(undefined)}>
                 返回提交
               </button>
               <button
                 className="text-button"
                 onClick={() => {
                   setBase(base ? '' : current.id);
-                  select('');
+                  select(undefined);
                 }}
               >
                 {base ? '清除起点' : '设为比较起点'}

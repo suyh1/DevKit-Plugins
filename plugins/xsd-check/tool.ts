@@ -18,7 +18,16 @@ function preflight(s: string, schema: boolean) {
       /\bversion\s*=\s*['"]1\.1/.test(s))
   )
     throw Error('只支持自包含 XSD 1.0，不能使用导入、包含或 1.1 扩展。');
-  return XmlDocument.fromString(s, { option: ParseOption.XML_PARSE_NO_XXE | ParseOption.XML_PARSE_NONET });
+  const document = XmlDocument.fromString(s, { option: ParseOption.XML_PARSE_NO_XXE | ParseOption.XML_PARSE_NONET });
+  try {
+    if (document.get('/*'.repeat(97))) throw Error('元素嵌套超过 96 层。');
+    if (document.get('//*[namespace-uri()="http://www.w3.org/2001/XInclude"]'))
+      throw Error('不支持 XInclude，请使用自包含文档。');
+    return document;
+  } catch (error) {
+    document.dispose();
+    throw error;
+  }
 }
 export function verify(xml: string, xsd: string) {
   let step = 'XSD',
@@ -26,8 +35,11 @@ export function verify(xml: string, xsd: string) {
     validator: XsdValidator | undefined,
     input: XmlDocument | undefined;
   const rows: (string | number)[][] = [];
+  let scope = '';
   try {
     schema = preflight(xsd, true);
+    const target = String(schema.eval('string(/*/@targetNamespace)'));
+    scope = 'XSD 1.0 · 目标命名空间 ' + (target || '无') + ' · ';
     validator = XsdValidator.fromDoc(schema);
     step = 'XML';
     input = preflight(xml, false);
@@ -55,7 +67,7 @@ export function verify(xml: string, xsd: string) {
         ? 'XSD 无法编译或含不支持的特性'
         : 'XML 未通过校验'
       : 'XML 符合本地 XSD',
-    message: '最多展示 80 项。行号为 0 表示无法定位。',
+    message: scope + '最多展示 80 项。行号为 0 表示无法定位。',
     columns: ['文档', '行号', '列号', '节点', '诊断'],
     rows,
     lineColumn: 1,

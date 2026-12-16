@@ -26,6 +26,21 @@ test('All migrated palettes retain AA contrast, light/dark previews and distinct
   }
   assert.equal(focus.size,24);
 });
+test('Readable status, terminal and focus tokens distinguish disabled from secondary actions', () => {
+  const luminance = hex => rgb(hex).map(n => n/255).map(n => n < .04045 ? n/12.92 : ((n + .055)/1.055)**2.4)
+    .reduce((sum, value, i) => sum + value * [.2126,.7152,.0722][i], 0);
+  const contrast = (a,b) => (Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+  for (const spec of themes) for (const mode of ['dark','light']) {
+    const colors = palette(spec, mode);
+    for (const [fg,bg,ratio] of [['terminal-text','terminal-bg',7],['disabled','surface',3],['warning','surface',4.5],
+      ['error','surface',4.5],['focus','surface',3],['subtle','surface',4.5]]) {
+      assert.ok(contrast(colors[fg],colors[bg])>=ratio, spec.id + ' ' + mode + ' ' + fg);
+    }
+    assert.notEqual(colors.disabled, colors.muted);
+    assert.notEqual(colors.warning, colors.error);
+    assert.notEqual(colors.accent, colors.error);
+  }
+});
 test('Reject malicious visual resources, missing zones and broken palette pairs',()=>{
   const t=palette(themes[0],'light');
   for (const patch of [{text:t.bg},{bg:'url(https://example.invalid)'},{'z-index':'9999'},{'panel-radius':'25px'},{finish:'url(x)'},{accent:'red;display:none'}])
@@ -39,6 +54,21 @@ test('Reject malicious visual resources, missing zones and broken palette pairs'
   assert.throws(()=>validateLayout({slot:'shell.navigation'},{component:'sidebar',html:'bad'}));
 });
 
+test('The eight declarative UI extensions do not request unrelated data', () => {
+  const expected = {
+    'ui-accent-card': ['card', 'accent'], 'ui-favorites-widget': ['toolLinks', 'favorites', 'favorites', 6],
+    'ui-recent-widget': ['toolLinks', 'history', 'history', 4], 'ui-right-frame': ['frame','right'],
+    'ui-roomy-navigation': ['navigation','spacious'], 'ui-side-navigation': ['navigation','compact'],
+    'ui-stack-overview': ['overview','stack'], 'ui-tab-counter': ['counter','opened'],
+  };
+  for (const [id, [component, variant, read, limit]] of Object.entries(expected)) {
+    const spec = specs.find(p => p.id === id);
+    assert.equal(spec.contributes.ui.length, 1);
+    const [entry] = spec.contributes.ui;
+    const layout = JSON.parse(readFileSync(new URL('../plugins/'+id+'/'+entry.layout,import.meta.url)));
+    assert.deepEqual([layout.component, layout.variant, entry.read, layout.limit], [component,variant,read,limit]);
+  }
+});
 test('all six public slots have real packages and mandatory typed mounts',()=>{
   const seen=new Set();
   for(const spec of specs.filter(p=>p.kind==='ui')){

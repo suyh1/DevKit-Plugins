@@ -14,14 +14,17 @@ export function inspectCoverage(endpoints: Definition[],routes: RouteRecord[],pr
   const findings:Finding[]=[];
   let total=0,covered=0,expected=0,matched=0;
   for(const e of endpoints){
-    const name=key(e.method,e.path);
-    if(!e.path.startsWith('/')||e.path.includes('?')||!e.method) {
+    const name=key(e.method,e.path.startsWith('/')?e.path.split(/[?#]/,1)[0]:'（路径格式无效）');
+    if(!e.path.startsWith('/')||/[?#]/.test(e.path)||!e.method) {
       findings.push({name,kind:'不可核实',detail:'请使用不含查询串的路径模板',endpoint:e.id});continue;
     }
     const group=operations.get(name)??[]; group.push(e);operations.set(name,group);
   }
   for(const r of routes){
-    const name=key(r.method,prefix+r.path);
+    const name=key(r.method,r.path.startsWith('/')?prefix+r.path.split(/[?#]/,1)[0]:'（路径格式无效）');
+    if(!r.path.startsWith('/')||/[?#]/.test(r.path)||!r.method){
+      findings.push({name,kind:'不可核实',detail:'请使用不含查询串的路径模板',route:r.id});continue;
+    }
     if(r.dataset||!r.statuses) {
       findings.push({name,kind:'不可核实',detail:r.dataset?'动态数据集':'缺少场景声明，请刷新服务',route:r.id});continue;
     }

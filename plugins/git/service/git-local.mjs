@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { realpath, access, readFile } from 'node:fs/promises';
+import { realpath, access, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { atomicFile } from 'devkit:service';
 import { git, fail, patches } from './git-command.mjs';
@@ -100,6 +100,13 @@ async function restore(root, current, action, value, authorize) {
   return { notice: '已新建恢复分支 ' + value.name + '，当前分支未切换。' };
 }
 
+// The general workspace hides submodule content changes. Local history workflows
+// require the stronger condition, including nested changes and untracked files.
+async function requireClean(root) {
+  if (await git(root, ['status', '--porcelain=v2', '-z', '--ignore-submodules=none', '--untracked-files=all']))
+    fail(409, '工作树或子模块有未提交的更改，请先核对。');
+}
+
 async function planApply(root, current, { source, kind }) {
   if (!['cherry-pick', 'revert'].includes(kind)) fail(400, '请选择挑选或反做。');
   if (
@@ -110,6 +117,7 @@ async function planApply(root, current, { source, kind }) {
     current.files.length
   )
     fail(409, '请先完成当前操作并保持本地分支干净。');
+  await requireClean(root);
   await visibleCommit(root, current.head, source);
   const commit = await git(root, ['cat-file', 'commit', source]);
   const parents = commit.split('\n\n')[0].match(/^parent /gm) || [];
@@ -135,26 +143,36 @@ async function planApply(root, current, { source, kind }) {
 // This fingerprint protects a conflicted worktree against changes between preview and abort.
 async function fingerprint(root) {
   const entries = await git(root, ['ls-files', '-s', '-z']);
-  const unstaged = await git(root, ['diff', ...patches, '--binary', '--full-index', '--'], { bytes: true });
+  const unstaged = await git(
+    root,
+    ['diff', ...patches, '--ignore-submodules=none', '--binary', '--full-index', '--'],
+    { bytes: true },
+  );
   const other = await git(root, ['ls-files', '--others', '--exclude-standard', '-z']);
   return createHash('sha256').update(entries).update(unstaged).update(other).digest('hex');
+}
+export async function matchingOperation(current, journal) {
+  const saved = await readFile(journal, 'utf8')
+    .then(JSON.parse)
+    .catch(() => null);
+  const { operation } = current;
+  return saved &&
+    operation &&
+    operation.kind !== 'external' &&
+    saved.kind === operation.kind &&
+    saved.source === operation.source &&
+    saved.head === current.head &&
+    saved.branch === current.branch
+    ? saved
+    : null;
 }
 async function apply(root, current, action, value, authorize, journal) {
   const { operation } = current;
   if (action === 'apply-continue' || action === 'apply-abort') {
     if (!operation || operation.kind === 'external' || current.mergeHead)
       fail(409, '没有可继续或中止的单次操作。');
-    const saved = await readFile(journal, 'utf8')
-      .then(JSON.parse)
-      .catch(() => null);
-    if (
-      !saved ||
-      saved.kind !== operation.kind ||
-      saved.source !== operation.source ||
-      saved.head !== current.head ||
-      saved.branch !== current.branch
-    )
-      fail(409, '未找到匹配的本机操作记录，请在原工作树中核对。');
+    const saved = await matchingOperation(current, journal);
+    if (!saved) fail(409, '未找到匹配的本机操作记录，请在原工作树中核对。');
     if (action === 'apply-abort') {
       if (saved.before !== (await fingerprint(root)))
         fail(409, '操作开始后文件或索引已有变化。为保留修改，请在主机确认后中止。');
@@ -164,12 +182,16 @@ async function apply(root, current, action, value, authorize, journal) {
       if (value.index !== stamp(index)) fail(409, '暂存内容已更新，请刷新后重新核对。');
     }
     authorize();
-    return git(root, [operation.kind, action === 'apply-abort' ? '--abort' : '--continue']);
+    await git(root, [operation.kind, action === 'apply-abort' ? '--abort' : '--continue']);
+    await rm(journal, { force: true });
+    return;
   }
   const preview = await planApply(root, current, value);
   if (action === 'apply-commit-plan') return preview;
   if (value.token !== preview.token) fail(409, '提交或目标分支已变化，请重新预览。');
+  await requireClean(root);
   authorize();
+  await rm(journal, { force: true });
   try {
     await git(root, [value.kind, '--no-edit', preview.source]);
   } catch (error) {
@@ -222,12 +244,15 @@ async function rebasePlan(root, current, { count }) {
   if (
     !current.head ||
     current.branch === '(detached)' ||
-    ['main', 'master', 'trunk'].includes(current.branch) ||
+    ['main', 'master', 'trunk'].includes(current.branch.toLowerCase()) ||
     current.files.length ||
     current.mergeHead ||
     current.operation
   )
     fail(409, '仅支持干净的非主分支，请先完成未结束操作。');
+  await requireClean(root);
+  const primary = (await git(root, ['config', '--get', 'init.defaultBranch'], { allowOne: true }))?.trim();
+  if (primary === current.branch) fail(409, '当前分支与配置的默认分支同名，不支持变基预演。');
   if ((await git(root, ['rev-parse', '--is-shallow-repository'])).trim() !== 'false')
     fail(409, '浅克隆不支持变基预演。');
   const raw = await git(root, [

@@ -68,7 +68,14 @@ export function query(input: string, expr: string) {
   } catch {
     throw Error('表达式执行失败，请检查函数名、参数类型和排序字段。');
   }
-  const out = JSON.stringify(result, null, 2);
+  // JMESPath functions can produce unsafe numbers even from quoted IDs or
+  // individually safe inputs. Validate every projected value before export.
+  const out = JSON.stringify(result, (_key, value) => {
+    if (typeof value === 'number' &&
+      (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value))))
+      throw Error('查询结果的数字精度超出安全范围，请保留编号字符串或缩小计算范围。');
+    return value;
+  }, 2);
   if (out === undefined || out.length > 1500000) throw Error('结果无法完整导出，请缩小范围。');
   return {
     summary: Array.isArray(result)

@@ -17,10 +17,12 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   let pendingInput: Promise<void> | undefined;
   let connected = false, resizeTimer: ReturnType<typeof setTimeout> | undefined;
   let lastWidth = 0, lastHeight = 0;
+  let originalSize = false, localInput = false;
   async function paste(text: string) {
     // Deliver the previous paste keystroke before replacing the remote clipboard again.
     await send();
     if (disposed || !sessionId) throw new Error('会话已断开');
+    if (localInput) throw new Error('已切回本地输入，请先恢复远端输入。');
     await remoteRequest('lan-hosts', 'rdp-clipboard', { id: sessionId, text }, controller.signal);
   }
   let drivePermitted = false, drive = false;
@@ -28,7 +30,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
     if (!drive) throw new Error(resizeDesktop ? '需要管理员开启 RDP 中转盘和文件传输权限。' : '网页 VNC 支持文本剪贴板，文件请通过 SFTP 或 FTP 传输。');
     if (!files.length) throw new Error('浏览器未提供文件，请使用「发送文件」。');
     for (const file of files) {
-      if (!usable()) return false;
+      if (disposed || localInput || !usable()) return false;
       if (file.size > transferLimit) throw new Error('单个文件最多 128 MiB。');
       const filename = file.type === 'image/png' && ['image.png', '截图.png'].includes(file.name) ? '截图-' + Date.now() + '.png' : file.name;
       onNotice('正在上传 ' + filename);
@@ -42,7 +44,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   }
   let keyboard: InstanceType<typeof Guacamole.Keyboard> | undefined;
   const clipboard = bindRemoteClipboard(viewport, {
-    enabled: () => connected && !disposed,
+    enabled: () => connected && !disposed && !localInput,
     terminalShortcuts, protocol: resizeDesktop ? 'web-rdp' : 'web-vnc', sendFiles,
     prepareChord: ({ releaseMeta }) => { if (releaseMeta) keyboard?.reset(); },
     async sendLongText(text, usable) {
@@ -53,7 +55,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   });
   function resizeViewport() {
     fit();
-    if (!resizeDesktop || !connected || !viewport.clientWidth || !viewport.clientHeight) return;
+    if (originalSize || !resizeDesktop || !connected || !viewport.clientWidth || !viewport.clientHeight) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       const width = Math.min(2560, Math.max(640, viewport.clientWidth));
@@ -70,7 +72,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   function fit() {
     const width = display.getWidth(), height = display.getHeight();
     if (!width || !height || !viewport.clientWidth || !viewport.clientHeight) return;
-    display.scale(Math.min(viewport.clientWidth / width, viewport.clientHeight / height));
+    display.scale(originalSize ? 1 : Math.min(viewport.clientWidth / width, viewport.clientHeight / height));
   }
 
   // Input is sent in order on one request at a time. Batching keeps mouse motion responsive.
@@ -92,7 +94,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
 
   function close() {
     if (disposed) return;
-    disposed = true; clipboard.dispose();
+    disposed = true; messages.length = 0; clipboard.dispose();
     controller.abort();
     clearTimeout(timer);
     clearTimeout(resizeTimer);
@@ -232,22 +234,38 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   keyboard = new Guacamole.Keyboard(screen);
   const press = (keysym: number) => client.sendKeyEvent(1, keysym);
   const release = (keysym: number) => client.sendKeyEvent(0, keysym);
-  keyboard.onkeydown = keysym => { press(keysym); return false; };
+  keyboard.onkeydown = keysym => { if (!localInput) press(keysym); return false; };
   keyboard.onkeyup = release;
   screen.addEventListener('blur', () => keyboard?.reset());
   screen.addEventListener('pointerdown', () => screen.focus({ preventScroll: true }));
   for (const pointer of [new Guacamole.Mouse(screen), new Guacamole.Mouse.Touchscreen(screen)]) {
-    pointer.onEach(['mousedown', 'mousemove', 'mouseup'], ({ state }) => client.sendMouseState(state, true));
+    pointer.onEach(['mousedown', 'mousemove', 'mouseup'], ({ state }) => {
+      if (!localInput && !disposed) client.sendMouseState(state, true);
+    });
   }
   client.connect();
   return {
     close() { close(); client.disconnect(); },
     paste, sendFiles,
+    setOriginalSize(original: boolean) {
+      if (disposed) return;
+      originalSize = original;
+      clearTimeout(resizeTimer);
+      resizeViewport();
+    },
+    setLocalInput(local: boolean) {
+      if (disposed) return;
+      keyboard?.reset();
+      localInput = local;
+      screen.inert = local;
+      if (!local) screen.focus({ preventScroll: true });
+    },
     capture() {
       const png = new Promise<Blob>((resolve, reject) => display.flatten().toBlob(blob => blob ? resolve(blob) : reject(), 'image/png'));
       void copyScreen(png, onNotice);
     },
     secureAttention() {
+      if (disposed || localInput) return;
       screen.focus({ preventScroll: true });
       const keys = [0xffe3, 0xffe9, 0xffff];
       keys.forEach(press);

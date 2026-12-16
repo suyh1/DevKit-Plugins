@@ -4,7 +4,7 @@ import { archiveEntries } from './archive';
 
 type Sheet = { state: string; merges: Set<string>; cells: Map<string, Cell> };
 type Cell = { formula?: string; value: string };
-const valueOf = (x: unknown) => x === undefined || x === null ? '' : JSON.stringify(x);
+const valueOf = (x: unknown) => x === undefined || x === null ? '' : x instanceof Date ? '日期 '+x.toISOString() : JSON.stringify(x);
 function safe(x: string) {
   return /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(x) ? "'" + x : x;
 }
@@ -37,6 +37,9 @@ export async function compareExcel(left: File, right: File | undefined, options:
   const counts = new Map<string,number>();
   const header = ['工作表','坐标','变化','基准','待查','基准公式','待查公式','缓存状态'];
   const lines=[csv([header])];
+  // Four concise fields let FileWorkbench show the values inline. Keep the full eight export columns.
+  const preview=[csv([['工作表与坐标','变更类型','基准','待查']])];
+  const display=(formula:string,value:string)=>formula ? '公式 ='+formula+' · 缓存 '+(value||'未知') : value;
   let size=0;
   for (const name of names) {
     if (options.sheet && options.sheet !== name) continue;
@@ -47,6 +50,9 @@ export async function compareExcel(left: File, right: File | undefined, options:
       const line=csv([[name,address,kind,before,after,f,g,cache].map(safe)]);
       if ((size+=line.length)>12_000_000) throw Error('差异超过输出上限，请按表名或变化类型缩小范围。');
       lines.push(line);
+      if(preview.length<=500)preview.push(csv([[
+        name+' · '+address,kind,display(f,before),display(g,after)
+      ].map(safe)]));
     }
     if (l?.state!==r?.state) emit('—','工作表',l?.state??'不存在',r?.state??'不存在');
     if(!l || !r) continue;
@@ -69,7 +75,7 @@ export async function compareExcel(left: File, right: File | undefined, options:
     summary: [Array.from(counts,([k,n])=>k+' '+n).join(' · ')||'范围内未发现差异',
       '当前筛选 '+(lines.length-1)+' 条，预览前 500 条。按坐标比较，不重算公式。',
       '任一工作簿中的隐藏表：'+(hidden.join('、')||'无')].join('\n'),
-    rows: lines.slice(0,501).join('\r\n'),
+    rows: preview.join('\r\n'),
     blob:new Blob(['\ufeff',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),
     choices:names,ext:'csv'
   };

@@ -144,17 +144,19 @@ export async function join(a: File, b: File, o: Opt) {
           groups +
             'SELECT coalesce(sum(x.n * coalesce(y.n,' +
             (leftJoin ? 1 : 0) +
-            ')),0)::BIGINT AS pairs FROM x LEFT JOIN y ON x.k=y.k',
+            ')),0)::BIGINT AS pairs, coalesce(max(y.n),0) AS fanout FROM x LEFT JOIN y ON x.k=y.k',
         )
-      ).toArray()[0].pairs;
-      checkSize(BigInt(estimate), left.cols.length + right.cols.length);
+      ).toArray()[0];
+      checkSize(BigInt(estimate.pairs), left.cols.length + right.cols.length);
+      const expansion = Number(estimate.fanout) > 1
+        ? `注意，单条左表记录最多匹配 ${estimate.fanout} 条右表记录，联接可能增加行数。 ` : '';
       const rows = csv([
         ['文件', '使用键', '字段'],
         [left.label, left.key, left.fields],
         [right.label, right.key, right.fields],
       ]);
       if (o.confirm !== 'yes')
-        return { summary: '联接预计 ' + estimate + ' 行（聚合前），请检查字段。', rows };
+        return { summary: expansion + '联接预计 ' + estimate.pairs + ' 行（聚合前），请检查字段。', rows };
       const projected = (name: 'l' | 'r', cols: string[]) =>
         cols.map((col, i) => name + '.' + key(cols, col) + ' AS ' + name + i);
       const fields =

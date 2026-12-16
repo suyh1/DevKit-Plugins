@@ -15,7 +15,10 @@ export async function inspectJar(file: File): Promise<FileReport> {
       const name = entry.filename.split('/').at(-1)!;
       names.set(name, (names.get(name) ?? 0) + 1);
     }
-    let summary = entries.length + ' 个文件 · 展开后 ' + size.toLocaleString() + ' 字节';
+    const nested = entries.filter(entry => /\.jar$/i.test(entry.filename)).length;
+    const duplicates = [...names.values()].filter(count => count > 1).length;
+    let summary = entries.length + ' 个文件 · 展开后 ' + size.toLocaleString() + ' 字节' +
+      '\n嵌套依赖 ' + nested + ' 个 · 重复文件名 ' + duplicates + ' 组。可在结果中筛选「嵌套依赖」或「资源」。';
     const manifest = entries.find(e => e.filename.toUpperCase() === 'META-INF/MANIFEST.MF');
     if (manifest && manifest.uncompressedSize <= 1_048_576) {
       const text = await manifest.getData(new TextWriter(), { checkSignature: true });

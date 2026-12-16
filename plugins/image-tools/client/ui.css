@@ -54,3 +54,12 @@
   .file-output-panel > pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .image-compare-legend, .analysis-actions { flex-wrap: wrap; gap: 8px; }
 }
+
+.file-workbench:is([data-file-tool$="image-compress"],[data-file-tool$="pixel-diff"],[data-file-tool$="favicon-kit"]) .file-layout { grid-template-columns:minmax(0,1fr); }
+.file-workbench:is([data-file-tool$="image-compress"],[data-file-tool$="pixel-diff"]) .file-output-panel:has(.file-result-empty):not(:has([role=status],.file-error)) { display:none; }
+.file-workbench:is([data-file-tool$="image-compress"],[data-file-tool$="pixel-diff"]) .file-output-panel > label:has(>select) { position:sticky; top:0; background:var(--surface); padding-block:8px; z-index:2; }
+.file-workbench:is([data-file-tool$="image-compress"],[data-file-tool$="pixel-diff"]) .image-scroll { max-height:60dvh; overflow:auto; }
+.favicon-sizes { display:flex; flex-wrap:wrap; gap:14px; align-items:end; }
+.favicon-sizes figure { margin:0; display:grid; justify-items:center; font-size:12px; gap:6px; }
+.favicon-sizes :is(img,svg) { width:100%; height:100%; object-fit:contain; }
+.favicon-sizes figcaption { color:var(--muted); }
