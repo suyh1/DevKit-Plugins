@@ -1,6 +1,8 @@
 {
   "workspaces/audit-release": {
     "get": { "surfaces": ["desktop", "portal", "plugin"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
-    "upsert remove": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 }
+    "upsert remove submit release rollback": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },
+    "approve reject": { "surfaces": ["desktop", "portal"], "permission": "review-release", "write": true, "scope": "shared", "maxBytes": 16000 },
+    "manage-member": { "surfaces": ["desktop"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4096 }
   }
 }

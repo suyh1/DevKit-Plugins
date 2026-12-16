@@ -21,6 +21,7 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
     const key = task.id;
     const slot = useRef({}).current;
     const [saveLocation, saved] = useState('');
+    const results = useRef(null);
     useEffect(() => {
       slots.set(key, slot);
       return () => {
@@ -44,34 +45,33 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
     };
     function pick(file, right = false) {
       slot.release?.();
+      slot.columns = slot.confirm = undefined;
       slot.sample = false;
       slot[right ? 'right' : 'file'] = file;
       change(extra.reset?.(o) ?? {});
     }
     function picker(label, right = false) {
+      const chosen = slot[right ? 'right' : 'file'];
       return (
-        <label style={{ display: 'grid', gap: 6 }}>
-          {label}
-          <input
-            style={{ width: '100%', minWidth: 0 }}
-            type="file"
-            accept={accept}
-            disabled={busy}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f) pick(f, right);
-            }}
-          />
-          {slot[right ? 'right' : 'file']?.name && (
-            <span>
-              {slot[right ? 'right' : 'file'].name}{' '}
-              <button disabled={busy} className="secondary-button" onClick={() => pick(undefined, right)}>
-                移除
-              </button>
-            </span>
-          )}
-        </label>
+        <div style={{display:'grid',gap:6, minWidth:0, alignContent:'start'}}>
+          <span>{label}</span>
+          <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
+            <label className="secondary-button" style={{position:'relative',overflow:'hidden',cursor:'pointer'}}
+              onFocus={e=>{e.currentTarget.style.outline='2px solid currentColor'}}
+              onBlur={e=>{e.currentTarget.style.outline=''}}>
+              {chosen ? '更换文件' : '选择文件'}
+              <input aria-label={label} type="file" accept={accept} disabled={busy}
+                style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer'}}
+                onChange={e=>{
+                  const f=e.target.files?.[0];
+                  e.target.value='';
+                  if (f) pick(f,right);
+                }}/>
+            </label>
+            <span style={{minWidth:0,flex:'1 1 9em',overflowWrap:'anywhere'}}>{chosen?.name || (slot.sample?'使用示例':'尚未选择')}</span>
+            {!!chosen && <button disabled={busy} className="secondary-button" onClick={()=>pick(undefined,right)}>移除</button>}
+          </div>
+        </div>
       );
     }
     function action() {
@@ -85,11 +85,17 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
             style={{ border: 0, padding: 0, display: 'inline-flex', minWidth: 'max-content', flex: 'none' }}
           >
             <button
-              style={{ minWidth: 'max-content', whiteSpace: 'nowrap', paddingInline: 10, fontSize: 'inherit' }}
+              style={{
+                minWidth: 'max-content',
+                whiteSpace: 'nowrap',
+                paddingInline: 10,
+                fontSize: 'inherit',
+              }}
               disabled={busy}
               className="secondary-button"
               onClick={() => {
                 slot.release?.();
+                slot.columns = slot.confirm = undefined;
                 slot.file = slot.right = undefined;
                 slot.sample = true;
                 change(d.defaults);
@@ -98,6 +104,10 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
               示例
             </button>
           </div>
+          {report && <button className="secondary-button" onClick={()=> {
+            results.current?.scrollIntoView({block:'start'});
+            results.current?.focus({preventScroll:true});
+          }}>查看结果</button>}
           <span className={'status-' + task.status} role="status">
             {busy
               ? '正在本机处理'
@@ -156,35 +166,56 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
           {picker(d.input)}
           {extra.second && picker(extra.second, true)}
         </div>
+        {extra.Controls && <extra.Controls {...{ slot, busy, o, change, onNotice }} />}
         <div style={grid}>
-          {d.fields.map((f) => (
-            <label key={f.key} style={{ display: 'grid', gap: 5 }}>
-              {f.label}
-              {f.entries ? (
-                <select
-                  value={o[f.key]}
-                  disabled={busy}
-                  onChange={(e) => change({ [f.key]: e.target.value })}
-                >
-                  {f.entries.map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  style={{ minWidth: 0 }}
-                  value={o[f.key]}
-                  disabled={busy}
-                  onChange={(e) => change({ [f.key]: e.target.value })}
-                />
-              )}
-            </label>
-          ))}
+          {d.fields
+            .filter((f) => !extra.hide?.(f, o))
+            .map((f) => (
+              <label key={f.key} style={{ display: 'grid', gap: 5 }}>
+                {f.label}
+                {slot.columns?.[f.key] ? (
+                  <select
+                    style={{ minWidth: 0, maxWidth: '100%' }}
+                    aria-label={f.label}
+                    value={o[f.key]}
+                    disabled={busy}
+                    onChange={(e) => change({ [f.key]: e.target.value })}
+                  >
+                    <option value="">{f.defaultLabel || '第一列'}</option>
+                    {slot.columns[f.key].map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                ) : f.entries ? (
+                  <select
+                    aria-label={f.label}
+                    style={{ minWidth: 0, maxWidth: '100%' }}
+                    value={o[f.key]}
+                    disabled={busy}
+                    onChange={(e) => change({ [f.key]: e.target.value })}
+                  >
+                    {f.entries.map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    style={{ minWidth: 0 }}
+                    value={o[f.key]}
+                    disabled={busy}
+                    onChange={(e) => change({ [f.key]: e.target.value })}
+                  />
+                )}
+              </label>
+            ))}
         </div>
         {!!report && (
           <>
+            <div tabIndex={-1} ref={results} style={{scrollMarginTop:145}}><strong>{report.blob?'查询结果':'处理结果'}</strong></div>
             {report.blob && (
               <div>
                 <button className="secondary-button" onClick={() => void download(report.blob, report.name)}>
@@ -214,7 +245,12 @@ export function fileWorker(meta, { slot, options, signal, assetUrl }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(Error('处理取消'));
     const worker = new Worker(assetUrl('tool.js'), { type: 'module' });
+    const timeout = setTimeout(() => {
+      close();
+      reject(Error('本次处理超过 90 秒，已停止本机任务。请缩小输入后再试。'));
+    }, 90000);
     const close = () => {
+      clearTimeout(timeout);
       worker.terminate();
       signal.removeEventListener('abort', cancel);
     };
@@ -232,12 +268,17 @@ export function fileWorker(meta, { slot, options, signal, assetUrl }) {
       close();
       reject(Error('无法加载本地工具资源，请检查插件是否完整。'));
     };
-    worker.postMessage({
-      id: meta.id,
-      input: '',
-      file: slot.file,
-      right: slot.right,
-      options: { ...options, sample: slot.sample ? 'yes' : 'no' },
-    });
+    try {
+      worker.postMessage({
+        id: meta.id,
+        input: '',
+        file: slot.file,
+        right: slot.right,
+        options: { ...options, sample: slot.sample ? 'yes' : 'no' },
+      });
+    } catch (error) {
+      close();
+      reject(error);
+    }
   });
 }

@@ -1,11 +1,13 @@
 {
   "id": "rename-preview",
-  "name": "文件批量改名预演",
-  "nameEn": "Batch Rename Preview",
+  "name": "文件批量改名",
+  "nameEn": "Batch File Rename",
   "category": "task.manage",
   "logicalId": "rename-preview",
   "taxonomyVersion": "1.0",
-  "domains": ["files"],
+  "domains": [
+    "files"
+  ],
   "primaryEntry": "tools/rename-preview",
   "outcome": "预演文件名",
   "icon": "code",
@@ -13,15 +15,17 @@
   "capability": "tool-worker-v1",
   "apiVersion": 3,
   "version": "1.0.0",
-  "tools": ["rename-preview"],
-  "description": "只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。",
-  "descriptionEn": "Preview literal replacement and numbering of selected file names. No file system changes are made.",
-  "entry": "文件批量改名预演",
-  "entryEn": "Batch Rename Preview",
-  "input": "同一目录的文件名，每行一个",
-  "inputEn": "Local text or file",
-  "output": "改名预演与重名提示",
-  "outputEn": "Reviewable results",
+  "tools": [
+    "rename-preview"
+  ],
+  "description": "可粘贴文件名预演替换与编号。桌面可选定本机目录，核对清单后逐项改名并按回执撤回。",
+  "descriptionEn": "Preview literal replacements and numbering from a list of names. On desktop, select a local folder, review changes, apply them without overwriting and undo verified results.",
+  "entry": "文件批量改名预演、本机文件批量改名（桌面）",
+  "entryEn": "Batch Rename Preview or Batch rename local files (desktop)",
+  "input": "每行一个文件名，或通过桌面授权一个本机目录",
+  "inputEn": "One name per line or a single directory selected on desktop",
+  "output": "改名预演、冲突提示和本机操作回执",
+  "outputEn": "Preview, conflicts and local operation receipts",
   "libraries": [],
   "desktop": [
     {
@@ -29,12 +33,12 @@
       "id": "rename-preview",
       "name": "文件批量改名预演",
       "english": "Batch Rename Preview",
-      "description": "只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。",
+      "description": "粘贴文件名，只读预演字面替换、编号和重名冲突。执行请在桌面打开「本机文件批量改名」。",
       "section": "data",
       "input": "同一目录的文件名，每行一个",
       "output": "改名预演与重名提示",
       "action": "预演文件名",
-      "hint": "只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。",
+      "hint": "只读预演，不检查磁盘占用",
       "workflow": "convert",
       "fields": [
         {
@@ -64,12 +68,125 @@
         "start": "",
         "width": "3"
       },
-      "aliases": ["批量重命名", "文件改名", "重名检查"],
+      "aliases": [
+        "改名预览",
+        "文件名替换预演",
+        "重名检查"
+      ],
       "sample": "照片 1.jpg\n照片 2.jpg",
-      "commands": ["文件批量改名预演", "Batch Rename Preview"],
-      "examples": ["预演文件名"],
+      "commands": [
+        "文件批量改名预演",
+        "Batch Rename Preview"
+      ],
+      "examples": [
+        "预演文件名"
+      ],
       "icon": "FileDiff"
+    },
+    {
+      "group": "workspaces",
+      "id": "batch-rename",
+      "component": "BatchRename",
+      "section": "collab",
+      "name": "本机文件批量改名",
+      "english": "Batch rename local files",
+      "icon": "FileDiff",
+      "description": "选择本机目录，替换文件名文字或添加编号。逐项核对冲突后改名，可按回执撤回。",
+      "hint": "仅桌面 · 不覆盖已有文件",
+      "badge": "桌面",
+      "readLabel": "仅桌面可选择本机目录、核对及执行改名",
+      "commands": [
+        "本机文件批量改名",
+        "批量重命名",
+        "批量改名并撤回",
+        "Batch rename local files"
+      ],
+      "examples": [
+        "把文件夹里的照片批量改名",
+        "给截图加编号",
+        "撤回上次文件改名"
+      ],
+      "guide": {
+        "id": "batch-rename",
+        "tagline": "确认新旧文件名，逐个改名，按回执撤回",
+        "summary": "在桌面选定一个本机目录，只处理当前层的普通文件。已存在的文件不会被覆盖。",
+        "scenarios": [
+          "按名称顺序给一组发票加编号。",
+          "撤回上次批量改名中成功且未变化的文件。"
+        ],
+        "prerequisites": [
+          "在桌面选择一个本机普通目录。每个目录最多 2,000 项，包含子目录。系统排他改名不可用时仅支持预演。"
+        ],
+        "steps": [
+          {
+            "title": "选择目录和文件",
+            "detail": "在系统选择器选定目录，勾选文件。子目录、链接和身份不明确的文件会被跳过。"
+          },
+          {
+            "title": "预演和确认",
+            "detail": "按原名排序后做字面替换或编号。核对新旧名称和冲突，可再取消部分勾选，编号保持不变。确认后逐项执行。"
+          },
+          {
+            "title": "查看回执",
+            "detail": "可停止后续操作。重新选择同一目录可读取之前的回执，核对未完成项或预演撤回。"
+          }
+        ],
+        "playbooks": [
+          {
+            "title": "给截图加编号",
+            "summary": "先用两张截图检查编号格式。",
+            "steps": [
+              "选择截图目录并勾选两个文件，填写起点 1、位数 3。",
+              "预演后检查扩展名前的 -001、-002，确认再改名。"
+            ]
+          }
+        ],
+        "permissions": [
+          {
+            "key": "桌面目录授权",
+            "detail": "仅本机桌面可主动选择目录。网页访客及命令行无权操作。"
+          }
+        ],
+        "storage": "回执保存在主机配置目录，包含完整路径、文件身份和逐项结果，不包含文件内容。",
+        "tips": [
+          "撤回遇到原名被占用或文件已变化会跳过。结果未核实的项目需手动核对。"
+        ],
+        "related": [],
+        "keywords": [
+          "文件改名",
+          "批量重命名",
+          "编号",
+          "撤回"
+        ]
+      }
     }
   ],
-  "client": true
+  "client": true,
+  "service": {},
+  "components": [
+    "BatchRename"
+  ],
+  "contributes": {
+    "workspaces": [
+      "batch-rename"
+    ]
+  },
+  "entryOverrides": {
+    "workspaces/batch-rename": {
+      "category": "task.manage",
+      "domains": [
+        "files"
+      ],
+      "outcome": "改名本机文件并按回执撤回"
+    }
+  },
+  "configGuide": [
+    {
+      "folder": "batch-rename",
+      "title": "文件改名记录",
+      "files": {
+        "*.jsonl": "每批改名、撤回的路径、文件身份和处理结果。"
+      }
+    }
+  ]
 }

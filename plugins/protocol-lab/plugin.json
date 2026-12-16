@@ -16,9 +16,9 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.3.0",
-  "description": "在授权的调试会话中查看收发记录，串口调试另需串口驱动。",
-  "descriptionEn": "Review messages in authorized test sessions. Serial connections also require the serial driver.",
+  "version": "1.4.0",
+  "description": "在授权的会话中调试网络协议和本机串口。桌面 MQTT 3.1.1 支持 TLS、指定主题和手动发布。",
+  "descriptionEn": "Test authorized network and serial connections. Desktop MQTT 3.1.1 supports TLS, exact topic subscriptions and manual publishing.",
   "entry": "网络协议调试",
   "entryEn": "Protocol lab",
   "input": "连接设置与测试消息",
@@ -33,7 +33,7 @@
       "group": "workspaces",
       "id": "protocol-lab",
       "name": "网络与串口协议调试",
-      "description": "统一调试 WebSocket、SSE、TCP 客户端/模拟服务端、UDP 与本机串口，内置声明式二进制帧位域解码与非 HTTP 自动应答 Mock 引擎。",
+      "description": "调试 WebSocket、SSE、TCP 客户端或模拟服务端、UDP 和本机串口。桌面可用 MQTT 3.1.1 临时会话验证订阅和发布。",
       "section": "api-data",
       "readLabel": "协议端点和收发记录",
       "grants": [
@@ -51,16 +51,18 @@
       "collaborationPreset": false,
       "guide": {
         "id": "protocol-lab",
-        "tagline": "统一调试 WebSocket、SSE、TCP 客户端/服务端、UDP 与本机串口，内置二进制帧解码与自动应答",
-        "summary": "针对非 HTTP 实时长连接与硬件/工业协议的一站式调试工作台：保存连接端点，收发 UTF-8 或 HEX 报文，使用声明式 JSON 位域模板实时解析二进制帧，并配置规则引擎实现 TCP/UDP/串口自动应答 Mock。",
+        "tagline": "调试实时网络与串口协议，支持二进制帧解码、自动应答和桌面 MQTT 会话",
+        "summary": "针对非 HTTP 实时长连接与硬件/工业协议的一站式调试工作台：保存连接端点，收发 UTF-8 或 HEX 报文，使用声明式 JSON 位域模板实时解析二进制帧，并配置规则引擎实现 TCP/UDP/串口自动应答 Mock。 桌面 MQTT 临时会话独立于保存的端点，不应用自动应答规则。",
         "scenarios": [
           "联调 WebSocket 推送、大模型/日志 SSE 事件流，实时观察帧内容与时间线。",
           "调试工业/物联网/私有 TCP、UDP 或本机 RS-232/RS-485 串口协议（如 Modbus RTU），自动拆解字段并校验 CRC。",
-          "硬件设备尚未到位时，用 TCP 模拟服务端 + 自动应答规则充当设备模拟器供业务系统联调。"
+          "硬件设备尚未到位时，用 TCP 模拟服务端 + 自动应答规则充当设备模拟器供业务系统联调。",
+          "订阅测试设备的指定主题，检查 QoS、重复投递和代理确认，再手动发送 UTF-8 文本或十六进制字节。"
         ],
         "prerequisites": [
           "WebSocket / SSE / TCP / UDP 四平台开箱即用。",
-          "请按运行主机安装串口驱动插件（Windows x64 / Linux amd64 / Linux ARM64 / macOS ARM64）；Linux 使用串口需将当前用户加入 dialout 组。"
+          "请按运行主机安装串口驱动插件（Windows x64 / Linux amd64 / Linux ARM64 / macOS ARM64）；Linux 使用串口需将当前用户加入 dialout 组。",
+          "MQTT 仅在桌面端开放。请准备支持 MQTT 3.1.1 和 TLS 1.2 或更高版本的代理。证书须匹配所填域名或 IP，私有代理可提供 PEM 格式 CA 证书。"
         ],
         "steps": [
           {
@@ -74,6 +76,10 @@
           {
             "title": "建立连接与收发报文",
             "detail": "点击「连接/监听」，在下方输入 UTF-8 文本或空格分隔的十六进制字节（HEX 模式）发送，右侧实时滚动显示收发方向、时间戳、原始字节和位域解码结果。"
+          },
+          {
+            "title": "在桌面测试 MQTT 消息",
+            "detail": "选择「MQTT 会话」，默认指向 127.0.0.1 的 8883 端口。核对代理和 TLS 信任来源，外部代理需单独授权。连接后指定主题订阅，手动发布前核对代理、主题、字节数和 QoS。"
           }
         ],
         "playbooks": [
@@ -89,6 +95,17 @@
               "label": "自定义二进制帧模板 JSON",
               "content": "[\n  { \"name\": \"magic\", \"type\": \"u16be\" },\n  { \"name\": \"cmd\", \"type\": \"u8\" },\n  { \"name\": \"length\", \"type\": \"u16be\" },\n  { \"name\": \"payload\", \"type\": \"ascii\", \"length\": 8 }\n]"
             }
+          },
+          {
+            "title": "核对 MQTT 设备消息",
+            "badge": "仅限桌面",
+            "summary": "每个标签独立连接一个代理、订阅一个明确主题。可另开标签核对不同主题。",
+            "steps": [
+              "打开「MQTT 会话」，填写地址和 TLS 端口。建议先用本机测试代理。如需登录，账号密码只在本次连接使用。使用私有 CA 时先向管理员核对证书指纹。",
+              "点击「连接代理」并确认。将订阅主题设为 devkit/test，选择 QoS 1 并点击「订阅指定主题」。代理可能降低订阅等级，以页面显示的实际 QoS 为准。",
+              "在发布主题中输入 devkit/test，选择十六进制并输入 41 42。点击「核对并发布」，确认目标、2 字节和 QoS 后发布。展开接收记录，切回文本显示可看到 AB。",
+              "QoS 0 不等待代理确认。QoS 1 等待代理确认，DUP 表示可能重复。连接中可取消，订阅后可以单独退订。断线后重新连接需手动授权，并重新输入凭据和订阅。"
+            ]
           }
         ],
         "permissions": [
@@ -102,12 +119,12 @@
           },
           {
             "key": "建立连接与发送报文",
-            "detail": "允许在共享主机上发起真实网络连接/监听或向远端发送数据帧。"
+            "detail": "允许在共享主机上发起真实网络连接/监听或向远端发送数据帧。 MQTT 仅允许桌面本人操作，网页访客和其他插件无法使用。"
           }
         ],
-        "storage": "configs/protocol-lab/state.json 保存端点、位域模板与自动应答规则；实时收发帧仅保留在内存（单会话自动限额滚动）。",
+        "storage": "configs/protocol-lab/state.json 保存端点、位域模板与自动应答规则；实时收发帧仅保留在内存（单会话自动限额滚动）。 MQTT 不写入档案或草稿，关闭当前标签或断开连接将清除该会话凭据和消息。",
         "tips": [
-          "桌面 MQTT 本机调试只连接 127.0.0.1 的 TLS 代理，支持指定主题和 QoS 0 / 1，不自动重发。",
+          "不会自动重连、重发或发布保留消息。消息上限为每条 64 KiB。每个会话保留最近 100 条、合计最多 256 KiB 的主题和载荷，超限时提示已移除的数量。",
           "可在工作台总览直接粘贴 `ws://127.0.0.1:8080/ws` 或 `udp://...` 快速进入本栏目。",
           "如果只需离线解析一段已有的二进制报文/文件（ELF/PE/PNG/Modbus），可使用编码与解析分类中的「二进制结构解析」。"
         ],
@@ -125,12 +142,17 @@
           "串口",
           "modbus",
           "hex",
-          "协议工坊"
+          "协议工坊",
+          "MQTT",
+          "MQTTS",
+          "QoS"
         ]
       },
       "commands": [
         "网络与串口协议调试",
-        "MQTT 本机调试"
+        "MQTT 本机调试",
+        "MQTT 会话",
+        "MQTT 消息调试"
       ],
       "sharingDescription": "实时非 HTTP 协议连接、二进制帧解码与自动应答 Mock",
       "portalDescription": "实时协议连接由共享主机发起，访客可实时围观收发帧与位域解码。",
@@ -143,11 +165,13 @@
         "串口",
         "modbus",
         "hex",
-        "协议工坊"
+        "协议工坊",
+        "mqtt",
+        "mqtts"
       ],
       "icon": "Cable",
-      "hint": "WS / SSE / TCP / UDP / 串口实时帧与自动应答",
-      "english": "Test WebSocket, SSE, TCP, UDP and serial connections",
+      "hint": "WS / SSE / TCP / UDP / 串口，桌面 MQTT 消息调试",
+      "english": "Test WebSocket, SSE, TCP, UDP and serial connections. MQTT over TLS is desktop only.",
       "badge": "共享"
     }
   ],

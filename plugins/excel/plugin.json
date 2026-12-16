@@ -15,7 +15,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "tools": [
     "excel-inspect",
     "excel-compare"

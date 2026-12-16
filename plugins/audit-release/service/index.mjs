@@ -1,7 +1,7 @@
 import { createOpsHub } from './audit-release.mjs';
 export * from './audit-release.mjs';
 
-export async function open({ directory, section, managers, plugins, roots }) {
+export async function open({ directory }) {
   return createOpsHub(directory);
 }
 
@@ -12,10 +12,15 @@ export async function dependency(manager, action, payload) {
   return { audit };
 }
 
-export async function desktop(manager, action, value, { dialog, window, section }) {
-  return { data: await manager.request(section, action, value, { actor: '本机' }) };
+export async function desktop(manager, action, value, { section, authorize }) {
+  return { data: await manager.request(section, action, value, {
+    actor: '本机', desktop: true, access: { edit: true, 'review-release': true, authorize },
+  }) };
 }
 
-export async function shared(mgr, action, payload, { section: module, session, token, access, audit, services }) {
-  return await mgr.request(module, action, payload, { actor: session.visitor || '共享访客', session: token, access, audit });
+export async function shared(mgr, action, payload, { section, session, token, access, audit }) {
+  const visitor = session?.visitor?.trim();
+  return mgr.request(section, action, payload, {
+    actor: visitor || '共享访客', named: !!visitor && !!token, access, audit,
+  });
 }

@@ -15,7 +15,7 @@
   "kind": "workspace",
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "contributes": {
     "workspaces": [],
     "features": [

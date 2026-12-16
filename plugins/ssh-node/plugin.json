@@ -2,7 +2,7 @@
   "id": "ssh-node",
   "name": "远程托管运行时",
   "kind": "runtime",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "apiVersion": 1,
   "targets": [
     "win32-x64",

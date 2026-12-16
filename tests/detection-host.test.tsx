@@ -43,6 +43,7 @@ const examples: Partial<Record<ToolId, string>> = {
   'otp-debug': 'otpauth://totp/DevKit:demo@example.com?secret=JBSWY3DPEHPK3PXP&issuer=DevKit',
 };
 const workspaces: Record<WorkspaceModuleId, string> = {
+  'batch-rename': '批量重命名并撤回',
   logs: '[WARN] cache unavailable', http: 'GET /hello HTTP/1.1', monitor: 'tcp://localhost:8080',
   'dev-docs': 'df -h', git: 'git status', projects: '{"format":"devkit-project-center"}', knowledge: '# 交接记录', 'project-todos': '- [ ] 核对订单',
   'project-archive': '代码项目打包', 'git-remote-batch': 'git remote set-url origin git@new.example.com:group/demo.git',
@@ -54,6 +55,17 @@ const workspaces: Record<WorkspaceModuleId, string> = {
 };
 
 describe('总览匹配清单', () => {
+  it('matches explicit offline tools, desktop workflows and credential-free MQTT addresses', () => {
+    for(const [query,id] of [['批量改名预览','rename-preview'],['本机文件批量改名','batch-rename'],['批量重命名文件','batch-rename'],['复核发布单','audit-release'],['提取截图文字','screenshot-ocr'],['验证 XSD','xsd-check'],['CSV 和 Parquet 关联汇总','file-join']]){
+      expect(inspectContent(query).suggestions[0]?.id, query).toBe(id);
+    }
+    for(const value of ['mqtts://127.0.0.1:8883','mqtts://broker.example.test','mqtts://[::1]:8883/','MQTT 会话']) {
+      expect(inspectContent(value).suggestions[0]).toMatchObject({id:'protocol-lab',workspaceInput:value});
+    }
+    for(const value of ['mqtts://abc:def@example.test','mqtts://localhost:0','mqtts://localhost/topic','mqtts://example.test?password=example','mqtts://example.test:70000']) {
+      expect(inspectContent(value).suggestions.some(x=>x.id==='protocol-lab')).toBe(false);
+    }
+  });
   it('按单表列数与两表联接区分 Parquet 任务', () => {
     for (const query of ['Parquet 有多少列', '帮我数一下 Parquet 一共有几列', '查看 Parquet 文件字段'])
       expect(inspectContent(query).suggestions[0]?.id, query).toBe('parquet-view');

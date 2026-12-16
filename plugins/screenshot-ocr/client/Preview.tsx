@@ -12,6 +12,8 @@ export function Preview({ report: r, download }) {
   }, [r]);
   return (
     <>
+      <strong>对照校对</strong>
+      <small>仅复制或另存下方编辑区的文字。路径、数字与相似字符需要人工确认。另存时选择 TXT 保存位置。</small>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button
           disabled={!text}
@@ -49,6 +51,8 @@ export function Preview({ report: r, download }) {
             <div
               style={{
                 position: 'absolute',
+                boxSizing: 'border-box',
+                pointerEvents: 'none',
                 border: '2px solid #df7612',
                 background: '#fad92f55',
                 left: (100 * box.x) / r.region.w + '%',
@@ -71,8 +75,8 @@ export function Preview({ report: r, download }) {
           <summary>置信度低于 80，点击定位原图</summary>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', overflow: 'auto', maxHeight: 200 }}>
             {r.low.map((b, i) => (
-              <button key={i} className="secondary-button" onClick={() => mark(b)}>
-                {b.label} · {b.confidence}
+              <button key={i} className="secondary-button" aria-pressed={box === b} onClick={() => mark(b)}>
+                {b.label} · {b.confidence}%
               </button>
             ))}
           </div>

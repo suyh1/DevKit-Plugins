@@ -1,8 +1,12 @@
-import {it,expect} from 'vitest';
+import { it, expect } from 'vitest';
 import actions from '../service/actions.json';
-it('没有稳定主体时不提供核准或跨插件复核动作',()=>{
- const names=Object.keys(actions['workspaces/audit-release']).flatMap(x=>x.split(' '));
- expect(names).not.toContain('approve');
- expect(names).not.toContain('review');
- expect(names).toContain('upsert');
+import descriptor from '../plugin.json';
+
+it('分人复核须单独授权，跨插件只开放审计读取，成员管理只允许桌面', () => {
+  const rules = actions['workspaces/audit-release'];
+  expect(rules['approve reject'].permission).toBe('review-release');
+  expect(rules['approve reject'].surfaces).toEqual(['desktop', 'portal']);
+  expect(descriptor.permissions.find(grant => grant.id === 'review-release')?.presets).toBeUndefined();
+  expect(rules['manage-member'].surfaces).toEqual(['desktop']);
+  expect(Object.keys(rules).filter(name => rules[name as keyof typeof rules].surfaces.includes('plugin'))).toEqual(['get']);
 });

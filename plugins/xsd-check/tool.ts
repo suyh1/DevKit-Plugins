@@ -1,31 +1,51 @@
 import { XmlDocument, ParseOption, XsdValidator, XmlLibError } from 'libxml2-wasm';
 import { register } from '../../sdk/tool';
 
+class Unsupported extends Error {}
+const schemaNs = 'http://www.w3.org/2001/XMLSchema';
+
 function preflight(s: string, schema: boolean) {
   if (!s.trim() || s.length > (schema ? 150000 : 500000))
-    throw Error(schema ? '请输入 15 万字符内的 XSD。' : '请输入 50 万字符内的 XML。');
-  if (
-    /<!DOCTYPE|<!ENTITY|(?:\b|:)schemaLocation\s*=|noNamespaceSchemaLocation|http:\/\/www.w3.org\/2001\/XInclude/i.test(
-      s,
-    )
-  )
-    throw Error('禁用 DTD、外部依赖、实体声明与 XInclude。');
-  if (
-    schema &&
-    (/<\s*(?:[^\s:<>]+:)?(?:import|include|redefine|override|assert|alternative|openContent|defaultOpenContent)(?=\s|\/?>)/i.test(
-      s,
-    ) ||
-      /\bversion\s*=\s*['"]1\.1/.test(s))
-  )
-    throw Error('只支持自包含 XSD 1.0，不能使用导入、包含或 1.1 扩展。');
-  const document = XmlDocument.fromString(s, { option: ParseOption.XML_PARSE_NO_XXE | ParseOption.XML_PARSE_NONET });
+    throw new Unsupported(schema ? '请输入 15 万字符内的 XSD。' : '请输入 50 万字符内的 XML。');
+  if (s.includes('\0') || /<!DOCTYPE|<!ENTITY/i.test(s))
+    throw new Unsupported('禁用 DTD、实体声明和空字符。');
+  const doc = XmlDocument.fromString(s, {
+    option: ParseOption.XML_PARSE_NO_XXE | ParseOption.XML_PARSE_NONET,
+  });
   try {
-    if (document.get('/*'.repeat(97))) throw Error('元素嵌套超过 96 层。');
-    if (document.get('//*[namespace-uri()="http://www.w3.org/2001/XInclude"]'))
-      throw Error('不支持 XInclude，请使用自包含文档。');
-    return document;
+    if (doc.get('/*'.repeat(97))) throw new Unsupported('元素嵌套超过 96 层。');
+    if (doc.get('//*[namespace-uri()="http://www.w3.org/2001/XInclude"]'))
+      throw new Unsupported('不支持 XInclude，请使用自包含文档。');
+    if (doc.get('//*[@*[local-name()="schemaLocation" or local-name()="noNamespaceSchemaLocation"]]'))
+      throw new Unsupported('未读取外部 Schema。请移除外部引用，并在本页选择自包含 XSD。');
+    if (schema) {
+      if (!doc.get('/*[local-name()="schema" and namespace-uri()="' + schemaNs + '"]'))
+        throw new Unsupported('根节点必须为 W3C XML Schema 命名空间的 schema 元素。');
+      const blocked = [
+        'include',
+        'import',
+        'redefine',
+        'override',
+        'assert',
+        'assertion',
+        'alternative',
+        'openContent',
+        'defaultOpenContent',
+        'explicitTimezone',
+      ];
+      const test = blocked.map((x) => 'local-name()="' + x + '"').join(' or ');
+      if (
+        doc.get('//*[namespace-uri()="' + schemaNs + '" and (' + test + ')]') ||
+        doc.get('/*[starts-with(@version,"1.1")]') ||
+        doc.get(
+          '//*[@*[namespace-uri()="http://www.w3.org/2007/XMLSchema-versioning" and local-name()="minVersion" and number(.)>1]]',
+        )
+      )
+        throw new Unsupported('只支持自包含 XSD 1.0，不能使用导入、包含或 1.1 扩展。');
+    }
+    return doc;
   } catch (error) {
-    document.dispose();
+    doc.dispose();
     throw error;
   }
 }
@@ -35,16 +55,26 @@ export function verify(xml: string, xsd: string) {
     validator: XsdValidator | undefined,
     input: XmlDocument | undefined;
   const rows: (string | number)[][] = [];
-  let scope = '';
+  let scope = '',
+    unsupported = false,
+    total = 0;
   try {
     schema = preflight(xsd, true);
     const target = String(schema.eval('string(/*/@targetNamespace)'));
-    scope = 'XSD 1.0 · 目标命名空间 ' + (target || '无') + ' · ';
+    scope = 'XSD 1.0 · 无外部依赖 · 目标命名空间 ' + (target || '无') + ' · ';
     validator = XsdValidator.fromDoc(schema);
     step = 'XML';
     input = preflight(xml, false);
+    scope +=
+      'XML 根元素 ' +
+      String(input.eval('name(/*)')) +
+      ' · 命名空间 ' +
+      (String(input.eval('namespace-uri(/*)')) || '无') +
+      ' · ';
     validator.validate(input);
   } catch (e) {
+    unsupported = e instanceof Unsupported;
+    total = e instanceof XmlLibError ? e.details.length : 1;
     if (e instanceof XmlLibError && e.details.length) {
       for (const d of e.details.slice(0, 80))
         rows.push([step, d.line, d.col, d.xpath ?? '', d.message.trim().slice(0, 240)]);
@@ -62,12 +92,17 @@ export function verify(xml: string, xsd: string) {
     schema?.dispose();
   }
   return {
-    summary: rows.length
-      ? step === 'XSD'
-        ? 'XSD 无法编译或含不支持的特性'
-        : 'XML 未通过校验'
-      : 'XML 符合本地 XSD',
-    message: scope + '最多展示 80 项。行号为 0 表示无法定位。',
+    summary: unsupported
+      ? step + ' 未验证 · 输入超出支持范围'
+      : rows.length
+        ? step === 'XSD'
+          ? 'XSD 无法编译或含不支持的特性'
+          : 'XML 未通过校验'
+        : 'XML 符合本地 XSD',
+    message:
+      scope +
+      (total > 80 ? '共 ' + total + ' 项，仅展示前 80 项。' : '诊断 ' + rows.length + ' 项。') +
+      '行号为 0 表示无法定位。',
     columns: ['文档', '行号', '列号', '节点', '诊断'],
     rows,
     lineColumn: 1,

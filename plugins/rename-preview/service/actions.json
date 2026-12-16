@@ -1,0 +1,22 @@
+{
+  "workspaces/batch-rename": {
+    "choose refresh release preview retry undo record progress": {
+      "surfaces": [
+        "desktop"
+      ],
+      "permission": "enabled",
+      "write": false,
+      "scope": "own",
+      "maxBytes": 64000
+    },
+    "apply stop export": {
+      "surfaces": [
+        "desktop"
+      ],
+      "permission": "enabled",
+      "write": true,
+      "scope": "own",
+      "maxBytes": 64000
+    }
+  }
+}

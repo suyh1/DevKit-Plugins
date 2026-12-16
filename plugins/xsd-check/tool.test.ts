@@ -27,3 +27,26 @@ it('rejects out-of-order and missing children, and bounds nested documents', () 
   expect(verify('<a>'.repeat(97) + '</a>'.repeat(97), schema).rows[0][4]).toContain('96');
   expect(verify('<a xmlns="urn:a">1</a>', s).message).toContain('urn:a');
 });
+
+it('reports unsupported documents separately and never resolves external or versioned schema content', () => {
+  for (const input of [
+    s.replace('xs:element name="a" type="xs:int"', 'xs:import namespace="urn:z"'),
+    s.replace('<xs:schema ', '<xs:schema version="1.1" '),
+    s.replace(
+      '<xs:schema ',
+      '<xs:schema xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1" ',
+    ),
+    s.replace('<xs:element', '<xs:override/><xs:element'),
+  ]) {
+    expect(verify('<a/>', input).summary).toContain('未验证');
+  }
+  expect(
+    verify(
+      '<a xsi:schemaLocation="urn:a not-a-path" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"/>',
+      s,
+    ).summary,
+  ).toContain('未验证');
+  expect(verify('<a xmlns="urn:a">2</a>', s + '<!-- <xs:include/> -->').rows).toEqual([]);
+  expect(verify('<a xmlns="urn:a">2</a>', s).message).toContain('XML 根元素 a');
+  expect(verify('<a xmlns="urn:a">z</a>', s).summary).toBe('XML 未通过校验');
+});

@@ -161,6 +161,15 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         await has('生成 2 行');
         const csv = (await binary('join.csv')).toString('utf8').trim().split(/\r?\n/);
         assert.deepEqual(csv.slice(1).sort(), ['001,A,001,20', '001,A,001,42']);
+        await setField('select[aria-label="键类型"]', 0, 'integer');
+        await setField('select[aria-label="结果"]', 0, 'sum');
+        await setField('select[aria-label="右表数值列"]', 0, 'total');
+        await run();
+        await has('联接预计 4 行');
+        await run('已核对联接规模，执行查询');
+        await has('生成 1 行');
+        const totals = (await binary('join.csv')).toString('utf8').trim().split(/\r?\n/);
+        assert.equal(totals[1], '1,4,124');
         break;
       }
       case 'rename-preview': {
@@ -210,6 +219,11 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         }).toString() + ')()');
         await choose(0, [['空白.png', Buffer.from(base64, 'base64'), 'image/png']]);
         await has('空白.png');
+        await has('330 × 96');
+        await setField('input:not([type=file])',0,'5,5,250,80');
+        await has('选区 250 × 80');
+        await click('恢复整张');
+        await has('拖动框选');
         await run();
         await has('未识别到文字');
         assert.equal(await js(button('另存 screenshot.txt') + '.disabled'), true);

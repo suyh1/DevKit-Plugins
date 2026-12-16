@@ -34,10 +34,10 @@ const intents: Partial<Record<ToolId, string[]>> = {
   'xml-json': ['把 xml 转成 json', 'json 转 xml'],
   'pdf-pages': ['重排 pdf 页面', '拆分 pdf 文件'],
   'trace-view': ['查看 jaeger 链路', '分析调用链文件'],
-  'rename-preview': ['批量改名预览', '批量重命名文件'],
-  'xsd-check': ['用 xsd 校验 xml', '校验 xml 结构'],
-  'file-join': ['联接 csv 和 parquet', '查询 parquet 表格'],
-  'screenshot-ocr': ['离线识别截图文字', '图片文字识别'],
+  'rename-preview': ['批量改名预览', '批量改名预演'],
+  'xsd-check': ['用 xsd 校验 xml', '校验 xml 结构', 'xml schema 校验', '验证 xsd'],
+  'file-join': ['联接 csv 和 parquet', '查询 parquet 表格', 'csv 和 parquet 关联汇总', '联接两个 csv'],
+  'screenshot-ocr': ['离线识别截图文字', '图片文字识别', '截图转文字', '提取截图文字'],
   password: ['生成密码', '随机密码'], hash: ['计算哈希', '计算摘要'], uuid: ['生成 uuid', '生成uuid'],
   'css-flex': ['弹性布局'], hmac: ['计算 hmac'],
   'css-motion-shadow': ['动效曲线', '贝塞尔曲线', '阴影生成', 'box-shadow'],
@@ -533,6 +533,12 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
     workspace: (id, reason, service, resourceId, httpDraft) => add({ kind: 'workspace', id, name: workspaceModules.find(w => w.id === id)?.name ?? id, reason, ...(service && { service }), ...(resourceId && { resourceId }), ...(httpDraft && { httpDraft }), ...(id === 'lan-hosts' && /^[\d.]+$/.test(text) && { hostDraft: { mode: 'ssh', address: text, port: 22 } }) }),
     paste: (id, reason, workspaceInput) => add({ kind: 'workspace', id, name: workspaceNames.get(id)!, reason, workspaceInput }),
   };
+  if (text.length <= 320 && /^mqtts:\/\/(?:[a-z0-9.-]+|\[[0-9a-f:]+\])(?::\d{1,5})?\/?$/i.test(text)) {
+    try {
+      const uri = new URL(text);
+      if (uri.hostname && (!uri.port || Number(uri.port)>0)) rules.paste('protocol-lab','仅预填 MQTT TLS 地址，需在桌面确认连接',text);
+    } catch { /* Invalid host or port, never seed a connection. */ }
+  }
   if (text.length <= 100) {
     const key = text.toLowerCase();
     for (const t of tools) {
@@ -553,7 +559,9 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
     if (/^(?:定时任务|任务调度|cron\s*调度|批处理)$/i.test(text)) rules.workspace('cron-jobs', '进入定时任务调度中心');
     if (/^(?:环境配置|环境密钥|密钥中心|配置中心|env\s*中心)$/i.test(text)) rules.workspace('env-vault', '进入团队环境配置与密钥中心');
     if (/^(?:运维脚本库?|运维手册|runbook|排障脚本)$/i.test(text)) rules.workspace('runbooks', '进入运维脚本库与参数化手册');
-    if (/^(?:发布单|操作审计|审计日志|发布审计)$/i.test(text)) rules.workspace('audit-release', '进入发布单与操作审计中心');
+    if (/^(?:本机文件批量改名|批量重命名文件|批量重命名并撤回|批量改名|撤回批量改名|批量重命名|批量改名并撤回|撤回上次文件改名|把文件夹里的照片批量改名|给截图加编号)$/.test(text)) rules.workspace('batch-rename', '在桌面选择授权目录后预览改名或撤回');
+    if (/^mqtt\s*(?:会话|本机调试|消息调试|调试)$/i.test(text)) rules.paste('protocol-lab','打开 MQTT 会话，确认后连接','MQTT 会话');
+    if (/^(?:发布单|操作审计|审计日志|发布审计|发布单复核|复核发布单|审批发布单)$/i.test(text)) rules.workspace('audit-release', '进入发布单与操作审计中心');
     if (/^(?:端口占用|端口排查)$/i.test(text)) rules.workspace('net-diag', '排查端口占用', undefined, 'ports');
     if (/^(?:hosts|hosts\s*切换|网络诊断|网络与本机环境诊断)$/i.test(text)) rules.workspace('net-diag', '进入 Hosts 与端口进程管理');
     if (/^(?:http\s*代理|流量时光机|流量代理|抓包代理|多代理抓包|联调抓包|共享抓包|混沌注入|故障代理|故障注入|chaos\s*proxy)$/i.test(text)) rules.workspace('traffic-proxy', '进入 HTTP 代理与故障注入');

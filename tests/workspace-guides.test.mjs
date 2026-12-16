@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {descriptors} from '../scripts/descriptors.mjs';
 const specs=await descriptors();
 const sharedWorkspaceGuides=Object.fromEntries(specs.flatMap(p=>(p.contributes.workspaces??[]).map(id=>[id,p.desktop?.find(e=>e.id===id)?.guide])));
@@ -31,3 +32,18 @@ test('Every installed workspace carries its complete guide, and every tool owns 
       assert.ok(allText.includes(fault));
     }
   });
+
+test('the catalog omits duplicate tool hints while retaining custom guidance', async()=>{
+  let omitted=0, custom=0;
+  for(const spec of specs){
+    const raw=JSON.parse(await readFile(new URL('../plugins/'+spec.id+'/plugin.json',import.meta.url)));
+    for(const entry of spec.desktop??[]){
+      if(entry.group!=='tools')continue;
+      const original=raw.desktop.find(e=>e.group===entry.group && e.id===entry.id);
+      assert.equal(entry.hint??entry.description, original.hint??original.description);
+      if(original.hint && original.hint===original.description){assert.equal(entry.hint,undefined);omitted++;}
+      if(original.hint && original.hint!==original.description)custom++;
+    }
+  }
+  assert.ok(omitted>0 && custom>0);
+});

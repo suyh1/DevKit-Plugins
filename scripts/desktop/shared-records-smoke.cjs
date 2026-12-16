@@ -26,6 +26,19 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
   await ops('cron-jobs','upsert',{name,schedule:'0 * * * *',command:'echo shared-flow-ok',enabled:false});
   await ops('env-vault','upsert',{name,entries:[{key:'EXAMPLE',value:'shared-flow-ok',secret:true}]});
   await ops('runbooks','upsert',{name,category:'验收',risk:'low',template:'echo shared-flow-ok',params:[]});
+  const pendingTitle = '版本复核样本';
+  const author = await ops('audit-release', 'manage-member', {
+    operation: 'create', name: '验收提交人', submit: true, review: false,
+  });
+  const { releases: [revision] } = await ops('audit-release', 'upsert', {
+    title: pendingTitle, version: 'v2', project: '门户', rollbackPlan: '恢复 v1', checklist: [],
+  });
+  const submitted = await ops('audit-release', 'submit', {
+    id: revision.id, revision: revision.revision, sequence: revision.sequence,
+    name: author.member.name, password: author.issued,
+  });
+  assert.equal(submitted.releases[0].status, 'pending');
+  assert.equal(submitted.releases[0].history[0].submitter.id, author.member.id);
   await ops('audit-release','upsert',{title:name,version:'v1',status:'draft',checklist:[]});
   await ops('net-diag','save-profile',{name,enabled:false,content:'127.0.0.1 example.test'});
   const initialCount = results.length;
@@ -198,6 +211,19 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
             await click(button('操作审计日志 ('));
             await wait(win,q('input[placeholder*="操作人"]'));
             await click(button('发布单 ('));
+            const back = q('button.ops-directory-back');
+            await wait(win, back + '?.checkVisibility() || Boolean(' + button('待审 (1)', 'aside button') + ')');
+            if (await js(back + '?.checkVisibility()')) await js(back + '.click()');
+            await click(button('待审 (1)', 'aside button'));
+            await click(button(pendingTitle, 'aside button'));
+            await wait(win, q('.ar-review .ar-round') + '?.innerText.includes("验收提交人")');
+            assert.equal(await js('Boolean(' + button('管理复核成员') + ')'), !visitor);
+            assert.equal(await js('Boolean(' + button('核准', '.ar-review button') + ')'), granted('review-release'));
+            assert.equal(await js('Boolean(' + button('退回', '.ar-review button') + ')'), granted('review-release'));
+            assert.equal(await js('Boolean(' + button('删除', '.ops-toolbar button') + ')'), false);
+            await click(back);
+            await click(button('全部', 'aside button'));
+            await wait(win, button(name, 'aside button'));
           } else {
             await wait(win,q('textarea') + '?.value.includes("example.test")');
             assert.equal(await js(q('textarea') + '.readOnly'),!editable);

@@ -5,7 +5,10 @@
   "category": "task.analyze",
   "logicalId": "file-join",
   "taxonomyVersion": "1.0",
-  "domains": ["files", "data"],
+  "domains": [
+    "files",
+    "data"
+  ],
   "primaryEntry": "tools/file-join",
   "outcome": "检查联接计划",
   "icon": "code",
@@ -13,38 +16,46 @@
   "capability": "tool-worker-v1",
   "apiVersion": 3,
   "version": "1.0.0",
-  "tools": ["file-join"],
-  "description": "仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。",
-  "descriptionEn": "Preview and join two selected CSV or Parquet files offline. Textual key comparison preserves leading zeroes.",
+  "tools": [
+    "file-join"
+  ],
+  "description": "在本机按列联接两份 CSV 或 Parquet。先核对字段、重复键与行数，再筛选、计数、求和或取极值并另存 CSV。",
+  "descriptionEn": "Join two local CSV or Parquet tables. Inspect columns and cardinality, filter, count or summarize numeric values and export CSV.",
   "entry": "CSV 与 Parquet 联接查询",
   "entryEn": "CSV and Parquet Join",
   "input": "左表 CSV 或 Parquet",
   "inputEn": "Local text or file",
   "output": "联接规模与另存 CSV",
   "outputEn": "Reviewable results",
-  "libraries": ["apache-arrow", "flatbuffers", "hyparquet", "hyparquet-compressors", "fzstd"],
+  "libraries": [
+    "apache-arrow",
+    "flatbuffers",
+    "hyparquet",
+    "hyparquet-compressors",
+    "fzstd"
+  ],
   "desktop": [
     {
       "group": "tools",
       "id": "file-join",
       "name": "CSV 与 Parquet 联接查询",
       "english": "CSV and Parquet Join",
-      "description": "仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。",
+      "description": "在本机按列联接两份 CSV 或 Parquet。先核对字段、重复键与行数，再筛选、计数、求和或取极值并另存 CSV。",
       "section": "data",
       "input": "左表 CSV 或 Parquet",
       "output": "联接规模与另存 CSV",
       "action": "检查联接计划",
-      "hint": "仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。",
+      "hint": "选择文件后先检查字段，再从列表选择列。联接键留空取第一列。空字段视为空键。文本键保留前导零，整数键只接受有符号 64 位整数。汇总不计空值。",
       "workflow": "convert",
       "fields": [
         {
           "key": "leftKey",
-          "label": "左表键（留空取第一列）",
+          "label": "左表联接键",
           "default": ""
         },
         {
           "key": "rightKey",
-          "label": "右表键（留空取第一列）",
+          "label": "右表联接键",
           "default": ""
         },
         {
@@ -52,13 +63,77 @@
           "label": "联接方式",
           "default": "inner",
           "entries": [
-            ["inner", "内联接"],
-            ["left", "左联接"]
+            [
+              "inner",
+              "内联接"
+            ],
+            [
+              "left",
+              "左联接"
+            ]
           ]
         },
         {
+          "key": "keyType",
+          "label": "键类型",
+          "default": "text",
+          "entries": [
+            [
+              "text",
+              "文本 · 保留前导零"
+            ],
+            [
+              "integer",
+              "整数 · 001 与 1 相同"
+            ]
+          ]
+        },
+        {
+          "key": "nulls",
+          "label": "空键",
+          "default": "skip",
+          "entries": [
+            [
+              "skip",
+              "不匹配空键"
+            ],
+            [
+              "match",
+              "空键互相匹配"
+            ]
+          ]
+        },
+        {
+          "key": "filterMode",
+          "label": "筛选左表",
+          "default": "eq",
+          "entries": [
+            [
+              "eq",
+              "等于 · 留空不筛选"
+            ],
+            [
+              "contains",
+              "包含文字"
+            ],
+            [
+              "empty",
+              "为空"
+            ],
+            [
+              "filled",
+              "非空"
+            ]
+          ]
+        },
+        {
+          "key": "filterKey",
+          "label": "筛选列（默认联接键）",
+          "default": ""
+        },
+        {
           "key": "value",
-          "label": "仅匹配该键值（可选）",
+          "label": "筛选值",
           "default": ""
         },
         {
@@ -66,9 +141,32 @@
           "label": "结果",
           "default": "rows",
           "entries": [
-            ["rows", "保留所有列"],
-            ["count", "按左键统计匹配条数"]
+            [
+              "rows",
+              "全部明细"
+            ],
+            [
+              "count",
+              "按左键统计匹配条数"
+            ],
+            [
+              "sum",
+              "按左键对右表求和"
+            ],
+            [
+              "min",
+              "按左键取右表最小值"
+            ],
+            [
+              "max",
+              "按左键取右表最大值"
+            ]
           ]
+        },
+        {
+          "key": "metric",
+          "label": "右表数值列",
+          "default": ""
         }
       ],
       "defaults": {
@@ -76,15 +174,33 @@
         "rightKey": "",
         "kind": "inner",
         "value": "",
-        "aggregate": "rows"
+        "aggregate": "rows",
+        "keyType": "text",
+        "nulls": "skip",
+        "filterMode": "eq",
+        "filterKey": "",
+        "metric": ""
       },
-      "aliases": ["DuckDB", "CSV", "Parquet", "JOIN"],
+      "aliases": [
+        "DuckDB",
+        "CSV",
+        "Parquet",
+        "JOIN"
+      ],
       "sample": "id,name\n001,A",
-      "commands": ["CSV 与 Parquet 联接查询", "CSV and Parquet Join"],
-      "examples": ["检查联接计划"],
+      "commands": [
+        "CSV 与 Parquet 联接查询",
+        "CSV and Parquet Join"
+      ],
+      "examples": [
+        "检查联接计划"
+      ],
       "icon": "FileDiff"
     }
   ],
-  "webAssets": ["worker.js", "duckdb.wasm"],
+  "webAssets": [
+    "worker.js",
+    "duckdb.wasm"
+  ],
   "client": true
 }

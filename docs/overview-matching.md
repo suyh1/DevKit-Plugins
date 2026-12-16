@@ -210,7 +210,8 @@ HTTP(S) 链接指向可用的共享栏目时，会推荐该栏目并保留链接
 | 定时任务调度中心（`cron-jobs`） | 五字段或带秒的六字段 Cron 表达式可带入新增任务的计划字段；也可输入“定时任务”“任务调度”打开列表 |
 | 团队环境配置与密钥中心（`env-vault`） | `.env` 环境变量赋值行，或输入“环境配置”“环境密钥”“密钥中心” |
 | 运维脚本库与参数化手册（`runbooks`） | 输入“运维脚本库”“运维脚本”“运维手册”“runbook”或“排障脚本” |
-| 发布单与操作审计中心（`audit-release`） | 输入“发布单”“操作审计”或“审计日志” |
+| 发布单与操作审计中心（`audit-release`） | 输入“发布单”“操作审计”“审计日志”或“复核发布单” |
+| MQTT 会话（`protocol-lab`） | MQTT 消息调试、MQTT 会话或 mqtts://broker.example.test:8883。仅预填不含凭据、主题和参数的地址。 |
 | Hosts 与端口进程管理（`net-diag`） | Hosts 映射行（如 `127.0.0.1 api.local`），或输入「Hosts 切换」「端口占用」「网络诊断」。输入「9000 端口是哪个程序占的」会打开端口排查并按 9000 精确筛选。 |
 | HTTP 代理与故障注入（`traffic-proxy`） | HTTP 请求行、cURL 命令，或输入“HTTP 代理”“流量代理”“抓包代理”“多代理抓包”“联调抓包”“共享抓包”“故障注入”“故障代理” |
 | 故障快照与复盘（`incident-blackbox`） | 输入“故障快照”“现场快照”或“故障复盘” |
@@ -239,10 +240,11 @@ HTTP(S) 链接指向可用的共享栏目时，会推荐该栏目并保留链接
 | XML 与 JSON 互转（`xml-json`） | 把 XML 转成 JSON、JSON 转 XML |
 | PDF 页面整理（`pdf-pages`） | 重排 PDF 页面、拆分 PDF 文件 |
 | Jaeger 调用链查看（`trace-view`） | 查看 Jaeger 链路、分析调用链文件 |
-| 文件批量改名预演（`rename-preview`） | 批量改名预览、批量重命名文件 |
-| XML 与本地 XSD 校验（`xsd-check`） | 用 XSD 校验 XML、校验 XML 结构 |
-| CSV 与 Parquet 联接查询（`file-join`） | 联接 CSV 和 Parquet、查询 Parquet 表格 |
-| 截图离线文字识别（`screenshot-ocr`） | 离线识别截图文字、图片文字识别 |
+| 文件批量改名预演（`rename-preview`） | 批量改名预览、批量改名预演 |
+| 本机文件批量改名（`batch-rename`） | 批量重命名文件、批量重命名并撤回、撤回批量改名。需重新选择目录才可操作。 |
+| XML 与本地 XSD 校验（`xsd-check`） | 用 XSD 校验 XML、校验 XML 结构、验证 XSD |
+| CSV 与 Parquet 联接查询（`file-join`） | 联接 CSV 和 Parquet、查询 Parquet 表格、CSV 和 Parquet 关联汇总 |
+| 截图离线文字识别（`screenshot-ocr`） | 离线识别截图文字、图片文字识别、截图转文字、提取截图文字 |
 
 输入「谁最后改了这一行」「比较功能分支和主分支」进入 Git 历史。「查看关联工作树」「创建独立工作树」和 `git worktree add ../example topic` 进入分支与同步的关联工作树面板。「交互式变基」「整理本地提交」和 `git rebase -i HEAD~3` 打开历史中的变基预演。「撤销上次变基」「查看引用日志」「恢复本地提交」和 `git reflog` 打开本机恢复。「查看本地分支记录」和 `git reflog show --branches` 选择本地分支范围。仅定位面板，不采用粘贴的目录、命令参数或脚本，不自动写入。粘贴 git blame -- src/util.ts 会带入历史路径，批量修改远端仍由原入口接收。所有推荐只导航。
 

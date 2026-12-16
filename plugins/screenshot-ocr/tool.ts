@@ -2,7 +2,7 @@ import { register, type Opt } from '../../sdk/tool';
 // The engine and compressed language packs are embedded by build.mjs.
 declare function TesseractCore(): Promise<any>;
 declare const languageData: Record<string, string>;
-export function crop(width: number, height: number, raw = '') {
+export function crop(width: number, height: number, raw = '', shrink = false) {
   const a = raw.trim()
     ? raw.split(/[,，]/).map((x) => (/^\s*\d+\s*$/.test(x) ? Number(x) : NaN))
     : [0, 0, width, height];
@@ -16,10 +16,37 @@ export function crop(width: number, height: number, raw = '') {
     h < 1 ||
     x + w > width ||
     y + h > height ||
-    w * h > 5000000
+    w * h > (shrink ? 16000000 : 5000000)
   )
-    throw Error('请检查区域边界，单次最多识别 500 万像素。');
+    throw Error('请检查区域边界。单次最多识别 500 万像素，较大选区可选择自动缩小。');
   return { x, y, w, h };
+}
+export function preparePixels(data: Uint8ClampedArray, tone: string) {
+  const histogram = new Uint32Array(256);
+  let min = 255,
+    max = 0;
+  for (let p = 0; p < data.length; p += 4) {
+    const v = (77 * data[p] + 150 * data[p + 1] + 29 * data[p + 2]) >> 8;
+    min = Math.min(min, v);
+    max = Math.max(max, v);
+    histogram[v]++;
+  }
+  if (max - min < 3) return { blank: true, inverted: false };
+  let median = 0,
+    count = histogram[0];
+  while (count < data.length / 8 && median < 255) count += histogram[++median];
+  const inverted = tone === 'invert' || (tone !== 'original' && median < 112);
+  if (inverted)
+    for (let p = 0; p < data.length; p += 4) {
+      data[p] = 255 - data[p];
+      data[p + 1] = 255 - data[p + 1];
+      data[p + 2] = 255 - data[p + 2];
+    }
+  return { blank: false, inverted };
+}
+export function fit(w: number, h: number) {
+  const ratio = Math.min(1, Math.sqrt(5000000 / (w * h)), 8192 / w, 8192 / h);
+  return { w: Math.max(1, Math.floor(w * ratio + 1e-9)), h: Math.max(1, Math.floor(h * ratio + 1e-9)) };
 }
 async function image(file: File | undefined, o: Opt) {
   if (!file && o.sample === 'yes') {
@@ -40,24 +67,48 @@ async function recognize(file: File | undefined, o: Opt) {
   if (!['eng', 'chi_sim', 'chi_sim+eng'].includes(o.language)) throw Error('请指定内置语言。');
   const bitmap = await image(file, o);
   const { width, height } = bitmap;
-  let png: Blob, region: ReturnType<typeof crop>;
+  let png: Blob,
+    source: Blob,
+    region: ReturnType<typeof crop>,
+    note = '';
   try {
     if (width * height > 16000000) throw Error('原图超过 1600 万像素。');
-    region = crop(width, height, o.region);
+    region = crop(width, height, o.region, o.shrink !== 'off');
     const { x, y, w, h } = region;
-    const canvas = new OffscreenCanvas(w, h),
+    const size = fit(w, h);
+    const scaled = w !== size.w || h !== size.h;
+    if (scaled && o.shrink === 'off') throw Error('选区过大，请缩小范围或启用自动缩小。');
+    const canvas = new OffscreenCanvas(size.w, size.h),
       ctx = canvas.getContext('2d')!;
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(bitmap, x, y, w, h, 0, 0, w, h);
-    png = await canvas.convertToBlob({ type: 'image/png' });
+    ctx.fillRect(0, 0, size.w, size.h);
+    ctx.drawImage(bitmap, x, y, w, h, 0, 0, size.w, size.h);
+    region = { ...region, ...size };
+    source = await canvas.convertToBlob({ type: 'image/png' });
+    const pixels = ctx.getImageData(0, 0, size.w, size.h);
+    const { blank, inverted } = preparePixels(pixels.data, o.tone);
+    if (blank)
+      return {
+        summary: '未识别到文字，选区为空白或对比度过低。',
+        rows: '',
+        text: '',
+        low: [],
+        region,
+        source,
+      };
+    if (inverted) ctx.putImageData(pixels, 0, 0);
+    png = inverted ? await canvas.convertToBlob({ type: 'image/png' }) : source;
+    note =
+      (scaled ? '已缩至 ' + size.w + ' × ' + size.h + ' · ' : '') + (inverted ? '已反转深色背景 · ' : '');
   } finally {
     bitmap.close();
   }
   const start = performance.now();
-  const lib = await TesseractCore();
+  const lib = await TesseractCore().catch(() => {
+    throw Error('无法加载离线识别引擎，请检查插件是否完整。');
+  });
   for (const lang of o.language.split('+')) {
-    const pack = languageData[lang];
+    const pack = typeof languageData === 'object' && languageData[lang];
     if (!pack) throw Error('缺少本地语言包，不会联网下载。');
     const data = Uint8Array.from(atob(pack), (v) => v.charCodeAt(0));
     const decoded = new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -89,13 +140,20 @@ async function recognize(file: File | undefined, o: Opt) {
     const elapsed = Math.round(performance.now() - start);
     return {
       summary: text
-        ? '识别耗时 ' + elapsed + ' ms · 平均置信度 ' + api.MeanTextConf() + ' · 待核对 ' + low.length + ' 处'
+        ? note +
+          '识别耗时 ' +
+          elapsed +
+          ' ms · 平均置信度 ' +
+          api.MeanTextConf() +
+          ' · 待核对 ' +
+          low.length +
+          ' 处'
         : '未识别到文字，请检查区域和语言。',
       rows: text,
       text,
       low,
       region,
-      source: png,
+      source,
     };
   } finally {
     lib._free(loc);

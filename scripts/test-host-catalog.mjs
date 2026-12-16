@@ -37,7 +37,7 @@ assert.deepEqual(Object.fromEntries(Object.keys(full.sharing).map(id=>[id,grants
     'cron-jobs': { enabled: false, edit: false, control: false },
     'env-vault': { enabled: false, edit: false, reveal: false },
     runbooks: { enabled: false, edit: false, run: false },
-    'audit-release': { enabled: false, edit: false },
+    'audit-release': { enabled: false, edit: false, 'review-release': false },
     'traffic-proxy': { enabled: false, edit: false, control: false },
     'incident-blackbox': { enabled: false, edit: false, capture: false },
     'protocol-lab': { enabled: false, edit: false, connect: false },

@@ -19,7 +19,7 @@
   "service": {
     "resources": true
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "contributes": {
     "workspaces": [
       "knowledge",

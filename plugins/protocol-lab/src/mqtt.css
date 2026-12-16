@@ -1,0 +1,97 @@
+.mqtt-dialog .pc-modal-slot {
+  container-type: inline-size;
+  scroll-padding-top: 76px;
+}
+.mqtt-tabs, .mqtt-status, .mqtt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.mqtt-tabs [role=tablist] {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 4px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.mqtt-tabs [role=tab] {
+  padding: 7px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 7px;
+}
+.mqtt-tabs [role=tab][aria-selected=true] {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 1px 3px #0002;
+}
+.mqtt-tabs .icon-button, .mqtt-status button { flex: none; }
+.mqtt-session, .mqtt-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.mqtt-session { padding-top: 6px; }
+.mqtt-status {
+  position: sticky;
+  top: -1px;
+  padding-block: 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 2;
+}
+.mqtt-status > div { min-width: 0; }
+.mqtt-status span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font: 12px/1.5 var(--font-mono);
+}
+.mqtt-session p, .mqtt-session small { margin: 0; font-size: 12px; color: var(--muted); }
+.mqtt-section + .mqtt-section { padding-top: 14px; border-top: 1px solid var(--line); }
+.mqtt-actions { flex-wrap: wrap; }
+.mqtt-actions strong { overflow-wrap: anywhere; min-width: 0; }
+.mqtt-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(146px,22%) auto; gap: 10px; align-items: end; }
+.mqtt-row:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0,1fr) minmax(146px,22%); }
+.mqtt-row.mqtt-credentials { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.mqtt-session .ops-field { display: grid; gap: 6px; min-width: 0; }
+.mqtt-session :is(input,textarea,select) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  color: var(--text);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font: inherit;
+}
+.mqtt-session textarea { resize: vertical; min-height: 74px; max-height: 28dvh; font-family: var(--font-mono); }
+.mqtt-session summary { cursor: pointer; line-height: 1.6; }
+.mqtt-session summary + label { margin-top: 8px; }
+.mqtt-log { overflow: auto; max-height: min(310px, 38dvh); }
+.mqtt-log details { border-bottom: 1px solid var(--line); padding: 7px 4px; }
+.mqtt-log summary { font-size: 12px; }
+.mqtt-log summary strong { color: var(--accent); }
+.mqtt-log pre, .mqtt-summary {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 28dvh;
+  overflow: auto;
+}
+.mqtt-log pre { margin: 6px 0 0; padding: 8px; background: var(--soft); font: 12px/1.55 var(--font-mono); }
+@container (max-width: 570px) {
+  .mqtt-dialog .mqtt-row, .mqtt-dialog .mqtt-row:not(:has(> :nth-child(3))) { grid-template-columns: minmax(0, 1fr); }
+  .mqtt-row > :is(button, .segmented-control) { justify-self: start; }
+  .mqtt-session .segmented-control { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+}

@@ -3,8 +3,10 @@ import meta from '../plugin.json';
 
 function runClient({ input, options, assetUrl, signal }) {
   return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(Error('校验已取消。'));
     const worker = new Worker(assetUrl('worker.js'), { type: 'module' });
     const stop = () => {
+      clearTimeout(timeout);
       worker.terminate();
       signal.removeEventListener('abort', cancel);
     };
@@ -12,6 +14,10 @@ function runClient({ input, options, assetUrl, signal }) {
       stop();
       reject(Error('校验已取消。'));
     };
+    const timeout = setTimeout(() => {
+      stop();
+      reject(Error('校验超过 20 秒，已释放离线引擎。请缩小 XML 或简化 Schema 后重试。'));
+    }, 20000);
     signal.addEventListener('abort', cancel, { once: true });
     worker.onmessage = ({ data }) => {
       stop();

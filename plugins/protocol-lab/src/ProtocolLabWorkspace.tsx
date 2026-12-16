@@ -1,5 +1,6 @@
 import './session.css';
-import {MqttSession} from './MqttSession';
+import { MqttSession, mqttSeed } from './MqttSession';
+import { isCollabDesktop } from 'devkit:v1/collaboration';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { JsonValuePreview } from 'devkit:v1/JsonViewer';
 import { useCallback, useEffect, useState } from 'react';
@@ -48,7 +49,9 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   draftSession?: DraftSession; portal?:boolean;
   active: boolean; seed?: InputSeed; canEdit?: boolean; canConnect?: boolean; protocols?: Providers;
 }) {
-  const [mqtt,openMqtt]=useState(false);
+  const [mqtt, openMqtt] = useState<{ host: string; port: string }>();
+  const mqttReady = !portal && canConnect && isCollabDesktop() && typeof crypto.randomUUID === 'function';
+  useEffect(() => { if (!mqttReady) openMqtt(undefined); }, [mqttReady]);
   const serial = available(protocols, 'serial');
   const [restored] = useState(() => canEdit || canConnect ? draftSession?.read<ProtocolDraft>('protocol-v1') : undefined);
   const [profiles, setProfiles] = useState<ProtocolProfile[]>([]);
@@ -115,13 +118,20 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   const frames = capture?.id === currentId ? capture?.frames ?? [] : [];
   const [listQuery, setListQuery] = useState('');
   const filtered = visible.filter(p => (`${p.name} ${p.url} ${p.host} ${p.serialPath}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
-  useInputSeed(active && canEdit && !editing, seed, text => {
+  useInputSeed(active && !editing && !mqtt && (canEdit || canConnect), seed, text => {
     try {
+      const connection = mqttSeed(text);
+      if (connection) {
+        if (mqttReady) openMqtt(connection);
+        else setError('MQTT 需要桌面端和建立连接权限。');
+        return;
+      }
+      if (!canEdit) return;
       const url = new URL(text);
       const profile = { ...emptyProfile, name: url.hostname };
       if (url.protocol === 'udp:') setEditing({ ...profile, protocol: 'udp', host: url.hostname, port: Number(url.port) || 0 });
       else setEditing({ ...profile, protocol: 'ws', url: text });
-    } catch { setError('无法解析连接地址，请核对协议和端口。'); }
+    } catch { setError('无法解析连接地址。MQTT 仅支持 mqtts://主机:端口，不含账号、密码、路径或参数。'); }
   });
 
   useEffect(() => {
@@ -242,7 +252,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
 
   return (
     <section className="ops-workspace">
-      {mqtt&&!portal&&canConnect&&<MqttSession close={()=>openMqtt(false)}/>}
+      {mqtt && mqttReady && <MqttSession initial={mqtt} close={() => openMqtt(undefined)}/>}
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Cable size={20} /></span>
@@ -252,7 +262,8 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
           </div>
         </div>
         <div className="ops-header-actions">
-          {!portal&&canConnect&&<button className="secondary-button" onClick={()=>openMqtt(true)}>MQTT 本机调试</button>}
+          {mqttReady && <button className="secondary-button" onClick={() => openMqtt({ host: '127.0.0.1', port: '8883' })}>MQTT 会话</button>}
+          {!portal && canConnect && !mqttReady && <small>MQTT 需要支持安全会话的桌面运行环境。</small>}
           <button className="secondary-button" onClick={() => void load()} disabled={busy}><RefreshCw size={14} />刷新</button>
           {canEdit && (<>
             <button className="secondary-button" onClick={() => setEditingSpec({

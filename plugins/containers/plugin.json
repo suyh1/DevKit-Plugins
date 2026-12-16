@@ -15,7 +15,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "查看授权主机的容器状态、日志和 Compose 项目。",
   "descriptionEn": "Inspect container status, logs and Compose projects on authorized hosts.",
   "entry": "容器与 Compose",

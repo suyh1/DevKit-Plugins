@@ -91,6 +91,11 @@ export async function descriptors(rootDirectory = root) {
     if (spec.id !== id || ![1,2,3,4].includes(spec.apiVersion))
       throw new Error('Invalid plugin descriptor: ' + id);
     validateGuide(spec);
+    // Desktop tools fall back to their description when no custom hint is set.
+    // Store identical text only once in both the signed catalog and its package.
+    for (const entry of spec.desktop ?? []) {
+      if (entry.group === 'tools' && entry.hint === entry.description) delete entry.hint;
+    }
     const {zh:categoryName,en:categoryEn} = categories[spec.category];
     const ids = spec.targets?.map(target => id + '-' + target) ?? [id];
     if (!ids.length) throw Error(id + ': targets: missing platform');

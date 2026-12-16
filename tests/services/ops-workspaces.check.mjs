@@ -223,7 +223,7 @@ serviceTest('ops-hub covers env-vault masking/reveal, runbooks execution, audit-
 
     // Audit & Release
     const rel = await hub.request('audit-release', 'upsert', {
-      title: 'v3.1.0 发版单', version: '3.1.0', status: 'ready',
+      title: 'v3.1.0 发版单', version: '3.1.0', status: 'draft',
       checklist: [{ label: '确认 Nginx 配置', module: 'nginx', done: true }],
     });
     assert.equal(rel.releases.length, 1);

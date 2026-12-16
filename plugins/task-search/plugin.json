@@ -2,7 +2,7 @@
   "id": "task-search",
   "name": "离线智能搜索",
   "kind": "enhancement",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "apiVersion": 2,
   "client": true,
   "category": "experience.interaction",

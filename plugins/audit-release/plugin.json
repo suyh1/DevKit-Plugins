@@ -16,9 +16,9 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.3.0",
-  "description": "记录发布申请、审批结果、执行状态和回退信息。",
-  "descriptionEn": "Record release requests, approvals, execution status and rollback details.",
+  "version": "1.4.0",
+  "description": "按版本提交发布单，由另一人独立核准或退回，保留修订、发布与回退记录。",
+  "descriptionEn": "Submit a versioned release request for independent approval or return and keep a record of revisions, releases and rollbacks.",
   "entry": "发布单",
   "entryEn": "Release requests",
   "input": "发布内容和回退方案",
@@ -33,37 +33,50 @@
       "group": "workspaces",
       "id": "audit-release",
       "name": "发布单与操作审计中心",
-      "description": "汇总跨模块共享与运维操作审计时间线，维护包含核查清单、关联模块与回滚预案的团队发布单。",
+      "description": "跟踪发布单修订、分人复核与回退，统一检索共享与运维审计日志。",
       "section": "dev",
       "readLabel": "发布检查单与审计记录",
       "grants": [
         {
           "key": "edit",
           "label": "维护发布单与核查项",
-          "detail": "创建、编辑发布单，勾选核查清单及更新发布/回滚状态。"
+          "detail": "新建和修改草稿、删除未提交的草稿。提交复核和登记发布或回退还需个人授权。"
+        },
+        {
+          "key": "review-release",
+          "label": "复核发布单",
+          "detail": "配合独立个人口令核准或退回他人的提交，不授予编辑权限。"
         }
       ],
       "collaborationPreset": true,
       "guide": {
         "id": "audit-release",
-        "tagline": "团队发布单核查清单、回滚预案与跨模块操作审计时间线",
-        "summary": "将发版流程标准化：在发布单中管理版本号、关联 Git Ref、逐项核查清单与回滚预案，同时在同一页面检索跨模块共享访问与运维操作审计日志。",
+        "tagline": "按修订复核发布内容、核查项与回退方案",
+        "summary": "提交带版本和受审快照的发布单。复核人在待审队列核对差异、核准或填写退回原因，发起人再登记实际发布和回退结果。",
         "scenarios": [
           "发版前逐项核对「数据库 DDL 变更、配置更新、服务重启、监控检查」，避免漏步。",
           "事后追溯某次配置修改、密钥查看、脚本执行或共享登录是由哪位访客在何时操作。",
           "发布异常时迅速翻看当前发布单登记的回滚步骤与关联模块。"
         ],
         "prerequisites": [
-          "桌面端与共享网页均可使用；审计日志自动聚合共享访问审计（sharing-audit.jsonl）与运维操作审计（ops-audit.jsonl）。"
+          "桌面管理员按真实人员分别登记并安全分发个人口令。共享网页需使用具名访客账号，单独授权维护或复核，并通过受信任的加密连接操作。"
         ],
         "steps": [
           {
-            "title": "创建发布单",
-            "detail": "点击「新建发布单」，填写标题、版本号、所属项目、Git 分支/Tag、当前状态（草稿 / 待发布 / 已发布 / 已回滚）及回滚预案。"
+            "title": "管理复核成员",
+            "detail": "从桌面「管理复核成员」登记成员、分配提交或复核权限，并将仅显示一次的口令私下交给本人。同一人只登记一次。"
           },
           {
-            "title": "维护核查清单",
-            "detail": "在弹窗内添加多条核查项并标明关联模块（如 nginx / jar / db-workbench），发版过程中在详情区直接勾选完成状态。"
+            "title": "保存草稿并提交",
+            "detail": "点击「新建发布单」，填写版本、项目、Git 引用、核查项和回滚预案。保存后打开发布单，使用姓名与个人口令提交复核。"
+          },
+          {
+            "title": "核对受审版本",
+            "detail": "另一名成员打开「待审」，查看快照和上次提交的差异，使用个人口令核准或说明退回原因。修改内容后须重新提交。"
+          },
+          {
+            "title": "登记实际执行结果",
+            "detail": "本轮提交人可登记发布和回退，历史记录可导出为剪贴板 JSON。插件不执行或阻止外部部署。"
           },
           {
             "title": "实时检索审计时间线",
@@ -76,9 +89,9 @@
             "badge": "规范流程",
             "summary": "将发布单与团队其他栏目串联，形成「变更前备份 → 执行发布 → 验证留痕」闭环。",
             "steps": [
-              "新建状态为「待发布」的发布单，列出配置核对、DDL 锁表评估、服务备份、健康检查四条核查项。",
-              "在回滚预案写明上一版本备份包路径与配置恢复步骤。",
-              "逐项在对应栏目执行并回来勾选，全部通过后将发布单改为「已发布」。"
+              "新建草稿，列出配置核对、数据库变更、备份和健康检查。",
+              "在回滚预案写明上一版本备份包路径和配置恢复步骤，核对后提交复核。",
+              "由其他成员核准。完成实际部署后，由提交人登记结果。"
             ]
           }
         ],
@@ -89,11 +102,16 @@
           },
           {
             "key": "维护发布单",
-            "detail": "允许新建、编辑、勾选核查项、变更状态与删除发布单。"
+            "detail": "新建和修改草稿、删除未提交的草稿。提交复核和登记发布或回退还需个人授权。"
+          },
+          {
+            "key": "复核发布单",
+            "detail": "配合独立个人口令核准或退回他人的提交，不授予编辑权限。"
           }
         ],
-        "storage": "configs/ops-hub/releases.json 与 configs/ops-hub/ops-audit.jsonl（同时汇聚 configs/sharing/sharing-audit.jsonl）。",
+        "storage": "新发布单、成员校验信息与旧版只读记录分开保存在共享主机的运维配置目录。审计日志聚合共享访问和运维事件。",
         "tips": [
+          "旧版记录显示原始手工状态，无独立核准。个人口令丢失可在桌面重置，成员标识保留不变。",
           "所有敏感操作（环境变量明文查看/导出、运维脚本执行、Hosts 写入、进程终止）都会自动记录到此审计时间线。"
         ],
         "related": [
@@ -107,7 +125,10 @@
           "审计",
           "核查清单",
           "回滚预案",
-          "audit"
+          "audit",
+          "分人复核",
+          "待审",
+          "核准"
         ]
       },
       "commands": [
@@ -120,11 +141,14 @@
         "审计",
         "核查清单",
         "回滚预案",
-        "audit"
+        "audit",
+        "分人复核",
+        "待审",
+        "核准"
       ],
       "icon": "ClipboardCheck",
-      "hint": "发布核查清单与跨模块操作审计",
-      "english": "Prepare release checklists and review the audit timeline",
+      "hint": "分人复核、发布核查清单与跨模块操作审计",
+      "english": "Review release requests and audit activity",
       "badge": "共享"
     }
   ],
@@ -132,9 +156,18 @@
     {
       "id": "edit",
       "label": "维护发布单与核查项",
-      "detail": "创建、编辑发布单，勾选核查清单及更新发布/回滚状态。",
+      "detail": "新建和修改草稿、删除未提交的草稿。提交复核和登记发布或回退还需个人授权。",
       "risk": "write",
-      "presets": ["edit", "collab"]
+      "presets": [
+        "edit",
+        "collab"
+      ]
+    },
+    {
+      "id": "review-release",
+      "label": "复核发布单",
+      "detail": "配合独立个人口令核准或退回他人的提交，不授予编辑权限。",
+      "risk": "write"
     }
   ],
   "configGuide": [
@@ -142,7 +175,9 @@
       "folder": "ops-hub",
       "title": "发布与审计",
       "files": {
-        "releases.json": "发布记录。"
+        "releases.json": "旧版发布记录，仅供查阅。",
+        "release-reviews.json": "发布单、修订快照和复核历史。",
+        "release-members.json": "复核成员与口令校验信息，请妥善保管。"
       }
     }
   ]

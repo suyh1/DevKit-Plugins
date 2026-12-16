@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {serviceActions} from '../sdk/plugin-contract-v2.mjs';
 
 const expected={
-  'audit-release':{enabled:'get', edit:'upsert remove'},
+  'audit-release':{enabled:'get', edit:'upsert remove submit release rollback manage-member', 'review-release':'approve reject'},
   'env-vault':{enabled:'get revisions export',edit:'upsert remove restore-revision'},
   runbooks:{enabled:'get',edit:'upsert remove',run:'run cancel-run'},
   containers:{enabled:'get logs read-compose',edit:'pick-directory save-project remove-project save-compose restore-compose',control:'container-action compose-action'},
@@ -27,7 +27,8 @@ for(const [id,grants] of Object.entries(expected))test(id+' exposes exactly its 
     assert.equal(rule.scope,'shared');
     assert.ok(rule.maxBytes<=4_100_000);
     const picker=name.startsWith('pick-');
-    const surfaces=picker?['desktop']:pluginReads&&name==='get'?['desktop','portal','plugin']:['desktop','portal'];
+    const desktopOnly = picker || (id === 'audit-release' && name === 'manage-member');
+    const surfaces=desktopOnly?['desktop']:pluginReads&&name==='get'?['desktop','portal','plugin']:['desktop','portal'];
     assert.deepEqual([...rule.surfaces].sort(),surfaces.sort());
     assert.equal(rule.write,!picker && permission!=='enabled' && (permission!=='query'||name==='query'),name);
   }

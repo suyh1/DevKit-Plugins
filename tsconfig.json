@@ -23,6 +23,7 @@
       "plugins/protocol-lab",
       "plugins/relay",
       "plugins/remote-desktop",
+      "plugins/rename-preview",
       "plugins/runbooks",
       "plugins/terminal-tools",
       "plugins/traffic-proxy",

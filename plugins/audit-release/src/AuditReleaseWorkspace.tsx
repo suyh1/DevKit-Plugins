@@ -14,25 +14,31 @@ import Skeleton from 'devkit:v1/Skeleton';
 import { opsRequest } from 'devkit:v1/operations';
 import { available, type WorkspaceAccess } from '../../../sdk/contributions';
 
-type CheckItem = { id: string; label: string; module: string; done: boolean };
-type ReleaseTicket = {
-  id: string; title: string; version: string; project: string; gitRef: string;
-  status: 'draft' | 'ready' | 'released' | 'rolled-back'; rollbackPlan: string; notes: string;
-  checklist: CheckItem[]; updatedAt: string; updatedBy?: string;
-};
+import { copyText } from 'devkit:v1/clipboard';
+import { MembersDialog, ReviewPanel, type ReleaseTicket, type Member, type ReviewAccess } from './ReleaseReview';
+
 type AuditEntry = { at: string; visitor?: string; action: string; detail?: string; outcome: string };
 
 const statusMeta: Record<ReleaseTicket['status'], { label: string; tone?: string }> = {
   draft: { label: '草稿' },
+  pending: { label: '待审', tone: 'accent' },
+  approved: { label: '已核准', tone: 'ok' },
+  returned: { label: '已退回', tone: 'warn' },
   ready: { label: '待发布', tone: 'accent' },
   released: { label: '已发布', tone: 'ok' },
-  'rolled-back': { label: '已回滚', tone: 'danger' },
+  'rolled-back': { label: '已回退', tone: 'danger' },
 };
+const statusOf = (ticket: ReleaseTicket) => statusMeta[ticket.status] ?? { label: '历史状态', tone: 'warn' };
 
-export default function AuditReleaseWorkspace({ active, draftSession, canEdit = true, workspaces }: WorkspaceAccess & { draftSession?: DraftSession; active: boolean; canEdit?: boolean }) {
+export default function AuditReleaseWorkspace({ active, draftSession, canEdit = true, access: grants, portal = false, workspaces }: WorkspaceAccess & { draftSession?: DraftSession; active: boolean; canEdit?: boolean; access?: Readonly<Record<string, boolean>>; portal?: boolean }) {
   const modules = workspaceModules.filter(item => available(workspaces, item.id));
   const [tab, setTab] = useState<'releases' | 'audit'>('releases');
   const [releases, setReleases] = useState<ReleaseTicket[]>([]);
+  const [access, setAccess] = useState<ReviewAccess>();
+  const [members, setMembers] = useState<Member[]>([]);
+  const [managing, manage] = useState(false);
+  const [pending, filterQueue] = useState(false);
+  const writable = canEdit && !access?.readOnly;
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const directory = useDirectoryDetail('发布单列表');
   const [selectedId, setSelectedId] = useState('');
@@ -56,9 +62,11 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
     if (initial || !initialized.current) setLoading(true);
     else setSearching(true);
     try {
-      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'get', { query });
+      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[]; reviewAccess?: ReviewAccess; members?: Member[] }>('audit-release', 'get', { query });
       if (version !== requestVersion.current) return;
       initialized.current = true;
+      setAccess(data.reviewAccess);
+      setMembers(data.members ?? []);
       setReleases(data.releases);
       setAudit(data.audit);
       setSelectedId((prev) => (prev && data.releases.some((r) => r.id === prev) ? prev : data.releases[0]?.id || ''));
@@ -84,12 +92,36 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
 
   const current = releases.find((r) => r.id === selectedId);
 
+  const visible = releases.filter(r => (!pending || r.status === 'pending') &&
+    [r.title, r.project, r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase()));
+  const editable = writable && current && !current.legacy && !['released', 'rolled-back'].includes(current.status);
+
+  async function sendReview(action: string, ticket: ReleaseTicket, input: { name: string; password: string; comment: string }) {
+    if (saving.current) return;
+    saving.current = true; requestVersion.current++; setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', action, {
+        ...input, id: ticket.id, revision: ticket.revision, sequence: ticket.sequence, digest: ticket.history?.at(-1)?.digest,
+      });
+      setReleases(result.releases); setAudit(result.audit);
+      const updated = result.releases.find(item => item.id === ticket.id);
+      if (updated) setNotice(updated.title + ' · 修订 ' + updated.revision + ' · ' + statusOf(updated).label);
+    } finally { saving.current = false; setBusy(false); }
+  }
+
+  async function exportTicket(ticket: ReleaseTicket) {
+    try {
+      await copyText(JSON.stringify(ticket, null, 2));
+      setNotice('已将「' + ticket.title + '」及复核历史导出为 JSON 并复制到剪贴板。');
+    } catch (e) { setError((e as Error).message); }
+  }
+
   async function removeRelease(ticket: ReleaseTicket) {
     if (!await confirm({ title: `删除发布单「${ticket.title}」？`, detail: '删除后该发布单及其核查清单无法恢复，审计日志仍会保留。', confirm: '删除发布单', cancel: '取消' })) return;
     if (saving.current) return;
     saving.current = true; requestVersion.current++; setBusy(true); setError('');
     try {
-      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'remove', { id: ticket.id });
+      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'remove', { id: ticket.id, revision: ticket.revision, sequence: ticket.sequence });
       setReleases(data.releases); setSelectedId(data.releases[0]?.id ?? ''); directory.returnToList();
       await load(latestQuery.current);
     } catch (failure) { setError((failure as Error).message); }
@@ -100,12 +132,15 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
     if (saving.current) return;
     saving.current = true; requestVersion.current++; setBusy(true); setError('');
     try {
-      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'upsert', ticket);
+      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'upsert', {
+        ...ticket, history: undefined, status: 'draft',
+      });
       setReleases(data.releases);
       setEditing(null);
       await load(latestQuery.current);
       setSelectedId(ticket.id || data.releases[0]?.id || '');
-      setNotice('发布单已更新。');
+      if (!ticket.id) { filterQueue(false); filterReleases(''); }
+      setNotice('发布单已保存。');
     } catch (e) { setError((e as Error).message); }
     finally { saving.current = false; setBusy(false); }
   }
@@ -118,12 +153,13 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
           <div>
             <h1>发布单与操作审计中心</h1>
             <p>{tab === 'releases' ? '团队发布单' : '共享访问与运维变更记录'}</p>
-            <details className="ops-intro"><summary>流程说明</summary><p>当前发布单用于记录状态，未启用分人核准。“待发布”和“已发布”是手工标记，不代表通过独立复核。</p><p>跨模块聚合共享访问与运维变更审计记录，维护带核查清单与回滚预案的团队发布单</p></details>
+            <details className="ops-intro"><summary>流程说明</summary><p>桌面管理员为每人签发独立口令。提交快照后，由另一名获授权成员核准或退回。内容修改须重新提交。核准仅针对本单，无法拦截外部部署。</p><p>跨模块聚合共享访问与运维变更审计记录，维护带核查清单与回滚预案的团队发布单</p></details>
           </div>
         </div>
         <div className="ops-header-actions">
           <button className="secondary-button" onClick={() => void load(auditQuery)} disabled={busy}><RefreshCw size={14} />刷新</button>
-          {canEdit && (
+          {access?.desktop && !portal && writable && <button className="secondary-button" disabled={busy} onClick={() => manage(true)}>管理复核成员</button>}
+          {writable && (
             <MotionButton className="run-button" onClick={() => setEditing({
               id: '', title: '', version: '', project: '', gitRef: 'main', status: 'draft', rollbackPlan: '', notes: '',
               checklist: [
@@ -137,6 +173,8 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
         </div>
       </header>
 
+      {managing && active && access?.desktop && !portal && writable && <MembersDialog members={members} update={setMembers} close={() => manage(false)} />}
+      {access?.readOnly && <div className="ops-banner-note" role="alert">当前版本只能查看和导出发布记录，请使用兼容版本处理复核。</div>}
       {error && !editing && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
       {notice && <div className="ops-banner-note" role="status">{notice}</div>}
 
@@ -147,49 +185,55 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
       {loading ? <Skeleton kind="list" label="加载发布与审计数据" /> : tab === 'releases' ? (
         <div className="ops-split audit-review" {...directory.split}>
           <aside className="ops-card">
+            {releases.length > 0 && <SegmentedControl label="发布单队列" value={pending ? 'pending' : 'all'}
+              options={[{ value: 'all', label: '全部' }, { value: 'pending', label: '待审 (' + releases.filter(r => r.status === 'pending').length + ')' }]}
+              onChange={v => filterQueue(v === 'pending')} />}
             {releases.length>0&&<label className="ops-field">查找发布单<input value={releaseFilter} onChange={e=>filterReleases(e.target.value)} placeholder="项目、版本或标题"/></label>}
             {releases.length ? (
               <div className="ops-list">
-                {releases.filter(r=>[r.title,r.project,r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase())).map((r) => (
+                {visible.map((r) => (
                   <button key={r.id} className="ops-list-item" aria-current={r.id === selectedId} onClick={(e) => { const root=e.currentTarget.closest('.audit-review'); directory.open(e.currentTarget); setSelectedId(r.id);
                     requestAnimationFrame(()=>root?.querySelector<HTMLButtonElement>('.ops-directory-back')?.focus()); }}>
                     <div className="ops-list-item-head">
-                      <strong>{r.title}</strong>
-                      <span className="ops-badge" data-tone={statusMeta[r.status].tone}>{statusMeta[r.status].label}</span>
+                      <strong>{r.title}{r.legacy && ' · 旧版未复核'}</strong>
+                      <span className="ops-badge" data-tone={statusOf(r).tone}>{statusOf(r).label}</span>
                     </div>
                     <span>已核查 {r.checklist.filter(x=>x.done).length} / {r.checklist.length}</span>
                     <small>{[r.version, r.project, r.gitRef].filter(Boolean).join(' · ') || '未填写版本'}</small>
                   </button>
                 ))}
-                {releaseFilter.trim()&&!releases.some(r=>[r.title,r.project,r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase()))&&<button className="secondary-button" onClick={()=>filterReleases('')}>无匹配，清除筛选</button>}
+                {visible.length === 0 && <button className="secondary-button" onClick={() => { filterReleases(''); filterQueue(false); }}>无匹配，清除筛选</button>}
               </div>
             ) : <div className="ops-empty">尚未创建发布单。</div>}
           </aside>
           <div className="ops-card">
             {directory.back}
-            {!current ? <div className="ops-empty">{canEdit ? '新建发布单可记录版本、核查项和回滚预案。' : '主机创建发布单后，可在这里核对版本和发布进度。'}</div> : (
+            {!current ? <div className="ops-empty">{writable ? '新建发布单可记录版本、核查项和回滚预案。' : '主机创建发布单后，可在这里核对版本和发布进度。'}</div> : (
               <>
                 <div className="ops-toolbar">
                   <div>
                     <strong>{current.title}</strong>{' '}
-                    <span className="ops-badge" data-tone={statusMeta[current.status].tone}>{statusMeta[current.status].label}</span>{' '}
+                    <span className="ops-badge" data-tone={statusOf(current).tone}>{statusOf(current).label}</span>{' '}
                     {current.version && <span className="ops-badge">{current.version}</span>}
                   </div>
                   <div className="ops-row-actions">
-                    {canEdit && <button className="secondary-button" onClick={() => setEditing({ ...current, checklist: current.checklist.map((c) => ({ ...c })) })}>编辑发布单</button>}
-                    {canEdit && <button className="text-button" disabled={busy} onClick={() => void removeRelease(current)}><Trash2 size={14} />删除</button>}
+                    <button className="text-button" onClick={() => void exportTicket(current)}>导出 JSON 到剪贴板</button>
+                    {editable && <button className="secondary-button" disabled={busy} onClick={() => setEditing({ ...current, history: undefined, checklist: current.checklist.map((c) => ({ ...c })) })}>编辑发布单</button>}
+                    {editable && current.status === 'draft' && !current.history?.length && <button className="text-button" disabled={busy} onClick={() => void removeRelease(current)}><Trash2 size={14} />删除</button>}
                   </div>
                 </div>
                 <small style={{ color: 'var(--muted)' }}>
                   项目：{current.project || '-'} · Git 引用：{current.gitRef || '-'} · 更新：{new Date(current.updatedAt).toLocaleString('zh-CN', { hour12: false })}（{current.updatedBy || '本机'}）
                 </small>
+                {active && !access?.readOnly && <ReviewPanel key={current.id + '-' + current.sequence} ticket={current} busy={busy} send={sendReview}
+                  access={access && { ...access, submit: access.submit && writable, review: access.review && (!portal || grants?.['review-release'] === true) }} />}
                 <strong>发版核查清单 ({current.checklist.filter((c) => c.done).length}/{current.checklist.length})</strong>
                 <div className="ops-list">
                   {current.checklist.map((item) => {
                     const module = modules.find(entry => entry.id === item.module || entry.name === item.module);
                     return <div key={item.id} className="ops-check-row">
                       <label className="ops-check-row">
-                      <input type="checkbox" className="form-check" disabled={!canEdit || busy || searching} checked={item.done} onChange={(e) => {
+                      <input type="checkbox" className="form-check" disabled={!editable || current.status !== 'draft' || busy || searching} checked={item.done} onChange={(e) => {
                         const updated = { ...current, checklist: current.checklist.map((c) => (c.id === item.id ? { ...c, done: e.target.checked } : c)) };
                         void saveRelease(updated);
                       }} />
@@ -244,21 +288,18 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
       {editing && (
         <Modal title={editing.id ? '编辑发布单' : '新建发布单'} closeLabel="关闭" close={() => setEditing(null)} draft={editing} busy={busy} feedback={error} wide footer={<footer>
           <ModalCancel />
-          <MotionButton className="run-button" busy={busy} onClick={() => void saveRelease(editing)}>保存发布单</MotionButton>
+          {error && editing.id && writable && <button className="secondary-button" disabled={busy}
+            onClick={() => void saveRelease({ ...editing, id: '', revision: undefined, sequence: undefined, status: 'draft' })}>另存为新草稿</button>}
+          <MotionButton className="run-button" busy={busy} disabled={!writable} onClick={() => void saveRelease(editing)}>保存发布单</MotionButton>
         </footer>}>
            <div className="ops-form-grid">
             <label className="ops-field full">发布单标题<input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="例如：订单中心 v3.2.0 生产发版" /></label>
             <label className="ops-field">版本号<input value={editing.version} onChange={(e) => setEditing({ ...editing, version: e.target.value })} placeholder="v3.2.0" /></label>
             <label className="ops-field">关联项目<input value={editing.project} onChange={(e) => setEditing({ ...editing, project: e.target.value })} /></label>
             <label className="ops-field">Git 分支 / Tag<input value={editing.gitRef} onChange={(e) => setEditing({ ...editing, gitRef: e.target.value })} /></label>
-            <label className="ops-field">当前状态
-              <select value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value as ReleaseTicket['status'] })}>
-                <option value="draft">草稿</option>
-                <option value="ready">待发布</option>
-                <option value="released">已发布</option>
-                <option value="rolled-back">已回滚</option>
-              </select>
-            </label>
+            {editing.id && editing.status !== 'draft' && <div className="ops-banner-note full" role="status">
+              修改内容后将保存为新草稿，原复核结论不再适用。历史记录仍可查阅。
+            </div>}
             <label className="ops-field full">回滚预案<textarea value={editing.rollbackPlan} onChange={(e) => setEditing({ ...editing, rollbackPlan: e.target.value })} placeholder="服务备份回退步骤与 Nginx 恢复说明…" /></label>
             <label className="ops-field full">变更备注<textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></label>
             <div className="ops-field full">
@@ -271,7 +312,9 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
               </div>
               <div className="ops-list">
                 {editing.checklist.map((item, idx) => (
-                  <div key={item.id || idx} className="ops-row-actions">
+                  <div key={item.id || idx} className="ops-row-actions ar-edit-check">
+                    <input type="checkbox" aria-label={'已核查第 ' + (idx + 1) + ' 项'} checked={item.done}
+                      onChange={event => setEditing({ ...editing, checklist: editing.checklist.map((c, i) => i === idx ? { ...c, done: event.target.checked } : c) })} />
                     <input style={{ flex: 2 }} placeholder="核查项说明" value={item.label} onChange={(e) => setEditing({
                       ...editing,
                       checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, label: e.target.value } : c)),
