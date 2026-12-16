@@ -886,7 +886,7 @@ function RepositoryView({
         !state.operation &&
         !state.mergeHead &&
         (mode === 'history' || mode === 'refs') && (
-          <LocalTools id={repo.id} state={state} initial={seed?.localTool} generation={generation} busy={busy || loading} mutate={mutate} />
+          <LocalTools id={repo.id} state={state} initial={seed?.localTool} initialScope={seed?.recordScope} generation={generation} busy={busy || loading} mutate={mutate} />
         )}
       {state.mergeHead && (
         <MergeProgress

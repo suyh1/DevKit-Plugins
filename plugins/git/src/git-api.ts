@@ -7,6 +7,7 @@ export type RepoLevel = 'none' | 'history' | 'worktree' | 'edit' | 'sync' | 'col
 export type RepoPolicy = { default: RepoLevel; visitors: { name: string; level: RepoLevel }[] };
 export type GitSeed = {
   localTool?: 'trees' | 'plan' | 'recovery';
+  recordScope?: 'branches';
   mode: GitMode;
   consume?: () => void;
   clone?: string;

@@ -1,3 +1,4 @@
+import SegmentedControl from 'devkit:v1/SegmentedControl';
 import Worktrees from './GitWorktrees';
 import { useRef, useState, useEffect } from 'react';
 import { useConfirmation } from 'devkit:v1/Confirmation';
@@ -5,7 +6,7 @@ import { useGitRead, type GitMutation, type GitState } from './git-api';
 import { DiffText } from './GitReview';
 
 export type LocalProps = { id: string; generation: number; busy: boolean; mutate: GitMutation };
-type RecordItem = { key: string; commit: string; time: string; description: string };
+type RecordItem = { reference: string; key: string; commit: string; time: string; description: string };
 type Candidate = { id: string; parent: string; subject: string };
 type Reorder = {
   branch: string;
@@ -202,14 +203,15 @@ export function OperationBanner({
   );
 }
 
-function Recovery({ id, generation, busy, mutate }: LocalProps) {
+function Recovery({ id, generation, busy, mutate, initialScope }: LocalProps & { initialScope?: 'branches' }) {
   const [key, select] = useState(''),
     [name, setName] = useState('');
-  const { data, error } = useGitRead<RecordItem[]>(false, 'recovery-list', { id }, true, generation);
+  const [recordScope, setRecordScope] = useState<string>(initialScope ?? 'head');
+  const { data, error } = useGitRead<RecordItem[]>(false, 'recovery-list', { id, recordScope }, true, generation);
   const preview = useGitRead<{ token: string; diff: string; commit: string; head: string }>(
     false,
     'recovery-preview',
-    { id, key },
+    { id, key, recordScope },
     !!key,
     generation,
   );
@@ -221,32 +223,48 @@ function Recovery({ id, generation, busy, mutate }: LocalProps) {
     if (key) back.current?.focus();
     else last.current?.focus();
   }, [key]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p>正在读取本机记录…</p>;
   return (
     <>
-      <p>最近 100 条本机 HEAD 记录。过期记录及未提交的编辑不保证可恢复。</p>
       <div hidden={!!key}>
-        <div className="git-rows">
-          {!data.length
-            ? '没有可用记录'
-            : data.map((item, i) => (
-                <button
-                  className="git-delta-row"
-                  key={i}
-                  onClick={(e) => {
-                    last.current = e.currentTarget;
-                    select(item.key);
-                    setName('restore/' + item.commit.slice(0, 10));
-                  }}
-                >
-                  <span>
-                    {new Date(item.time).toLocaleString()} · {item.description}
-                  </span>
-                  <small>{item.commit.slice(0, 10)}</small>
-                </button>
-              ))}
-        </div>
+        <SegmentedControl
+          label="操作记录范围"
+          value={recordScope}
+          onChange={setRecordScope}
+          options={[
+            { value: 'head', label: '当前工作树' },
+            { value: 'branches', label: '本地分支' },
+          ]}
+        />
+        <p>
+          这里列出{recordScope === 'head' ? '当前工作树' : '本地分支'}最近 100 条记录。
+          无法据此确定操作者，也无法保证找回已过期的记录或未提交的编辑。
+        </p>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : !data ? (
+          <p>正在读取本机记录…</p>
+        ) : (
+          <div className="git-rows">
+            {!data.length
+              ? '没有可用记录'
+              : data.map((item, i) => (
+                  <button
+                    className="git-delta-row"
+                    key={i}
+                    onClick={(e) => {
+                      last.current = e.currentTarget;
+                      select(item.key);
+                      setName('restore/' + item.commit.slice(0, 10));
+                    }}
+                  >
+                    <span>
+                      {new Date(item.time).toLocaleString()} · {item.reference} · {item.description}
+                    </span>
+                    <small>{item.commit.slice(0, 10)}</small>
+                  </button>
+                ))}
+          </div>
+        )}
       </div>
       {key && (
         <>
@@ -281,7 +299,7 @@ function Recovery({ id, generation, busy, mutate }: LocalProps) {
                       })
                     ) {
                       if (
-                        await mutate('recovery-branch', { key, token: result.token, name }, '已新建恢复分支')
+                        await mutate('recovery-branch', { key, recordScope, token: result.token, name }, '已新建恢复分支')
                       )
                         select('');
                     }
@@ -539,7 +557,7 @@ function UndoReplay({ id, generation, busy, mutate }: LocalProps) {
   );
 }
 
-export function LocalTools(props: LocalProps & { state: GitState; initial?: string }) {
+export function LocalTools(props: LocalProps & { state: GitState; initial?: string; initialScope?: 'branches' }) {
   const [tool, choose] = useState(props.initial || '');
   return (
     <section className="git-local">

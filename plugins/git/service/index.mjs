@@ -15,8 +15,8 @@ export async function open({ directory, section, managers, plugins, roots }) {
 
 // Native write paths are released independently, after the target platform passes isolated recovery tests.
 const native = process.platform + '-' + process.arch;
-const worktreePlatforms = new Set(['win32-x64']);
-const replayPlatforms = new Set(['win32-x64']);
+const worktreePlatforms = new Set(['win32-x64', 'linux-x64', 'linux-arm64', 'darwin-arm64']);
+const replayPlatforms = new Set(['win32-x64', 'linux-x64', 'linux-arm64', 'darwin-arm64']);
 function requireNativeWrite(action) {
   if (['worktree-create', 'worktree-register'].includes(action) && !worktreePlatforms.has(native))
     throw new Error('此平台的工作树写入尚未通过验证，目前只支持预览。');

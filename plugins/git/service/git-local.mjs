@@ -47,26 +47,32 @@ export async function pendingOperation(root) {
   return null;
 }
 
-async function records(root) {
+async function records(root, scope) {
+  if (!['head', 'branches'].includes(scope)) fail(400, '请选择工作树或本地分支记录。');
   const output = await git(root, [
     'reflog',
     'show',
-    'HEAD',
+    scope === 'branches' ? '--branches' : 'HEAD',
     '-100',
     '--no-show-signature',
     '--date=iso-strict',
-    '--format=%H%x00%gd%x00%gs',
+    '--format=%H%x00%gD%x00%gs',
     '-z',
   ]);
   const cols = output.split('\0'),
     entries = [];
   for (let i = 0; i + 2 < cols.length; i += 3) {
     const [commit, ref, description] = cols.slice(i, i + 3);
+    const split = ref.lastIndexOf('@{');
+    if (split <= 0) continue;
+    const label = ref.slice(0, split).replace(/^refs\/heads\//, '');
+    if (scope === 'branches' && ref.startsWith('HEAD@{')) continue;
     entries.push({
       commit,
-      time: ref.slice(ref.indexOf('{') + 1, -1),
+      reference: label,
+      time: ref.slice(split + 2, -1),
       description: description.replace(/(?:https?|ssh):\/\/\S+/gi, '[远端地址]'),
-      key: stamp(commit, ref, description),
+      key: stamp(scope, commit, ref, description),
     });
   }
   return entries;
@@ -74,7 +80,7 @@ async function records(root) {
 
 async function restore(root, current, action, value, authorize) {
   if (!current.head) fail(409, '当前仓库还没有提交。');
-  const rows = await records(root);
+  const rows = await records(root, value.recordScope ?? 'head');
   if (action === 'recovery-list') return rows;
   const row = rows.find((x) => x.key === value.key);
   if (!row) fail(409, '记录已过期，请重新加载。');

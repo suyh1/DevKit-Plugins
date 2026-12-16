@@ -398,6 +398,10 @@ describe('推荐顺序和打开方式', () => {
       expect(detectTools(text)[0]).toMatchObject({ id:'git', payload: { mode: 'refs', localTool: 'trees' } });
     for (const text of ['变基预演', '交互式变基', '整理本地提交', 'git rebase -i HEAD~3'])
       expect(detectTools(text)[0]).toMatchObject({ id:'git', payload: { mode: 'history', localTool: 'plan' } });
+    for (const text of ['恢复本地提交', '查看引用日志', 'git reflog', 'git reflog expire --all'])
+      expect(detectTools(text)[0]).toMatchObject({ id:'git', payload: { mode: 'history', localTool: 'recovery' } });
+    for (const text of ['查看本地分支记录', 'git reflog show --branches'])
+      expect(detectTools(text)[0].payload).toEqual({ mode: 'history', localTool: 'recovery', recordScope: 'branches' });
     expect(detectTools('撤销上次变基')[0]).toMatchObject({id:'git',payload:{ mode: 'history', localTool:'recovery' }});
     expect(detectTools('git worktree add ../never-run topic')[0].payload).toEqual({ mode: 'refs', localTool: 'trees' });
     expect(detectTools('git rebase --exec echo')[0].payload).toEqual({ mode: 'history', localTool: 'plan' });

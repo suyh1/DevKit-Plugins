@@ -16,6 +16,9 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 const { createGitWorkspace, desktop } = await fixture('git');
+const nativeWrites = ['win32-x64', 'linux-x64', 'linux-arm64', 'darwin-arm64'].includes(
+  process.platform + '-' + process.arch,
+);
 async function sample(t) {
   const temp = await realpath(tmpdir());
   const dir = await mkdtemp(path.join(temp, 'git-trees-'));
@@ -80,6 +83,7 @@ serviceTest(
     await assert.rejects(change('worktree-create', 'wrong'), { status: 409 });
     const payload = { id, token, revision: (await call('state')).revision };
     let result;
+    assert.equal(preview.enabled, nativeWrites);
     if (preview.enabled) {
       await assert.rejects(desktop(manager, 'worktree-create', payload, { owner: 99 }), { status: 409 });
       let count = 0;
@@ -252,6 +256,7 @@ serviceTest(
       merged: [],
       privateConfirmed: true,
     };
+    assert.equal(!preview.blocked, nativeWrites);
     if (preview.blocked) {
       assert.match(preview.blocked, /本平台/);
       for (const action of ['rebase-execute', 'rebase-undo', 'rebase-continue', 'rebase-abort'])

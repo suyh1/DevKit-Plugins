@@ -617,6 +617,74 @@ serviceTest(
 );
 
 serviceTest(
+  'merge parents, copies and renamed literal paths use committed sources and count oversized files before opening',
+  async (t) => {
+    const { git, call, write, commit, root } = await reviewFixture(t);
+    const initial = '-原文 [ab] $ # @ +.txt';
+    const middle = '中间 [β] 100%.txt';
+    const final = "含空格 '引号' [ab] #1.txt";
+    const copy = '副本 (只读).txt';
+    const lines = Array.from({ length: 445 }, (_, i) => 'committed line ' + (i + 1)).join('\n') + '\n';
+    await write(initial, lines);
+    await write('large-delete', 'D'.repeat(384 * 1024 + 1));
+    const first = commit('original');
+    git('switch', '-c', 'feature');
+    await rename(path.join(root, initial), path.join(root, middle));
+    commit('first rename');
+    await rename(path.join(root, middle), path.join(root, final));
+    commit('second rename');
+    await write(copy, lines);
+    const copied = commit('new copy');
+    await write(final, lines.replace('line 1\n', 'updated\n'));
+    await write('large-add', 'A'.repeat(384 * 1024 + 1));
+    await write('exact-limit', 'B'.repeat(384 * 1024));
+    await write('binary', Buffer.alloc(384 * 1024 + 2));
+    git('rm', '--', 'large-delete');
+    const feature = commit('feature change');
+    git('switch', 'main');
+    await write('main.txt', 'not in feature');
+    const main = commit('main only');
+    git('merge', '--no-ff', '-m', 'merge feature', 'feature');
+    const merge = git('rev-parse', 'HEAD');
+    await write(final, 'UNCOMMITTED\n');
+    await call('publish', { published: true });
+    const visitor = { portal: true, visitor: 'reader' };
+    const read = (action, value) => call(action, value, visitor);
+    const compare = (mode) => read('compare-files', { base: main, target: feature, mode });
+    const fork = await compare('fork');
+    assert.equal(fork.from, first);
+    assert.ok(!fork.files.some((f) => f.path === 'main.txt'));
+    assert.ok((await compare('direct')).files.some((f) => f.path === 'main.txt'));
+    assert.deepEqual(fork.files.filter((f) => f.oversized).map((f) => f.path), ['large-add', 'large-delete']);
+    assert.deepEqual(fork.files.filter((f) => f.binary).map((f) => f.path), ['binary']);
+    const info = await read('compare-files', { target: merge, mode: 'commit', path: final });
+    assert.equal(info.from, main);
+    assert.match(info.text, /\+committed line 445/);
+    assert.doesNotMatch(info.text, /UNCOMMITTED/);
+    const args = { commit: merge, path: final };
+    const trace = await read('trace-line', { ...args, line: 445 });
+    assert.equal(trace.id, first);
+    assert.equal(trace.path, initial);
+    assert.equal(trace.line, 445);
+    assert.equal((await read('trace-line', { ...args, line: 1 })).id, feature);
+    assert.ok(!JSON.stringify(trace).includes('test@example.invalid'));
+    assert.match((await read('compare-files', { target: trace.id, mode: 'commit', path: trace.path })).text,
+      /\+committed line 445/);
+    const lineage = await read('file-history', args);
+    assert.deepEqual(lineage.rows.filter((r) => r.renamedFrom).map((r) => r.renamedFrom), [middle, initial]);
+    const history = await read('file-history', { commit: merge, path: copy });
+    assert.deepEqual(history.rows.map((r) => r.id), [copied]);
+    assert.equal(history.rows[0].renamedFrom, undefined);
+    if (history.rows[0].copiedFrom) assert.equal(history.rows[0].copiedFrom, final);
+    assert.equal((await read('trace-line', { commit: merge, path: copy, line: 445 })).id, copied);
+    assert.equal(git('rev-parse', 'HEAD'), merge);
+    assert.equal(await readFile(path.join(root, final), 'utf8'), 'UNCOMMITTED\n');
+    await call('publish', { published: false });
+    await assert.rejects(read('compare-files', { target: trace.id, mode: 'commit', path: trace.path }), { status: 404 });
+  },
+);
+
+serviceTest(
   'shallow boundaries, replaced paths, empty files and old snapshots do not fabricate a lineage',
   async (t) => {
     const { git, call, write, commit, root, dir, manager } = await reviewFixture(t);
@@ -1174,4 +1242,29 @@ serviceTest('rebase interrupted between commits resumes only after reopening and
   assert.equal(git('rev-parse', 'HEAD^{tree}'), git('rev-parse', c + '^{tree}'));
   assert.equal(originalRefs(), before);
   assert.equal((await reopen()).operation, null);
+});
+
+serviceTest('recovery lists branch-only movements without mixing remote refs or the current checkout', async (t) => {
+  const { git, call, change, write, commit } = await reviewFixture(t);
+  await write('readme', 'base\n');
+  const before = commit('first');
+  git('branch', '修复/历史');
+  await write('readme', 'next\n');
+  const head = commit('second');
+  git('branch', '-f', '修复/历史', head);
+  git('update-ref', '--create-reflog', 'refs/remotes/mirror/topic', before);
+  assert.ok((await call('recovery-list')).every(row => row.reference === 'HEAD'));
+  const recordScope = 'branches';
+  const list = await call('recovery-list', { recordScope });
+  assert.ok(list.every(row => ['main','修复/历史'].includes(row.reference) && Number.isFinite(Date.parse(row.time))));
+  const { key } = list.find(row => row.reference === '修复/历史' && row.commit === before);
+  await assert.rejects(call('recovery-preview', { key }), { status: 409 });
+  await assert.rejects(call('recovery-list', { recordScope: '--all' }), { status: 400 });
+  const { token } = await call('recovery-preview', { recordScope, key });
+  await change('recovery-branch', { recordScope, key, token, name: 'saved-branch' });
+  assert.equal(git('rev-parse','saved-branch'), before);
+  assert.equal(git('rev-parse','HEAD'), head);
+  assert.equal(git('status','--porcelain'), '');
+  git('branch', '-D', '修复/历史');
+  await assert.rejects(call('recovery-preview', { recordScope, key }), { status: 409 });
 });

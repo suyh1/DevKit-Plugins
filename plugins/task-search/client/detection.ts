@@ -596,17 +596,17 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
   }
   if (/^(?:批量修改\s*git\s*(?:远端(?:仓库|地址)?|地址)|更换\s*origin|gitlab\s*迁移|(?:批量)?(?:修改\s*git\s*远端名称|git\s*远端改名)|git\s+remote\s+(?:set-url|rename)(?:\s+.*)?)$/i.test(text))
     rules.paste('git-remote-batch', '预览多个项目的远端改名或地址修改', text);
-  const gitReview = /^(?:谁最后改了这一行|比较功能分支和主分支|查看分支差异|追溯这行代码|(?:查看|新建|创建|登记)(?:关联|独立)?工作树|(?:变基预演|交互式变基|预演变基|整理本地提交|撤销上次变基)|查看多个仓库状态|多仓状态)$/i.test(text);
+  const gitReview = /^(?:谁最后改了这一行|比较功能分支和主分支|查看分支差异|追溯这行代码|(?:查看|新建|创建|登记)(?:关联|独立)?工作树|(?:变基预演|交互式变基|预演变基|整理本地提交|撤销上次变基)|查看多个仓库状态|多仓状态|查看本地分支记录|恢复本地提交|查看引用日志)$/i.test(text);
   if (gitReview) {
     const mode = text.includes('工作树') ? 'refs' : text.includes('状态') ? 'changes' : 'history';
-    const localTool = text.includes('工作树') ? 'trees' : text.startsWith('撤销') ? 'recovery'
+    const localTool = text.includes('工作树') ? 'trees' : /^(撤销|恢复本地提交|查看本地分支记录|查看引用日志)/.test(text) ? 'recovery'
       : /变基|整理本地提交/.test(text) ? 'plan' : undefined;
-    add({ kind: 'workspace', id: 'git', name: workspaceNames.get('git')!, reason: '打开 Git 仓库审阅', payload: { mode, ...(localTool && { localTool }) } });
+    add({ kind: 'workspace', id: 'git', name: workspaceNames.get('git')!, reason: '打开 Git 仓库审阅', payload: { mode, ...(localTool && { localTool }), ...(text === '查看本地分支记录' && { recordScope: 'branches' }) } });
   }
-  const gitCommand = /^git\s+(status|diff|add|restore|reset|commit|log|show|branch|switch|tag|fetch|pull|push|stash|clone|merge|blame|worktree|cherry-pick|revert|rebase)(?:\s|$)/i.exec(text);
+  const gitCommand = /^git\s+(status|diff|add|restore|reset|commit|log|show|branch|switch|tag|fetch|pull|push|stash|clone|merge|blame|worktree|cherry-pick|revert|rebase|reflog)(?:\s|$)/i.exec(text);
   if (gitCommand || /^(?:diff --git |On branch [^\n]+\r?\n|commit [a-f\d]{40}(?:\s|$))/i.test(text)) {
     const command = gitCommand?.[1].toLowerCase();
-    const gitMode = command === 'stash' ? 'stash' : ['log', 'show', 'blame', 'cherry-pick', 'revert', 'rebase'].includes(command || '') || /^commit /i.test(text) ? 'history'
+    const gitMode = command === 'stash' ? 'stash' : ['log', 'show', 'blame', 'cherry-pick', 'revert', 'rebase', 'reflog'].includes(command || '') || /^commit /i.test(text) ? 'history'
       : ['branch', 'switch', 'tag', 'fetch', 'pull', 'merge', 'worktree'].includes(command || '') ? 'refs' : 'changes';
     const argument=text.replace(/^git\s+\S+\s*/i,'').trim();
     const unquote=(s:string)=>s.replace(/^(["'])(.*)\1$/,'$2');
@@ -626,6 +626,8 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
       mode: gitMode,
       ...(command === 'worktree' && { localTool: 'trees' }),
       ...(command === 'rebase' && { localTool: 'plan' }),
+      ...(command === 'reflog' && { localTool: 'recovery',
+        ...(/^(?:show\s+)?--branches$/.test(argument) && { recordScope: 'branches' }) }),
       ...(command === 'clone' && { clone: argument.startsWith('-') ? '' : unquote(argument) }),
       ...(command === 'push' && { push: true }),
       ...(command === 'merge' && argument && !argument.startsWith('-') && { branch: argument }),

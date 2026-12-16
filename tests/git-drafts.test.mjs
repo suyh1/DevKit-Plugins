@@ -273,6 +273,11 @@ test('history-only visitors can open the last file, trace a line and restore foc
               snapshot: 's',
               commits: [{ id: 'abc', parents: [], date: '2026-01-01', author: 'dev', subject: 'fix' }],
             };
+          if (action === 'compare-files' && v.path === 'old.js') {
+            assert.equal(v.target, 'original');
+            assert.equal(v.mode, 'commit');
+            return { text: '@@ -0,0 +1 @@\n+old version\n' };
+          }
           if (action === 'compare-files')
             return v.path
               ? { from: 'old', target: 'abc', text: '@@ -1 +1 @@\n-before\n+after\n' }
@@ -280,7 +285,7 @@ test('history-only visitors can open the last file, trace a line and restore foc
           if (action === 'trace-line') {
             assert.equal(v.line, 1);
             assert.equal(v.commit, 'abc');
-            return { id: 'abc', line: 1, time: 1, author: 'dev', subject: 'fix', path: 'old.js' };
+            return { id: 'original', line: 1, time: 1, author: 'dev', subject: 'fix', path: 'old.js' };
           }
           assert.fail('unexpected action ' + action);
         },
@@ -301,6 +306,12 @@ test('history-only visitors can open the last file, trace a line and restore foc
   await click(trace);
   await click(trace);
   assert.match(container.textContent, /old\.js/);
+  await click(button(container, '查看来源提交'));
+  assert.equal(window.document.activeElement, button(container, '返回原行'));
+  assert.match(container.querySelector('[aria-label="来源提交"]').textContent, /old version/);
+  await click(button(container, '返回原行'));
+  assert.equal(window.document.activeElement, trace);
+  assert.equal(trace.getAttribute('aria-expanded'), 'true');
   await click(button(container, '标为已看'));
   await click(button(container, '返回文件'));
   assert.equal(window.document.activeElement, file);
@@ -308,7 +319,7 @@ test('history-only visitors can open the last file, trace a line and restore foc
   await click(button(container, '返回提交'));
   assert.equal(window.document.activeElement, commit);
   assert.ok(!container.textContent.includes('本机恢复'));
-  assert.deepEqual(calls, ['list', 'state', 'compare-files', 'compare-files', 'trace-line']);
+  assert.deepEqual(calls, ['list', 'state', 'compare-files', 'compare-files', 'trace-line', 'compare-files']);
 });
 
 test('two conflict blocks can be merged independently and undone without losing intervening text', async (t) => {
@@ -476,6 +487,7 @@ test('history page 201 keeps the snapshot, separates binary counts and waits for
               from: 'previous',
               files: [
                 { path: 'large.txt', status: 'M', before: 'a', after: 'b', added: 1, removed: 2 },
+                { path: 'huge.txt', oversized: true, status: 'A', added: 2, removed: 0 },
                 { path: 'binary.bin', binary: true, status: 'A' },
               ],
             };
@@ -492,6 +504,7 @@ test('history page 201 keeps the snapshot, separates binary counts and waits for
   const commit = container.querySelector('.git-commit-row');
   assert.match(commit.textContent, /fix 200/);
   await click(commit);
+  assert.match(container.textContent, /未读 3 · 二进制 1 · 超限文件 1 · 已截断预览 0/);
   await click(container.querySelector('.git-delta-row'));
   assert.equal(button('标为已看').disabled, true);
   await act(async () =>
@@ -503,7 +516,7 @@ test('history page 201 keeps the snapshot, separates binary counts and waits for
   );
   assert.equal(button('标为已看').disabled, true);
   assert.equal(container.querySelectorAll('.git-line-button').length, 2);
-  assert.match(container.textContent, /未读 2 · 二进制 1 · 已发现超限 1/);
+  assert.match(container.textContent, /未读 3 · 二进制 1 · 超限文件 1 · 已截断预览 1/);
   await click(button('返回文件'));
   await click(button('返回提交'));
   assert.equal(window.document.activeElement, commit);
@@ -763,7 +776,7 @@ async function privateTools(t, localTool, extra = {}) {
           if (action === 'list') return [{ id: 'one', name: 'private', published: false }];
           if (action === 'state') return { ...host.state, operation: host.operation };
           if (action === 'worktrees') return [{ folder: '/repo', current: true, branch: 'current' }];
-          if (action === 'recovery-list') return [];
+          if (action === 'recovery-list' && !(action in host.responses)) return [];
           if (action in host.responses) return host.responses[action](payload);
           assert.fail('unexpected: ' + action);
         },
@@ -917,4 +930,27 @@ test('rebase recovery binds undo, continue and abort requests to the reviewed re
   host.approved = true;
   await click('结束变基记录');
   assert.equal(host.calls.filter(c => c.action === 'rebase-abort').at(-1).payload.index, 'closed');
+});
+
+test('local recovery keeps the selected reference scope and returns focus to the first and last entries', async (t) => {
+  const { container, click, host } = await privateTools(t, 'recovery', {
+    'rebase-undo-plan': () => ({}),
+    'recovery-list': ({ recordScope }) => Array.from({ length: 100 }, (_, i) => ({
+      key: String(i), commit: 'b'.repeat(40), time: '2026-03-10T10:10:00Z',
+      reference: recordScope === 'branches' ? '修复/' + i : 'HEAD', description: 'commit ' + i,
+    })),
+    'recovery-preview': () => ({ token: 'checked', diff: '', head: 'a', commit: 'b' }),
+  });
+  await click('本地分支');
+  const rows = container.querySelectorAll('.git-local .git-delta-row');
+  assert.equal(rows.length, 100);
+  assert.ok(rows[99].textContent.includes('修复/99'));
+  for (const i of [0, 99]) {
+    await click(rows[i]);
+    const { payload } = host.calls.filter(call => call.action === 'recovery-preview').at(-1);
+    assert.equal(payload.recordScope, 'branches');
+    assert.equal(payload.key, String(i));
+    await click('返回操作记录');
+    assert.equal(container.ownerDocument.activeElement, rows[i]);
+  }
 });
