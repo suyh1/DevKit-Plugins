@@ -256,6 +256,7 @@
   border-radius: 7px;
   min-height: 30px;
 }
+/* Scroll only the result rows. The footer owns its space below them, even inside a padded workspace. */
 .grb .grb-footer {
   flex: none;
   padding: 9px 14px;
@@ -432,7 +433,6 @@
 .grb-steps ol{flex:1;margin:0;padding:0;list-style:none;justify-content:flex-start}
 .grb-steps li{font-size:12px;color:var(--muted);padding:5px 8px;border-radius:6px}
 .grb-steps li[aria-current=step]{color:var(--accent);background:var(--tint);font-weight:600}
-.grb .grb-footer{position:sticky;bottom:0;z-index:2;background:var(--surface)}
 @container(max-width:490px){.grb-steps ol{flex-basis:100%;gap:3px}.grb-steps li{padding:4px}}
 
 .grb .grb-setup select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
