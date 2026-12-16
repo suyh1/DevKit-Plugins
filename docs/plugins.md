@@ -162,7 +162,7 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-archive` · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)
 
-#### Offline Screenshot OCR · v1.0.0
+#### Offline Screenshot OCR · v1.1.0
 
 Drop, paste or select an image for automatic offline OCR in English and Simplified Chinese. Select a region, review the text alongside the original, then copy or save it.
 
@@ -170,7 +170,7 @@ Drop, paste or select an image for automatic offline OCR in English and Simplifi
 - **Input** Local text or file
 - **Result** Reviewable results
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/screenshot-ocr-1.0.0.devkit-plugin)
+- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/screenshot-ocr-1.1.0.devkit-plugin)
 
 #### SVG optimizer · v1.4.0
 
@@ -760,7 +760,7 @@ Show the open tab count in the status menu.
 
 ### Interaction
 
-#### Offline smart search · v1.5.0
+#### Offline smart search · v1.5.1
 
 Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 
@@ -768,7 +768,7 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
 - **Result** Suggested tools or shared actions
 - **Compatibility** Plugin API 2 · All desktop platforms
-- `devkit plugin install task-search` · [task-search-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/task-search-1.5.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/task-search-1.5.1.devkit-plugin)
 
 #### Advanced terminal · v1.4.0
 

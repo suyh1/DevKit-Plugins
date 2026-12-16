@@ -25,9 +25,9 @@
     "release": "plugins-20261217-f067d3ad98c5"
   },
   "task-search": {
-    "version": "1.5.0",
-    "sha256": "13ba5c72bd3c9cfdb6f663b53c3aa4dc99373cc0c31f37471abc5fd6f6771d57",
-    "release": "plugins-20261217-f067d3ad98c5"
+    "version": "1.5.1",
+    "sha256": "161d68aa590c757123eaec03eb119d88f7bfd13356f4689216ed0af1cc2d3d9a",
+    "release": "plugins-20261217-a28f86759ae5"
   },
   "code-format": {
     "version": "1.4.0",
@@ -325,9 +325,9 @@
     "release": "plugins-20261217-f067d3ad98c5"
   },
   "screenshot-ocr": {
-    "version": "1.0.0",
-    "sha256": "ac734b37ebd8bef296a8704d4ffb25a7b8c61f36fc70ff77b79528ae70e762ec",
-    "release": "plugins-20261217-f067d3ad98c5"
+    "version": "1.1.0",
+    "sha256": "1739ef57ee9f84387061e2067cbe7a2f8867982f847432dac052016c5a3fa26d",
+    "release": "plugins-20261217-a28f86759ae5"
   },
   "table-cluster": {
     "version": "1.0.0",
