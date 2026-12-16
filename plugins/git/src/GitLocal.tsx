@@ -1,3 +1,4 @@
+import Worktrees from './GitWorktrees';
 import { useRef, useState, useEffect } from 'react';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useGitRead, type GitMutation, type GitState } from './git-api';
@@ -5,9 +6,15 @@ import { DiffText } from './GitReview';
 
 export type LocalProps = { id: string; generation: number; busy: boolean; mutate: GitMutation };
 type RecordItem = { key: string; commit: string; time: string; description: string };
-type Tree = { folder: string; branch: string; locked: boolean; missing: boolean; current: boolean };
 type Candidate = { id: string; parent: string; subject: string };
-type Reorder = { branch: string; base: string; rows: Candidate[] };
+type Reorder = {
+  branch: string;
+  head: string;
+  base: string;
+  rows: Candidate[];
+  token?: string;
+  blocked?: string;
+};
 
 export function ApplyCommit({ id, source, generation, busy, mutate }: LocalProps & { source: string }) {
   const [kind, choose] = useState('');
@@ -56,7 +63,9 @@ export function ApplyCommit({ id, source, generation, busy, mutate }: LocalProps
                     title: verb + '此提交？',
                     context: data.branch,
                     detail:
-                      '将在 ' + data.branch + ' 上新增一次提交，保留原历史，不推送。若发生冲突，可继续或中止。',
+                      '将在 ' +
+                      data.branch +
+                      ' 上新增一次提交，保留原历史，不推送。若发生冲突，可继续或中止。',
                     confirm: verb + '提交',
                   })
                 ) {
@@ -94,7 +103,54 @@ export function OperationBanner({
   const confirm = useConfirmation();
   const task = state.operation;
   if (!task) return null;
-  if (!editable || task.kind === 'external') return <p role="status">本机有未完成的 Git 操作，请在主机核对。</p>;
+  if (!editable || task.kind === 'external')
+    return <p role="status">本机有未完成的 Git 操作，请在主机核对。</p>;
+  if (task.kind === 'rebase') {
+    const stopLabel = task.closeOnly ? '结束变基记录' : '中止变基';
+    const resume = async (stop: boolean) => {
+      const verb = stop ? stopLabel : '继续变基';
+      if (
+        await confirm({
+          title: verb + '？',
+          context: task.branch,
+          confirm: verb,
+          detail: task.closeOnly
+            ? '再次核对原分支、提交和本机文件后，仅结束本次记录。保留恢复引用，不更改仓库。'
+            : stop
+            ? '中止本次重放并核对原分支。遇到额外修改将停止，不覆盖文件。'
+            : '将按已确认顺序继续重放。请先核对冲突处理结果和暂存区。',
+        })
+      )
+        await mutate(stop ? 'rebase-abort' : 'rebase-continue', { index: task.index }, verb + '完成');
+    };
+    return (
+      <section className="git-merge-progress git-replay-progress">
+        <div>
+          <strong>
+            {task.closeOnly ? '待核对原分支' : '正在整理'} {task.branch} · 第 {task.step} / {task.total} 条
+          </strong>
+          <small>
+            {task.closeOnly ? '上次中断在' : '当前版本是 ' + task.branch + ' 已重放的结果。合入版本是'}{' '}
+            {task.source.slice(0, 10)} · {task.subject}。
+          </small>
+          <small role="status">{task.reason}</small>
+        </div>
+        <button className="secondary-button" onClick={review}>
+          查看改动
+        </button>
+        <button
+          className="run-button"
+          disabled={busy || !task.canContinue}
+          onClick={() => void resume(false)}
+        >
+          继续变基
+        </button>
+        <button className="text-button" disabled={busy || !task.canAbort} onClick={() => void resume(true)}>
+          {stopLabel}
+        </button>
+      </section>
+    );
+  }
   const name = task.kind === 'revert' ? '反做' : '挑选';
   const conflicts = state.files.filter((f) => f.conflict).length;
   return (
@@ -103,7 +159,9 @@ export function OperationBanner({
         <strong>
           正在{name} {task.source.slice(0, 8)} 到 {state.branch}
         </strong>
-        <small>{conflicts ? '剩余 ' + conflicts + ' 个冲突文件' : '请核对已暂存的改动。结果为空时可中止。'}</small>
+        <small>
+          {conflicts ? '剩余 ' + conflicts + ' 个冲突文件' : '请核对已暂存的改动。结果为空时可中止。'}
+        </small>
       </div>
       <button className="secondary-button" onClick={review}>
         查看改动
@@ -222,7 +280,9 @@ function Recovery({ id, generation, busy, mutate }: LocalProps) {
                         confirm: '新建恢复分支',
                       })
                     ) {
-                      if (await mutate('recovery-branch', { key, token: result.token, name }, '已新建恢复分支'))
+                      if (
+                        await mutate('recovery-branch', { key, token: result.token, name }, '已新建恢复分支')
+                      )
                         select('');
                     }
                   }}
@@ -238,40 +298,55 @@ function Recovery({ id, generation, busy, mutate }: LocalProps) {
     </>
   );
 }
-function Worktrees({ id, generation }: { id: string; generation: number }) {
-  const { data, error } = useGitRead<Tree[]>(false, 'worktrees', { id }, true, generation);
-  return (
-    <>
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : !data ? (
-        <p>读取工作树…</p>
-      ) : (
-        <>
-          <p>工作树共享仓库引用。此处只列出占用状态，可通过“登记仓库”加入已有目录。</p>
-          <div className="git-rows">
-            {data.map((tree) => (
-              <p key={tree.folder}>
-                <b>{tree.branch}</b> · {tree.current ? '当前工作树' : '已占用'} {tree.locked ? ' · 已锁定' : ''}
-                {tree.missing ? ' · 目录可能缺失' : ''}
-                <br />
-                {tree.folder}
-              </p>
-            ))}
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-function Rearrange({ plan }: { plan: Reorder }) {
+function Rearrange({ plan, busy, mutate }: { plan: Reorder } & LocalProps) {
+  const confirm = useConfirmation();
+  const [ack, acknowledge] = useState(false);
   const [rows, update] = useState(plan.rows),
     [merged, set] = useState<string[]>([]);
   function move(i: number, delta: number) {
+    acknowledge(false);
     const next = [...rows];
     [next[i], next[i + delta]] = [next[i + delta], next[i]];
     update(next);
     set(merged.filter((x) => x !== next[0].id));
+    requestAnimationFrame(() =>
+      document.activeElement?.closest('.git-reorder')?.scrollIntoView?.({ block: 'nearest' }),
+    );
+  }
+  const changed = !!merged.length || rows.some((row, i) => row.id !== plan.rows[i].id);
+  const allowed = !busy && !plan.blocked && !!plan.token && changed && ack;
+  async function execute() {
+    if (!allowed) return;
+    if (
+      !(await confirm({
+        title: '在本机重写这段提交历史？',
+        context: plan.branch,
+        confirm: '执行变基',
+        detail:
+          '从 ' +
+          plan.base.slice(0, 12) +
+          ' 到 ' +
+          plan.head.slice(0, 12) +
+          '，由 ' +
+          rows.length +
+          ' 条整理为 ' +
+          (rows.length - merged.length) +
+          ' 条。将先保存可恢复的原尖端。重放可能产生冲突，不会推送。',
+      }))
+    )
+      return;
+    acknowledge(false);
+    await mutate(
+      'rebase-execute',
+      {
+        token: plan.token,
+        count: rows.length,
+        order: rows.map((row) => row.id),
+        merged,
+        privateConfirmed: true,
+      },
+      '已执行变基，请核对分支状态',
+    );
   }
   return (
     <>
@@ -319,7 +394,10 @@ function Rearrange({ plan }: { plan: Reorder }) {
                   type="checkbox"
                   disabled={!i}
                   checked={merged.includes(r.id)}
-                  onChange={(e) => set(e.target.checked ? [...merged, r.id] : merged.filter((x) => x !== r.id))}
+                  onChange={(e) => {
+                    acknowledge(false);
+                    set(e.target.checked ? [...merged, r.id] : merged.filter((x) => x !== r.id));
+                  }}
                 />
                 并入前一条
               </label>
@@ -327,10 +405,38 @@ function Rearrange({ plan }: { plan: Reorder }) {
           </div>
         ))}
       </div>
+      {plan.blocked || !plan.token || !plan.head ? (
+        <p role="status">仅预演。{plan.blocked || '本机尚未完成写入能力验证。'}</p>
+      ) : (
+        <section className="git-replay-guard">
+          <p>
+            受影响分支　{plan.branch}　原尖端 <code>{plan.head}</code>　基准 <code>{plan.base}</code>
+          </p>
+          <small>
+            开始前将保留恢复引用。提交标识会变化。并入的内容沿用前一条说明，顺序变化可能引发冲突。执行后可在「本机恢复」中核对撤销条件。
+          </small>
+          <label>
+            <input
+              type="checkbox"
+              checked={ack}
+              disabled={busy || !changed}
+              onChange={(e) => acknowledge(e.target.checked)}
+            />
+            我已核对顺序，确认这些提交从未发布或与他人共享。
+          </label>
+          <div className="git-actions">
+            <button className="run-button" disabled={!allowed} onClick={() => void execute()}>
+              执行变基
+            </button>
+            {!changed && <small>先调整提交次序或并入前一条。</small>}
+          </div>
+        </section>
+      )}
     </>
   );
 }
-function RebasePreview({ id, generation }: { id: string; generation: number }) {
+function RebasePreview(props: LocalProps) {
+  const { id, generation } = props;
   const [count, choose] = useState(3);
   const { data, error, loading } = useGitRead<Reorder>(false, 'rebase-plan', { id, count }, true, generation);
   return (
@@ -343,19 +449,98 @@ function RebasePreview({ id, generation }: { id: string; generation: number }) {
           ))}
         </select>
       </label>
-      <p>仅预演，不改写历史。本机跟踪引用无法证明从未发布，实际重放也可能遇到冲突。</p>
+      <p>调整顺序只会更新预演，不会修改历史。无法确认提交从未共享时，请勿执行。</p>
       {error ? (
         <p role="alert">{error}</p>
       ) : loading || !data ? (
         <p>正在核对提交范围…</p>
       ) : (
-        <Rearrange key={data.rows.at(-1)?.id + '-' + count} plan={data} />
+        <Rearrange key={data.rows.at(-1)?.id + '-' + count} plan={data} {...props} />
       )}
     </>
   );
 }
-export function LocalTools(props: LocalProps) {
-  const [tool, choose] = useState('');
+function UndoReplay({ id, generation, busy, mutate }: LocalProps) {
+  const [show, set] = useState(false);
+  const confirm = useConfirmation();
+  const [ack, check] = useState(false);
+  const { data, error, loading } = useGitRead<{
+    branch: string;
+    head: string;
+    original: string;
+    token: string;
+    blocked?: string;
+  }>(false, 'rebase-undo-plan', { id }, show, generation);
+  return (
+    <div>
+      <button
+        className="text-button"
+        disabled={busy}
+        aria-expanded={show}
+        onClick={() => {
+          set(!show);
+          check(false);
+        }}
+      >
+        {show ? '收起撤销预览' : '预览撤销上次变基'}
+      </button>
+      {show &&
+        (error ? (
+          <p role="alert">{error}</p>
+        ) : loading || !data ? (
+          <p>核对恢复引用…</p>
+        ) : (
+          <section className="git-replay-guard">
+            <b>
+              {data.branch}　当前版本 {data.head} → 恢复至 {data.original}
+            </b>
+            {data.blocked ? (
+              <p role="status">{data.blocked}</p>
+            ) : (
+              <>
+                <label>
+                  <input type="checkbox" checked={ack} onChange={(e) => check(e.target.checked)} />
+                  变基后的提交从未共享，我已核对恢复范围。
+                </label>
+                <button
+                  className="secondary-button"
+                  disabled={busy || !data.token || !ack}
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: '撤销上次变基？',
+                        context: data.branch,
+                        confirm: '撤销变基',
+                        detail:
+                          '当前分支将移回 ' +
+                          data.original +
+                          '。仅在没有其他修改且恢复记录仍有效时执行。不会推送。',
+                      })
+                    ) {
+                      check(false);
+                      if (
+                        await mutate(
+                          'rebase-undo',
+                          { token: data.token, privateConfirmed: true },
+                          '已撤销变基',
+                        )
+                      )
+                        set(false);
+                    }
+                  }}
+                >
+                  撤销变基
+                </button>
+              </>
+            )}
+          </section>
+        ))}
+    </div>
+  );
+}
+
+export function LocalTools(props: LocalProps & { state: GitState; initial?: string }) {
+  const [tool, choose] = useState(props.initial || '');
   return (
     <section className="git-local">
       <div className="git-actions">
@@ -370,7 +555,12 @@ export function LocalTools(props: LocalProps) {
           </button>
         ))}
       </div>
-      {tool === 'recovery' && <Recovery {...props} />}
+      {tool === 'recovery' && (
+        <>
+          <UndoReplay {...props} key={props.generation} />
+          <Recovery {...props} />
+        </>
+      )}
       {tool === 'trees' && <Worktrees {...props} />}
       {tool === 'plan' && <RebasePreview {...props} />}
     </section>

@@ -685,6 +685,7 @@ function References({
 
 function RepositoryView({
   repo,
+  keepCurrent,
   drafts,
   setDrafts,
   onModeChange,
@@ -700,6 +701,7 @@ function RepositoryView({
   report,
 }: {
   repo: Repository;
+  keepCurrent: () => void;
   drafts: Drafts;
   setDrafts: React.Dispatch<React.SetStateAction<Drafts>>;
   onModeChange: (mode: GitMode) => void;
@@ -716,7 +718,7 @@ function RepositoryView({
 }) {
   const [pushOpen, setPushOpen] = useState(!!seed?.push);
   const { data: state, error, loading } = useGitRead<GitState>(portal, 'state', { id: repo.id }, true, generation);
-  const mutate: GitMutation = async (action, payload, notice) => {
+  const mutate: GitMutation = async (action, payload, notice, onError) => {
     if (!state || busy || loading) return false;
     setBusy(true);
     report('');
@@ -728,9 +730,11 @@ function RepositoryView({
       });
       if (action === 'undo-commit' && result.message !== undefined)
         updateDraft({ message: result.message, amend: undefined });
+      if (action === 'worktree-create' || action === 'worktree-register') keepCurrent();
       report(result.notice || notice);
       return true;
     } catch (failure) {
+      onError?.((failure as Error).message);
       report((failure as Error).message, true);
       return false;
     } finally {
@@ -882,7 +886,7 @@ function RepositoryView({
         !state.operation &&
         !state.mergeHead &&
         (mode === 'history' || mode === 'refs') && (
-          <LocalTools id={repo.id} generation={generation} busy={busy || loading} mutate={mutate} />
+          <LocalTools id={repo.id} state={state} initial={seed?.localTool} generation={generation} busy={busy || loading} mutate={mutate} />
         )}
       {state.mergeHead && (
         <MergeProgress
@@ -1051,7 +1055,7 @@ function SessionWorkspace({
             confirm: title,
             detail:
               action === 'remove'
-                ? '从工作台移除此项登记，磁盘上的文件会保留。'
+                ? '只撤销当前工作台登记，磁盘目录、文件和 Git 工作树关联都会保留。'
                 : publishing
                   ? '访客将按此仓库的访问权限查看内容。开放工作区也会公开未提交改动和贮藏。'
                   : '此仓库将从共享网页撤下。',
@@ -1236,6 +1240,7 @@ function SessionWorkspace({
             <RepositoryView
               key={JSON.stringify([repo.id, request.id, repo.access, portal ? remoteAccess()?.visitor : ''])}
               repo={repo}
+              keepCurrent={() => setSelected(repo.id)}
               drafts={drafts}
               setDrafts={setDrafts}
               seed={request.value}

@@ -1,3 +1,4 @@
+import './git-worktrees.check.mjs';
 import { fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

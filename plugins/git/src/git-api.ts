@@ -5,7 +5,18 @@ import { remoteRequest } from 'devkit:v1/remote';
 export type GitMode = 'changes' | 'history' | 'refs' | 'stash';
 export type RepoLevel = 'none' | 'history' | 'worktree' | 'edit' | 'sync' | 'collaborate';
 export type RepoPolicy = { default: RepoLevel; visitors: { name: string; level: RepoLevel }[] };
-export type GitSeed = { mode: GitMode; consume?: () => void; clone?: string; branch?: string; path?: string; staged?: boolean; compose?: boolean; amend?: boolean; push?: boolean };
+export type GitSeed = {
+  localTool?: 'trees' | 'plan' | 'recovery';
+  mode: GitMode;
+  consume?: () => void;
+  clone?: string;
+  branch?: string;
+  path?: string;
+  staged?: boolean;
+  compose?: boolean;
+  amend?: boolean;
+  push?: boolean;
+};
 export type Repository = {
   id: string;
   name: string;
@@ -15,14 +26,43 @@ export type Repository = {
   access?: { worktree: boolean; edit: boolean; sync: boolean };
 };
 export type Change = { path: string; index: string; work: string; conflict?: boolean };
-export type Commit = { id: string; parents: string[]; author: string; date: string; subject: string; refs: string };
-export type Reference = { kind: 'heads' | 'remotes' | 'tags'; name: string; hash: string; upstream?: string; peeled?: string };
+export type Commit = {
+  id: string;
+  parents: string[];
+  author: string;
+  date: string;
+  subject: string;
+  refs: string;
+};
+export type Reference = {
+  kind: 'heads' | 'remotes' | 'tags';
+  name: string;
+  hash: string;
+  upstream?: string;
+  peeled?: string;
+};
 export type GitState = {
   branch: string;
   head: string;
   worktree: boolean;
   mergeHead: string;
-  operation?: {kind:'cherry-pick'|'revert';source:string;index:string}|{kind:'external'}|null;
+  operation?:
+    | { kind: 'cherry-pick' | 'revert'; source: string; index: string }
+    | {
+        kind: 'rebase';
+        branch: string;
+        source: string;
+        subject: string;
+        index: string;
+        step: number;
+        total: number;
+        canContinue: boolean;
+        canAbort: boolean;
+        closeOnly?: boolean;
+        reason?: string;
+      }
+    | { kind: 'external' }
+    | null;
   snapshot: string;
   upstream: string;
   tracked?: boolean;
@@ -36,7 +76,12 @@ export type GitState = {
   references: Reference[];
   remotes: string[];
 };
-export type GitMutation = (action: string, payload: Record<string, unknown>, notice: string) => Promise<boolean>;
+export type GitMutation = (
+  action: string,
+  payload: Record<string, unknown>,
+  notice: string,
+  onError?: (message: string) => void,
+) => Promise<boolean>;
 export const gitRequest = <T>(portal: boolean, action: string, value?: unknown, signal?: AbortSignal) =>
   portal ? remoteRequest<T>('git', action, value, signal) : opsRequest<T>('git', action, value);
 

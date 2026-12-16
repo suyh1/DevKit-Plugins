@@ -1,3 +1,5 @@
+import { ensureReplayClosed, replayState } from './git-replay.mjs';
+import { worktreeSession } from './git-worktrees.mjs';
 import {
   checkPrivate,
   commonDirectory,
@@ -27,7 +29,9 @@ import { atomicFile } from 'devkit:service';
 import { configGroup } from 'devkit:service';
 
 const syncActions = new Set(['fetch', 'pull', 'push']);
+const treeWrites = ['worktree-create', 'worktree-register'];
 const editActions = new Set([
+  ...treeWrites,
   ...localWrites,
   'merge',
   'merge-abort',
@@ -48,6 +52,7 @@ const editActions = new Set([
 ]);
 export const gitReads = new Set([
   ...localReads,
+  'worktree-plan',
   'list',
   'line-preview',
   'summary',
@@ -101,7 +106,8 @@ function accessFor(repo, actor) {
   };
 }
 async function rootOf(directory) {
-  if (typeof directory !== 'string' || !path.isAbsolute(directory)) fail(400, '请选择主机上的 Git 工作目录。');
+  if (typeof directory !== 'string' || !path.isAbsolute(directory))
+    fail(400, '请选择主机上的 Git 工作目录。');
   const root = (await git(directory, ['rev-parse', '--show-toplevel'])).replace(/\r?\n$/, '');
   return realpath(root);
 }
@@ -232,7 +238,12 @@ async function perform(root, action, value, current, authorize, worktree) {
     const [parents, subject, message] = (
       await git(root, ['log', '-1', '--format=%P%x00%s%x00%B', current.head, '--'])
     ).split('\0');
-    return { id: current.head, parents: parents.split(' ').filter(Boolean), subject, message: message.trimEnd() };
+    return {
+      id: current.head,
+      parents: parents.split(' ').filter(Boolean),
+      subject,
+      message: message.trimEnd(),
+    };
   }
   if (action === 'history') return history(root, current.head, value);
   if (action === 'compare') return compareCommits(root, current.head, value);
@@ -245,7 +256,8 @@ async function perform(root, action, value, current, authorize, worktree) {
       },
     );
   }
-  if (!gitReads.has(action) && value.revision !== current.revision) fail(409, '仓库已变化，请刷新后重新核对。');
+  if (!gitReads.has(action) && value.revision !== current.revision)
+    fail(409, '仓库已变化，请刷新后重新核对。');
   if (action === 'stash-save') {
     if (!current.head || !current.files.length || current.files.some((f) => f.conflict))
       fail(409, '贮藏需要已有提交和无冲突的本地改动。');
@@ -264,7 +276,9 @@ async function perform(root, action, value, current, authorize, worktree) {
     );
     if (!entry) fail(404, '找不到该贮藏记录，请刷新。');
     if (action === 'stash-show')
-      return run(['stash', 'show', '--include-untracked', '--patch', ...patches, entry.id], { preview: true });
+      return run(['stash', 'show', '--include-untracked', '--patch', ...patches, entry.id], {
+        preview: true,
+      });
     if (action === 'stash-drop') return run(['stash', 'drop', entry.ref]);
     if (current.files.length) fail(409, '请先提交或贮藏当前改动，再应用贮藏。');
     if (action === 'stash-pop') return run(['stash', 'pop', '--index', entry.ref]);
@@ -277,8 +291,11 @@ async function perform(root, action, value, current, authorize, worktree) {
     if (value.revision !== current.revision) fail(409, '文件列表已变化，请刷新后重选。');
     return applyFiles(root, current.files, action, value.files, authorize, value.token);
   }
-  if (['line-preview', 'patch', 'review', 'stage', 'unstage', 'discard', 'conflict', 'resolve'].includes(action)) {
-    const staged = action === 'unstage' || (['line-preview', 'patch', 'review'].includes(action) && value.staged);
+  if (
+    ['line-preview', 'patch', 'review', 'stage', 'unstage', 'discard', 'conflict', 'resolve'].includes(action)
+  ) {
+    const staged =
+      action === 'unstage' || (['line-preview', 'patch', 'review'].includes(action) && value.staged);
     const file = current.files.find(
       (f) => f.path === value.path && (f.conflict || (staged ? f.index : f.work) !== '.'),
     );
@@ -354,7 +371,8 @@ async function perform(root, action, value, current, authorize, worktree) {
     await git(root, ['check-ref-format', (action === 'tag' ? 'refs/tags/' : 'refs/heads/') + name]);
     if (action === 'switch' && !(await refs(root)).some((r) => r.kind === 'heads' && r.name === name))
       fail(404, '本地分支不存在。');
-    if (action === 'switch' && current.files.length) fail(409, '请先提交或在主机收起工作区改动，再切换分支。');
+    if (action === 'switch' && current.files.length)
+      fail(409, '请先提交或在主机收起工作区改动，再切换分支。');
     return run([action === 'create-branch' ? 'branch' : action, '--', name]);
   }
   const remote = value.remote;
@@ -394,7 +412,8 @@ async function perform(root, action, value, current, authorize, worktree) {
   )
     .split('\n')[0]
     .split('\0');
-  if (remote !== tracking[0] || !tracking[1]?.startsWith('refs/heads/')) fail(409, '请选择当前上游所在的远端。');
+  if (remote !== tracking[0] || !tracking[1]?.startsWith('refs/heads/'))
+    fail(409, '请选择当前上游所在的远端。');
   if (current.files.length) fail(409, '快进拉取需要干净的工作区。');
   return run(
     [
@@ -414,6 +433,8 @@ async function perform(root, action, value, current, authorize, worktree) {
 
 export async function createGitWorkspace(directory) {
   const filename = path.join(await configGroup(directory, 'sharing'), 'git-repositories.json');
+  const journalFor = (id) =>
+    filename + '.operation-' + createHash('sha256').update(id).digest('hex') + '.json';
   let repositories = await readFile(filename, 'utf8')
     .then(JSON.parse)
     .catch((error) => {
@@ -434,6 +455,7 @@ export async function createGitWorkspace(directory) {
   )
     throw new Error('Git 仓库登记文件无效。');
   let busy = false;
+  const worktree = worktreeSession();
   const writing = new Set(),
     locked = new Set();
   for (const repo of repositories) if (repo.policy) policyFor(repo.policy);
@@ -449,7 +471,15 @@ export async function createGitWorkspace(directory) {
     async request(
       action,
       value = {},
-      { portal = false, edit = !portal, sync = !portal, visitor = '', authorize = () => {} } = {},
+      {
+        portal = false,
+        edit = !portal,
+        sync = !portal,
+        worktreeParent,
+        worktreeOwner,
+        visitor = '',
+        authorize = () => {},
+      } = {},
     ) {
       const actor = { portal, edit, sync, visitor };
       authorize();
@@ -479,6 +509,9 @@ export async function createGitWorkspace(directory) {
           } else {
             if (!repositories.some((r) => r.id === value.id)) fail(404, '仓库未登记。');
             if (action === 'publish' && typeof value.published !== 'boolean') fail(400, '发布状态无效。');
+            // Suspended replays are private and resume through this registration ID.
+            if (action === 'remove' || (action === 'publish' && value.published))
+              await ensureReplayClosed(journalFor(value.id));
             next =
               action === 'remove'
                 ? repositories.filter((r) => r.id !== value.id)
@@ -499,7 +532,9 @@ export async function createGitWorkspace(directory) {
       }
       const repo = repositories.find((r) => r.id === value.id && accessFor(r, actor).visible);
       if (!repo) fail(404, '找不到可访问的仓库。');
-      const local = localReads.includes(action) || localWrites.includes(action);
+      const treeWrite = treeWrites.includes(action);
+      const treeAction = treeWrite || action === 'worktree-plan';
+      const local = treeAction || localReads.includes(action) || localWrites.includes(action);
       if (portal && local) fail(403, '此操作仅在主机开放。');
       const rights = accessFor(repo, actor);
       if (!rights.worktree && !publicReads.has(action)) fail(403, '此仓库仅授权查看提交历史。');
@@ -507,7 +542,9 @@ export async function createGitWorkspace(directory) {
       if (mutation) {
         if (!editActions.has(action) && !syncActions.has(action)) fail(404, 'Git 操作不存在。');
         if (syncActions.has(action) ? !rights.sync : !rights.edit) fail(403, '未获此 Git 操作权限。');
-        if (busy || writing.has(repo.id)) fail(409, '另一个仓库操作正在进行，请稍后刷新。');
+        if (busy || writing.has(repo.id) || (treeWrite && writing.size))
+          fail(409, '另一个仓库操作正在进行，请稍后刷新。');
+        if (treeWrite) busy = true;
         writing.add(repo.id);
       }
       let held;
@@ -525,7 +562,8 @@ export async function createGitWorkspace(directory) {
           fail(404, '仓库已撤下。');
       };
       try {
-        if (path.relative(repo.root, await rootOf(repo.root)) !== '') fail(409, '仓库位置已改变，请重新登记。');
+        if (path.relative(repo.root, await rootOf(repo.root)) !== '')
+          fail(409, '仓库位置已改变，请重新登记。');
         if (mutation) {
           const common = await commonDirectory(repo.root);
           if (locked.has(common)) fail(409, '关联工作树已有写操作，请稍后重试。');
@@ -539,11 +577,13 @@ export async function createGitWorkspace(directory) {
             ? await status(repo.root, action === 'summary')
             : {
                 branch:
-                  (await git(repo.root, ['symbolic-ref', '-q', '--short', 'HEAD'], { allowOne: true }))?.trim() ||
-                  '(detached)',
+                  (
+                    await git(repo.root, ['symbolic-ref', '-q', '--short', 'HEAD'], { allowOne: true })
+                  )?.trim() || '(detached)',
                 head:
-                  (await git(repo.root, ['rev-parse', '-q', '--verify', 'HEAD'], { allowOne: true }))?.trim() ||
-                  '',
+                  (
+                    await git(repo.root, ['rev-parse', '-q', '--verify', 'HEAD'], { allowOne: true })
+                  )?.trim() || '',
                 revision: '',
                 files: [],
                 mergeHead: '',
@@ -551,10 +591,29 @@ export async function createGitWorkspace(directory) {
                 ahead: 0,
                 behind: 0,
               };
-        const journal = filename + '.operation-' + createHash('sha256').update(repo.id).digest('hex') + '.json';
-        if (current.operation && current.operation.kind !== 'external') {
+        const journal = journalFor(repo.id);
+        if (rights.worktree && action !== 'summary' && !historyOnly) {
+          await replayState(
+            repo.root,
+            current,
+            journal,
+            () =>
+              !portal &&
+              !repo.published &&
+              checkPrivate(repo, repositories).then(
+                () => true,
+                () => false,
+              ),
+          );
+        }
+        if (current.operation && !['external', 'rebase'].includes(current.operation.kind)) {
           const tracked = !portal && !repo.published && (await matchingOperation(current, journal));
-          const allowed = tracked && (await checkPrivate(repo, repositories).then(() => true, () => false));
+          const allowed =
+            tracked &&
+            (await checkPrivate(repo, repositories).then(
+              () => true,
+              () => false,
+            ));
           if (!allowed) current.operation = { kind: 'external' };
         }
         if (mutation && value.revision !== current.revision) fail(409, '仓库已变化，请刷新后重新核对。');
@@ -564,13 +623,46 @@ export async function createGitWorkspace(directory) {
           !(
             current.operation.kind !== 'external' &&
             !portal &&
-            ['apply-continue', 'apply-abort', 'resolve', 'stage', 'unstage'].includes(action)
+            (current.operation.kind === 'rebase'
+              ? ['rebase-continue', 'rebase-abort', 'resolve', 'stage', 'unstage']
+              : ['apply-continue', 'apply-abort', 'resolve', 'stage', 'unstage']
+            ).includes(action)
           )
         )
           fail(409, '本机有未完成的 Git 操作，请先核对当前工作树。');
-        const result = local
-          ? await localAction(repo.root, current, action, value, verify, journal)
-          : await perform(repo.root, action, value, current, verify, rights.worktree);
+        const result = treeAction
+          ? await worktree({
+              action,
+              repo,
+              current,
+              repositories,
+              value,
+              parent: worktreeParent,
+              owner: worktreeOwner,
+              verify,
+              register: async (root, check) => {
+                const next = [
+                  ...repositories,
+                  {
+                    id: randomUUID(),
+                    root,
+                    name: path.basename(root),
+                    published: false,
+                    policy: { default: 'history', visitors: [] },
+                  },
+                ];
+                await atomicFile(filename, JSON.stringify(next, null, 2), 0o600, {
+                  async beforeReplace() {
+                    verify();
+                    await check();
+                  },
+                });
+                repositories = next;
+              },
+            })
+          : local
+            ? await localAction(repo.root, current, action, value, verify, journal)
+            : await perform(repo.root, action, value, current, verify, rights.worktree);
         if (local) await checkPrivate(repo, repositories);
         if (portal && action === 'state' && result.operation) result.operation = { kind: 'external' };
         verify();
@@ -586,7 +678,9 @@ export async function createGitWorkspace(directory) {
         if (error.gitFailure && /non-fast-forward|fetch first|rejected.*behind/i.test(error.message))
           fail(409, '远端分支已推进，请获取更新、比较并整合后重试。');
         if (portal && error.gitFailure) {
-          if (/authentication failed|permission denied|publickey|could not read username/i.test(error.message))
+          if (
+            /authentication failed|permission denied|publickey|could not read username/i.test(error.message)
+          )
             fail(400, '远端未接受当前凭据，请让主机核对该仓库的访问权限。');
           if (/resolve host|unable to access|connection refused|no route to host/i.test(error.message))
             fail(400, 'Git 无法连接远端，请让主机核对地址和网络。');
@@ -596,6 +690,7 @@ export async function createGitWorkspace(directory) {
         }
         throw error;
       } finally {
+        if (treeWrite) busy = false;
         if (mutation) writing.delete(repo.id);
         if (held) locked.delete(held);
       }

@@ -359,3 +359,26 @@
  .git-hero .git-numbers div:first-child:not(:only-child){display:none}
  .git-workspace .git-hero .git-numbers {max-width:42%}
 }
+
+.git-trees,.git-tree-preview,.git-tree-form,.git-tree-form label,.git-replay-guard{display:grid;min-width:0;gap:8px}
+.git-trees,.git-tree-preview,.git-replay-guard{margin-top:10px}
+.git-tree-preview,.git-replay-guard{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
+.git-tree-form{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));align-items:end}
+.git-tree-form :is(select,input,button){min-width:0;width:100%;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.git-tree-form :is(select,input){padding:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px}
+.git-trees code{white-space:normal;overflow-wrap:anywhere;user-select:text}
+.git-trees .git-rows{max-height:min(37vh,380px)}
+.git-trees .git-rows>div{padding:8px 0;border-top:1px solid var(--line)}
+.git-local [role=alert]{color:var(--danger);overflow-wrap:anywhere}
+.git-local .git-rows .git-reorder:focus-within{background:var(--tint)}
+.git-local .git-rows .git-reorder{scroll-margin-block:12px}
+.git-merge-progress>div{min-width:0;overflow-wrap:anywhere}
+
+.git-replay-progress>div{flex:1 1 310px}
+.git-replay-guard>label{display:flex;gap:7px;align-items:start}
+.git-replay-guard>label>input{flex:none}
+.git-replay-guard code{user-select:text}
+
+.git-tree-form select::picker-icon{flex:none}
+.git-tree-form select selectedcontent{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.git-trees details>summary{cursor:pointer;color:var(--accent)}

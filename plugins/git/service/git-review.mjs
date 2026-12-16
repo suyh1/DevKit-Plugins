@@ -1,6 +1,6 @@
 import {parseLines,prepareLines} from './git-lines.mjs';
 import path from 'node:path';
-import { lstat, readFile, realpath } from 'node:fs/promises';
+import { lstat, readFile, readlink, realpath } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { git, patches, fail } from './git-command.mjs';
@@ -18,6 +18,31 @@ async function targetInfo(root, file) {
     return null;
   });
   return { target, info };
+}
+
+// Combined diffs can report only "Binary files differ" for unmerged paths.
+// Hash the working bytes too; an external binary editor can preserve size and
+// timestamp. Links are compared by their stored target, never dereferenced.
+export async function conflictContents(root, stages) {
+  const files = new Set();
+  for (const line of stages.split('\0')) {
+    const entry = /^\d+ [a-f0-9]+ [123]\t/.exec(line);
+    if (entry) files.add(line.slice(entry[0].length));
+  }
+  if (!files.size) return '';
+  const contents = createHash('sha256');
+  for (const file of files) {
+    if (file.includes('\ufffd')) fail(409, '冲突路径无法核对，请在原工作树检查。');
+    const { target, info } = await targetInfo(root, file);
+    const item = createHash('sha256').update(JSON.stringify([file, info?.mode]));
+    if (info?.isFile()) {
+      for await (const bytes of createReadStream(target)) item.update(bytes);
+    } else if (info?.isSymbolicLink()) {
+      item.update(await readlink(target, { encoding: 'buffer' }));
+    }
+    contents.update(item.digest());
+  }
+  return contents.digest('hex');
 }
 
 async function patchBytes(root, file, staged) {
@@ -194,7 +219,8 @@ export async function conflictView(root, file) {
     if (!raw.includes(0) && Buffer.from(raw.toString('utf8')).equals(raw)) merged = raw.toString('utf8');
   }
   const [base,ours, theirs] = await Promise.all([side('1'),side('2'), side('3')]);
-  return { base,ours, theirs, merged, token: digest(JSON.stringify([stages, merged, info?.mtimeMs, info?.size])) };
+  const content = merged === null ? await conflictContents(root, stages) : merged;
+  return { base,ours, theirs, merged, token: digest(JSON.stringify([stages, content, info?.mtimeMs, info?.size])) };
 }
 export async function resolveConflict(root, file, value, authorize) {
   const preview = await conflictView(root, file);

@@ -59,7 +59,10 @@ async function git(t, portal) {
   const write = (message) =>
     act(async () => {
       const input = find('#git-message');
-      Object.getOwnPropertyDescriptor(view.window.HTMLTextAreaElement.prototype, 'value').set.call(input, message);
+      Object.getOwnPropertyDescriptor(view.window.HTMLTextAreaElement.prototype, 'value').set.call(
+        input,
+        message,
+      );
       input.dispatchEvent(new view.window.Event('input', { bubbles: true }));
     });
   const select = (repo) =>
@@ -252,7 +255,12 @@ test('history-only visitors can open the last file, trace a line and restore foc
           calls.push(action);
           if (action === 'list')
             return [
-              { name: 'app', id: '1', published: true, access: { worktree: false, edit: false, sync: false } },
+              {
+                name: 'app',
+                id: '1',
+                published: true,
+                access: { worktree: false, edit: false, sync: false },
+              },
             ];
           if (action === 'state')
             return {
@@ -434,7 +442,12 @@ test('history page 201 keeps the snapshot, separates binary counts and waits for
         remoteRequest: async (_, action, v) => {
           if (action === 'list')
             return [
-              { id: 'one', name: 'app', published: true, access: { worktree: false, edit: false, sync: false } },
+              {
+                id: 'one',
+                name: 'app',
+                published: true,
+                access: { worktree: false, edit: false, sync: false },
+              },
             ];
           if (action === 'state')
             return {
@@ -482,7 +495,11 @@ test('history page 201 keeps the snapshot, separates binary counts and waits for
   await click(container.querySelector('.git-delta-row'));
   assert.equal(button('标为已看').disabled, true);
   await act(async () =>
-    finish({ text: '@@ -1 +1 @@\n-before\n+after\n… 差异较大，仅显示前段。', truncated: true, from: 'previous' }),
+    finish({
+      text: '@@ -1 +1 @@\n-before\n+after\n… 差异较大，仅显示前段。',
+      truncated: true,
+      from: 'previous',
+    }),
   );
   assert.equal(button('标为已看').disabled, true);
   assert.equal(container.querySelectorAll('.git-line-button').length, 2);
@@ -539,7 +556,9 @@ test('read-only rebase keyboard preview can reorder and fold without dispatching
   assert.match(container.textContent, /预计 2 次提交/);
   second.focus();
   await act(async () =>
-    second.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true })),
+    second.dispatchEvent(
+      new window.KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }),
+    ),
   );
   assert.equal(rows()[0], second);
   assert.equal(second.querySelector('input').checked, false);
@@ -579,7 +598,12 @@ test('portal conflict drafts are memory-only, scoped to a login, removed on revo
         remoteRequest: async (_, action) => {
           if (action === 'list')
             return [
-              { id: 'one', name: 'app', published: true, access: { edit: allowed, worktree: true, sync: false } },
+              {
+                id: 'one',
+                name: 'app',
+                published: true,
+                access: { edit: allowed, worktree: true, sync: false },
+              },
             ];
           if (action === 'state')
             return {
@@ -700,4 +724,197 @@ test('an unknown upstream stays unknown, the context links to repository selecti
   assert.match(container.textContent, /领先 未知/);
   assert.match(container.textContent, /落后 未知/);
   assert.equal(container.querySelector('.git-push'), null);
+});
+
+async function privateTools(t, localTool, extra = {}) {
+  const host = {
+    approved: false,
+    calls: [],
+    operation: undefined,
+    responses: extra,
+    state: {
+      head: 'c',
+      revision: 'r',
+      branch: 'current',
+      worktree: true,
+      files: [],
+      commits: [],
+      remotes: [],
+      references: [
+        { kind: 'heads', name: 'current' },
+        { kind: 'heads', name: 'topic' },
+      ],
+    },
+  };
+  const { container, window } = await mountWorkspace(
+    t,
+    'git',
+    {
+      edit: true,
+      portal: false,
+      seed: { mode: 'history', localTool },
+    },
+    {
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/Confirmation': { useConfirmation: () => async () => host.approved },
+      'devkit:v1/operations': {
+        opsRequest: async (_, action, payload) => {
+          host.calls.push({ action, payload });
+          if (action === 'list') return [{ id: 'one', name: 'private', published: false }];
+          if (action === 'state') return { ...host.state, operation: host.operation };
+          if (action === 'worktrees') return [{ folder: '/repo', current: true, branch: 'current' }];
+          if (action === 'recovery-list') return [];
+          if (action in host.responses) return host.responses[action](payload);
+          assert.fail('unexpected: ' + action);
+        },
+      },
+    },
+  );
+  const find = (selector) => container.querySelector(selector);
+  const button = (text) => [...container.querySelectorAll('button')].find((b) => b.textContent === text);
+  const click = (target) =>
+    act(async () => {
+      const b = typeof target === 'string' ? button(target) : target;
+      assert.ok(b, 'missing ' + target);
+      b.click();
+    });
+  const input = (field, value) =>
+    act(async () => {
+      const type = field.tagName === 'SELECT' ? window.HTMLSelectElement : window.HTMLInputElement;
+      Object.getOwnPropertyDescriptor(type.prototype, 'value').set.call(field, value);
+      field.dispatchEvent(
+        new window.Event(field.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }),
+      );
+    });
+  return { host, container, find, button, click, input };
+}
+
+test('worktree picker cancellation, platform gate, confirmation and registration retry preserve the target', async (t) => {
+  const preview = { target: '/example/工作树', branch: 'topic', token: 'native', enabled: false, tip: 'a' };
+  let response = null;
+  const writes = [];
+  const { host, container, find, button, click, input } = await privateTools(t, 'trees', {
+    'worktree-plan': () => response,
+    'worktree-create': (p) => {
+      writes.push(p);
+      throw new Error('登记失败');
+    },
+    'worktree-register': (p) => {
+      writes.push(p);
+      return {};
+    },
+  });
+  await input(container.querySelectorAll('.git-tree-form select')[1], 'topic');
+  await input(find('.git-tree-form input'), '工作树');
+  await click('选择父目录并预览');
+  assert.equal(find('.git-tree-preview'), null);
+  response = preview;
+  await click('选择父目录并预览');
+  assert.equal(button('创建并登记工作树'), undefined);
+  await click('取消预览');
+  response = { ...preview, enabled: true };
+  await click('选择父目录并预览');
+  assert.equal(find('.git-tree-preview code').textContent, preview.target);
+  await click('创建并登记工作树');
+  assert.deepEqual(writes, []);
+  host.approved = true;
+  await click('创建并登记工作树');
+  assert.match(container.textContent, /登记失败/);
+  await click('补登记工作树');
+  assert.deepEqual(writes, Array(2).fill({ id: 'one', revision: 'r', token: 'native' }));
+  assert.match(container.textContent, /已登记 .*工作树/);
+});
+
+test('rebase preview requires a fresh order, privacy acknowledgement and explicit confirmation', async (t) => {
+  const { host, find, button, click } = await privateTools(t, 'plan', {
+    'rebase-plan': () => ({
+      token: 'bound',
+      base: 'root',
+      head: 'c',
+      branch: 'current',
+      rows: ['a', 'b', 'c'].map((id) => ({ id, subject: id })),
+    }),
+    'rebase-execute': () => ({}),
+  });
+  assert.equal(button('执行变基').disabled, true);
+  await click('下移');
+  await click(find('.git-replay-guard input'));
+  assert.equal(button('执行变基').disabled, false);
+  await click('执行变基');
+  assert.equal(
+    host.calls.some((c) => c.action === 'rebase-execute'),
+    false,
+  );
+  await click(find('.git-reorder:last-child input'));
+  assert.equal(button('执行变基').disabled, true);
+  host.approved = true;
+  await click(find('.git-replay-guard input'));
+  await click('执行变基');
+  assert.deepEqual(host.calls.find((c) => c.action === 'rebase-execute').payload, {
+    id: 'one',
+    revision: 'r',
+    token: 'bound',
+    count: 3,
+    order: ['b', 'a', 'c'],
+    merged: ['c'],
+    privateConfirmed: true,
+  });
+});
+
+test('rebase recovery binds undo, continue and abort requests to the reviewed revision', async (t) => {
+  const { host, container, find, button, click } = await privateTools(t, 'recovery', {
+    'rebase-undo-plan': () => ({ branch: 'topic', head: 'after', original: 'before', token: 'undo' }),
+    'rebase-undo': () => ({}),
+    'rebase-continue': () => ({}),
+    'rebase-abort': () => ({}),
+  });
+  await click('预览撤销上次变基');
+  assert.equal(button('撤销变基').disabled, true);
+  await click(find('.git-replay-guard input'));
+  host.approved = true;
+  await click('撤销变基');
+  assert.deepEqual(host.calls.find((c) => c.action === 'rebase-undo').payload, {
+    id: 'one',
+    revision: 'r',
+    token: 'undo',
+    privateConfirmed: true,
+  });
+  host.operation = {
+    kind: 'rebase',
+    source: 'abcd',
+    subject: '修正说明',
+    branch: 'topic',
+    step: 2,
+    total: 3,
+    canContinue: false,
+    canAbort: true,
+    index: 'first',
+  };
+  await click(find('[aria-label="刷新仓库"]'));
+  assert.match(container.textContent, /修正说明/);
+  assert.equal(button('继续变基').disabled, true);
+  await click('中止变基');
+  host.operation = { ...host.operation, canContinue: true, canAbort: false, index: 'second' };
+  await click(find('[aria-label="刷新仓库"]'));
+  assert.equal(button('中止变基').disabled, true);
+  await click('继续变基');
+  for (const [action, index] of [
+    ['rebase-abort', 'first'],
+    ['rebase-continue', 'second'],
+  ])
+    assert.deepEqual(host.calls.find((c) => c.action === action).payload, {
+      id: 'one',
+      revision: 'r',
+      index,
+    });
+  host.operation = { ...host.operation, canContinue: false, canAbort: true, closeOnly: true, index: 'closed' };
+  await click(find('[aria-label="刷新仓库"]'));
+  assert.equal(button('继续变基').disabled, true);
+  assert.match(container.textContent, /待核对原分支/);
+  host.approved = false;
+  await click('结束变基记录');
+  assert.equal(host.calls.filter(c => c.action === 'rebase-abort').length, 1);
+  host.approved = true;
+  await click('结束变基记录');
+  assert.equal(host.calls.filter(c => c.action === 'rebase-abort').at(-1).payload.index, 'closed');
 });

@@ -571,7 +571,8 @@ serviceTest(
     const clean = git('show-ref');
     assert.equal((await plan()).base, first);
     assert.equal(git('show-ref'), clean);
-    await assert.rejects(call('rebase-execute', { count: 2 }), { status: 404 });
+    await assert.rejects(change('rebase-execute', { count: 2 }), { status: 409 });
+    assert.equal(git('show-ref'), clean);
     git('config', 'init.defaultBranch', 'topic');
     await assert.rejects(plan(), { status: 409 });
     git('config', 'init.defaultBranch', 'main');
@@ -882,4 +883,295 @@ serviceTest('lost reply after a completed local apply is recovered by refreshing
   assert.deepEqual(refreshed.files, []);
   await assert.rejects(reopened.request('apply-commit', { id, ...request }), { status: 409 });
   assert.deepEqual(await reopened.request('state', { id }), refreshed);
+});
+
+async function replayFixture(t, dependent = false) {
+  const fixture = await reviewFixture(t);
+  const { git, write, commit, call, change, id, dir } = fixture;
+  git('config', '--local', 'core.hooksPath', '.git/fixture-hooks');
+  git('config', '--local', 'rebase.updateRefs', 'true');
+  git('config', '--local', 'init.defaultBranch', 'main');
+  await write('note.txt', 'zero\n');
+  const base = commit('start');
+  git('branch', 'other');
+  git('tag', 'baseline');
+  git('switch', '-c', 'private-topic');
+  await write(dependent ? 'note.txt' : 'a.txt', 'first\n');
+  const a = commit('A');
+  await write(dependent ? 'note.txt' : 'b.txt', 'second\n');
+  const b = commit('B');
+  await write('c.txt', 'third\n');
+  const c = commit('C');
+  const plan = await call('rebase-plan', { count: 3 });
+  assert.equal(plan.blocked, '');
+  const request = {
+    token: plan.token, count: 3, order: dependent ? [b, a, c] : [c, a, b],
+    merged: [], privateConfirmed: true,
+  };
+  const execute = (override = {}) => change('rebase-execute', { ...request, ...override });
+  const originalRefs = () => git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads/main', 'refs/heads/other', 'refs/tags');
+  const backup = () => git('for-each-ref', '--format=%(objectname)', 'refs/devkit/recovery').split('\n');
+  const reopen = async () => (await createGitWorkspace(dir)).request('state', { id });
+  const step = (op, state) => call('rebase-' + op, { index: state.operation.index, revision: state.revision });
+  return { ...fixture, base, a, b, c, request, execute, originalRefs, backup, reopen, step };
+}
+
+serviceTest('rebase reorders a private range, preserves other refs and guards undo', async t => {
+  const { git, execute, originalRefs, backup, call, change, write, c } = await replayFixture(t);
+  const before = originalRefs();
+  await execute();
+  const tip = git('rev-parse', 'HEAD');
+  assert.equal(git('log', '--reverse', '--format=%s', 'main..HEAD'), 'C\nA\nB');
+  assert.equal(git('rev-parse', 'HEAD^{tree}'), git('rev-parse', c + '^{tree}'));
+  assert.deepEqual(backup(), [c]);
+  assert.equal(git('branch', '--show-current'), 'private-topic');
+  assert.equal(originalRefs(), before);
+  const undo = await call('rebase-undo-plan');
+  assert.equal(undo.original, c);
+  assert.equal(undo.head, tip);
+  const request = { token: undo.token, privateConfirmed: true };
+  await assert.rejects(change('rebase-undo', { ...request, token: 'old' }), { status: 409 });
+  await write('c.txt', 'external\n');
+  await assert.rejects(change('rebase-undo', request), { status: 409 });
+  assert.equal(git('rev-parse', 'HEAD'), tip);
+  await write('c.txt', 'third\n');
+  await change('rebase-undo', request);
+  assert.equal(git('rev-parse', 'HEAD'), c);
+  assert.deepEqual(backup().sort(), [c, tip].sort());
+  assert.equal(originalRefs(), before);
+  await assert.rejects(change('rebase-undo', request), { status: 409 });
+});
+
+serviceTest('rebase folds into the previous message and rejects untrusted or stale plans', async t => {
+  const { git, execute, call, a, b, c } = await replayFixture(t);
+  const refs = git('show-ref');
+  await assert.rejects(execute({ privateConfirmed: false }), { status: 409 });
+  await assert.rejects(execute({ order: [a, a, b] }), { status: 400 });
+  await assert.rejects(execute({ merged: [c] }), { status: 400 });
+  await assert.rejects(execute({ editor: 'invalid' }), { status: 400 });
+  await assert.rejects(call('rebase-execute', {}, { portal: true, edit: true }), { status: 404 });
+  await call('publish', { published: true });
+  await assert.rejects(call('rebase-execute', {}, { portal: true, edit: true }), { status: 403 });
+  await assert.rejects(execute(), { status: 403 });
+  await call('publish', { published: false });
+  git('switch', 'other');
+  await assert.rejects(execute(), { status: 409 });
+  git('switch', 'private-topic');
+  git('remote', 'add', 'origin', 'https://example.invalid/private');
+  assert.match((await call('rebase-plan', { count: 3 })).blocked, /远端/);
+  await assert.rejects(execute(), { status: 409 });
+  git('remote', 'remove', 'origin');
+  assert.equal(git('show-ref'), refs);
+  await execute({ order: [a, b, c], merged: [b] });
+  assert.equal(git('log', '--reverse', '--format=%s', 'main..HEAD'), 'A\nC');
+  assert.equal(git('rev-parse', 'HEAD^{tree}'), git('rev-parse', c + '^{tree}'));
+});
+
+serviceTest('rebase conflict survives reopen; abort keeps external edits and restores the correct original tip', async t => {
+  const { git, write, root, execute, reopen, step, c, b, originalRefs } = await replayFixture(t, true);
+  const before = originalRefs();
+  const result = await execute();
+  assert.match(result.notice, /暂停/);
+  const pending = await reopen();
+  assert.equal(pending.operation.kind, 'rebase');
+  assert.equal(pending.operation.source, b);
+  assert.equal(pending.operation.branch, 'private-topic');
+  assert.equal(pending.operation.canAbort, true);
+  assert.equal(pending.operation.canContinue, false);
+  const markers = git('show', ':2:note.txt');
+  assert.equal(markers, 'zero');
+  assert.equal(git('show', ':3:note.txt'), 'second');
+  const conflict = await readFile(path.join(root, 'note.txt'), 'utf8');
+  await write('note.txt', 'external\n');
+  await assert.rejects(step('abort', pending), { status: 409 });
+  assert.equal((await reopen()).operation.canAbort, false);
+  assert.equal(await readFile(path.join(root, 'note.txt'), 'utf8'), 'external\n');
+  await write('note.txt', conflict);
+  await step('abort', await reopen());
+  assert.equal(git('branch', '--show-current'), 'private-topic');
+  assert.equal(git('rev-parse', 'HEAD'), c);
+  assert.equal(git('status', '--porcelain'), '');
+  assert.equal(originalRefs(), before);
+  assert.equal((await reopen()).operation, null);
+});
+
+serviceTest('rebase continues reviewed conflicts after restart and verifies the final tree', async t => {
+  const { git, execute, reopen, step, call, change, originalRefs, c } = await replayFixture(t, true);
+  const before = originalRefs();
+  await execute();
+  for (const [subject, text] of [['B', 'intermediate\n'], ['A', 'second\n']]) {
+    const pending = await reopen();
+    assert.equal(pending.operation.subject, subject);
+    const { token } = await call('conflict', { path: 'note.txt' });
+    await change('resolve', { path: 'note.txt', side: 'manual', token, text });
+    await assert.rejects(step('continue', pending), { status: 409 });
+    const resolved = await reopen();
+    assert.equal(resolved.operation.canContinue, true);
+    await step('continue', resolved);
+  }
+  assert.equal(git('branch', '--show-current'), 'private-topic');
+  assert.equal(git('log', '--reverse', '--format=%s', 'main..HEAD'), 'B\nA\nC');
+  assert.equal(git('rev-parse', 'HEAD^{tree}'), git('rev-parse', c + '^{tree}'));
+  assert.equal(originalRefs(), before);
+  assert.equal((await reopen()).operation, null);
+});
+
+serviceTest('rebase keeps the registration private and allows abort after an empty resolution', async t => {
+  const { git, call, change, execute, reopen, step, c, dir, id } = await replayFixture(t, true);
+  await execute();
+  const fresh = await createGitWorkspace(dir);
+  await assert.rejects(fresh.request('publish', { id, published: true }), /变基尚未结束/);
+  await assert.rejects(fresh.request('remove', { id }), /变基尚未结束/);
+  assert.equal((await fresh.request('list'))[0].published, false);
+  const { token } = await call('conflict', { path: 'note.txt' });
+  await change('resolve', { path: 'note.txt', side: 'manual', token, text: 'zero\n' });
+  const state = await reopen();
+  assert.equal(state.operation.canContinue, false);
+  assert.equal(state.operation.canAbort, true);
+  assert.match(state.operation.reason, /没有新的改动/);
+  await step('abort', state);
+  assert.equal(git('branch', '--show-current'), 'private-topic');
+  assert.equal(git('rev-parse', 'HEAD'), c);
+  assert.equal(git('status', '--porcelain'), '');
+  assert.equal((await reopen()).operation, null);
+  assert.equal((await call('publish', { published: true }))[0].published, true);
+  assert.deepEqual(await call('remove'), []);
+});
+
+serviceTest('rebase blocks masked index entries even when the status appears clean', async t => {
+  const { git, call, execute, write, c } = await replayFixture(t);
+  const refs = git('show-ref');
+  for (const flag of ['assume-unchanged', 'skip-worktree']) {
+    git('update-index', '--' + flag, 'a.txt');
+    await write('a.txt', 'local only\n');
+    assert.equal(git('status', '--porcelain'), '');
+    assert.match((await call('rebase-plan', { count: 3 })).blocked, /跳过检查/);
+    await assert.rejects(execute(), { status: 409 });
+    assert.equal(git('rev-parse', 'HEAD'), c);
+    assert.equal(git('show-ref'), refs);
+    await write('a.txt', 'first\n');
+    git('update-index', '--no-' + flag, 'a.txt');
+  }
+});
+
+serviceTest('rebase and revert abort protect external edits to binary conflict files', async t => {
+  const { root, git, write, call, change, commit } = await reviewFixture(t);
+  const file = 'marker 二进制.bin';
+  const binary = async n => {
+    await write(file, Buffer.of(0, 1, n));
+    return commit('binary ' + n);
+  };
+  await binary(0);
+  git('switch', '-c', 'private-topic');
+  const a = await binary(1), b = await binary(2);
+  await write('extra.txt', 'independent\n');
+  const c = commit('extra');
+  for (const replay of [true, false]) {
+    if (replay) {
+      const { token } = await call('rebase-plan', { count: 3 });
+      await change('rebase-execute', { count: 3, order: [b, a, c], merged: [], token, privateConfirmed: true });
+    } else {
+      const pick = { kind: 'revert', source: a };
+      const { token } = await call('apply-commit-plan', pick);
+      await change('apply-commit', { ...pick, token });
+    }
+    const abort = async () => replay
+      ? change('rebase-abort', { index: (await call('state')).operation.index })
+      : change('apply-abort');
+    const location = path.join(root, file);
+    const expected = await readFile(location);
+    const edit = Buffer.of(0, 1, 99);
+    assert.equal(expected.length, edit.length);
+    assert.equal((await call('state')).operation.kind, replay ? 'rebase' : 'revert');
+    await write(file, edit);
+    if (replay) assert.equal((await call('state')).operation.canAbort, false);
+    await assert.rejects(abort(), { status: 409 });
+    assert.deepEqual(await readFile(location), edit);
+    await write(file, expected);
+    await abort();
+    assert.equal(git('rev-parse', 'HEAD'), c);
+    assert.equal(git('status', '--porcelain'), '');
+  }
+});
+
+serviceTest('rebase closes only a verified externally restored second conflict with explicit confirmation', async t => {
+  const { git, call, change, execute, reopen, step, write, c, backup } = await replayFixture(t, true);
+  await execute();
+  const { token } = await call('conflict', { path: 'note.txt' });
+  await change('resolve', { path: 'note.txt', side: 'manual', token, text: 'intermediate\n' });
+  await step('continue', await reopen());
+  assert.equal((await reopen()).operation.step, 2);
+  git('rebase', '--abort');
+  git('switch', 'private-topic');
+  const original = git('show-ref');
+  const restored = await reopen();
+  assert.equal(restored.operation.closeOnly, true);
+  assert.equal(restored.operation.canContinue, false);
+  await assert.rejects(step('continue', restored), { status: 409 });
+  await write('note.txt', 'changed\n');
+  assert.equal((await reopen()).operation.kind, 'external');
+  await assert.rejects(step('abort', restored), { status: 409 });
+  await write('note.txt', 'second\n');
+  git('branch', 'external', 'main');
+  assert.equal((await reopen()).operation.kind, 'external');
+  git('branch', '-d', 'external');
+  const again = await reopen();
+  assert.equal(again.operation.closeOnly, true);
+  await step('abort', again);
+  assert.equal((await reopen()).operation, null);
+  assert.equal(git('show-ref'), original);
+  assert.deepEqual(backup(), [c]);
+  assert.equal(git('rev-parse', 'HEAD'), c);
+  assert.equal(git('status', '--porcelain'), '');
+});
+
+serviceTest('rebase interrupted during fold protects its staged changes and permits a checked abort', async t => {
+  const { git, call, request, a, b, c, reopen, step, originalRefs } = await replayFixture(t);
+  const before = originalRefs();
+  const revision = (await call('state')).revision;
+  const lost = new Error('test interruption at amend');
+  await assert.rejects(call('rebase-execute', { ...request, order: [a, b, c], merged: [b], revision }, {
+    authorize() {
+      if (git('diff', '--cached', '--name-only') === 'b.txt') throw lost;
+    },
+  }), error => error === lost);
+  assert.equal(git('rev-parse', 'private-topic'), c);
+  assert.equal(git('show', ':b.txt'), 'second');
+  const state = await reopen();
+  assert.equal(state.operation.kind, 'rebase');
+  assert.equal(state.operation.canAbort, true);
+  await step('abort', state);
+  assert.equal(git('branch', '--show-current'), 'private-topic');
+  assert.equal(git('rev-parse', 'HEAD'), c);
+  assert.equal(git('status', '--porcelain'), '');
+  assert.equal(originalRefs(), before);
+  assert.equal((await reopen()).operation, null);
+});
+
+serviceTest('rebase interrupted between commits resumes only after reopening and rechecking refs', async t => {
+  const { git, request, call, reopen, step, c, id, dir, originalRefs } = await replayFixture(t);
+  const before = originalRefs();
+  const revision = (await call('state')).revision;
+  const lost = Object.assign(new Error('test disconnect after replay of C'), { code: 'ECONNRESET' });
+  await assert.rejects(call('rebase-execute', { ...request, revision }, {
+    authorize() {
+      if (git('rev-parse', '--abbrev-ref', 'HEAD') === 'HEAD' && git('show', '-s', '--format=%s') === 'C')
+        throw lost;
+    },
+  }), error => error === lost);
+  const pending = await reopen();
+  assert.equal(pending.operation.kind, 'rebase');
+  assert.equal(pending.operation.step, 2);
+  assert.equal(pending.operation.canContinue, true);
+  assert.equal(git('rev-parse', 'private-topic'), c);
+  git('branch', 'outside', 'main');
+  assert.equal((await reopen()).operation.kind, 'external');
+  await assert.rejects(step('continue', pending), { status: 409 });
+  git('branch', '-d', 'outside');
+  const resumed = await createGitWorkspace(dir);
+  await resumed.request('rebase-continue', { id, revision: pending.revision, index: pending.operation.index });
+  assert.equal(git('log', '--reverse', '--format=%s', 'main..HEAD'), 'C\nA\nB');
+  assert.equal(git('rev-parse', 'HEAD^{tree}'), git('rev-parse', c + '^{tree}'));
+  assert.equal(originalRefs(), before);
+  assert.equal((await reopen()).operation, null);
 });

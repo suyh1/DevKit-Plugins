@@ -394,6 +394,13 @@ describe('推荐顺序和打开方式', () => {
     expect(detectTools('{"ok":true}').map(s=>s.id)).not.toContain('monitor');
     for (const [text,mode] of [['谁最后改了这一行','history'],['比较功能分支和主分支','history'],['查看关联工作树','refs'],['git worktree list','refs']])
       expect(detectTools(text)[0]).toMatchObject({id:'git',payload:{mode}});
+    for (const text of ['创建独立工作树', '新建工作树', 'git worktree add ../never-run topic', 'git worktree list'])
+      expect(detectTools(text)[0]).toMatchObject({ id:'git', payload: { mode: 'refs', localTool: 'trees' } });
+    for (const text of ['变基预演', '交互式变基', '整理本地提交', 'git rebase -i HEAD~3'])
+      expect(detectTools(text)[0]).toMatchObject({ id:'git', payload: { mode: 'history', localTool: 'plan' } });
+    expect(detectTools('撤销上次变基')[0]).toMatchObject({id:'git',payload:{ mode: 'history', localTool:'recovery' }});
+    expect(detectTools('git worktree add ../never-run topic')[0].payload).toEqual({ mode: 'refs', localTool: 'trees' });
+    expect(detectTools('git rebase --exec echo')[0].payload).toEqual({ mode: 'history', localTool: 'plan' });
     expect(detectTools('git blame -- src/util.ts')[0]).toMatchObject({id:'git',payload:{mode:'history',path:'src/util.ts'}});
     expect(detectTools('git remote rename source mirror')[0]).toMatchObject({id:'git-remote-batch'});
   });

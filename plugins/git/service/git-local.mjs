@@ -4,9 +4,11 @@ import path from 'node:path';
 import { atomicFile } from 'devkit:service';
 import { git, fail, patches } from './git-command.mjs';
 import { visibleCommit } from './git-operations.mjs';
+import { guardedPlan, replay } from './git-replay.mjs';
+import { conflictContents } from './git-review.mjs';
 
-export const localReads = ['recovery-list', 'recovery-preview', 'apply-commit-plan', 'worktrees', 'rebase-plan'];
-export const localWrites = ['recovery-branch', 'apply-commit', 'apply-continue', 'apply-abort'];
+export const localReads = ['recovery-list', 'recovery-preview', 'apply-commit-plan', 'worktrees', 'rebase-plan', 'rebase-undo-plan'];
+export const localWrites = ['recovery-branch', 'apply-commit', 'apply-continue', 'apply-abort', 'rebase-execute', 'rebase-continue', 'rebase-abort', 'rebase-undo'];
 const stamp = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
 export async function commonDirectory(root) {
@@ -149,7 +151,8 @@ async function fingerprint(root) {
     { bytes: true },
   );
   const other = await git(root, ['ls-files', '--others', '--exclude-standard', '-z']);
-  return createHash('sha256').update(entries).update(unstaged).update(other).digest('hex');
+  return createHash('sha256').update(entries).update(unstaged).update(other)
+    .update(await conflictContents(root, entries)).digest('hex');
 }
 export async function matchingOperation(current, journal) {
   const saved = await readFile(journal, 'utf8')
@@ -293,6 +296,12 @@ async function rebasePlan(root, current, { count }) {
 export async function localAction(root, current, action, value, authorize, journal) {
   if (action.startsWith('recovery-')) return restore(root, current, action, value, authorize);
   if (action === 'worktrees') return worktrees(root);
-  if (action === 'rebase-plan') return rebasePlan(root, current, value);
+  if (action.startsWith('rebase-')) {
+    const plan = ['rebase-plan', 'rebase-execute'].includes(action)
+      ? await guardedPlan(root, current, await rebasePlan(root, current, value))
+      : undefined;
+    if (action === 'rebase-plan') return plan;
+    return replay(root, current, action, value, authorize, journal, plan);
+  }
   return apply(root, current, action, value, authorize, journal);
 }
