@@ -1,3 +1,4 @@
+import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Download, Play, Plus, Radio, RefreshCw, Settings, Search, ShieldAlert, Square, Star, Trash2, Workflow } from 'lucide-react';
@@ -143,12 +144,15 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
   const [notice, setNotice] = useState('');
   const directory = useDirectoryDetail('抓包记录');
   const resetDirectory = directory.reset;
+  const [paused,pause]=useState(false);
+  const [sideBySide,pin]=useState(false);
+  const reviewing=directory.split?.['data-detail-open']===true;
   const confirm = useConfirmation();
 
   const applyState = useCallback((next: ProxyState) => {
     revision.current++;
     if (next.proxyId !== proxyId.current) {
-      setFilter('');
+      pause(false);setFilter('');
       setStatusGroup('');
       setSelectedId('');
       setEditingRule(null);
@@ -175,7 +179,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
   }, [active, load]);
 
   useEffect(() => {
-    if (!active || !state?.proxyId || !state.running || loading || busy || managing || editingRule) return;
+    if (!active || paused || reviewing || !state?.proxyId || !state.running || loading || busy || managing || editingRule) return;
     let cancelled = false;
     let timer = window.setTimeout(poll, 2500);
     async function poll() {
@@ -183,7 +187,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
       if (!cancelled) timer = window.setTimeout(poll, 2500);
     }
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [active, state?.proxyId, state?.running, loading, busy, managing, editingRule, load]);
+  }, [active,paused,reviewing, state?.proxyId, state?.running, loading, busy, managing, editingRule, load]);
 
   const currentProxyId = state?.proxyId;
   const captures = state?.captures ?? [];
@@ -196,7 +200,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
   useEffect(() => {
     if (firstCapture && !selectedId && tab !== 'rules') setSelectedId(firstCapture);
   }, [firstCapture, selectedId, tab]);
-  const detailId = tab === 'rules' ? undefined : selectedRow?.id;
+  const detailId = tab === 'rules'||directory.split?.['data-detail-open']===false ? undefined : selectedRow?.id;
   const currentDetail = detail?.proxyId === currentProxyId && detail?.id === detailId ? detail : null;
 
   useEffect(() => {
@@ -304,7 +308,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
   const selected = currentDetail && 'entry' in currentDetail ? currentDetail.entry : undefined;
 
   return (
-    <section className="ops-workspace traffic-workspace">
+    <section className="ops-workspace traffic-workspace capture-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Radio size={20} /></span>
@@ -342,7 +346,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
       {loading ? <Skeleton kind="list" label="读取代理状态" /> : !state?.proxyId ? (
         <div className="ops-empty">{state ? '暂无代理。' + (canEdit ? '打开「代理管理」即可新增代理。' : '') : '暂时无法读取代理状态。'}</div>
       ) : tab !== 'rules' ? (
-        <div className="ops-split" {...directory.split}>
+        <div className="ops-split" data-pin={sideBySide} {...directory.split}>
           <aside className="ops-card">
             <div className="ops-toolbar">
               <div className="ops-search traffic-search"><Search size={14} /><input type="search" aria-label="筛选请求" placeholder="如 POST /orders 500 或请求 ID" value={filter}
@@ -358,13 +362,14 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
                 <option value="0">RST</option>
               </select>
               {tab === 'captures' && captures.length > 0 && <div className="ops-row-actions">
+                {state.running&&<button className="secondary-button" onClick={()=>pause(!paused)}>{paused?'恢复自动刷新':'暂停自动刷新'}</button>}
                 <button className="secondary-button" disabled={busy} onClick={() => void exportHar()} title="导出全部实时流量"><Download size={13} />HAR</button>
                 {canControl && <button className="text-button" disabled={busy} onClick={() => void clearCaptures()}>清空实时</button>}
               </div>}
               {(filter.trim() || statusGroup) && <small className="traffic-list-count">{visibleCaptures.length} / {captureList.length} 条</small>}
             </div>
             {visibleCaptures.length ? (
-              <div key={tab} className="ops-list">
+              <div key={tab} className="ops-list" onScroll={e=>{if(e.currentTarget.scrollTop>80)pause(true)}}>
                 {visibleCaptures.map((c) => (
                   <div key={c.id} className="traffic-list-row">
                     <button type="button" className="ops-list-item" aria-current={c.id === selectedRow?.id} onClick={(e) => { directory.open(e.currentTarget); setSelectedId(c.id); }}>
@@ -387,12 +392,14 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
           </aside>
 
           <div className="ops-card traffic-detail">
-            {directory.back}
+            <div className="ops-toolbar capture-navigation">{directory.back}
+            <button className="text-button capture-pin" aria-pressed={sideBySide} onClick={()=>pin(!sideBySide)}>{sideBySide?'收起记录':'并排查看记录'}</button>
+            {state.running&&<small>查看详情期间暂停自动刷新，代理继续接收请求。</small>}</div>
             {!selectedRow ? <div className="ops-empty">{selectedId ? '这条请求已移出当前列表，请重新选择。' : '选择一条抓包记录查看请求和响应。'}</div> : (
               <>
                 <div className="ops-toolbar">
                   <div>
-                    <strong><code>{selectedRow.method}</code> {selectedRow.path}</strong>{' '}
+                    <details className="capture-path"><summary><code>{selectedRow.method}</code> {selectedRow.path}</summary>{selectedRow.path}</details>{' '}
                     <span className="ops-badge" data-tone={selectedRow.status >= 400 || !selectedRow.status ? 'danger' : 'ok'}>{selectedRow.status || 'TCP_RESET'}</span>{' '}
                     <span className="ops-badge">{selectedRow.durationMs} ms</span>
                     {selectedRow.fault && <span className="ops-badge" data-tone="warn"><ShieldAlert size={12} />{selectedRow.fault}</span>}

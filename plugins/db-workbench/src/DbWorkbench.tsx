@@ -1,4 +1,5 @@
 import './workspace.css';
+import {SchemaCompare} from './SchemaCompare';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { JsonValuePreview } from 'devkit:v1/JsonViewer';
 import { useConfirmation } from 'devkit:v1/Confirmation';
@@ -30,9 +31,11 @@ const emptyDraft = {
   username: '', password: '', clearPassword: false, database: '', filePath: '', db: 0, tls: false, project: '', readOnly: true,
 };
 
-export default function DbWorkbench({ active, draftSession, seed, canEdit = true, canQuery = true, canWrite = true }: {
-  draftSession?: DraftSession; active: boolean; seed?: InputSeed; canEdit?: boolean; canQuery?: boolean; canWrite?: boolean;
+export default function DbWorkbench({ active, draftSession, seed, canEdit = true, canQuery = true, canDictionary = false, canWrite = true }: {
+  draftSession?: DraftSession; active: boolean; seed?: InputSeed; canEdit?: boolean; canQuery?: boolean; canDictionary?:boolean; canWrite?: boolean;
 }) {
+  const [maximized,maximize]=useState(false);
+  const [comparing,setComparing]=useState(false);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [savedQueries, setSavedQueries] = useState<SavedQuery[]>([]);
   const directory = useDirectoryDetail('连接列表');
@@ -80,6 +83,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
     setSchema(null); setTableDetails(null);
     setRedisItem(null); setKeyError(null);
     setQueryResult(null);
+    maximize(false);
     setPage(1);
     setPattern('*');
     setSaveTitle('');
@@ -210,6 +214,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
           </div>
         </div>
         <div className="ops-header-actions">
+          {canQuery&&<button className="secondary-button" onClick={()=>setComparing(true)}>结构快照对比</button>}
           <button className="secondary-button" onClick={() => void load()} disabled={busy}><RefreshCw size={14} />刷新</button>
           {canEdit && <MotionButton className="run-button" onClick={() => setEditing({ ...emptyDraft })}><Plus size={14} />新增连接</MotionButton>}
         </div>
@@ -218,7 +223,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
       {error && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
       {notice && <div className="ops-banner-note" role="status">{notice}</div>}
 
-      <div className="ops-split" {...directory.split}>
+      <div className="ops-split db-session" data-expanded={maximized&&tab==='query'&&!!queryResult} data-selected={!!current} {...directory.split}>
         <aside className="ops-card">
           <div className="ops-search">
             <Search size={14} />
@@ -273,7 +278,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
             {directory.back}
           {!current ? <div className="ops-empty">{canEdit ? '保存连接档案后，可在这里检查连接信息。' : '主机添加数据库连接后，可在这里查看连接信息。'}</div> : (
             <>
-              <div className="ops-toolbar">
+              <div className="ops-toolbar db-session-head">
                 <div>
                   <strong>{current.name}</strong>{' '}
                   <span className="ops-badge" data-tone="accent">{current.engine.toUpperCase()}</span>{' '}
@@ -373,7 +378,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                 </>
               ) : (
                 <>
-                  <label className="ops-field">
+                  <label className="ops-field db-statement">
                     {current.engine === 'redis' ? 'Redis 命令（如 GET key、HGETALL user:1、INFO memory）' : 'SQL 查询（只读模式仅放行单条 SELECT / PRAGMA / EXPLAIN / SHOW / WITH）'}
                     <textarea value={sql} onChange={(e) => setSql(e.target.value)} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void runQuery(); } }} />
                   </label>
@@ -391,6 +396,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                       <div className="ops-pager">
                         <span>来源：{current.name} · 耗时 {queryResult.elapsedMs} ms · 返回 {queryResult.rows.length} 行{queryResult.truncated ? '（已按 500 行截断）' : ''}</span>
                         <div className="ops-row-actions">
+                          <button className="secondary-button" aria-pressed={maximized} onClick={()=>maximize(!maximized)}>{maximized?'返回查询':'放大结果'}</button>
                           <button className="secondary-button" onClick={() => {
                             const safe = (cell: string) => /^\s*[=+\-@]/.test(cell) && !/^[+-]?\d+(?:\.\d+)?$/.test(cell) ? "'" + cell : cell;
                             void saveText(csv([queryResult.columns, ...queryResult.rows].map(row => row.map(safe))), `查询结果-${new Date().toLocaleDateString('sv-SE')}.csv`)
@@ -418,6 +424,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
         </div>
       </div>
 
+      {active && comparing && canQuery && <SchemaCompare connections={connections} canExport={canDictionary} close={()=>setComparing(false)}/>}
       {tableDetails && <Modal title={tableDetails.title + ' · 字段与索引'} wide closeLabel="关闭结构" close={() => setTableDetails(null)}>
         {[
           { name: '字段', headers: ['名称', '类型', '必填', '默认值'], rows: tableDetails.columns },

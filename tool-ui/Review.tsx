@@ -1,0 +1,342 @@
+import { useState, useEffect, useMemo, useRef } from 'devkit:react';
+import { saveText, readText } from 'devkit:files';
+import { MotionButton } from 'devkit:Motion';
+import { copyText } from 'devkit:motion-primitives';
+
+// This is compiled into the owning plugin, never shared at runtime.
+export function createReview(meta, Details?) {
+  const d = meta.desktop[0];
+  return function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
+    const o = { ...d.defaults, ...task.options },
+      busy = task.status === 'running';
+    const [pending, setPending] = useState(''),
+      [page, setPage] = useState(0),
+      [q, filter] = useState(''),
+      [saved, setSaved] = useState('');
+    const first = useRef(null),
+      other = useRef(null),
+      stamp = useRef(0);
+    const result = useMemo(() => {
+      if (task.status !== 'success') return;
+      try {
+        return JSON.parse(task.output);
+      } catch {
+        return undefined;
+      }
+    }, [task.status, task.output]);
+    const records = useMemo(
+      () =>
+        !q.trim()
+          ? (result?.rows ?? [])
+          : (result?.rows ?? []).filter((r) =>
+              r.some((x) => String(x).toLowerCase().includes(q.trim().toLowerCase())),
+            ),
+      [result, q],
+    );
+    useEffect(() => {
+      setPage(0);
+      filter('');
+      setSaved('');
+    }, [result]);
+    useEffect(
+      () => () => {
+        stamp.current++;
+      },
+      [],
+    );
+    const edit = (v) => {
+      stamp.current++;
+      setPending('');
+      onEdit({ ...v, status: 'idle', output: '', error: '' });
+    };
+    const option = (key, value) => edit({ options: { ...o, [key]: value } });
+    async function load(file, second) {
+      if (!file || busy) return;
+      const version = ++stamp.current;
+      setPending('正在读取 ' + file.name);
+      try {
+        const { text } = await readText(file);
+        if (stamp.current !== version) return;
+        if (second) option('target', text);
+        else edit({ input: text, fileName: file.name });
+      } catch (e) {
+        if (stamp.current === version) onNotice(String(e), 'error');
+      } finally {
+        if (stamp.current === version) setPending('');
+      }
+    }
+    function locate(line, secondary = false) {
+      const el = (secondary ? other : first).current;
+      if (!el || !line) return;
+      const parts = el.value.split('\n'),
+        start = parts.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
+      el.focus();
+      el.setSelectionRange(start, start + (parts[line - 1] ?? '').length);
+      el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight));
+    }
+    function source(label, second = false) {
+      return (
+        <section
+          key={label}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void load(e.dataTransfer.files[0], second);
+          }}
+        >
+          <div style={bar}>
+            <strong>{label}</strong>
+            <label className="secondary-button" style={{ maxWidth: '100%', flexWrap: 'wrap' }}>
+              <input
+                type="file"
+                aria-label={'导入' + label}
+                style={{ maxWidth: 185, minWidth: 0 }}
+                disabled={busy}
+                onChange={(e) => {
+                  void load(e.target.files?.[0], second);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+          <textarea
+            style={{
+              ...box,
+              width: '100%',
+              fontFamily: 'monospace',
+              lineHeight: '21px',
+              resize: 'vertical',
+              minHeight: 100,
+            }}
+            ref={second ? other : first}
+            aria-label={label}
+            spellCheck={false}
+            rows={6}
+            readOnly={busy}
+            placeholder="粘贴文字或拖入文件"
+            value={second ? (o.target ?? '') : task.input}
+            onChange={(e) =>
+              second ? option('target', e.target.value) : edit({ input: e.target.value, fileName: '' })
+            }
+          />
+        </section>
+      );
+    }
+    async function save(content, name) {
+      try {
+        const path = await saveText(content, name, onNotice);
+        if (path) setSaved(path);
+      } catch (e) {
+        onNotice('另存失败，可重试。' + String(e), 'error');
+      }
+    }
+    const ext = result?.extension ?? 'json',
+      output = result?.export ?? (result ? JSON.stringify(result, null, 2) : '');
+    const max = Math.max(0, Math.ceil(records.length / 30) - 1),
+      index = Math.min(page, max);
+    return (
+      <section
+        style={{
+          display: 'grid',
+          alignContent: 'start',
+          gap: 12,
+          minWidth: 0,
+          minHeight: 0,
+          overflow: 'auto',
+          overflowWrap: 'anywhere',
+          padding: 10,
+        }}
+      >
+        <div
+          style={{
+            ...bar,
+            position: 'sticky',
+            top: 0,
+            background: 'var(--panel, Canvas)',
+            zIndex: 1,
+            padding: 6,
+          }}
+        >
+          <MotionButton className="run-button" disabled={!!pending} onClick={busy ? onCancel : onRun}>
+            {busy ? '停止' : d.action}
+          </MotionButton>
+          <div className="editor-footer" style={{ padding: 0, border: 0 }}>
+            <button
+              className="secondary-button"
+              disabled={busy}
+              onClick={() => edit({ input: d.sample, options: { ...d.defaults }, fileName: '' })}
+            >
+              示例
+            </button>
+          </div>
+          <span role="status" className={'status-' + task.status}>
+            {pending || (busy ? '正在本机处理' : (result?.summary ?? '仅在本机处理'))}
+          </span>
+        </div>
+        <small>{d.hint}</small>
+        <div style={grid}>
+          {source(d.input)}
+          {d.analysis?.second && source(d.analysis.second, true)}
+        </div>
+        {!!d.fields.length && (
+          <div style={grid}>
+            {d.fields.map((f) => (
+              <label key={f.key} style={{ display: 'grid', gap: 5 }}>
+                {f.label}
+                {f.entries ? (
+                  <select
+                    style={box}
+                    disabled={busy}
+                    value={o[f.key] ?? f.default}
+                    onChange={(e) => option(f.key, e.target.value)}
+                  >
+                    {f.entries.map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    style={box}
+                    value={o[f.key] ?? f.default}
+                    disabled={busy}
+                    onChange={(e) => option(f.key, e.target.value)}
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+        )}
+        {task.status === 'error' && <div role="alert">{task.error}</div>}
+        {result && (
+          <>
+            {result.message && <p>{result.message}</p>}
+            {!result.noSave && (
+              <div style={bar}>
+                <button className="secondary-button" onClick={() => void save(output, meta.id + '.' + ext)}>
+                  另存完整结果 .{ext}
+                </button>
+                <button
+                  className="secondary-button"
+                  onClick={async () => {
+                    try {
+                      await copyText(output);
+                      onNotice('已复制', 'success');
+                    } catch {
+                      onNotice('无法复制，可另存结果', 'error');
+                    }
+                  }}
+                >
+                  复制完整结果
+                </button>
+                <small>{saved || '保存时选择位置，筛选仅影响预览。'}</small>
+              </div>
+            )}
+            {Details && (
+              <Details key={task.output.slice(0, 100)} {...{ task, o, result, option, save, edit, locate }} />
+            )}
+            {result.preview !== undefined && (
+              <pre
+                style={{ maxHeight: 360, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+              >
+                {result.preview}
+              </pre>
+            )}
+            {result.columns && (
+              <>
+                <div style={bar}>
+                  <input
+                    type="search"
+                    aria-label="筛选预览"
+                    placeholder="筛选预览"
+                    style={box}
+                    value={q}
+                    onChange={(e) => {
+                      filter(e.target.value);
+                      setPage(0);
+                    }}
+                  />
+                  <span>
+                    {records.length} 条 · 第 {index + 1}/{max + 1} 页
+                  </span>
+                  <button className="secondary-button" disabled={!index} onClick={() => setPage(index - 1)}>
+                    上一页
+                  </button>
+                  <button
+                    className="secondary-button"
+                    disabled={index === max}
+                    onClick={() => setPage(index + 1)}
+                  >
+                    下一页
+                  </button>
+                </div>
+                <div style={{ overflow: 'auto', maxHeight: '55vh', minWidth: 0 }}>
+                  <table style={{ width: '100%', textAlign: 'left', borderSpacing: 0 }}>
+                    <thead>
+                      <tr>
+                        {result.columns.map((c, i) => (
+                          <th key={i} style={cell}>
+                            {c}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {records.slice(index * 30, index * 30 + 30).map((r, i) => (
+                        <tr key={i}>
+                          {r.map((v, j) => (
+                            <td key={j} style={cell}>
+                              {(j === result.lineColumn || j === result.rightColumn) && Number(v) > 0 ? (
+                                <button
+                                  className="secondary-button"
+                                  onClick={() =>
+                                    locate(
+                                      Number(v),
+                                      j === result.rightColumn || r[0] === result.secondaryName,
+                                    )
+                                  }
+                                >
+                                  第 {v} 行
+                                </button>
+                              ) : (
+                                String(v ?? '')
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!records.length && <small>没有符合条件的条目。</small>}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </section>
+    );
+  };
+}
+const grid = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 260px),1fr))',
+  gap: 12,
+};
+const bar = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' };
+const box = {
+  border: '1px solid var(--line,#aaa)',
+  borderRadius: 8,
+  padding: 8,
+  minWidth: 0,
+  maxWidth: '100%',
+  background: 'transparent',
+  color: 'inherit',
+};
+const cell = {
+  padding: '6px 8px',
+  verticalAlign: 'top',
+  minWidth: 86,
+  borderBottom: '1px solid var(--line,#ccc)',
+  whiteSpace: 'pre-wrap',
+};

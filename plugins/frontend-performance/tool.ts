@@ -50,6 +50,7 @@ export function profile(input: string, o: Opt) {
   const samples: number[] = data.samples ?? [],
     deltas: number[] = data.timeDeltas ?? [];
   if (!samples.length || samples.length !== deltas.length) throw Error('需要对应的 samples 和 timeDeltas');
+  const cumulative=new Map<number,number>();
   const sums = new Map<number, number>(),
     rows: unknown[][] = [],
     paths = new Map<number, string>();
@@ -81,8 +82,15 @@ export function profile(input: string, o: Opt) {
     us += delta;
   }
   if (o.mode === 'timeline') return csv([['起点 ms', '时长 ms', '调用栈', '节点'], ...rows]);
+  for (const [leaf,duration] of sums) {
+    const seen=new Set<number>();
+    let id:number|undefined=leaf;
+    while(id!==undefined&&!seen.has(id)){
+      seen.add(id);cumulative.set(id,(cumulative.get(id)??0)+duration);id=parents.get(id);
+    }
+  }
   return csv([
-    ['函数', '自身毫秒', '占比', '调用栈', '源码'],
+    ['函数', '自身毫秒', '占比', '调用栈', '源码','累计毫秒'],
     ...[...sums]
       .sort((a, b) => b[1] - a[1])
       .map(([id, n]) => {
@@ -93,6 +101,7 @@ export function profile(input: string, o: Opt) {
           (us ? (100 * n) / us : 0).toFixed(2) + '%',
           stack(id),
           f.url ? f.url + ':' + ((f.lineNumber ?? 0) + 1) : '',
+          (cumulative.get(id)??0)/1000,
         ];
       }),
   ]);
@@ -156,7 +165,8 @@ function preview(text: string, limit: number) {
   }
   return text;
 }
-const handlers = { 'source-map': sourceMap, 'cpu-profile': profile, 'bundle-size': bundles };
+import {lighthouse} from './lighthouse';
+const handlers = { 'lighthouse-compare':lighthouse, 'source-map': sourceMap, 'cpu-profile': profile, 'bundle-size': bundles };
 export async function analyze(id: string, input: string, options: Opt, file?: File, right?: File) {
   const run = handlers[id as keyof typeof handlers];
   const opts = right ? { ...options, target: await right.text() } : options;
@@ -164,6 +174,7 @@ export async function analyze(id: string, input: string, options: Opt, file?: Fi
   if (id === 'source-map' && !opts.target?.trim()) throw Error('请补充异常堆栈');
   const data = run(file ? await file.text() : input, opts);
   if (!file) return data;
+  if(id==='lighthouse-compare')return {summary:'Lighthouse · 一次采样不代表长期趋势。环境不一致或缺少必要字段时不判定退化。',rows:data,ext:'csv'};
   if (data.length > 40_000_000) throw Error('报告超过 4000 万字符，请减少采样范围或选择汇总视图');
   const rows = preview(data, 501);
   return {

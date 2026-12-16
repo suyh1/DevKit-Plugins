@@ -186,6 +186,8 @@ export default function GitRemoteBatch({
   const [info, setInfo] = useState<Info>(),
     [draft, setRule] = useState(empty),
     [targets, setTargets] = useState('');
+  const [configure,setConfigure]=useState(false);
+  const setup=useRef<HTMLFieldSetElement>(null);
   const [result, setResult] = useState<Result>(),
     [selected, setSelected] = useState(new Set<string>());
   const [filter, setFilter] = useState(''),
@@ -586,6 +588,8 @@ export default function GitRemoteBatch({
       ),
     });
   }
+  const collapsed=!!result&&(ready||past)&&!configure&&!pending;
+  useEffect(()=>setConfigure(false),[result?.id,result?.time]);
   const btn = 'secondary-button';
   const preview = () =>
     fetchRows('preview', {
@@ -751,7 +755,13 @@ export default function GitRemoteBatch({
               )}
             </aside>
           )}
-          <fieldset disabled={locked} className="grb-box grb-setup">
+          <div className="grb-steps">
+            <ol aria-label="批量修改步骤">
+              {['目录','扫描','规则','核对','结果'].map((label,i)=><li key={label} aria-current={i===(past?4:ready?3:result?2:rule.root?1:0)?'step':undefined}>{i+1} · {label}</li>)}
+            </ol>
+            {!!result&&(ready||past)&&!pending&&<button className={btn} disabled={locked} onClick={()=>{setConfigure(collapsed);requestAnimationFrame(()=>{(collapsed?setup.current:list.current)?.focus()})}}>{collapsed?'查看目录与规则':'收起目录与规则'}</button>}
+          </div>
+          <fieldset ref={setup} tabIndex={-1} disabled={locked} hidden={collapsed} className="grb-box grb-setup">
             <div className="grb-line grb-source">
               <label className="grb-grow">
                 项目目录

@@ -22,6 +22,7 @@ export type GitState = {
   head: string;
   worktree: boolean;
   mergeHead: string;
+  operation?: {kind:'cherry-pick'|'revert';source:string;index:string}|{kind:'external'}|null;
   snapshot: string;
   upstream: string;
   ahead: number;

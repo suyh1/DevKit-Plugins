@@ -220,3 +220,30 @@ HTTP(S) 链接指向可用的共享栏目时，会推荐该栏目并保留链接
 识别结果带入输入时显示目标工具在该模式下的操作名。键盘可从输入末尾按 ↓ 转到首个可见候选，也可从任意光标位置按 Alt+↓，使用方向键及 Enter 打开。以工具名检索时仍直接打开原工具。
 
 带有节名和赋值行的 TOML 配置（如 `[app]` 下一行写 `port = 1420`）可直接进入 TOML → YAML 模式。
+
+## 按任务查找新增检查工具
+
+| 入口 | 典型输入 |
+|---|---|
+| Excel 双簿逐格对比（`excel-compare`） | 比较两个 Excel 工作簿、对比两份 xlsx、比较工作簿公式 |
+| Lighthouse 报告对比（`lighthouse-compare`） | 对比两次 Lighthouse 报告、比较网页性能报告 |
+| JPEG 隐私清理（`jpeg-privacy`） | 清除 JPEG 定位信息、去掉照片的 EXIF |
+| MySQL 执行计划（`mysql-plan`） | 解读 MySQL 执行计划、分析 MySQL explain |
+| OpenAPI 规范检查（`openapi-check`） | 检查 OpenAPI 规范、检查一份接口规范 |
+| 表格近似值归并（`table-cluster`） | 合并表格相似值、归并近似名称 |
+| JSON 条件查询与投影（`json-query`） | 查询 JSON 数组、JMESPath 查询 |
+| Quartz 日程预演（`quartz-preview`） | 预览 Quartz 日程、Quartz 表达式预演 |
+| GraphQL 查询离线校验（`graphql-check`） | 检查 GraphQL 查询、校验 GraphQL 语句 |
+| IPv6 地址与网段计算（`ipv6-range`） | 计算 IPv6 网段、IPv6 子网计算 |
+| 错误日志模式对比（`log-patterns`） | 对比两份错误日志、比较错误模式 |
+| XML 与 JSON 互转（`xml-json`） | 把 XML 转成 JSON、JSON 转 XML |
+| PDF 页面整理（`pdf-pages`） | 重排 PDF 页面、拆分 PDF 文件 |
+| Jaeger 调用链查看（`trace-view`） | 查看 Jaeger 链路、分析调用链文件 |
+| 文件批量改名预演（`rename-preview`） | 批量改名预览、批量重命名文件 |
+| XML 与本地 XSD 校验（`xsd-check`） | 用 XSD 校验 XML、校验 XML 结构 |
+| CSV 与 Parquet 联接查询（`file-join`） | 联接 CSV 和 Parquet、查询 Parquet 表格 |
+| 截图离线文字识别（`screenshot-ocr`） | 离线识别截图文字、图片文字识别 |
+
+输入「谁最后改了这一行」「比较功能分支和主分支」进入 Git 历史。「查看关联工作树」进入分支与同步。粘贴 git blame -- src/util.ts 会带入历史路径，批量修改远端仍由原入口接收。所有推荐只导航。
+
+输入「监控响应关键词」进入监控中心。「检查知识库链接」进入团队知识库。「检查模拟场景缺口」进入模拟服务。关闭相应插件或没有权限时不显示该推荐。

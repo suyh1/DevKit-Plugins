@@ -20,6 +20,24 @@ export const DETECTION_LIMIT = 200_000;
 
 const workspaceNames = new Map(workspaceModules.map(w => [w.id, w.name]));
 const intents: Partial<Record<ToolId, string[]>> = {
+  'excel-compare': ['比较两个 excel 工作簿', '对比两份 xlsx', '比较工作簿公式'],
+  'lighthouse-compare': ['对比两次 lighthouse 报告', '比较网页性能报告'],
+  'jpeg-privacy': ['清除 jpeg 定位信息', '去掉照片的 exif'],
+  'mysql-plan': ['解读 mysql 执行计划', '分析 mysql explain'],
+  'openapi-check': ['检查 openapi 规范', '检查一份接口规范'],
+  'table-cluster': ['合并表格相似值', '归并近似名称'],
+  'json-query': ['查询 json 数组', 'jmespath 查询'],
+  'quartz-preview': ['预览 quartz 日程', 'quartz 表达式预演'],
+  'graphql-check': ['检查 graphql 查询', '校验 graphql 语句'],
+  'ipv6-range': ['计算 ipv6 网段', 'ipv6 子网计算'],
+  'log-patterns': ['对比两份错误日志', '比较错误模式'],
+  'xml-json': ['把 xml 转成 json', 'json 转 xml'],
+  'pdf-pages': ['重排 pdf 页面', '拆分 pdf 文件'],
+  'trace-view': ['查看 jaeger 链路', '分析调用链文件'],
+  'rename-preview': ['批量改名预览', '批量重命名文件'],
+  'xsd-check': ['用 xsd 校验 xml', '校验 xml 结构'],
+  'file-join': ['联接 csv 和 parquet', '查询 parquet 表格'],
+  'screenshot-ocr': ['离线识别截图文字', '图片文字识别'],
   password: ['生成密码', '随机密码'], hash: ['计算哈希', '计算摘要'], uuid: ['生成 uuid', '生成uuid'],
   'css-flex': ['弹性布局'], hmac: ['计算 hmac'],
   'css-motion-shadow': ['动效曲线', '贝塞尔曲线', '阴影生成', 'box-shadow'],
@@ -522,6 +540,10 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
         rules.open(t.id, '打开' + t.name);
     }
     for (const w of workspaceModules) if (w.name === text || w.id === key || (w.id === 'jar' && ['后端管理', '替换服务文件', '替换 JAR', '恢复服务备份', '恢复 JAR 备份'].includes(text))) rules.workspace(w.id, '进入' + w.name);
+    if (/^(?:监控接口业务状态|监控响应关键词|检查接口返回的业务字段|HTTP 200 但业务失败时告警)$/i.test(text))
+      rules.workspace('monitor', '选择 HTTP 监控并设置业务内容检查');
+    if (/^(?:检查知识库链接|查找文档失效链接)$/.test(text)) rules.workspace('knowledge', '查看文档引用检查结果');
+    if (/^(?:检查模拟场景缺口|Mock 场景检查)$/i.test(text)) rules.workspace('mock', '打开模拟服务场景检查');
     if (text === '知识库' || text === '团队知识库与开发文档') rules.workspace('knowledge', '进入团队知识库');
     if (text === '开发文档' || text === '团队知识库与开发文档') rules.workspace('dev-docs', '进入开发文档管理');
     if (text === '白板') rules.workspace('whiteboard', '进入截图协作白板');
@@ -574,14 +596,19 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
   }
   if (/^(?:批量修改\s*git\s*(?:远端(?:仓库|地址)?|地址)|更换\s*origin|gitlab\s*迁移|(?:批量)?(?:修改\s*git\s*远端名称|git\s*远端改名)|git\s+remote\s+(?:set-url|rename)(?:\s+.*)?)$/i.test(text))
     rules.paste('git-remote-batch', '预览多个项目的远端改名或地址修改', text);
-  const gitCommand = /^git\s+(status|diff|add|restore|reset|commit|log|show|branch|switch|tag|fetch|pull|push|stash|clone|merge)(?:\s|$)/i.exec(text);
+  const gitReview = /^(?:谁最后改了这一行|比较功能分支和主分支|查看分支差异|追溯这行代码|查看关联工作树|查看多个仓库状态|多仓状态)$/i.test(text);
+  if (gitReview) {
+    const mode = text.includes('工作树') ? 'refs' : text.includes('状态') ? 'changes' : 'history';
+    add({ kind: 'workspace', id: 'git', name: workspaceNames.get('git')!, reason: '打开 Git 仓库审阅', payload: { mode } });
+  }
+  const gitCommand = /^git\s+(status|diff|add|restore|reset|commit|log|show|branch|switch|tag|fetch|pull|push|stash|clone|merge|blame|worktree|cherry-pick|revert|rebase)(?:\s|$)/i.exec(text);
   if (gitCommand || /^(?:diff --git |On branch [^\n]+\r?\n|commit [a-f\d]{40}(?:\s|$))/i.test(text)) {
     const command = gitCommand?.[1].toLowerCase();
-    const gitMode = command === 'stash' ? 'stash' : ['log', 'show'].includes(command || '') || /^commit /i.test(text) ? 'history'
-      : ['branch', 'switch', 'tag', 'fetch', 'pull', 'merge'].includes(command || '') ? 'refs' : 'changes';
+    const gitMode = command === 'stash' ? 'stash' : ['log', 'show', 'blame', 'cherry-pick', 'revert', 'rebase'].includes(command || '') || /^commit /i.test(text) ? 'history'
+      : ['branch', 'switch', 'tag', 'fetch', 'pull', 'merge', 'worktree'].includes(command || '') ? 'refs' : 'changes';
     const argument=text.replace(/^git\s+\S+\s*/i,'').trim();
     const unquote=(s:string)=>s.replace(/^(["'])(.*)\1$/,'$2');
-    const historyPath = command === 'log' ? /(?:^|\s)--\s+(.+)$/.exec(argument)?.[1] : undefined;
+    const historyPath = command === 'blame' && /^(?:--\s+)?[^-\s][^\s]*$/.test(argument) ? argument.replace(/^--\s+/, '') : command === 'log' ? /(?:^|\s)--\s+(.+)$/.exec(argument)?.[1] : undefined;
     const resetPath = command === 'reset' && /^(?:HEAD(?:\s+|$))?--(?:\s+|$)/.test(argument);
     const fileCommand = command === 'add' || command === 'diff' || command === 'restore' || resetPath;
     // Match a single literal path. Options or multiple pathspecs still open the appropriate group.

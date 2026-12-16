@@ -1,0 +1,69 @@
+{
+  "id": "quartz-preview",
+  "name": "Quartz 日程预演",
+  "nameEn": "Quartz Schedule Preview",
+  "category": "task.analyze",
+  "logicalId": "quartz-preview",
+  "taxonomyVersion": "1.0",
+  "domains": ["operations"],
+  "primaryEntry": "tools/quartz-preview",
+  "outcome": "预演触发时间",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["quartz-preview"],
+  "description": "按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。",
+  "descriptionEn": "Preview six or seven field Quartz schedules in an IANA time zone, without scheduling jobs.",
+  "entry": "Quartz 日程预演",
+  "entryEn": "Quartz Schedule Preview",
+  "input": "Quartz 表达式",
+  "inputEn": "Local text or file",
+  "output": "时间、偏移与命中原因",
+  "outputEn": "Reviewable results",
+  "libraries": ["luxon"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "quartz-preview",
+      "name": "Quartz 日程预演",
+      "english": "Quartz Schedule Preview",
+      "description": "按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。",
+      "section": "data",
+      "input": "Quartz 表达式",
+      "output": "时间、偏移与命中原因",
+      "action": "预演触发时间",
+      "hint": "按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "zone",
+          "label": "IANA 时区（留空使用本地）",
+          "default": ""
+        },
+        {
+          "key": "start",
+          "label": "起点 ISO 时间（留空使用现在）",
+          "default": ""
+        },
+        {
+          "key": "count",
+          "label": "预演次数（1–100）",
+          "default": "10"
+        }
+      ],
+      "defaults": {
+        "zone": "",
+        "start": "",
+        "count": "10"
+      },
+      "aliases": ["Quartz", "CRON", "计划任务"],
+      "sample": "0 30 9 ? * FRI#2",
+      "commands": ["Quartz 日程预演", "Quartz Schedule Preview"],
+      "examples": ["预演触发时间"],
+      "icon": "FileDiff"
+    }
+  ],
+  "client": true
+}

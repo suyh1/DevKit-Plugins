@@ -1,3 +1,5 @@
+import { ConflictBlocks } from './GitConflictBlocks';
+import { LineSelection } from './GitLineSelection';
 import { TextArea } from 'devkit:v1/TextControl';
 import { useEffect, useState } from 'react';
 import { Check, GitMerge, Layers, Minus, Plus } from 'lucide-react';
@@ -10,11 +12,13 @@ import { remoteAccess } from 'devkit:v1/remote';
 export function DiffText({
   text,
   onHunk,
+  beforeLine,
   actionLabel,
   onDiscardHunk,
   busy = false,
 }: {
   text: string;
+  beforeLine?: (index: number) => React.ReactNode;
   onHunk?: (index: number) => void;
   actionLabel?: string;
   onDiscardHunk?: (index: number) => void;
@@ -47,10 +51,16 @@ export function DiffText({
                 </button>
               )}
               {isHunk && onDiscardHunk && (
-                <button type="button" className="git-hunk-button" disabled={busy} onClick={() => onDiscardHunk(index)}>
+                <button
+                  type="button"
+                  className="git-hunk-button"
+                  disabled={busy}
+                  onClick={() => onDiscardHunk(index)}
+                >
                   放弃此块
                 </button>
               )}
+              {beforeLine?.(i)}
               {line || ' '}
               {'\n'}
             </span>
@@ -76,7 +86,13 @@ type Props = {
   busy: boolean;
   mutate: GitMutation;
 };
-type Review = { text: string; token: string; hunks: { index: number; header: string }[]; truncated: boolean };
+type Review = {
+  text: string;
+  token: string;
+  lineGroups?: number[][];
+  hunks: { index: number; header: string }[];
+  truncated: boolean;
+};
 export function FileReview({
   portal,
   id,
@@ -119,7 +135,11 @@ export function FileReview({
       !data ||
       !(await confirm({
         title:
-          hunk !== undefined ? '放弃这个差异块？' : file.work === '?' ? '删除未跟踪文件？' : '放弃文件的未暂存更改？',
+          hunk !== undefined
+            ? '放弃这个差异块？'
+            : file.work === '?'
+              ? '删除未跟踪文件？'
+              : '放弃文件的未暂存更改？',
         context: file.path,
         detail:
           file.work === '?'
@@ -169,14 +189,34 @@ export function FileReview({
             </div>
           )}
           {data.truncated && <p className="git-quiet">预览已截断，整文件操作包含未显示的内容。</p>}
-          <DiffText
+          <LineSelection
             key={data.token}
-            text={data.text || '无文本差异。'}
-            onHunk={edit && data.hunks.length ? apply : undefined}
-            onDiscardHunk={edit && !staged && data.hunks.length ? discard : undefined}
-            actionLabel={label}
+            portal={portal}
+            id={id}
+            generation={generation}
+            path={file.path}
+            token={data.token}
+            staged={staged}
             busy={busy || loading}
-          />
+            text={data.text}
+            label={label}
+            groups={data.lineGroups ?? []}
+            editable={edit && !!data.lineGroups?.length}
+            mutate={mutate}
+            onChanged={onChanged}
+          >
+            {(mark) => (
+              <DiffText
+                beforeLine={mark}
+                key={data.token}
+                text={data.text || '无文本差异。'}
+                onHunk={edit && data.hunks.length ? apply : undefined}
+                onDiscardHunk={edit && !staged && data.hunks.length ? discard : undefined}
+                actionLabel={label}
+                busy={busy || loading}
+              />
+            )}
+          </LineSelection>
         </>
       )}
     </article>
@@ -184,10 +224,16 @@ export function FileReview({
 }
 
 type Side = { exists: boolean; text: string | null };
-type Conflict = { token: string; ours: Side; theirs: Side; merged: string | null };
+type Conflict = { token: string; base: Side; ours: Side; theirs: Side; merged: string | null };
 export function ConflictReview(props: Props) {
   const { portal, id, file, generation } = props;
-  const { data, error, loading } = useGitRead<Conflict>(portal, 'conflict', { id, path: file.path }, true, generation);
+  const { data, error, loading } = useGitRead<Conflict>(
+    portal,
+    'conflict',
+    { id, path: file.path },
+    true,
+    generation,
+  );
   return (
     <article className="git-inspector">
       <header>
@@ -205,10 +251,15 @@ export function ConflictReview(props: Props) {
   );
 }
 function ConflictEditor({ data, file, busy, edit, mutate, id, portal }: Props & { data: Conflict }) {
-  const draftKey = 'devkit.git.conflict:' + JSON.stringify([portal ? remoteAccess()?.visitor || '共享口令' : '本机', id, file.path, data.token]);
+  const draftKey =
+    'devkit.git.conflict:' +
+    JSON.stringify([portal ? remoteAccess()?.visitor || '共享口令' : '本机', id, file.path, data.token]);
   const [draft, setDraft] = useState(() => {
-    try { return sessionStorage.getItem(draftKey) ?? data.merged ?? ''; }
-    catch { return data.merged ?? ''; }
+    try {
+      return sessionStorage.getItem(draftKey) ?? data.merged ?? '';
+    } catch {
+      return data.merged ?? '';
+    }
   });
   const [draftError, setDraftError] = useState('');
   const confirm = useConfirmation();
@@ -219,7 +270,9 @@ function ConflictEditor({ data, file, busy, edit, mutate, id, portal }: Props & 
       if (value === data.merged) sessionStorage.removeItem(draftKey);
       else sessionStorage.setItem(draftKey, value);
       setDraftError('');
-    } catch { setDraftError('浏览器无法保存草稿。离开前请先保存冲突处理结果。'); }
+    } catch {
+      setDraftError('浏览器无法保存草稿。离开前请先保存冲突处理结果。');
+    }
   }
   const resolve = async (side: 'ours' | 'theirs' | 'manual') => {
     const label = side === 'manual' ? '保存编辑结果' : side === 'ours' ? '采用当前版本' : '采用合入版本';
@@ -236,31 +289,44 @@ function ConflictEditor({ data, file, busy, edit, mutate, id, portal }: Props & 
       { path: file.path, token: data.token, side, ...(side === 'manual' ? { text: draft } : {}) },
       '已解决文件冲突',
     );
-    if (saved) try { sessionStorage.removeItem(draftKey); } catch { /* Storage unavailable. */ }
+    if (saved)
+      try {
+        sessionStorage.removeItem(draftKey);
+      } catch {
+        /* Storage unavailable. */
+      }
   };
   return (
     <div className="git-conflict-editor">
-      <div className="git-sides">
-        {(['ours', 'theirs'] as const).map((side) => (
-          <section key={side}>
-            <h4>{side === 'ours' ? '当前版本' : '合入版本'}</h4>
-            <pre>{data[side].exists ? (data[side].text ?? '二进制或大型文件') : '此侧已删除文件'}</pre>
-            {edit && (
-              <button className="secondary-button" disabled={busy} onClick={() => void resolve(side)}>
-                采用{side === 'ours' ? '当前' : '合入'}版本
-              </button>
-            )}
-          </section>
-        ))}
-      </div>
+      {edit && data.merged !== null && <ConflictBlocks busy={busy} value={draft} update={updateDraft} />}
+      <details>
+        <summary>查看完整版本与共同祖先</summary>
+        <div className="git-sides">
+          {(['ours', 'theirs', 'base'] as const).map((side) => (
+            <section key={side}>
+              <h4>{side === 'ours' ? '当前版本' : side === 'base' ? '共同祖先' : '合入版本'}</h4>
+              <pre>{data[side].exists ? (data[side].text ?? '二进制或大型文件') : '此侧已删除文件'}</pre>
+              {edit && side !== 'base' && (
+                <button className="secondary-button" disabled={busy} onClick={() => void resolve(side)}>
+                  采用{side === 'ours' ? '当前' : '合入'}版本
+                </button>
+              )}
+            </section>
+          ))}
+        </div>
+      </details>
       {edit && data.merged !== null && (
         <label>
           编辑合并结果
           <TextArea value={draft} onChange={(e) => updateDraft(e.target.value)} spellCheck={false} />
           {draftError && <p role="alert">{draftError}</p>}
-          <button className="run-button" disabled={busy} onClick={() => void resolve('manual')}>
+          <button
+            className="run-button"
+            disabled={busy || /^<{7,} |^>{7,} /m.test(draft)}
+            onClick={() => void resolve('manual')}
+          >
             <Check size={15} />
-            保存并标记已解决
+            保存并暂存这个文件
           </button>
         </label>
       )}

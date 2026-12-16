@@ -1,0 +1,57 @@
+{
+  "id": "xsd-check",
+  "name": "XML 与本地 XSD 校验",
+  "nameEn": "Local XSD Validation",
+  "category": "task.verify",
+  "logicalId": "xsd-check",
+  "taxonomyVersion": "1.0",
+  "domains": ["data", "code"],
+  "primaryEntry": "tools/xsd-check",
+  "outcome": "校验 XML 与 XSD",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["xsd-check"],
+  "description": "先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。",
+  "descriptionEn": "Compile a self-contained XSD 1.0 and validate XML locally. External references and DTDs are disabled.",
+  "entry": "XML 与本地 XSD 校验",
+  "entryEn": "Local XSD Validation",
+  "input": "XML 文档",
+  "inputEn": "Local text or file",
+  "output": "Schema 编译错误或文档校验结果",
+  "outputEn": "Reviewable results",
+  "libraries": ["libxml2-wasm"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "xsd-check",
+      "name": "XML 与本地 XSD 校验",
+      "english": "Local XSD Validation",
+      "description": "先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。",
+      "section": "code",
+      "input": "XML 文档",
+      "output": "Schema 编译错误或文档校验结果",
+      "action": "校验 XML 与 XSD",
+      "hint": "先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。",
+      "workflow": "compare",
+      "fields": [],
+      "defaults": {
+        "target": "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n  <xs:element name=\"count\" type=\"xs:integer\"/>\n</xs:schema>"
+      },
+      "aliases": ["XML", "XSD", "Schema"],
+      "sample": "<count>32</count>",
+      "commands": ["XML 与本地 XSD 校验", "Local XSD Validation"],
+      "examples": ["校验 XML 与 XSD"],
+      "icon": "FileDiff",
+      "analysis": {
+        "ext": "json",
+        "second": "自包含 XSD 1.0",
+        "sampleTarget": "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n  <xs:element name=\"count\" type=\"xs:integer\"/>\n</xs:schema>"
+      }
+    }
+  ],
+  "webAssets": ["worker.js"],
+  "client": true
+}

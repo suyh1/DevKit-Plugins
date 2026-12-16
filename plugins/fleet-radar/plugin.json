@@ -25,6 +25,7 @@
   "inputEn": "Host list and baseline snapshots",
   "output": "差异明细和导出报告",
   "outputEn": "Changes and exported reports",
+  "styles": true,
   "components": [
     "FleetRadarWorkspace"
   ],

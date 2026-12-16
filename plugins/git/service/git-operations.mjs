@@ -26,7 +26,17 @@ export async function visibleCommit(root, head, id) {
 export async function history(
   root,
   head,
-  { offset = 0, path: file = '', query = '', field = 'message', snapshot } = {},
+  {
+    offset = 0,
+    path: file = '',
+    query = '',
+    field = 'message',
+    snapshot,
+    author = '',
+    branch = '',
+    since,
+    until,
+  } = {},
 ) {
   if (
     !Number.isSafeInteger(offset) ||
@@ -36,6 +46,13 @@ export async function history(
     file.includes('\0') ||
     typeof query !== 'string' ||
     query.length > 240 ||
+    typeof author !== 'string' ||
+    author.length > 240 ||
+    typeof branch !== 'string' ||
+    branch.length > 1024 ||
+    [query, author, branch].some((text) => text.includes('\0')) ||
+    [since, until].some((t) => t !== undefined && (!Number.isSafeInteger(t) || t < 0 || t > 253402300799)) ||
+    (since !== undefined && until !== undefined && since > until) ||
     !['message', 'author', 'ref', 'hash'].includes(field)
   )
     fail(400, '历史筛选条件无效。');
@@ -52,18 +69,27 @@ export async function history(
   if (offset && snapshot !== version) fail(409, '分支已更新，请从第一页重新加载历史。');
   let scope = ['--branches', '--remotes', '--tags', ...(head ? [head] : [])];
   const filter = [];
+  const branchRef = branch && refList.split('\n').find((s) => s.endsWith(' ' + branch));
+  if (branch && !branchRef) fail(409, '分支已更新，请重新选择。');
+  if (branch) scope = [branch];
+  if (author && query && field === 'author') fail(400, '请只填写一个作者筛选条件。');
+  if (author) filter.push('-i', '--fixed-strings', '--author=' + author);
+  if (since !== undefined) filter.push('--since=@' + since);
+  if (until !== undefined) filter.push('--until=@' + until);
   if (query) {
     if (field === 'hash') {
       if (!/^[a-f0-9]{4,64}$/i.test(query)) fail(400, '请输入至少 4 位提交哈希。');
       const id = (await git(root, ['rev-parse', '--verify', query + '^{commit}'])).trim();
       scope = [await visibleCommit(root, head, id)];
+      if (branch && (await git(root, ['merge-base', '--is-ancestor', id, branch], { allowOne: true })) === null)
+        return { commits: [], more: false, snapshot: version };
       filter.push('--no-walk');
     } else if (field === 'ref') {
       scope = refList
         .trimEnd()
         .split('\n')
         .map((row) => row.slice(row.indexOf(' ') + 1))
-        .filter((ref) => ref && ref.toLowerCase().includes(query.toLowerCase()));
+        .filter((ref) => ref && (!branch || branch === ref) && ref.toLowerCase().includes(query.toLowerCase()));
       if (!scope.length) return { commits: [], more: false, snapshot: version };
     } else filter.push('-i', '--fixed-strings', (field === 'author' ? '--author=' : '--grep=') + query);
   }
@@ -134,7 +160,9 @@ export async function pushPlan(root, current, remote) {
   const target = tracking[1] || 'refs/heads/' + current.branch;
   if (!target.startsWith('refs/heads/')) fail(409, '上游不是分支。');
   const cached = tracking[2] || 'refs/remotes/' + remote + '/' + current.branch;
-  const known = (await git(root, ['rev-parse', '--verify', '-q', cached + '^{commit}'], { allowOne: true }))?.trim();
+  const known = (
+    await git(root, ['rev-parse', '--verify', '-q', cached + '^{commit}'], { allowOne: true })
+  )?.trim();
   const range = known ? [known + '..' + current.head] : [current.head, '--not', '--remotes=' + remote];
   const total = Number(await git(root, ['rev-list', '--count', ...range]));
   const incoming = known ? Number(await git(root, ['rev-list', '--count', current.head + '..' + known])) : 0;

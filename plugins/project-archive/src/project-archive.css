@@ -707,3 +707,13 @@
     display: none;
   }
 }
+
+.project-archive .ar-section-picker{display:block}
+.project-archive .ar-grid{grid-template-columns:minmax(0,1fr)}
+.project-archive .ar-grid[data-section=projects]>.ar-side,.project-archive .ar-grid[data-section=settings]>.ar-projects{display:none}
+.ar-progress{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:sticky;bottom:0;z-index:3;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.ar-progress>div{display:grid;gap:3px;min-width:0;flex:1 1 160px}
+.ar-progress strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-progress small{color:var(--muted)}
+.ar-confirm{overflow-wrap:anywhere;margin-bottom:12px}
+@container(min-width:850px){.project-archive .ar-grid>.ar-side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}

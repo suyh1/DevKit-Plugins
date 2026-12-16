@@ -1,0 +1,90 @@
+{
+  "id": "file-join",
+  "name": "CSV 与 Parquet 联接查询",
+  "nameEn": "CSV and Parquet Join",
+  "category": "task.analyze",
+  "logicalId": "file-join",
+  "taxonomyVersion": "1.0",
+  "domains": ["files", "data"],
+  "primaryEntry": "tools/file-join",
+  "outcome": "检查联接计划",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["file-join"],
+  "description": "仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。",
+  "descriptionEn": "Preview and join two selected CSV or Parquet files offline. Textual key comparison preserves leading zeroes.",
+  "entry": "CSV 与 Parquet 联接查询",
+  "entryEn": "CSV and Parquet Join",
+  "input": "左表 CSV 或 Parquet",
+  "inputEn": "Local text or file",
+  "output": "联接规模与另存 CSV",
+  "outputEn": "Reviewable results",
+  "libraries": ["apache-arrow", "flatbuffers", "hyparquet", "hyparquet-compressors", "fzstd"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "file-join",
+      "name": "CSV 与 Parquet 联接查询",
+      "english": "CSV and Parquet Join",
+      "description": "仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。",
+      "section": "data",
+      "input": "左表 CSV 或 Parquet",
+      "output": "联接规模与另存 CSV",
+      "action": "检查联接计划",
+      "hint": "仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "leftKey",
+          "label": "左表键（留空取第一列）",
+          "default": ""
+        },
+        {
+          "key": "rightKey",
+          "label": "右表键（留空取第一列）",
+          "default": ""
+        },
+        {
+          "key": "kind",
+          "label": "联接方式",
+          "default": "inner",
+          "entries": [
+            ["inner", "内联接"],
+            ["left", "左联接"]
+          ]
+        },
+        {
+          "key": "value",
+          "label": "仅匹配该键值（可选）",
+          "default": ""
+        },
+        {
+          "key": "aggregate",
+          "label": "结果",
+          "default": "rows",
+          "entries": [
+            ["rows", "保留所有列"],
+            ["count", "按左键统计匹配条数"]
+          ]
+        }
+      ],
+      "defaults": {
+        "leftKey": "",
+        "rightKey": "",
+        "kind": "inner",
+        "value": "",
+        "aggregate": "rows"
+      },
+      "aliases": ["DuckDB", "CSV", "Parquet", "JOIN"],
+      "sample": "id,name\n001,A",
+      "commands": ["CSV 与 Parquet 联接查询", "CSV and Parquet Join"],
+      "examples": ["检查联接计划"],
+      "icon": "FileDiff"
+    }
+  ],
+  "webAssets": ["worker.js", "duckdb.wasm"],
+  "client": true
+}

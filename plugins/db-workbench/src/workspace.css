@@ -3,3 +3,12 @@
 .ops-table:has(.redis-value-toggle) th:first-child { width:56%; }
 .ops-table:has(.redis-value-toggle) td { white-space:normal;overflow-wrap:anywhere; }
 .redis-inline-value { white-space:pre-wrap;margin-inline-end:8px; }
+.db-session {overflow-wrap:anywhere}
+.db-session>.ops-card { grid-template-columns:minmax(0,1fr); }
+.db-session .ops-pager { flex-wrap:wrap; }
+.db-session :is(.ops-pager,.ops-toolbar,.ops-row-actions)>* { min-width:0; max-width:100%; }
+.db-session .db-session-head { position:sticky;top:0;z-index:1;background:var(--surface);padding:6px 0; }
+.db-session .ops-table-wrap { overflow:auto; max-height:49dvh; }
+.db-session[data-selected="false"],.db-session[data-expanded="true"] { grid-template-columns:minmax(0,1fr); }
+.db-session[data-selected="false"]>aside+.ops-card,.db-session[data-expanded="true"]>aside,.db-session[data-expanded="true"]>.ops-card>.ops-directory-back,.db-session[data-expanded="true"] .db-statement,.db-session[data-expanded="true"] .db-statement+.ops-toolbar {display:none}
+.db-session[data-expanded="true"] .ops-table-wrap { max-height:70dvh; }

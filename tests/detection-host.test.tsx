@@ -10,6 +10,24 @@ import { workspaceModules, type WorkspaceModuleId } from '@host/src/catalog';
 // Prefer the actual tool's example. Generators, file pickers and ambiguous free text
 // use the discovery input documented in the overview instead.
 const examples: Partial<Record<ToolId, string>> = {
+  'excel-compare': '比较两个 Excel 工作簿',
+  'lighthouse-compare': '对比两次 Lighthouse 报告',
+  'jpeg-privacy': '清除 JPEG 定位信息',
+  'mysql-plan': '解读 MySQL 执行计划',
+  'openapi-check': '检查 OpenAPI 规范',
+  'table-cluster': '合并表格相似值',
+  'json-query': '查询 JSON 数组',
+  'quartz-preview': '预览 Quartz 日程',
+  'graphql-check': '检查 GraphQL 查询',
+  'ipv6-range': '计算 IPv6 网段',
+  'log-patterns': '对比两份错误日志',
+  'xml-json': '把 XML 转成 JSON',
+  'pdf-pages': '重排 PDF 页面',
+  'trace-view': '查看 Jaeger 链路',
+  'rename-preview': '批量改名预览',
+  'xsd-check': '用 XSD 校验 XML',
+  'file-join': '联接 CSV 和 Parquet',
+  'screenshot-ocr': '离线识别截图文字',
   base64: '5L2g5aW9', gzip: 'H4sIAAAAAAACA/NIzcnJBwCCidH3BQAAAA==',
   unicode: '\\u4F60\\u597D', diff: '第一行\n第二行', regex: '/订单\\d+/g',
   ulid: '01ARZ3NDEKTSV4RRFFQ69G5FAV', password: '生成密码', uuid: '生成 UUID',
@@ -365,6 +383,16 @@ describe('推荐顺序和打开方式', () => {
     expect(detectTools('https://kit.example/#dev-docs/linux-storage')[0]).toMatchObject({ id: 'dev-docs', resourceId: 'linux-storage' });
     expect(detectTools('difference').map(s => s.id)).not.toContain('dev-docs');
   });
+  it('按业务检查、行溯源与工作树意图定位功能，不改写目标', () => {
+    for (const text of ['监控响应关键词','监控接口业务状态','HTTP 200 但业务失败时告警'])
+      expect(detectTools(text)[0]).toMatchObject({ id:'monitor', kind:'workspace' });
+    expect(detectTools('{"ok":true}').map(s=>s.id)).not.toContain('monitor');
+    for (const [text,mode] of [['谁最后改了这一行','history'],['比较功能分支和主分支','history'],['查看关联工作树','refs'],['git worktree list','refs']])
+      expect(detectTools(text)[0]).toMatchObject({id:'git',payload:{mode}});
+    expect(detectTools('git blame -- src/util.ts')[0]).toMatchObject({id:'git',payload:{mode:'history',path:'src/util.ts'}});
+    expect(detectTools('git remote rename source mirror')[0]).toMatchObject({id:'git-remote-batch'});
+  });
+
   it('按 Git 输入打开正确视图，并保留本机工具匹配', () => {
     for (const [source, gitMode] of [['git status', 'changes'], ['diff --git a/a b/a', 'changes'], ['git log --graph', 'history'], ['git switch demo', 'refs'], ['git stash list', 'stash']])
       expect(detectTools(source)).toContainEqual(expect.objectContaining({ id: 'git', payload: expect.objectContaining({mode:gitMode}) }));

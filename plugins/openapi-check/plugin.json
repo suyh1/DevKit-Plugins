@@ -1,0 +1,61 @@
+{
+  "id": "openapi-check",
+  "name": "OpenAPI 规范检查",
+  "nameEn": "OpenAPI Lint",
+  "category": "task.verify",
+  "logicalId": "openapi-check",
+  "taxonomyVersion": "1.0",
+  "domains": ["api", "code"],
+  "primaryEntry": "tools/openapi-check",
+  "outcome": "检查 API 规范",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["openapi-check"],
+  "description": "检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。",
+  "descriptionEn": "Lint a single OpenAPI 3.0 or 3.1 JSON or YAML document offline. External references are never fetched.",
+  "entry": "OpenAPI 规范检查",
+  "entryEn": "OpenAPI Lint",
+  "input": "OpenAPI 文档",
+  "inputEn": "Local text or file",
+  "output": "按规则、行号、JSON 指针列出的诊断",
+  "outputEn": "Reviewable results",
+  "libraries": ["yaml"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "openapi-check",
+      "name": "OpenAPI 规范检查",
+      "english": "OpenAPI Lint",
+      "description": "检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。",
+      "section": "code",
+      "input": "OpenAPI 文档",
+      "output": "按规则、行号、JSON 指针列出的诊断",
+      "action": "检查 API 规范",
+      "hint": "检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "rules",
+          "label": "规则集",
+          "default": "all",
+          "entries": [
+            ["all", "交付前检查"],
+            ["spec", "仅规范错误与未核实项"]
+          ]
+        }
+      ],
+      "defaults": {
+        "rules": "all"
+      },
+      "aliases": ["OpenAPI", "Swagger", "lint", "接口规范", "YAML"],
+      "sample": "openapi: 3.1.0\ninfo: {title: Orders, version: '1'}\npaths:\n  /orders/{id}:\n    get:\n      operationId: getOrder\n      responses:\n        '200': {description: ''}",
+      "commands": ["OpenAPI 规范检查", "OpenAPI Lint"],
+      "examples": ["检查 API 规范"],
+      "icon": "FileDiff"
+    }
+  ],
+  "client": true
+}

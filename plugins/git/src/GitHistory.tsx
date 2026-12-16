@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { ApplyCommit, type LocalProps } from './GitLocal';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, GitCommitHorizontal, GitFork, GitMerge, Radio, Search, Tag } from 'lucide-react';
 import { graphStart, layoutGraph, type GraphCursor } from './git-graph';
 import type { GitState, Reference } from './git-api';
@@ -7,7 +8,13 @@ import Skeleton from 'devkit:v1/Skeleton';
 import FileMeta from 'devkit:v1/FileMeta';
 import { DiffText } from './GitReview';
 
-const colors = ['var(--accent)', 'var(--syntax-string)', 'var(--warning)', 'var(--syntax-keyword)', 'var(--success)'];
+const colors = [
+  'var(--accent)',
+  'var(--syntax-string)',
+  'var(--warning)',
+  'var(--syntax-keyword)',
+  'var(--success)',
+];
 const laneX = (column: number) => 12 + column * 16;
 const ink = (color: number) => colors[color % colors.length];
 
@@ -121,46 +128,17 @@ export function PatchView({
   );
 }
 
-export function CommitComparison({
-  portal,
-  id,
-  base,
-  target,
-  generation,
-}: {
-  portal: boolean;
-  id: string;
-  base: string;
-  target: string;
-  generation: number;
-}) {
-  const { data, error } = useGitRead<string>(portal, 'compare', { id, base, target }, !!base && !!target, generation);
-  return (
-    <article className="git-inspector">
-      <header>
-        <GitCommitHorizontal size={16} />
-        <strong>版本差异</strong>
-        <code>
-          {base.slice(0, 8)} → {target.slice(0, 8)}
-        </code>
-      </header>
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : data === undefined ? (
-        <Skeleton kind="editor" label="正在比较版本" />
-      ) : (
-        <DiffText text={data || '两个版本的文件内容相同。'} />
-      )}
-    </article>
-  );
-}
+import { CommitComparison } from './GitCompare';
+export { CommitComparison };
 export function GitHistory({
   state,
   portal,
   id,
   generation,
+  local,
   initialPath = '',
 }: {
+  local?: LocalProps;
   initialPath?: string;
   state: GitState;
   portal: boolean;
@@ -170,23 +148,40 @@ export function GitHistory({
   const [query, setQuery] = useState(''),
     [path, setPath] = useState(initialPath),
     [field, setField] = useState('message');
-  const [filter, setFilter] = useState({ query: '', path: initialPath, field: 'message' }),
+  const [advanced, configure] = useState({ author: '', since: '', until: '', branch: '' });
+  const [filter, setFilter] = useState({ query: '', path: initialPath, field: 'message', ...advanced }),
     [cursor, setCursor] = useState({ offset: 0, snapshot: '' }),
     [selected, select] = useState(''),
     [base, setBase] = useState('');
   const [pageStarts, setPageStarts] = useState<GraphCursor[]>([graphStart]);
   const offset = cursor.offset;
-  const filtered = !!filter.query || !!filter.path || offset > 0;
+  const showGraph =
+    !filter.query && !filter.path && !filter.author && !filter.since && !filter.until && !filter.branch;
+  const filtered = !showGraph || offset > 0;
+  const viewed = useRef(new Set<string>()),
+    previous = useRef<HTMLButtonElement | null>(null),
+    back = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (selected) back.current?.focus();
+    else previous.current?.focus();
+  }, [selected]);
   const { data, error } = useGitRead<Pick<GitState, 'commits' | 'more' | 'snapshot'>>(
     portal,
     'history',
-    { id, ...filter, offset, snapshot: cursor.snapshot },
+    {
+      id,
+      ...filter,
+      offset,
+      snapshot: cursor.snapshot,
+      since: filter.since ? Math.floor(new Date(filter.since + 'T00:00:00').getTime() / 1000) : undefined,
+      until: filter.until ? Math.floor(new Date(filter.until + 'T23:59:59').getTime() / 1000) : undefined,
+    },
     filtered,
     generation,
   );
   const page = filtered ? data : state;
   const visible = page?.commits;
-  const showGraph = !filter.query && !filter.path;
+
   const graph = useMemo(
     () => layoutGraph(showGraph ? (visible ?? []) : [], pageStarts[offset / 200]),
     [showGraph, visible, pageStarts, offset],
@@ -201,9 +196,11 @@ export function GitHistory({
     }
     return grouped;
   }, [state.references]);
-  const current = visible?.find((c) => c.id === selected) || visible?.[0];
+  const current = visible?.find((c) => c.id === selected);
+  const [originSnapshot, setOrigin] = useState('');
+  const changed = !!originSnapshot && originSnapshot !== state.snapshot;
   return (
-    <div className="git-split git-history-layout devkit-bento">
+    <div className="git-split git-history-layout devkit-bento" data-details={!!current}>
       <section className="git-panel">
         <header>
           <h3>
@@ -216,7 +213,7 @@ export function GitHistory({
           onSubmit={(e) => {
             e.preventDefault();
             setPageStarts([graphStart]);
-            setFilter({ field, query: query.trim(), path: path.trim() });
+            setFilter({ field, query: query.trim(), path: path.trim(), ...advanced });
             setCursor({ offset: 0, snapshot: '' });
             select('');
           }}
@@ -242,6 +239,42 @@ export function GitHistory({
             value={path}
             onChange={(e) => setPath(e.target.value)}
           />
+          <select
+            aria-label="限制分支"
+            value={advanced.branch}
+            onChange={(e) => configure({ ...advanced, branch: e.target.value })}
+          >
+            <option value="">所有分支</option>
+            {state.references
+              .filter((r) => r.kind !== 'tags')
+              .map((r) => (
+                <option key={r.kind + '/' + r.name} value={'refs/' + r.kind + '/' + r.name}>
+                  {r.kind === 'heads' ? '本地' : '远端'} · {r.name}
+                </option>
+              ))}
+          </select>
+          <input
+            placeholder="作者"
+            aria-label="限制作者"
+            value={advanced.author}
+            onChange={(e) => configure({ ...advanced, author: e.target.value })}
+          />
+          <label>
+            开始日期
+            <input
+              type="date"
+              value={advanced.since}
+              onChange={(e) => configure({ ...advanced, since: e.target.value })}
+            />
+          </label>
+          <label>
+            截至日期
+            <input
+              type="date"
+              value={advanced.until}
+              onChange={(e) => configure({ ...advanced, until: e.target.value })}
+            />
+          </label>
           <button className="secondary-button">
             <Search size={14} />
             检索
@@ -264,10 +297,19 @@ export function GitHistory({
               className="git-commit-row"
               style={showGraph ? { minWidth: laneX(graph.width) + 180 } : undefined}
               aria-pressed={c.id === current?.id}
-              onClick={() => select(c.id)}
+              onClick={(e) => {
+                previous.current = e.currentTarget;
+                select(c.id);
+                setOrigin(state.snapshot);
+              }}
             >
               {showGraph && (
-                <Lane row={graph.rows[i]} width={graph.width} merge={c.parents.length > 1} head={c.id === state.head} />
+                <Lane
+                  row={graph.rows[i]}
+                  width={graph.width}
+                  merge={c.parents.length > 1}
+                  head={c.id === state.head}
+                />
               )}
               <span>
                 <span className="git-commit-subject">
@@ -276,7 +318,8 @@ export function GitHistory({
                 </span>
                 <small>
                   <RefLabels refs={refsByCommit.get(c.id)} head={c.id === state.head} />
-                  <code>{c.id.slice(0, 7)}</code> · {c.author} · {new Date(c.date).toLocaleString('zh-CN', { hour12: false })}
+                  <code>{c.id.slice(0, 7)}</code> · {c.author} ·{' '}
+                  {new Date(c.date).toLocaleString('zh-CN', { hour12: false })}
                 </small>
               </span>
             </button>
@@ -287,7 +330,9 @@ export function GitHistory({
           <button
             className="text-button"
             disabled={!offset}
-            onClick={() => setCursor({ offset: Math.max(0, offset - 200), snapshot: page?.snapshot || state.snapshot })}
+            onClick={() =>
+              setCursor({ offset: Math.max(0, offset - 200), snapshot: page?.snapshot || state.snapshot })
+            }
           >
             上一页
           </button>
@@ -306,31 +351,53 @@ export function GitHistory({
               清除起点 {base.slice(0, 7)}
             </button>
           ) : (
-            <button className="text-button" disabled={!current} onClick={() => setBase(current!.id)}>
-              设为比较起点
-            </button>
+            <small>打开提交可设为比较起点</small>
           )}
         </div>
       </section>
       <div className="git-history-detail">
+        {changed && <p role="status">分支已有新版本。当前比较仍使用所选提交，可返回列表重新选择。</p>}
         {current && (
-          <header className="git-selected-commit">
-            <small>
-              {current.parents.length > 1 ? '合并提交' : '提交'} · <code>{current.id.slice(0, 12)}</code>
-            </small>
-            <h4>{current.subject || '无标题提交'}</h4>
-            <span>
-              {current.author} · {new Date(current.date).toLocaleString('zh-CN', { hour12: false })}
-            </span>
-            <div>
-              <RefLabels refs={refsByCommit.get(current.id)} head={current.id === state.head} />
+          <>
+            <div className="git-review-tools">
+              <button ref={back} className="text-button" onClick={() => select('')}>
+                返回提交
+              </button>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setBase(base ? '' : current.id);
+                  select('');
+                }}
+              >
+                {base ? '清除起点' : '设为比较起点'}
+              </button>
             </div>
-          </header>
-        )}
-        {base && current && base !== current.id ? (
-          <CommitComparison portal={portal} id={id} base={base} target={current.id} generation={generation} />
-        ) : (
-          <PatchView key={current?.id} portal={portal} id={id} commit={current?.id} generation={generation} />
+            <header className="git-selected-commit">
+              <small>
+                {current.parents.length > 1 ? '合并提交' : '提交'} · <code>{current.id.slice(0, 12)}</code>
+              </small>
+              <h4>{current.subject || '无标题提交'}</h4>
+              <span>
+                {current.author} · {new Date(current.date).toLocaleString('zh-CN', { hour12: false })}
+              </span>
+              <div>
+                <RefLabels refs={refsByCommit.get(current.id)} head={current.id === state.head} />
+              </div>
+            </header>
+            {local && current.parents.length < 2 && (
+              <ApplyCommit key={current.id} {...local} source={current.id} />
+            )}
+            <CommitComparison
+              key={current.id + base}
+              portal={portal}
+              id={id}
+              base={base !== current.id ? base : ''}
+              target={current.id}
+              generation={generation}
+              seen={viewed.current}
+            />
+          </>
         )}
       </div>
     </div>

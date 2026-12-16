@@ -1,0 +1,58 @@
+{
+  "id": "pdf-pages",
+  "name": "PDF 页面整理",
+  "nameEn": "PDF Page Organizer",
+  "category": "task.transform",
+  "logicalId": "pdf-pages",
+  "taxonomyVersion": "1.0",
+  "domains": ["files", "documents"],
+  "primaryEntry": "tools/pdf-pages",
+  "outcome": "生成 PDF 预览",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["pdf-pages"],
+  "description": "选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。",
+  "descriptionEn": "Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.",
+  "entry": "PDF 页面整理",
+  "entryEn": "PDF Page Organizer",
+  "input": "PDF A",
+  "inputEn": "Local text or file",
+  "output": "新 PDF 与页码清单",
+  "outputEn": "Reviewable results",
+  "libraries": ["pdf-lib", "@pdf-lib/standard-fonts", "@pdf-lib/upng", "pako", "pdfjs-dist"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "pdf-pages",
+      "name": "PDF 页面整理",
+      "english": "PDF Page Organizer",
+      "description": "选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。",
+      "section": "data",
+      "input": "PDF A",
+      "output": "新 PDF 与页码清单",
+      "action": "生成 PDF 预览",
+      "hint": "选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "pages",
+          "label": "顺序（可用 A:1-3,B:1@90）",
+          "default": ""
+        }
+      ],
+      "defaults": {
+        "pages": ""
+      },
+      "aliases": ["PDF", "提取页面", "拆分 PDF"],
+      "sample": "A:1",
+      "commands": ["PDF 页面整理", "PDF Page Organizer"],
+      "examples": ["生成 PDF 预览"],
+      "icon": "FileDiff"
+    }
+  ],
+  "webAssets": ["preview.mjs", "pdf.worker.mjs"],
+  "client": true
+}

@@ -58,10 +58,10 @@ export function pgPlan(input: string) {
   type Plan = Record<string, unknown> & { Plans?: Plan[] };
   const rows: unknown[][] = [];
   function visit(n: Plan, path: string, depth: number) {
-    const actual = Number(n['Actual Rows']),
+    const actual = n['Actual Rows']==null?NaN:Number(n['Actual Rows']),
       estimate = Number(n['Plan Rows']),
-      loops = Number(n['Actual Loops']);
-    const total = Number(n['Actual Total Time']) * loops;
+      loops = n['Actual Loops']==null?NaN:Number(n['Actual Loops']);
+    const total = n['Actual Total Time']==null?NaN:Number(n['Actual Total Time']) * loops;
     rows.push([
       path,
       '　'.repeat(depth) + n['Node Type'],
@@ -72,6 +72,7 @@ export function pgPlan(input: string) {
       n['Actual Rows'],
       estimate > 0 && Number.isFinite(actual) ? (actual / estimate).toFixed(2) : '',
       n['Filter'] ?? n['Index Cond'] ?? '',
+      n['Actual Loops'],
     ]);
     n.Plans?.forEach((p, i) => visit(p, path + '.' + (i + 1), depth + 1));
   }
@@ -89,10 +90,12 @@ export function pgPlan(input: string) {
       '行数倍率',
       '条件',
       '耗时占根节点',
+      '实际循环数',
     ],
-    ...rows.map((r) => [...r, peak > 0 ? ((100 * Number(r[3])) / peak).toFixed(1) + '%' : '']),
+    ...rows.map((r) => [...r.slice(0,9), peak > 0 && r[3] !== '' ? ((100 * Number(r[3])) / peak).toFixed(1) + '%' : '',r[9]]),
   ]);
 }
 
-const handlers = { 'mybatis-sql': mybatis, 'pg-plan': pgPlan, 'sql-dialect': sqlDialect, 'ddl-impact': ddlImpact };
+import { mysqlPlan } from './mysql-plan';
+const handlers = { 'mysql-plan':mysqlPlan, 'mybatis-sql': mybatis, 'pg-plan': pgPlan, 'sql-dialect': sqlDialect, 'ddl-impact': ddlImpact };
 register(Object.keys(handlers), ({ id, input, options }) => handlers[id as keyof typeof handlers](input, options));

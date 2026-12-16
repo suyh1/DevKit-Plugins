@@ -25,6 +25,7 @@
   "inputEn": "Proxy settings and test rules",
   "output": "会话记录、规则状态与 HAR 导出",
   "outputEn": "Session history, rule status and HAR exports",
+  "styles": true,
   "components": [
     "TrafficProxyWorkspace"
   ],

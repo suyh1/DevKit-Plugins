@@ -20,6 +20,8 @@ import {
   savedDrafts,
   type WritingDraft,
 } from './knowledge-drafts';
+import { ReferenceCheck, type CheckState } from './ReferenceCheck';
+import type {SessionIndex} from './reference-check';
 import { KnowledgeEditor, outlines } from './KnowledgeEditor';
 import { KnowledgeReader } from './KnowledgeReader';
 import { Versions } from './KnowledgeVersions';
@@ -91,7 +93,20 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       live = false;
     };
   }, [related, active]);
-  const narrow = useNarrowWorkspace();
+  const viewportNarrow = useNarrowWorkspace();
+  const [compact,setCompact] = useState(false);
+  const [readingOnly,focusReading]=useState(false);
+  const measure = useCallback((element:HTMLElement|null)=>{
+    if(!element||typeof ResizeObserver==='undefined') return;
+    const observer=new ResizeObserver(([entry])=>{
+      if(entry.contentRect.width>0)setCompact(entry.contentRect.width<745);
+    });
+    observer.observe(element);
+    return ()=>observer.disconnect();
+  },[]);
+  const narrow=viewportNarrow||compact;
+  const [checking,setChecking]=useState<CheckState>();
+  const referenceCache=useRef<SessionIndex>(new Map());
   const [browsing,setBrowsing] = useState(false);
   const [pages, setPages] = useState<KnowledgePage[]>(),
     [directories, setDirectories] = useState<string[]>([]);
@@ -121,15 +136,23 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
         setError('');
       }
     } catch (e) {
-      if (tick === seq.current) setError((e as Error).message);
+      if (tick === seq.current) {setError((e as Error).message);if(portal)setPages(undefined)}
     }
-  }, [request]);
+  }, [request,portal,visitor]);
   useEffect(() => {
     if (active) void refresh();
     return () => {
       ++seq.current;
     };
   }, [active, refresh, manualRevision]);
+  useEffect(()=>{
+    if(!active || error) {referenceCache.current.clear();setChecking(undefined)}
+    return ()=>referenceCache.current.clear();
+  },[section,active,visitor,error]);
+  const checkPages=useMemo(()=>{
+    const excluded=new Set(manual?.ids);
+    return (pages??[]).filter(p=>!excluded.has(p.id));
+  },[pages,manual]);
   const folders = useMemo(() => {
     const all = new Set<string>();
     for (const path of [...directories, ...(pages ?? []).map((p) => p.folder)]) {
@@ -299,8 +322,24 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
         leave={navigate}
       />
     );
+  if(active && checking && !error && pages) return <ReferenceCheck pages={checkPages} section={section} state={checking}
+    cache={referenceCache} setState={setChecking} close={()=>{setChecking(undefined);referenceCache.current.clear()}}
+    refresh={()=>void refresh()} open={(p,line)=>{
+      if(canEdit){
+        const existing=drafts.find(d=>d.documentId===p.id);
+        if(existing){navigate('write:'+existing.token);return}
+        const draft=createDraft(articleFields(p),p);
+        const anchor=line?p.body.split('\n').slice(0,line).join('\n').length+1:0;
+        draft.position={anchor,head:anchor,top:-1};
+        openDraft(draft);
+      }else{
+        selectedHere.current=p.id;
+        revealDocument(p);
+        setJump({id:p.id,line});setChecking(undefined);navigate(p.id);
+      }
+    }} />;
   return (
-    <section className="kb-center" aria-label={name}>
+    <section ref={measure} className="kb-center" aria-label={name}>
       <header className="kb-header">
         <div>
           <BookOpen size={22} />
@@ -324,6 +363,10 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
               });
             }}>Linux 命令手册 · {manual.ids.length} 篇</button>
           )}
+          <button className="secondary-button" disabled={!pages||!!error} onClick={()=>{
+            setChecking({folder:folder||'',source:'',kind:'',limit:50,top:0});
+            void refresh();
+          }}>检查引用</button>
           <button className="icon-button" aria-label="刷新文档" onClick={() => void refresh()}>
             <RefreshCw size={16} />
           </button>
@@ -384,7 +427,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       )}
       {!pages && !error && <Skeleton kind="list" label={developer ? "正在读取开发文档" : "正在读取知识库"} />}
       {pages && (
-        <div className="kb-layout">
+        <div className="kb-layout" data-compact={narrow} data-focus={!narrow&&readingOnly&&!!page}>
           {narrow && id && page && <button className="secondary-button kb-reader-switch" aria-expanded={browsing} onClick={() => {
             setBrowsing(!browsing);
             requestAnimationFrame(() => { if (browsing) readerHeading.current?.focus(); else {
@@ -393,7 +436,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
               (selected ?? grid.current?.closest('aside')?.querySelector('input'))?.focus();
             } });
           }}>{browsing ? '返回正文' : '文档目录'}</button>}
-          <aside className="kb-library" hidden={narrow && !!id && !!page && !browsing}>
+          <aside className="kb-library" hidden={narrow ? !!id&&!!page&&!browsing : readingOnly&&!!page}>
             <label className="kb-search">
               <Search size={16} />
               <TextInput
@@ -546,6 +589,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
           <article className="kb-reader" hidden={narrow && !!page && (browsing || !id)}>
             {page ? (
               <>
+                {!narrow&&<button className="text-button" aria-pressed={readingOnly} onClick={()=>focusReading(!readingOnly)}>{readingOnly?'显示文档目录':'专注阅读'}</button>}
                 <small>
                   {[page.folder || '未归档', page.project, ...page.tags].filter(Boolean).join(' / ')}
                 </small>

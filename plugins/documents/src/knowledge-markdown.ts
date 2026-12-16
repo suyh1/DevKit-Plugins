@@ -44,7 +44,7 @@ md.renderer.rules.link_open = (tokens, i, options, _env, renderer) => {
 export function renderArticle(body: string) {
   return md.render(body);
 }
-export function articleLayout(body: string) {
+function parseArticle(body: string) {
   const tokens = md.parse(body, {}),
     headings: { key: string; title: string; level: number }[] = [];
   const counts = new Map<string, number>();
@@ -61,7 +61,27 @@ export function articleLayout(body: string) {
     token.attrSet('data-kb-heading', key);
     headings.push({ key, title, level: Number(token.tag.slice(1)) });
   });
+  return { tokens, headings };
+}
+export function articleLayout(body:string) {
+  const {tokens,headings}=parseArticle(body);
   return { html: md.renderer.render(tokens, md.options, {}), headings };
+}
+export function articleReferences(body:string) {
+  const {tokens,headings}=parseArticle(body);
+  const links:{page:ResourceKind;id:string;anchor:string;line:number}[]=[];
+  for (const block of tokens) {
+    let line=block.map?.[0] ?? 0;
+    for(const child of block.children ?? []) {
+      if (child.type==='softbreak'||child.type==='hardbreak') line++;
+      if(child.type!=='link_open')continue;
+      const target=resourceTarget(child.attrGet('href')??'');
+      if(!target || !['knowledge','dev-docs'].includes(target.page)) continue;
+      const [id,anchor='']=target.id.split('~',2);
+      links.push({page:target.page,id,anchor,line});
+    }
+  }
+  return {links,anchors:new Set(headings.map(h=>h.key))};
 }
 export function bodyMatch(body: string, query: string, preferHeading = false) {
   const term = query.trim().toLowerCase();

@@ -1,0 +1,57 @@
+{
+  "id": "ipv6-range",
+  "name": "IPv6 地址与网段计算",
+  "nameEn": "IPv6 Range Calculator",
+  "category": "task.analyze",
+  "logicalId": "ipv6-range",
+  "taxonomyVersion": "1.0",
+  "domains": ["network"],
+  "primaryEntry": "tools/ipv6-range",
+  "outcome": "计算 IPv6 网段",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["ipv6-range"],
+  "description": "每行输入一个 IPv6 地址，可附前缀或范围标识。精确计算地址数量和首末地址，无网络探测。",
+  "descriptionEn": "Calculate IPv6 network boundaries and exact address counts without network access.",
+  "entry": "IPv6 地址与网段计算",
+  "entryEn": "IPv6 Range Calculator",
+  "input": "IPv6 地址与前缀",
+  "inputEn": "Local text or file",
+  "output": "展开、压缩、范围和包含关系",
+  "outputEn": "Reviewable results",
+  "libraries": [],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "ipv6-range",
+      "name": "IPv6 地址与网段计算",
+      "english": "IPv6 Range Calculator",
+      "description": "每行输入一个 IPv6 地址，可附前缀或范围标识。精确计算地址数量和首末地址，无网络探测。",
+      "section": "data",
+      "input": "IPv6 地址与前缀",
+      "output": "展开、压缩、范围和包含关系",
+      "action": "计算 IPv6 网段",
+      "hint": "每行输入一个 IPv6 地址，可附前缀或范围标识。精确计算地址数量和首末地址，无网络探测。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "contains",
+          "label": "待判断的地址或子网（可选）",
+          "default": ""
+        }
+      ],
+      "defaults": {
+        "contains": ""
+      },
+      "aliases": ["IPv6", "CIDR", "子网"],
+      "sample": "2001:db8::1/64\n::/0\nfe80::1%eth0/127",
+      "commands": ["IPv6 地址与网段计算", "IPv6 Range Calculator"],
+      "examples": ["计算 IPv6 网段"],
+      "icon": "FileDiff"
+    }
+  ],
+  "client": true
+}

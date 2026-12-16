@@ -31,6 +31,13 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
   const [draft, setDraft] = useState<Draft | null>(recovery?.draft ?? null), [settings, setSettings] = useState<SettingsDraft | null>(recovery?.settings ?? null);
   const [error, setError] = useState(''), [formError, setFormError] = useState(''), [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false), [outline, setOutline] = useState(false), [line, setLine] = useState(1);
+  const editorLayout=useRef<HTMLDivElement>(null);
+  const outlineButton=useRef<HTMLButtonElement>(null);
+  function compactOutline(){return (editorLayout.current?.clientWidth||0)<720}
+  function closeOutline(){setOutline(false);outlineButton.current?.focus()}
+  useEffect(()=>{
+    if(outline&&compactOutline())editorLayout.current?.querySelector<HTMLElement>('.td-outline input, .td-outline button')?.focus();
+  },[outline]);
   const [jumpTo, setJumpTo] = useState(0);
   const [sourceMode, setSourceMode] = useState(false);
   const [today, setToday] = useState(() => todoDateKey());
@@ -241,7 +248,7 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
     {error && <p className="td-alert" role="alert">{error}{dirty && <button type="button" onClick={() => void clearDraft()} disabled={busy}>载入主机版本</button>}</p>}
     {outdated && !error && <p className="td-alert" role="status">主机上的清单已变更。可先导出当前草稿，再载入主机版本。<button type="button" onClick={() => void clearDraft()} disabled={busy}>载入主机版本</button></p>}
     {documents && <div ref={measureDirectoryRoom} className="td-shell">
-      <aside className="td-documents" aria-label="清单文档">
+      {!!documents.length&&<aside className="td-documents" aria-label="清单文档">
         <header><h2>清单</h2></header>
         {documents.length > 0 && <label className="td-document-picker"><span className="sr-only">切换清单</span>
           <select value={sheet?.id ?? ''} disabled={busy} onChange={event => void select(event.target.value)}>
@@ -252,7 +259,7 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
         {documents.length > 0 ? <nav aria-label="已保存的清单">{documents.map(item => <button key={item.id} type="button" aria-current={item.id === sheet?.id ? 'page' : undefined} disabled={busy}
           onClick={() => void select(item.id)}><FileText size={15} /><span title={item.name}>{item.name}</span>{item.id === sheet?.id && dirty && <i title="未保存" />}</button>)}</nav>
           : <p>暂无清单</p>}
-      </aside>
+      </aside>}
       {sheet ? <div className="td-sheet">
         <header className="td-sheet-head">
           <div><h2>{sheet.name}</h2><small>{dirty ? '草稿 · 未保存' : '已保存'} · </small><small>{portal ? canEdit ? '可编辑' : '只读' : sheet.published ? '已发布到共享工作台' : '仅本机'}</small></div>
@@ -271,7 +278,7 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
             <button type="button" title="在光标所在的任务或续做点下添加" disabled={locked || !editor || !canAddChild} onClick={() => editor?.run('child')}><ListPlus size={15} />添加子任务</button>
             <button type="button" title="Alt+D" disabled={locked || !editor} onClick={() => editor?.run('done')}><Check size={15} />完成</button>
           </>}
-          <button type="button" aria-pressed={outline} onClick={() => setOutline(value => !value)}><ListTree size={15} />大纲</button>
+          <button ref={outlineButton} type="button" aria-expanded={outline} aria-pressed={outline} onClick={() => setOutline(value => !value)}><ListTree size={15} />大纲</button>
           <details className="td-more"><summary>更多操作</summary><div>
             {canEdit && <>
               <button type="button" title="Alt+C" disabled={locked || !editor} onClick={() => editor?.run('cancelled')}><X size={15} />取消</button>
@@ -298,14 +305,14 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
           </div></FloatingDetails>
         </div>
         {canEdit && <TodoSyntaxActions active={active} key={sheet.id} model={model} editor={editor} line={line} locked={locked} portal={portal} workspaces={workspaces} />}
-        <div className="td-editor-layout" data-outline={outline}>
+        <div ref={editorLayout} onKeyDown={e=>{if(outline&&e.key==='Escape'){e.preventDefault();closeOutline()}}} className="td-editor-layout" data-outline={outline}>
           <Suspense fallback={<Skeleton kind="editor" label="正在加载编辑器…" />}>
             <TodoTextEditor key={sheet.id} editorRef={setEditor} body={text} readOnly={locked} sourceMode={sourceMode} onChange={edit} onSave={save} onLine={setLine}
               onOpenReference={reference => void openReference(reference)} onNotice={setMessage}
               onConfirmCompletion={count => confirm({ title: '有验收条件尚未勾选', detail: `仍有 ${count} 项验收条件未勾选。可以继续验收，也可以将任务标为完成。`, confirm: '仍然完成', cancel: '继续验收' })}
               onArchive={count => setMessage(count ? `已移入归档 ${count} 项，保存后生效。` : '没有可归档的任务。')} />
           </Suspense>
-          {outline && <TodoOutline key={sheet.id} model={model} today={today} jump={number => editor?.jump(number)} />}
+          {outline && <TodoOutline key={sheet.id} model={model} today={today} jump={number=>{if(compactOutline())setOutline(false);editor?.jump(number)}} />}
         </div>
         <footer className="td-status">
           <span>{open} 待办</span><span>{done} 已结束</span><span>{archived} 已归档</span>

@@ -36,7 +36,7 @@
 
 #### Excel 工作簿检查 · v1.3.0
 
-切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。
+切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。可逐格比较两份工作簿。
 
 - **入口** Excel 工作簿检查
 - **输入** XLSX 工作簿
@@ -53,6 +53,16 @@
 - **结果** 多字号预览和元数据表
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install font-inspector` · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)
+
+#### JSON 条件查询与投影 · v1.0.0
+
+用 JMESPath 查询 JSON。支持筛选、投影和排序。不会执行脚本，超精度数字请改为字符串。
+
+- **入口** JSON 条件查询与投影
+- **输入** JSON 数据
+- **结果** 匹配结果 JSON
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
 
 #### Linux 命令手册 · v1.3.1
 
@@ -124,13 +134,23 @@
 
 #### 图片处理工具箱 · v1.3.0
 
-比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。
+比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。可另存清理元数据的 JPEG 副本。
 
 - **入口** 图片压缩对照、截图像素对比、站点图标包
 - **输入** 一张图片或两张同尺寸截图
 - **结果** 压缩图片、差异热图或包含 PNG、ICO、清单和链接示例的 ZIP
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install image-tools` · [image-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/image-tools-1.3.0.devkit-plugin)
+
+#### PDF 页面整理 · v1.0.0
+
+选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。
+
+- **入口** PDF 页面整理
+- **输入** PDF A
+- **结果** 新 PDF 与页码清单
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
 
 #### 代码项目打包 · v1.3.0
 
@@ -142,6 +162,16 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-archive` · [project-archive-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-archive-1.3.0.devkit-plugin)
 
+#### 截图离线文字识别 · v1.0.0
+
+手动粘贴或选取单张 PNG、JPEG、WebP 截图。内置简体中文和英语，支持矩形选区。数字与路径请人工校对。
+
+- **入口** 截图离线文字识别
+- **输入** 截图
+- **结果** 可校对文本与低置信片段
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
 #### SVG 图像优化 · v1.3.0
 
 清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
@@ -152,13 +182,43 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install svg-optimizer` · [svg-optimizer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/svg-optimizer-1.3.0.devkit-plugin)
 
+#### 表格近似值归并 · v1.0.0
+
+为 CSV 或 TSV 的单列生成归并建议，逐组确认后另存清洗副本及替换表。编号、空值和未确认分组保留原样。
+
+- **入口** 表格近似值归并
+- **输入** CSV / TSV 数据
+- **结果** 候选分组、清洗副本和替换映射
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
+#### XML 与 JSON 互转 · v1.0.0
+
+结构模式保留元素、文本、属性、命名空间、CDATA 与注释顺序。简化模式按名称分组会丢失混排顺序、注释与 CDATA 类型。禁止 DTD。
+
+- **入口** XML 与 JSON 互转
+- **输入** XML 或 JSON
+- **结果** 转换预览与新文件
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
 <a name="category-task.analyze"></a>
 
 ### 计算与诊断
 
+#### CSV 与 Parquet 联接查询 · v1.0.0
+
+仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。
+
+- **入口** CSV 与 Parquet 联接查询
+- **输入** 左表 CSV 或 Parquet
+- **结果** 联接规模与另存 CSV
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
 #### 前端性能分析 · v1.3.0
 
-通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
+通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。比较 Lighthouse 报告。
 
 - **入口** 代码与查询 → Source Map 堆栈定位、CPU 采样火焰图、构建体积归因
 - **输入** 本地 Source Map 与异常堆栈、V8 CPU 采样文件，或两份 webpack / esbuild 构建统计。大文件入口支持每个文件最多 128 MiB。
@@ -186,6 +246,16 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install incident-blackbox` · [incident-blackbox-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/incident-blackbox-1.3.0.devkit-plugin)
 
+#### IPv6 地址与网段计算 · v1.0.0
+
+每行输入一个 IPv6 地址，可附前缀或范围标识。精确计算地址数量和首末地址，无网络探测。
+
+- **入口** IPv6 地址与网段计算
+- **输入** IPv6 地址与前缀
+- **结果** 展开、压缩、范围和包含关系
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
 #### Java 与 JVM 诊断 · v1.3.0
 
 检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
@@ -196,15 +266,45 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install java-diagnostics` · [java-diagnostics-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/java-diagnostics-1.3.0.devkit-plugin)
 
+#### 错误日志模式对比 · v1.0.0
+
+对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。
+
+- **入口** 错误日志模式对比
+- **输入** 发布前日志
+- **结果** 新增、消失、增减模式及脱敏样例
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
+#### Quartz 日程预演 · v1.0.0
+
+按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。
+
+- **入口** Quartz 日程预演
+- **输入** Quartz 表达式
+- **结果** 时间、偏移与命中原因
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
 #### 专业 SQL 分析 · v1.3.0
 
-还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
+还原 MyBatis 查询、分析 PostgreSQL 和 MySQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
 
 - **入口** 代码与查询 → MyBatis 日志还原 SQL、PostgreSQL 执行计划、多数据库 SQL 方言转换、DDL 变更风险与锁表评估
 - **输入** MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。
 - **结果** 还原或转换后的 SQL、执行计划树、变更风险报告或回滚草案。生成的语句需人工复核。
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install sql-analysis` · [sql-analysis-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/sql-analysis-1.3.0.devkit-plugin)
+
+#### Jaeger 调用链查看 · v1.0.0
+
+读取 Jaeger JSON，以微秒还原服务与 Span。自身耗时扣除子区间并集。缺失父节点或时钟异常会单列提示。
+
+- **入口** Jaeger 调用链查看
+- **输入** Jaeger JSON 导出文件
+- **结果** 服务时间轴与 Span 明细
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
 
 <a name="category-task.verify"></a>
 
@@ -219,6 +319,26 @@
 - **结果** 差异明细和导出报告
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install fleet-radar` · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)
+
+#### GraphQL 查询离线校验 · v1.0.0
+
+本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。
+
+- **入口** GraphQL 查询离线校验
+- **输入** GraphQL 操作文档
+- **结果** 语法与类型诊断
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
+
+#### OpenAPI 规范检查 · v1.0.0
+
+检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。
+
+- **入口** OpenAPI 规范检查
+- **输入** OpenAPI 文档
+- **结果** 按规则、行号、JSON 指针列出的诊断
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
 
 #### Protobuf · v1.3.0
 
@@ -249,6 +369,16 @@
 - **结果** 会话记录、规则状态与 HAR 导出
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install traffic-proxy` · [traffic-proxy-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/traffic-proxy-1.3.0.devkit-plugin)
+
+#### XML 与本地 XSD 校验 · v1.0.0
+
+先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。
+
+- **入口** XML 与本地 XSD 校验
+- **输入** XML 文档
+- **结果** Schema 编译错误或文档校验结果
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
 
 <a name="category-task.connect"></a>
 
@@ -357,6 +487,16 @@
 - **结果** 可编辑、归档和导出的清单
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-todos` · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)
+
+#### 文件批量改名预演 · v1.0.0
+
+只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。
+
+- **入口** 文件批量改名预演
+- **输入** 同一目录的文件名，每行一个
+- **结果** 改名预演与重名提示
+- **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
+- 开发中 · 尚未发布
 
 #### 白板 · v1.3.0
 

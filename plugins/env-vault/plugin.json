@@ -25,6 +25,7 @@
   "inputEn": "Environment, variables and version",
   "output": "脱敏列表和授权后的详情",
   "outputEn": "Masked lists and details subject to access rights",
+  "styles": true,
   "components": [
     "EnvVaultWorkspace"
   ],

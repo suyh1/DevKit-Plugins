@@ -1,0 +1,71 @@
+{
+  "id": "xml-json",
+  "name": "XML 与 JSON 互转",
+  "nameEn": "XML JSON Conversion",
+  "category": "task.transform",
+  "logicalId": "xml-json",
+  "taxonomyVersion": "1.0",
+  "domains": ["data", "code"],
+  "primaryEntry": "tools/xml-json",
+  "outcome": "转换 XML 和 JSON",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["xml-json"],
+  "description": "结构模式保留元素、文本、属性、命名空间、CDATA 与注释顺序。简化模式按名称分组会丢失混排顺序、注释与 CDATA 类型。禁止 DTD。",
+  "descriptionEn": "Convert between XML and JSON using an ordered node model or compact grouped values. DTDs are rejected.",
+  "entry": "XML 与 JSON 互转",
+  "entryEn": "XML JSON Conversion",
+  "input": "XML 或 JSON",
+  "inputEn": "Local text or file",
+  "output": "转换预览与新文件",
+  "outputEn": "Reviewable results",
+  "libraries": ["xmlchars"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "xml-json",
+      "name": "XML 与 JSON 互转",
+      "english": "XML JSON Conversion",
+      "description": "结构模式保留元素、文本、属性、命名空间、CDATA 与注释顺序。简化模式按名称分组会丢失混排顺序、注释与 CDATA 类型。禁止 DTD。",
+      "section": "data",
+      "input": "XML 或 JSON",
+      "output": "转换预览与新文件",
+      "action": "转换 XML 和 JSON",
+      "hint": "结构模式保留元素、文本、属性、命名空间、CDATA 与注释顺序。简化模式按名称分组会丢失混排顺序、注释与 CDATA 类型。禁止 DTD。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "direction",
+          "label": "方向",
+          "default": "xml",
+          "entries": [
+            ["xml", "XML 转 JSON"],
+            ["json", "JSON 转 XML"]
+          ]
+        },
+        {
+          "key": "mode",
+          "label": "转换方式",
+          "default": "tree",
+          "entries": [
+            ["tree", "保留结构"],
+            ["simple", "简化（有损）"]
+          ]
+        }
+      ],
+      "defaults": {
+        "direction": "xml",
+        "mode": "tree"
+      },
+      "aliases": ["XML", "JSON", "CDATA"],
+      "sample": "<items xmlns:x=\"urn:shop\"><x:id>001</x:id><x:id>002</x:id><!--note--></items>",
+      "commands": ["XML 与 JSON 互转", "XML JSON Conversion"],
+      "examples": ["转换 XML 和 JSON"],
+      "icon": "FileDiff"
+    }
+  ],
+  "client": true
+}

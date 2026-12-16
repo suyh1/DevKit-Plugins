@@ -1,3 +1,5 @@
+import {IncidentCompare} from './IncidentCompare';
+import './review.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Camera, Download, MessageSquarePlus, RefreshCw, Save, ShieldAlert, Trash2 } from 'lucide-react';
@@ -49,11 +51,12 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
   const [listQuery, setListQuery] = useState('');
   const filtered = items.filter(item => (`${item.title} ${item.project} ${item.severity}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
   const [restored] = useState(() => draftSession?.read<IncidentDraft>('incident-v1'));
+  const [restoreDetail,showRestored]=useState(!!(canEdit&&restored?.review));
   const [review, setReview] = useState<Review | null>(canEdit ? restored?.review ?? null : null);
   const [selection, setSelectedId] = useState(review?.id || '');
   const selectedId = review?.id ?? selection;
   const [detail, setDetail] = useState<SnapshotDetail | null>(null);
-  const [subTab, setSubTab] = useState<'timeline' | 'runtime' | 'logs'>('timeline');
+  const [subTab, setSubTab] = useState<'timeline' | 'runtime' | 'logs' | 'compare'>('timeline');
   const [capturing, setCapturing] = useState<IncidentDraft['capturing']>(canCapture ? restored?.capturing ?? null : null);
   const noteText = review?.note ?? '';
   const noteTag = review?.tag ?? '线索';
@@ -171,6 +174,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
 
   async function pushToKnowledge() {
     if (!detail || !canPublish) return;
+    if(!await confirm({title:'写入团队知识库？',detail:'将在“故障复盘”目录创建「故障复盘：'+detail.title+'」，包含当前可见的现场摘要、时间线和批注。',confirm:'创建文档'}))return;
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await opsRequest<{ title: string; folder: string }>('incident-blackbox', 'save-to-knowledge', { id: detail.id, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -187,6 +191,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
       setItems(res.items);
       setReview(null);
       setSelectedId(res.items[0]?.id || '');
+      directory.returnToList();
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -219,7 +224,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
       {error && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
       {notice && <div className="ops-banner-note" role="status">{notice}</div>}
 
-      <div className="ops-split" {...directory.split}>
+      <div className="ops-split incident-review" {...directory.split} data-review={restoreDetail||undefined}>
         <aside className="ops-card">
           <label className="ops-field">筛选故障快照<input value={listQuery} onChange={event => setListQuery(event.target.value)} /></label>
           {loading ? <Skeleton kind="list" label="读取故障快照列表" /> : filtered.length ? (
@@ -229,7 +234,9 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                   const button = event.currentTarget;
                   if (item.id !== selectedId && !await allowSwitch()) return;
                   if (item.id !== selectedId) setReview(null);
-                  directory.open(button); setSelectedId(item.id);
+                  showRestored(false);
+                  const root=button.closest('.incident-review'); directory.open(button); setSelectedId(item.id);
+                  requestAnimationFrame(()=>root?.querySelector<HTMLButtonElement>('.ops-directory-back')?.focus());
                 }}>
                   <div className="ops-list-item-head">
                     <strong>{item.title}</strong>
@@ -239,11 +246,11 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                 </button>
               ))}
             </div>
-          ) : <div className="ops-empty">暂无故障快照。点击右上角「一键抓取现场快照」冻结当前主机现场。</div>}
+          ) : <div className="ops-empty">{listQuery.trim()?<button className="secondary-button" onClick={()=>setListQuery('')}>没有匹配结果，清除筛选</button>:canCapture?'暂无故障快照，可选择「一键抓取现场快照」。':'暂无可见的故障快照。'}</div>}
         </aside>
 
         <div className="ops-card">
-          {directory.back}
+          {restoreDetail?<button className="secondary-button" onClick={()=>{showRestored(false);directory.returnToList()}}>返回快照列表</button>:directory.back}
           {review && dirty && !loading && !items.some(item => item.id === review.id) && (
             <div role="alert" className="ops-banner-note">
               对应快照已不可用，请复制保留的根因与批注后再切换快照。
@@ -274,10 +281,12 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
               <SegmentedControl label="快照详情视图" value={subTab}
                 options={[
                   { value: 'timeline', label: `统一时间线 (${detail.timeline.length})` },
+                  { value: 'compare', label:'快照对照' },
                   { value: 'runtime', label: `现场状态 (${detail.sections.services.length}服务/${detail.sections.ports.length}端口)` },
                   { value: 'logs', label: `脱敏日志与配置键 (${detail.sections.logSnippets.length})` },
                 ]}
-                onChange={(v) => setSubTab(v as 'timeline' | 'runtime' | 'logs')} />
+                onChange={(v) => setSubTab(v as 'timeline' | 'runtime' | 'logs' | 'compare')} />
+              {active && subTab==='compare' && <IncidentCompare key={detail.id} items={items} id={detail.id}/>}
 
               {subTab === 'timeline' && (
                 <>
@@ -300,7 +309,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                       </div>
                     </details>
                   )}
-                  <div className="ops-table-wrap">
+                  <div className="ops-table-wrap" style={{maxHeight:'46dvh',overflow:'auto'}}>
                     <table className="ops-table">
                       <thead><tr><th>校准时间</th><th>来源</th><th>级别</th><th>事件明细</th></tr></thead>
                       <tbody>
@@ -309,7 +318,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                             <td><small>{new Date(ev.alignedAt).toLocaleTimeString('zh-CN', { hour12: false })}{ev.shiftMs ? ` (${ev.shiftMs > 0 ? '+' : ''}${ev.shiftMs}ms)` : ''}</small></td>
                             <td><span className="ops-badge">{ev.source}</span></td>
                             <td><span className="ops-badge" data-tone={ev.level === 'error' ? 'danger' : ev.level === 'warn' ? 'warn' : undefined}>{ev.level}</span></td>
-                            <td>{ev.message}</td>
+                            <td>{ev.message.length>64?<details><summary>查看事件 · {ev.message.slice(0,28)}…</summary><pre className="ops-pre">{ev.message}</pre></details>:ev.message}</td>
                           </tr>
                         ))}
                       </tbody>

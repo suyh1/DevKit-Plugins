@@ -1,0 +1,24 @@
+.cron-surface{container-type:inline-size;min-width:0}
+.cron-surface .ops-card[hidden]{display:none}
+.cron-surface .cron-open{white-space:normal;text-align:left;overflow-wrap:anywhere;flex-wrap:wrap;max-width:100%;height:auto}
+.cron-surface .cron-sticky{position:sticky;top:0;z-index:2;background:var(--surface);overflow-wrap:anywhere}
+.cron-surface .ops-row-actions,.cron-surface summary{flex-wrap:wrap;min-width:0}
+.cron-surface .ops-list-item summary{overflow-wrap:anywhere}
+.cron-surface .ops-table{table-layout:fixed;width:100%}
+.cron-surface .ops-table details pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px}
+.cron-surface th:last-child {width:25%}
+@container(max-width:790px){.cron-surface .ops-table td:first-child{order:-2}.cron-surface .ops-table td:nth-child(5){order:-1}.cron-surface .ops-header-actions{flex-wrap:wrap}}
+
+.cron-surface .ops-table-wrap{max-height:min(65vh,720px);overflow:auto}
+.cron-surface th{position:sticky;top:0;background:var(--soft);z-index:1}
+.cron-surface .ops-table td{white-space:normal;overflow-wrap:anywhere}
+@container(max-width:790px){
+.cron-surface .ops-table,.cron-surface .ops-table tbody{display:block;min-width:0;width:100%}
+.cron-surface .ops-table thead{display:none}
+.cron-surface .ops-table tr{display:grid;grid-template-columns:minmax(0,1fr);padding-block:10px;border-bottom:1px solid var(--line)}
+.cron-surface .ops-table td{display:block;max-width:100%;min-width:0;border:none;padding-block:4px}
+.cron-surface .ops-table td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:12px;margin-right:10px}
+}
+
+.cron-surface .cron-open strong{white-space:nowrap;max-width:100%;text-overflow:ellipsis;overflow:hidden}
+.cron-surface .cron-sticky strong{max-height:4.5em;overflow:auto}

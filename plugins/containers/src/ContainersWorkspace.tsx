@@ -1,7 +1,8 @@
+import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState,useRef } from 'react';
 import { CheckCircle2, Container, FolderOpen, Play, Plus, RefreshCw, RotateCw, Save, ScrollText, Square, Trash2 } from 'lucide-react';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
 import { MotionButton } from 'devkit:v1/Motion';
@@ -48,7 +49,10 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   const [readError, setReadError] = useState('');
   const [output, setOutput] = useState('');
   const [logText, setLogText] = useState('');
+  const logRevision=useRef(0);
+  const logOpener=useRef<HTMLButtonElement|null>(null),logBack=useRef<HTMLButtonElement|null>(null);
   const [logTarget, setLogTarget] = useState('');
+  useEffect(()=>{if(tab==='containers'){if(logTarget)logBack.current?.focus();else logOpener.current?.focus()}},[tab,logTarget]);
   const [loading, setLoading] = useState(true);
   const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
@@ -133,12 +137,13 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   }
 
   async function viewLogs(containerId: string, name: string) {
+    const attempt=++logRevision.current;
     setBusy(true); setError(''); setLogTarget(name); setLogId(containerId); setLogText('');
     try {
       const res = await opsRequest<{ text: string }>('containers', 'logs', { containerId, tail: logTail });
-      setLogText(res.text || '(无日志输出)');
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+      if(attempt===logRevision.current)setLogText(res.text || '(无日志输出)');
+    } catch (e) { if(attempt===logRevision.current)setError((e as Error).message); }
+    finally { if(attempt===logRevision.current)setBusy(false); }
   }
 
   async function removeProject(project: ComposeProject) {
@@ -166,7 +171,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   const filtered = projects.filter(p => (`${p.name} ${p.file} ${p.project}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
 
   return (
-    <section className="ops-workspace">
+    <section className="ops-workspace compose-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Container size={20} /></span>
@@ -234,17 +239,18 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
             {!currentProject ? <div className="ops-empty">{canEdit ? '登记项目后，可在这里查看、编辑和备份编排文件。' : '主机登记项目后，可在这里查看编排文件。'}</div> : (
               <>
                 <div className="ops-toolbar">
-                  <div><strong>{currentProject.name}</strong> <small style={{ color: 'var(--muted)' }}>{composePath}</small></div>
+                  <details className="compose-location"><summary>{currentProject.name}</summary><small>{composePath}</small></details>
                   <div className="ops-row-actions">
                     {canEdit && <MotionButton className="secondary-button" busy={busy} disabled={!composePath} onClick={() => void saveCompose()}><Save size={14} />备份并保存文件</MotionButton>}
                     {canEdit && backupPath && <button className="secondary-button" disabled={busy} title={isOpsDesktop() ? backupPath : undefined} onClick={() => void saveCompose(true)}>恢复上次备份</button>}
                     {canControl && runtime?.compose && (
                       <>
                         <button className="secondary-button" disabled={busy || dirty} onClick={() => void runCompose('config')}><CheckCircle2 size={14} />校验语法</button>
+                        <details className="compose-stack"><summary>整栈操作</summary><strong>{currentProject.name}</strong><div className="ops-row-actions">
                         <button className="run-button" disabled={busy} onClick={() => void runCompose('up')}><Play size={14} />启动 / 重建整栈</button>
                         <button className="secondary-button" disabled={busy} onClick={() => void runCompose('restart')}><RotateCw size={14} />重启整栈</button>
                         <button className="secondary-button" disabled={busy} onClick={() => void runCompose('down')}><Square size={14} />停止并移除栈</button>
-                        <button className="secondary-button" disabled={busy} onClick={() => void runCompose('pull')}>拉取镜像</button>
+                        <button className="secondary-button" disabled={busy} onClick={() => void runCompose('pull')}>拉取镜像</button></div></details>
                       </>
                     )}
                     {canEdit && <button className="text-button" disabled={busy || dirty} onClick={() => setEditing(currentProject)}>编辑登记</button>}
@@ -254,11 +260,12 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
                 {readError && <div className="ops-banner-note" role="alert" data-tone="error">
                   {readError}<button className="secondary-button" onClick={() => setReadAttempt(attempt => attempt + 1)}>重新读取编排文件</button>
                 </div>}
+                {output&&<details key={output} open className="compose-report"><summary>最近执行结果</summary><pre className="ops-pre">{output}</pre></details>}
                 <label className="ops-field">
                   Compose YAML 内容
                   <textarea style={{ minHeight: 280 }} readOnly={!canEdit || !composePath || busy} value={composeText} onChange={(e) => setComposeText(e.target.value)} />
                 </label>
-                {output && <pre className="ops-pre">{output}</pre>}
+
               </>
             )}
           </div>
@@ -266,19 +273,19 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
       ) : (
         <div className="ops-card">
           {containers.length ? (
-            <div className="ops-table-wrap">
+            <div className="ops-table-wrap" hidden={!!logTarget}>
               <table className="ops-table">
                 <thead><tr><th>容器名</th><th>镜像</th><th>状态</th><th>端口</th><th>操作</th></tr></thead>
                 <tbody>
                   {containers.map((c) => (
                     <tr key={c.id}>
                       <td><strong>{c.name}</strong><div><small style={{ color: 'var(--muted)' }}>{c.id.slice(0, 12)}</small></div></td>
-                      <td><code>{c.image}</code></td>
+                      <td data-label="镜像"><code>{c.image}</code></td>
                       <td><span className="ops-badge" data-tone={c.state === 'running' ? 'ok' : 'warn'}>{c.status || c.state}</span></td>
-                      <td><code>{c.ports || '-'}</code></td>
+                      <td data-label="端口"><code>{c.ports || '-'}</code></td>
                       <td>
                         <div className="ops-row-actions">
-                          <button className="text-button" onClick={() => void viewLogs(c.id, c.name)}><ScrollText size={13} />日志</button>
+                          <button className="text-button" onClick={e=>{logOpener.current=e.currentTarget;void viewLogs(c.id,c.name)}}><ScrollText size={13} />日志</button>
                           {canControl && c.state !== 'running' && <button className="text-button" onClick={() => void runContainer(c.id, c.name, 'start')}>启动</button>}
                           {canControl && c.state === 'running' && <button className="text-button" onClick={() => void runContainer(c.id, c.name, 'stop')}>停止</button>}
                           {canControl && <button className="text-button" onClick={() => void runContainer(c.id, c.name, 'restart')}>重启</button>}
@@ -299,10 +306,10 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
                     {[50, 150, 300, 500].map(count => <option key={count} value={count}>{count} 行</option>)}
                   </select></label>
                   <button className="secondary-button" disabled={busy} onClick={() => void viewLogs(logId, logTarget)}>读取日志</button>
-                  <button className="text-button" disabled={busy} onClick={() => setLogTarget('')}>关闭日志</button>
+                  <button className="text-button" ref={logBack} onClick={()=>{if(!logText&&busy){logRevision.current++;setBusy(false)}setLogTarget('')}}>返回容器列表</button>
                 </div>
               </div>
-              <pre className="ops-pre">{logText}</pre>
+              <pre className="ops-pre compose-log" tabIndex={0}>{busy?'正在读取日志…':logText||'暂无日志。'}</pre>
             </div>
           )}
         </div>

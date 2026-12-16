@@ -1,0 +1,314 @@
+import { useRef, useState, useEffect, useMemo } from 'react';
+import { useGitRead } from './git-api';
+import { DiffText } from './GitReview';
+import Skeleton from 'devkit:v1/Skeleton';
+
+type Context = { portal: boolean; id: string; generation: number };
+type FileRow = {
+  path: string;
+  status: string;
+  added?: number;
+  removed?: number;
+  before: string;
+  after: string;
+  binary: boolean;
+  oldMode: string;
+  newMode: string;
+};
+type Trace = {
+  id: string;
+  line: number;
+  author: string;
+  time: number;
+  subject: string;
+  path?: string;
+  previous?: { commit: string; path?: string };
+};
+type Lineage = {
+  rows: { id: string; author: string; date: string; subject: string; path: string; renamedFrom?: string }[];
+  more: boolean;
+};
+type Compare = Context & { base?: string; target: string; seen?: Set<string> };
+
+function TraceResult({
+  portal,
+  id,
+  generation,
+  commit,
+  path,
+  line,
+}: { commit: string; path: string; line: number } & Context) {
+  const { data, error } = useGitRead<Trace>(portal, 'trace-line', { id, commit, path, line }, true, generation);
+  return (
+    <span role="status" className="git-line-origin">
+      {error ||
+        (!data ? (
+          '正在追溯…'
+        ) : (
+          <>
+            <b>
+              {data.author} · {new Date(data.time).toLocaleString()}
+            </b>{' '}
+            · {data.id.slice(0, 10)} · {data.subject}
+            <br />
+            {data.path || '路径无法解析'} · 原第 {data.line} 行
+            {data.previous ? (
+              <>
+                <br />
+                上个版本 {data.previous.commit.slice(0, 10)}　{data.previous.path}
+              </>
+            ) : (
+              ' · 无更早版本或历史不完整'
+            )}
+          </>
+        ))}
+    </span>
+  );
+}
+
+function FileDiff({
+  portal,
+  id,
+  generation,
+  base,
+  target,
+  mode,
+  path,
+  onLimit,
+}: { mode: string; path: string; onLimit: () => void } & Compare) {
+  const { data, error } = useGitRead<{ text: string; truncated: boolean; from: string }>(
+    portal,
+    'compare-files',
+    { id, base, target, mode, path },
+    true,
+    generation,
+  );
+  const [expanded, expand] = useState(false),
+    [row, setRow] = useState(-1);
+  const history = useGitRead<Lineage>(portal, 'file-history', { id, commit: target, path }, expanded, generation);
+  useEffect(() => {
+    if (data?.truncated) onLimit();
+  }, [data?.truncated]);
+  const cache = useMemo(() => {
+    const cache = new Map<number, { line: number; commit: string }>();
+    if (!data) return cache;
+    let old = 0,
+      next = 0,
+      started = false;
+
+    data.text.split('\n').forEach((s, i) => {
+      const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(s);
+      if (match) {
+        old = Number(match[1]);
+        next = Number(match[2]);
+        started = true;
+        return;
+      }
+      if (!started || !s || s[0] === '\\') return;
+      if (s[0] === '-') {
+        if (data.from) cache.set(i, { commit: data.from, line: old });
+        old++;
+      } else {
+        cache.set(i, { commit: target, line: next++ });
+        if (s[0] !== '+') old++;
+      }
+    });
+    return cache;
+  }, [data, target]);
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <Skeleton kind="editor" label="正在加载文件差异" />;
+  return (
+    <>
+      <div className="git-review-tools">
+        <button className="text-button" aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          文件历史 · 跟随改名
+        </button>
+        <small>点击行号查看来源，删除行追溯基准版本。</small>
+      </div>
+      {expanded && (
+        <div className="git-rows git-lineage">
+          {history.error ||
+            (!history.data ? (
+              '加载中…'
+            ) : (
+              <>
+                {history.data.rows.map((c) => (
+                  <p key={c.id}>
+                    <b>{c.id.slice(0, 8)}</b> · {c.author} · {new Date(c.date).toLocaleDateString()}　{c.subject}
+                    <br />
+                    {c.renamedFrom && c.renamedFrom + ' → '}
+                    {c.path}
+                  </p>
+                ))}
+                <small>
+                  改名为相似度推断。
+                  {history.data.more ? '仅列出最近 50 项。' : '复制、重写或复杂合并可能中断追溯。'}
+                </small>
+              </>
+            ))}
+        </div>
+      )}
+      <DiffText
+        text={data.text || '没有文本差异'}
+        beforeLine={(i) => {
+          const src = cache.get(i);
+          return src ? (
+            <>
+              <button
+                type="button"
+                className="git-line-button"
+                aria-expanded={i === row}
+                title="追溯此行"
+                onClick={() => setRow(row === i ? -1 : i)}
+              >
+                {src.line}
+              </button>
+              {i === row && <TraceResult {...src} path={path} id={id} portal={portal} generation={generation} />}
+            </>
+          ) : null;
+        }}
+      />
+    </>
+  );
+}
+
+export function CommitComparison({ portal, id, generation, base, target, seen }: Compare) {
+  const [kind, setKind] = useState('direct');
+  const mode = base ? kind : 'commit';
+  const [page, setPage] = useState(0),
+    [selected, select] = useState('');
+  const [limits, limit] = useState<Set<string>>(() => new Set());
+  const local = useRef(new Set<string>()),
+    progress = seen || local.current;
+  const [, redraw] = useState(0);
+  const { data, error } = useGitRead<{ from: string; files: FileRow[] }>(
+    portal,
+    'compare-files',
+    { id, base, target, mode },
+    !!target,
+    generation,
+  );
+  const selectedFile = data?.files.find((f) => f.path === selected);
+  const marker = (f: FileRow) => JSON.stringify([id, mode, f.path, f.before, f.after, f.oldMode, f.newMode]);
+  const marked = data?.files.filter((f) => progress.has(marker(f))).length || 0;
+  const button = useRef<HTMLButtonElement | null>(null),
+    back = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (selected) back.current?.focus();
+    else button.current?.focus();
+  }, [selected]);
+  return (
+    <article className="git-inspector">
+      <header>
+        {base ? (
+          <select
+            aria-label="比较范围"
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value);
+              setPage(0);
+              select('');
+              limit(new Set());
+            }}
+          >
+            <option value="direct">两个版本的差异</option>
+            <option value="fork">分叉后的改动</option>
+          </select>
+        ) : (
+          <b>提交文件</b>
+        )}
+        <code>
+          {data?.from ? data.from.slice(0, 8) + ' → ' : ''}
+          {target.slice(0, 8)}
+        </code>
+      </header>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !data ? (
+        <Skeleton kind="list" label="正在读取变更清单" />
+      ) : (
+        <>
+          <div className="git-review-tools">
+            <small>
+              共 {data.files.length} 项 · 已看 {marked} · 未读 {data.files.length - marked} · 二进制{' '}
+              {data.files.filter((f) => f.binary).length} · 已发现超限 {limits.size}
+            </small>
+          </div>
+          <div hidden={!!selectedFile}>
+            <div className="git-rows">
+              {data.files.slice(page * 50, page * 50 + 50).map((f) => (
+                <button
+                  className="git-delta-row"
+                  key={f.path}
+                  onClick={(e) => {
+                    button.current = e.currentTarget;
+                    select(f.path);
+                  }}
+                >
+                  <span>
+                    {progress.has(marker(f)) ? '✓ ' : ''}
+                    {f.status}　{f.path}
+                  </span>
+                  <small>{f.binary ? '二进制' : '+' + f.added + ' −' + f.removed}</small>
+                </button>
+              ))}
+            </div>
+            {!data.files.length && <p className="git-quiet">版本间没有文件差异。</p>}
+            {data.files.length > 50 && (
+              <div className="git-review-tools">
+                <button className="text-button" disabled={!page} onClick={() => setPage(page - 1)}>
+                  上一页
+                </button>
+                第 {page + 1} 页
+                <button
+                  className="text-button"
+                  disabled={(page + 1) * 50 >= data.files.length}
+                  onClick={() => setPage(page + 1)}
+                >
+                  下一页
+                </button>
+              </div>
+            )}
+          </div>
+          {selectedFile && (
+            <>
+              <div className="git-review-tools">
+                <button ref={back} className="text-button" onClick={() => select('')}>
+                  返回文件
+                </button>
+                <b>{selected}</b>
+                <button
+                  className="secondary-button"
+                  disabled={limits.has(selected)}
+                  onClick={() => {
+                    const k = marker(selectedFile);
+                    if (progress.has(k)) progress.delete(k);
+                    else progress.add(k);
+                    redraw((n) => n + 1);
+                  }}
+                >
+                  {progress.has(marker(selectedFile)) ? '标为未读' : '标为已看'}
+                </button>
+              </div>
+              {selectedFile.binary ? (
+                <p className="git-quiet">二进制文件已变更，无法逐行审阅。</p>
+              ) : (
+                <FileDiff
+                  key={selected}
+                  portal={portal}
+                  id={id}
+                  generation={generation}
+                  base={base}
+                  target={target}
+                  mode={mode}
+                  path={selected}
+                  onLimit={() => limit((prev) => new Set(prev).add(selected))}
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </article>
+  );
+}

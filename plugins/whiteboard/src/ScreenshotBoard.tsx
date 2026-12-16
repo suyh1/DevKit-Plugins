@@ -46,8 +46,7 @@ export function ScreenshotBoard({ active, edit }: PageProps) {
   const goToTitle = useRef('');
   const libraryButton = useRef<HTMLButtonElement>(null);
   const previousSelection = useRef<string | undefined>(undefined);
-  const selected = list.value?.some(row => row.id === resource) ? resource :
-    list.value?.[Math.min(anchor.current.index, list.value.length - 1)]?.id;
+  const selected = list.value?.some(row=>row.id===resource)?resource:undefined;
   function enterBoard(id: string) {
     goToTitle.current = id;
     anchor.current.index = Math.max(0, list.value?.findIndex(row => row.id === id) ?? 0);
@@ -180,7 +179,7 @@ export function ScreenshotBoard({ active, edit }: PageProps) {
         {list.error || op.message}
         {list.error && <button className="secondary-button" onClick={() => void list.refresh()}>重新读取画板</button>}
       </div>}
-      {((!selected && edit) || libraryOpen) && (
+      {((!selected&&(edit||!!list.value?.length))||libraryOpen) && (
         <OptionalPanel open={libraryOpen && narrow} title="画板列表" close={() => setLibraryOpen(false)}><aside ref={library} id="board-library-panel" className="board-library" onKeyDown={event => {
           if (libraryOpen && !narrow && event.key === 'Escape') { setLibraryOpen(false); libraryButton.current?.focus(); }
         }}>
@@ -203,7 +202,7 @@ export function ScreenshotBoard({ active, edit }: PageProps) {
                   data-board-id={b.id} key={b.id}
                   onClick={() => enterBoard(b.id)}
                 >
-                  <strong>{b.name}</strong>
+                  <strong title={b.name}>{b.name}</strong>
                   <small>
                     {b.width} × {b.height} · {b.count} 个标注
                   </small>
@@ -217,7 +216,7 @@ export function ScreenshotBoard({ active, edit }: PageProps) {
       )}
       {selected ? (
         <BoardEditor key={selected} name={list.value?.find(b => b.id === selected)?.name} id={selected} active={active} edit={edit} refreshList={list.refresh} />
-      ) : !edit && !list.error && (
+      ) : !edit && !list.error && !list.value?.length && (
         <div tabIndex={-1} className="board-waiting">
           <ImageIcon size={36} />
           <strong>{list.value ? '等待共享画板' : '正在读取画板…'}</strong>
@@ -244,6 +243,8 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
   const [preview, setPreview] = useState<Brush & { committedId?: string }>(),
     [history, setHistory] = useState<string[]>([]),
     [zoom, setZoom] = useState(false);
+  const [recordsOpen,setRecordsOpen]=useState(false);
+  const recordButton=useRef<HTMLButtonElement>(null),records=useRef<HTMLDivElement>(null);
   const [selectedMark, setSelectedMark] = useState('');
   const [compare, setCompare] = useState(false), [split, setSplit] = useState(50);
   const [decodeAttempt, setDecodeAttempt] = useState(0);
@@ -362,13 +363,27 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
       }
     });
   }
+  useLayoutEffect(()=>{
+    if(!recordsOpen)return;
+    const row=records.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true],button[data-mark]');
+    row?.focus();row?.scrollIntoView({block:'nearest'});
+  },[recordsOpen]);
+  useLayoutEffect(()=>{
+    const surface=canvas.current,viewport=surface?.parentElement;
+    const item=board?.marks.find(mark=>mark.id===selectedMark);
+    if(!surface||!viewport||!item?.points.length||!zoom)return;
+    const [x,y]=item.points[0];
+    viewport.scrollLeft=x*surface.clientWidth/surface.width-viewport.clientWidth/2;
+    viewport.scrollTop=y*surface.clientHeight/surface.height-viewport.clientHeight/2;
+  },[selectedMark,zoom,board?.id]);
+  function closeRecords(){setRecordsOpen(false);recordButton.current?.focus()}
   const undo = history.filter((markId) => board?.marks.some((m) => m.id === markId)).at(-1);
   const ready = board && (!board.image || image);
   return (
     <section className="collab-detail board-editor">
       <div className="collab-bar">
         <div className="board-name">
-          <h2 tabIndex={-1}>{board?.name || name || '画板'}</h2>
+          <h2 tabIndex={-1} title={board?.name||name}>{board?.name || name || '画板'}</h2>
           {board && (
             <small>
               {board.width} × {board.height} px
@@ -376,6 +391,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
           )}
         </div>
         <div className="collab-actions">
+          {!!board?.marks.length&&<button ref={recordButton} aria-expanded={recordsOpen} onClick={()=>setRecordsOpen(!recordsOpen)}>标注记录 · {board.marks.length}</button>}
           {image && <button aria-pressed={compare} disabled={!!preview} onClick={() => setCompare(!compare)}>原图对照</button>}
           <button onClick={() => setZoom(!zoom)}>
             <Scan size={16} />
@@ -400,19 +416,14 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
             }
           >
             <Download size={16} />
-            {board ? '导出 PNG · ' + board.name : '导出 PNG'}
+            导出 PNG
           </button>
         </div>
       </div>
       {(op.message || live.error || imageError) && <p role="status">{live.error || imageError || op.message}
         {live.error && <button className="secondary-button" onClick={() => void live.refresh()}>重新读取画板内容</button>}
       </p>}
-      {board && board.marks.length > 0 && <label className="board-record-picker">标注记录 · {board.marks.length}
-        <select value={board.marks.some(mark => mark.id === selectedMark) ? selectedMark : ''}
-          onChange={e => setSelectedMark(e.target.value)}>
-          <option value="">选择要定位的标注</option>
-          {board.marks.map((mark, i) => <option key={mark.id} value={mark.id}>{i + 1}. {tools[mark.tool]} · {mark.author}{mark.text && ' · ' + mark.text.slice(0, 40)}</option>)}
-        </select></label>}
+
       {compare && <label className="board-comparison">原图 / 标注<input type="range" min={0} max={100} aria-label="原图对照分界" value={split} onChange={e => setSplit(Number(e.target.value))} /><output>{Math.round(split)}%</output></label>}
       {imageError && <button onClick={() => { setImageError(''); setDecodeAttempt(n => n + 1); }}>重试读取截图</button>}
       {edit && tool === 'text' && (
@@ -422,6 +433,13 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
         </label>
       )}
       <div className="board-stage">
+        {recordsOpen&&board&&<div className="board-records" aria-label="标注记录" ref={records} onKeyDown={e=>{if(e.key==='Escape')closeRecords()}}>
+          <div><strong>标注记录</strong><button onClick={closeRecords}>关闭</button></div>
+          {board.marks.map((mark,i)=><button key={mark.id} data-mark={mark.id} aria-pressed={selectedMark===mark.id} onClick={()=>{setSelectedMark(mark.id);closeRecords()}}>
+            {i+1} · {tools[mark.tool]} · {mark.author} {mark.text?.slice(0,40)}
+          </button>)}
+          {selectedMark&&<button onClick={()=>{setSelectedMark('');closeRecords()}}>取消定位</button>}
+        </div>}
         {edit && (
           <div className="board-tools" inert={compare} role="group" aria-label="绘图工具">
             {(Object.keys(tools) as Brush['tool'][]).map((t) => {

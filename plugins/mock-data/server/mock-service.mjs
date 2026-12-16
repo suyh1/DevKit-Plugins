@@ -209,7 +209,7 @@ export function createMockService(current, mutate) {
     }
     if (action === 'list')
       return rows
-        .map(({ scenarios, ...row }) => ({ ...publicRow(row), scenario: scenarios[row.active].name }))
+        .map(({ scenarios, ...row }) => ({ ...publicRow(row), scenario: scenarios[row.active].name, statuses: scenarios.map(item => item.status) }))
         .reverse();
     if (action === 'create') {
       if (rows.length >= 150) fail(409, '最多保存 150 个模拟接口。');

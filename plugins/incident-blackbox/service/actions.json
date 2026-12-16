@@ -1,6 +1,6 @@
 {
   "workspaces/incident-blackbox": {
-    "get detail export-markdown export-bundle": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
+    "get detail compare export-markdown export-bundle": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
     "capture": { "surfaces": ["desktop", "portal"], "permission": "capture", "write": true, "scope": "shared", "maxBytes": 4100000 },
     "update-meta annotate remove save-to-knowledge": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 }
   }

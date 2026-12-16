@@ -30,6 +30,7 @@
   "inputEn": "Job, time zone and schedule",
   "output": "下次执行时间及日志",
   "outputEn": "Next run and job logs",
+  "styles": true,
   "components": [
     "CronJobsWorkspace"
   ],

@@ -24,6 +24,7 @@
   "inputEn": "Script, parameters and target host",
   "output": "运行输出、取消状态和历史记录",
   "outputEn": "Run output, cancellation status and history",
+  "styles": true,
   "components": [
     "RunbooksWorkspace"
   ],

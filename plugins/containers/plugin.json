@@ -24,6 +24,7 @@
   "inputEn": "Host, container or Compose file",
   "output": "运行状态、日志和控制结果",
   "outputEn": "Runtime state, logs and control results",
+  "styles": true,
   "components": [
     "ContainersWorkspace"
   ],

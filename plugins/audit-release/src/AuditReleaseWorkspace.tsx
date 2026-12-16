@@ -1,6 +1,7 @@
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
+import './review.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClipboardCheck, Plus, RefreshCw, Search, ShieldAlert, Trash2 } from 'lucide-react';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
@@ -37,6 +38,7 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
   const [selectedId, setSelectedId] = useState('');
   const [auditQuery, setAuditQuery] = useState('');
   const [editing, setEditing] = useDraftEditor<ReleaseTicket>(draftSession, 'audit-release-v1', canEdit);
+  const [releaseFilter,filterReleases]=useState('');
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const confirm = useConfirmation();
@@ -88,7 +90,7 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
     saving.current = true; requestVersion.current++; setBusy(true); setError('');
     try {
       const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'remove', { id: ticket.id });
-      setReleases(data.releases); setSelectedId(data.releases[0]?.id ?? '');
+      setReleases(data.releases); setSelectedId(data.releases[0]?.id ?? ''); directory.returnToList();
       await load(latestQuery.current);
     } catch (failure) { setError((failure as Error).message); }
     finally { saving.current = false; setBusy(false); }
@@ -116,7 +118,7 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
           <div>
             <h1>发布单与操作审计中心</h1>
             <p>{tab === 'releases' ? '团队发布单' : '共享访问与运维变更记录'}</p>
-            <details className="ops-intro"><summary>流程说明</summary><p>跨模块聚合共享访问与运维变更审计记录，维护带核查清单与回滚预案的团队发布单</p></details>
+            <details className="ops-intro"><summary>流程说明</summary><p>当前发布单用于记录状态，未启用分人核准。“待发布”和“已发布”是手工标记，不代表通过独立复核。</p><p>跨模块聚合共享访问与运维变更审计记录，维护带核查清单与回滚预案的团队发布单</p></details>
           </div>
         </div>
         <div className="ops-header-actions">
@@ -143,19 +145,23 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
         onChange={(v) => setTab(v as 'releases' | 'audit')} />
 
       {loading ? <Skeleton kind="list" label="加载发布与审计数据" /> : tab === 'releases' ? (
-        <div className="ops-split" {...directory.split}>
+        <div className="ops-split audit-review" {...directory.split}>
           <aside className="ops-card">
+            {releases.length>0&&<label className="ops-field">查找发布单<input value={releaseFilter} onChange={e=>filterReleases(e.target.value)} placeholder="项目、版本或标题"/></label>}
             {releases.length ? (
               <div className="ops-list">
-                {releases.map((r) => (
-                  <button key={r.id} className="ops-list-item" aria-current={r.id === selectedId} onClick={(e) => { directory.open(e.currentTarget); setSelectedId(r.id); }}>
+                {releases.filter(r=>[r.title,r.project,r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase())).map((r) => (
+                  <button key={r.id} className="ops-list-item" aria-current={r.id === selectedId} onClick={(e) => { const root=e.currentTarget.closest('.audit-review'); directory.open(e.currentTarget); setSelectedId(r.id);
+                    requestAnimationFrame(()=>root?.querySelector<HTMLButtonElement>('.ops-directory-back')?.focus()); }}>
                     <div className="ops-list-item-head">
                       <strong>{r.title}</strong>
                       <span className="ops-badge" data-tone={statusMeta[r.status].tone}>{statusMeta[r.status].label}</span>
                     </div>
+                    <span>已核查 {r.checklist.filter(x=>x.done).length} / {r.checklist.length}</span>
                     <small>{[r.version, r.project, r.gitRef].filter(Boolean).join(' · ') || '未填写版本'}</small>
                   </button>
                 ))}
+                {releaseFilter.trim()&&!releases.some(r=>[r.title,r.project,r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase()))&&<button className="secondary-button" onClick={()=>filterReleases('')}>无匹配，清除筛选</button>}
               </div>
             ) : <div className="ops-empty">尚未创建发布单。</div>}
           </aside>

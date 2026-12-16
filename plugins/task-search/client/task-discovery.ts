@@ -85,6 +85,9 @@ const authoredActions: readonly TaskAction[] = [
     accepts: query => certObject.test(query),
     matches: query => inspectExpiry.test(query),
   },
+  { ...tool('parquet-view', '查看 Parquet 文件字段', ['查看 Parquet 文件里面的字段', '查看 Parquet 数据表']),
+    accepts: query => /parquet/.test(query) && !/联接|连接|合并|join|csv/.test(query),
+    matches: query => /查看|浏览|预览|字段|列名/.test(query) },
   { ...tool('pixel-diff', '对比两张截图', [
     '两次截图哪里变了', '截图找不同', '找出两张截图有变化的地方', '比较两张屏幕截图的差别',
   ]), accepts: query => imageObject.test(query) && !/对比度|contrast/.test(query), matches: query => compareRequest.test(query) },

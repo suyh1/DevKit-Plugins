@@ -26,9 +26,11 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 #### Lookup
 
 - **Excel workbook inspector** · [excel-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/excel-1.3.0.devkit-plugin)<br>
-  Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas.
+  Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas. Compare two workbooks by address.
 - **Font inspector** · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)<br>
   Preview typefaces and inspect weights and glyph coverage. WOFF2 provides container details and preview. Use TTF, OTF or WOFF for full coverage.
+- **JSON JMESPath Query** · In development · not yet published<br>
+  Filter, project and sort JSON with JMESPath in a local worker.
 - **Linux command reference** · [linux-manual-1.3.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/linux-manual-1.3.1.devkit-plugin)<br>
   Install or update and enable Knowledge base and developer docs first. Open Developer docs → Linux command reference to browse 23 offline chapters and save copies.
 - **Parquet viewer** · [parquet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/parquet-1.3.0.devkit-plugin)<br>
@@ -52,26 +54,44 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 - **Front-end code formatter** · [code-format-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/code-format-1.3.0.devkit-plugin)<br>
   Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
 - **Image toolkit** · [image-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/image-tools-1.3.0.devkit-plugin)<br>
-  Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.
+  Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons. Save a re-encoded JPEG without the original metadata.
+- **PDF Page Organizer** · In development · not yet published<br>
+  Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
 - **Source project archives** · [project-archive-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-archive-1.3.0.devkit-plugin)<br>
   Preview files in approved folders, apply exclusions and package projects together or separately.
+- **Offline Screenshot OCR** · In development · not yet published<br>
+  Recognize English and Simplified Chinese in a pasted or selected screenshot using bundled offline models.
 - **SVG optimizer** · [svg-optimizer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/svg-optimizer-1.3.0.devkit-plugin)<br>
   Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
+- **Table Value Clustering** · In development · not yet published<br>
+  Cluster CSV or TSV values by selected rules and export only confirmed replacements.
+- **XML JSON Conversion** · In development · not yet published<br>
+  Convert between XML and JSON using an ordered node model or compact grouped values. DTDs are rejected.
 
 <a name="category-task.analyze"></a>
 
 #### Analysis
 
+- **CSV and Parquet Join** · In development · not yet published<br>
+  Preview and join two selected CSV or Parquet files offline. Textual key comparison preserves leading zeroes.
 - **Front-end performance analysis** · [frontend-performance-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/frontend-performance-1.3.0.devkit-plugin)<br>
-  Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
+  Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds. Compare Lighthouse reports.
 - **Geography and coordinates** · [geography-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/geography-1.3.0.devkit-plugin)<br>
   Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
 - **Incident review** · [incident-blackbox-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/incident-blackbox-1.3.0.devkit-plugin)<br>
   Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
+- **IPv6 Range Calculator** · In development · not yet published<br>
+  Calculate IPv6 network boundaries and exact address counts without network access.
 - **Java and JVM diagnostics** · [java-diagnostics-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/java-diagnostics-1.3.0.devkit-plugin)<br>
   Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
+- **Error Pattern Comparison** · In development · not yet published<br>
+  Compare error counts and normalized stack traces in two logs. Preserve status codes and mask common credentials.
+- **Quartz Schedule Preview** · In development · not yet published<br>
+  Preview six or seven field Quartz schedules in an IANA time zone, without scheduling jobs.
 - **Advanced SQL analysis** · [sql-analysis-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/sql-analysis-1.3.0.devkit-plugin)<br>
-  Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.
+  Reconstruct MyBatis queries, inspect PostgreSQL and MySQL plans, convert SQL dialects and review DDL risks without connecting to a database.
+- **Jaeger Trace Viewer** · In development · not yet published<br>
+  Inspect Jaeger JSON traces offline, including parallel spans, parent references and estimated self times.
 
 <a name="category-task.verify"></a>
 
@@ -79,12 +99,18 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 - **Fleet baselines** · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)<br>
   Compare snapshots and baseline changes for authorized hosts.
+- **GraphQL Document Check** · In development · not yet published<br>
+  Check GraphQL syntax and validate operations against optional local SDL without sending requests.
+- **OpenAPI Lint** · In development · not yet published<br>
+  Lint a single OpenAPI 3.0 or 3.1 JSON or YAML document offline. External references are never fetched.
 - **Protobuf** · [protobuf-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protobuf-1.3.0.devkit-plugin)<br>
   Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
 - **Protocol lab** · [protocol-lab-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protocol-lab-1.3.0.devkit-plugin)<br>
   Review messages in authorized test sessions. Serial connections also require the serial driver.
 - **HTTP proxy and fault simulation** · [traffic-proxy-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/traffic-proxy-1.3.0.devkit-plugin)<br>
   Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.
+- **Local XSD Validation** · In development · not yet published<br>
+  Compile a self-contained XSD 1.0 and validate XML locally. External references and DTDs are disabled.
 
 <a name="category-task.connect"></a>
 
@@ -115,6 +141,8 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Scan approved project folders, preview and change Git remote names and URLs, save rules and undo batches.
 - **Todo lists** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
+- **Batch Rename Preview** · In development · not yet published<br>
+  Preview literal replacement and numbering of selected file names. No file system changes are made.
 - **Whiteboard** · [whiteboard-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/whiteboard-1.3.0.devkit-plugin)<br>
   Annotate screenshots together and save or export the canvas.
 

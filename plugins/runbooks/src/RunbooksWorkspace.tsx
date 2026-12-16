@@ -1,7 +1,8 @@
+import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Play, Plus, RefreshCw, Search, TerminalSquare, Trash2 } from 'lucide-react';
 import { MotionButton } from 'devkit:v1/Motion';
 import { OpsEditor, EditorInput, EditorTextArea } from 'devkit:v1/OpsEditor';
@@ -31,6 +32,9 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
   const [loading, setLoading] = useState(true);
   const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
+  const [step,showStep]=useState<'parameters'|'review'|'result'>('parameters');
+  const stepTitle=useRef<HTMLHeadingElement|null>(null);
+  useEffect(()=>{if(directory.split?.['data-detail-open'])stepTitle.current?.focus()},[step,directory.split?.['data-detail-open']]);
   const [runId, setRunId] = useState('');
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState('');
@@ -51,10 +55,11 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
 
   const current = items.find((i) => i.id === selectedId);
   useEffect(() => {
+    showStep('parameters');
     if (!current) { setValues({}); setExecResult(null); return; }
     setValues(Object.fromEntries(current.params.map((p) => [p.name, p.defaultValue])));
     setExecResult(null);
-  }, [current]);
+  }, [current?.id,current?.updatedAt]);
 
   const missing = current?.params.filter(p => p.required && !values[p.name]?.trim()) ?? [];
   const visible = items.filter((i) => `${i.name} ${i.category} ${i.description}`.toLowerCase().includes(filter.trim().toLowerCase()));
@@ -86,7 +91,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
       if (!ok) return;
     }
     const runId = crypto.randomUUID();
-    setRunId(runId); setBusy(true); setError(''); setNotice('');
+    setExecResult(null);showStep('result');setRunId(runId); setBusy(true); setError(''); setNotice('');
     try {
       const res = await opsRequest<{ exitCode: number; durationMs: number; output: string; cancelled?: boolean }>('runbooks', 'run', { id: current.id, values, runId });
       setExecResult(res);
@@ -113,7 +118,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
   }
 
   return (
-    <section className="ops-workspace">
+    <section className="ops-workspace handbook-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><TerminalSquare size={20} /></span>
@@ -156,7 +161,11 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
         </aside>
 
         <div className="ops-card">
-            {directory.back}
+            {!busy&&directory.back}
+            {current&&<div className="ops-toolbar handbook-progress"><h2 ref={stepTitle} tabIndex={-1}>{step==='parameters'?'填写参数':step==='review'?'核对主机执行内容':'执行输出'}</h2>
+              {step!=='parameters'&&!busy&&<button className="secondary-button" onClick={()=>showStep('parameters')}>返回填写</button>}
+              {runId&&canRun&&<button className="run-button" disabled={stopping} onClick={()=>void stopRun()}>{stopping?'正在停止…':'停止执行'}</button>}
+            </div>}
           {!current ? <div className="ops-empty">{canEdit ? '新建手册模板后，可填写参数并预览命令。' : '主机添加手册后，可在这里查看模板与命令预览。'}</div> : (
             <>
               <div className="ops-toolbar">
@@ -166,13 +175,13 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
                   <span className="ops-badge" data-tone={riskBadge(current.risk).tone}>{riskBadge(current.risk).label}</span>
                 </div>
                 <div className="ops-row-actions">
-                  {canEdit && <button className="secondary-button" onClick={() => setEditing({ ...current })}>编辑模板</button>}
-                  {canEdit && <button className="text-button" onClick={() => void removeItem(current)}><Trash2 size={14} />移除手册模板</button>}
+                  {canEdit && !busy && step==='parameters' && <button className="secondary-button" onClick={() => setEditing({ ...current })}>编辑模板</button>}
+                  {canEdit && !busy && step==='parameters' && <button className="text-button" onClick={() => void removeItem(current)}><Trash2 size={14} />移除手册模板</button>}
                 </div>
               </div>
               {current.description && <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>{current.description}</p>}
 
-              {current.params.length > 0 && (
+              {step==='parameters'&&current.params.length > 0 && (
                 <div className="ops-form-grid">
                   {current.params.map((p) => (
                     <label key={p.name} className="ops-field">
@@ -183,17 +192,22 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
                 </div>
               )}
 
-              <div className="ops-toolbar">
+              {step==='review'&&<section className="handbook-review"><b>执行位置 · DevKit 主机</b>
+                <p>请核对模板和参数。主机将在执行时绑定参数值。</p>
+                <dl>{current.params.map(p=><div key={p.name}><dt>{p.label||p.name}</dt><dd>{values[p.name]||'未填写'}</dd></div>)}</dl>
+              </section>}
+              {step!=='result'&&<><div className="ops-toolbar">
                 <strong>脚本模板</strong>{missing.length > 0 && <small>待填参数：{missing.map(p => p.label || p.name).join('、')}</small>}
                 <div className="ops-row-actions">
                   <MotionButton className="secondary-button" variant="copy" onClick={() => void copyText(current.template).then(() => setNotice('脚本模板已复制。')).catch(e => setError((e as Error).message))}><Copy size={14} />复制模板</MotionButton>
-                  {canRun && <MotionButton className="run-button" busy={busy} disabled={missing.length > 0} onClick={() => void runOnHost()}><Play size={14} />在主机执行</MotionButton>}
-                  {runId && <button className="secondary-button" disabled={stopping} onClick={() => void stopRun()}>{stopping ? '正在停止…' : '停止执行'}</button>}
+                  {step==='parameters'&&<button className="secondary-button" disabled={!!missing.length} onClick={()=>showStep('review')}>核对执行内容</button>}
+                  {step==='review'&&canRun && <MotionButton className="run-button" busy={busy} disabled={missing.length > 0} onClick={() => void runOnHost()}><Play size={14} />在主机执行</MotionButton>}
                 </div>
               </div>
-              <pre className="ops-pre">{current.template}</pre>
+              <pre className="ops-pre">{current.template}</pre></>}
 
-              {execResult && (
+              {step==='result'&&busy&&<p role="status">主机执行中，任务结束后显示输出。</p>}
+              {step==='result'&&execResult && (
                 <div className="ops-card" style={{ background: 'var(--soft)' }}>
                   <div className="ops-toolbar">
                     <strong>{current.name} · 执行输出</strong>

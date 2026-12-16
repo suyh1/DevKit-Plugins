@@ -1,6 +1,9 @@
+import {JpegCheck} from './JpegCheck';
 import {Fields} from './fields';
 import FaviconPreview from './FaviconPreview';
 export const tools={
+ 'jpeg-privacy':{file:{image:true,accept:'.jpg,.jpeg',source:'原始 JPEG',title:'JPEG 隐私清理',Header:JpegCheck,
+   hint:'按方向重编码可能影响画质与色彩。仅处理元数据，请另行遮挡画面中的文字或人脸。请另存副本。',download:'另存清理副本'}},
  'pixel-diff':{file:{image:true,compare:true,Fields,title:'待比较的截图',source:'原图',second:'对照图',
    hint:'选择或拖入两张图片，每张最多 64 MiB。',empty:'选择两张截图后可查看对照和像素差异。',
    secondCaption:'第二张截图',resultImage:'不同像素热图'}},

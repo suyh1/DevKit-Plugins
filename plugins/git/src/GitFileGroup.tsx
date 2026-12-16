@@ -134,7 +134,6 @@ export default function GitFileGroup({
             label={name + '文件分页'}
             onPage={(next) => {
               setPage(next);
-              onSelect(files[next * pageSize].path);
             }}
           />
           {edit && checked.length > 0 && (

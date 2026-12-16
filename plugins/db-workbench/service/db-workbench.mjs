@@ -418,7 +418,7 @@ export async function createDbWorkbench(directory) {
             const literal = "CONVERT(0x" + Buffer.from(table).toString('hex') + " USING utf8mb4)";
             const columns = await sqlCli(conn, ['-N', '-e', "SELECT COLUMN_NAME, COLUMN_TYPE, IF(IS_NULLABLE='YES','否','是'), COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=" + literal + ' ORDER BY ORDINAL_POSITION LIMIT 500']);
             const indexes = await sqlCli(conn, ['-N', '-e', "SELECT INDEX_NAME, IF(MIN(NON_UNIQUE)=0,'是','否'), GROUP_CONCAT(COALESCE(COLUMN_NAME,'表达式') ORDER BY SEQ_IN_INDEX) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=" + literal + ' GROUP BY INDEX_NAME ORDER BY INDEX_NAME LIMIT 200']);
-            return { columns: parseMysqlRows(columns.stdout), indexes: parseMysqlRows(indexes.stdout) };
+            return { columns: parseMysqlRows(columns.stdout), indexes: indexes.stdout.trim() ? parseMysqlRows(indexes.stdout) : [] };
           }
         } catch (error) { throw cliError(error, conn.engine, '表结构读取'); }
         throw fail('当前连接类型没有表结构。');

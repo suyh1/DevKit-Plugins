@@ -1,3 +1,5 @@
+import './session.css';
+import {MqttSession} from './MqttSession';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { JsonValuePreview } from 'devkit:v1/JsonViewer';
 import { useCallback, useEffect, useState } from 'react';
@@ -42,10 +44,11 @@ type ProtocolDraft = {
   editingSpec: { id?: string; name: string; json: string } | null;
 };
 
-export default function ProtocolLabWorkspace({ active, seed, canEdit = true, canConnect = true, protocols, draftSession }: {
-  draftSession?: DraftSession;
+export default function ProtocolLabWorkspace({ active, seed, canEdit = true, canConnect = true, protocols, draftSession, portal=false }: {
+  draftSession?: DraftSession; portal?:boolean;
   active: boolean; seed?: InputSeed; canEdit?: boolean; canConnect?: boolean; protocols?: Providers;
 }) {
+  const [mqtt,openMqtt]=useState(false);
   const serial = available(protocols, 'serial');
   const [restored] = useState(() => canEdit || canConnect ? draftSession?.read<ProtocolDraft>('protocol-v1') : undefined);
   const [profiles, setProfiles] = useState<ProtocolProfile[]>([]);
@@ -239,6 +242,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
 
   return (
     <section className="ops-workspace">
+      {mqtt&&!portal&&canConnect&&<MqttSession close={()=>openMqtt(false)}/>}
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Cable size={20} /></span>
@@ -248,6 +252,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
           </div>
         </div>
         <div className="ops-header-actions">
+          {!portal&&canConnect&&<button className="secondary-button" onClick={()=>openMqtt(true)}>MQTT 本机调试</button>}
           <button className="secondary-button" onClick={() => void load()} disabled={busy}><RefreshCw size={14} />刷新</button>
           {canEdit && (<>
             <button className="secondary-button" onClick={() => setEditingSpec({
@@ -269,7 +274,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
       {notice && <div className="ops-banner-note" role="status">{notice}</div>}
 
       {selectedId === null && <div className="ops-banner-note" role="status">原端点已不可用。请从列表选择发送目标，各端点的发送内容互不共用。</div>}
-      <div className="ops-split" {...directory.split}>
+      <div className="ops-split protocol-session" data-selected={!!current} {...directory.split}>
         <aside className="ops-card">
           <label className="ops-field">筛选端点<input value={listQuery} onChange={event => setListQuery(event.target.value)} /></label>
           {loading ? <Skeleton kind="list" label="读取协议端点" /> : filtered.length ? (
@@ -293,7 +298,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
           {directory.back}
           {!current ? <div className="ops-empty">选择一个协议端点建立连接并实时查看收发报文与字段解码。</div> : (
             <>
-              <div className="ops-toolbar">
+              <div className="ops-toolbar protocol-target">
                 <div>
                   <strong>{current.name}</strong>{' '}
                   <span className="ops-badge" data-tone="accent">{protocolLabels[current.protocol]}</span>{' '}
@@ -313,7 +318,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
               </div>
 
               {current.protocol !== 'sse' && canConnect && (
-                <div className="ops-card" style={{ background: 'var(--soft)' }}>
+                <div className="ops-card protocol-outbox" style={{ background: 'var(--soft)' }}>
                   <div className="ops-toolbar">
                     <SegmentedControl label="发送格式" value={sendMode}
                       options={[{ value: 'text', label: 'UTF-8 文本' }, { value: 'hex', label: '十六进制 HEX' }]}
@@ -338,13 +343,13 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
               {frames.length ? (
                 <div className="ops-list" style={{ maxHeight: 420 }}>
                   {frames.map((f) => (
-                    <div key={f.id} className="ops-list-item">
-                      <div className="ops-list-item-head">
+                    <details key={f.id} className="ops-list-item">
+                      <summary>
                         <span>
                           <span className="ops-badge" data-tone={f.dir === 'tx' ? 'accent' : 'ok'}>{f.dir === 'tx' ? '发送 TX' : '接收 RX'}</span>{' '}
                           <small>{new Date(f.at).toLocaleTimeString('zh-CN', { hour12: false })} · {f.bytes} B · {f.peer}{f.truncated && (viewMode === 'hex' || f.bytes > 4096) && ' · 预览已截断'}</small>
                         </span>
-                      </div>
+                      </summary>
                       {viewMode === 'hex' || f.bytes > 4096 ? <pre className="ops-pre" style={{ marginTop: 6 }}>{viewMode === 'hex' ? f.hex : f.text}</pre>
                         : <JsonValuePreview text={f.text}><pre className="ops-pre">{f.text}</pre></JsonValuePreview>}
                       {f.decoded.length > 0 && (
@@ -354,7 +359,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
                           ))}
                         </div>
                       )}
-                    </div>
+                    </details>
                   ))}
                 </div>
               ) : <div className="ops-empty">暂无收发帧。建立连接后发送数据或等待对端推送即可实时展示。</div>}

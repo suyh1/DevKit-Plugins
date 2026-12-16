@@ -240,6 +240,12 @@ export default function RoutingWorkspace({ active, edit, resource }: PageProps &
         <button disabled={op.busy} onClick={() => void op.run(() => remove(selected))}>移除</button></div>}
     </section></div>}
     {plan && <>
+      <div className="relay-scope">
+        <strong>{plan.canRollback?'可恢复的路由配置':'当前方案范围'}</strong>
+        <span>本机角色 · {plan.role}</span>
+        <code>{plan.b} ↔ {plan.c}</code>
+        <small>{desktop?'配置及恢复均需确认影响范围':control?'可以检查主机状态':'仅查看配置'}</small>
+      </div>
       <div className="devkit-bento relay-panels"><section><h3><OverflowName name={plan.name} /></h3>
         <dl className="relay-path" aria-label="B 经 A 与 C 双向互通的地址">
           <div><dt><b>B</b>互通端</dt><dd><code>{plan.b}</code></dd></div>

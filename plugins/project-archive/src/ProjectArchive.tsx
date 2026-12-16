@@ -149,6 +149,7 @@ export default function ProjectArchive({
   const focusName = useRef(false);
   const [downloading, setDownloading] = useState(false);
   const [panel, setPanel] = useState<'rules' | 'exclude' | 'options' | 'preview' | null>(null);
+  const products=useRef<HTMLDivElement>(null);
   const [section, setSection] = useState<'projects' | 'settings'>('projects');
   const [presetId, setPresetId] = useState(recovery.draft?.presetId ?? '');
   const [presetFilter, setPresetFilter] = useState('');
@@ -570,14 +571,7 @@ export default function ProjectArchive({
                   删除规则
                 </button>
               )}
-              <button disabled={busy || !ready} onClick={showPreview}>
-                <Eye />
-                预览
-              </button>
-              <button className="ar-primary" disabled={busy || !ready} onClick={run}>
-                <Play />
-                执行规则
-              </button>
+
             </div>
             <div className="ar-section-picker">
               <SegmentedControl
@@ -586,8 +580,8 @@ export default function ProjectArchive({
                 value={section}
                 onChange={setSection}
                 options={[
-                  { value: 'projects', label: '规则配置' },
-                  { value: 'settings', label: '归档与排除' },
+                  { value: 'projects', label: '1 · 来源' },
+                  { value: 'settings', label: '2 · 归档与排除' },
                 ]}
               />
             </div>
@@ -867,10 +861,17 @@ export default function ProjectArchive({
               </section>
             </div>
           </fieldset>
+          <div className="ar-progress" aria-label="当前打包范围">
+            <div><strong>{presetName.trim()||'新规则'}</strong>
+            <small>{ready?(rule.mode==='current'?'当前目录':count+' 个项目')+' · '+(rule.mode==='children'&&rule.separate?'分别打包':'整体打包'):'请选择来源'}</small></div>
+            {section==='projects'&&<button disabled={busy||!ready} onClick={()=>setSection('settings')}>设置归档规则</button>}
+            <button className="ar-primary" disabled={busy||!ready} onClick={showPreview}><Eye/>3 · 预览</button>
+            {!!state.jobs.length&&<button onClick={()=>{setResultsOpen(true);requestAnimationFrame(()=>products.current?.focus())}}>4 · 查看成品</button>}
+          </div>
         </>
       )}
       {state && (!!state.jobs.length || !create) && (
-        <ArchiveJobs
+        <div tabIndex={-1} ref={products} aria-label="执行结果"><ArchiveJobs
           jobs={state.jobs}
           create={create}
           download={download}
@@ -890,7 +891,7 @@ export default function ProjectArchive({
               await refresh();
             });
           }}
-        />
+        /></div>
       )}
       {authorizationPath !== undefined && admin && state && (
         <ArchiveFolderAuthorization
@@ -950,11 +951,10 @@ export default function ProjectArchive({
               {(panel === 'preview' || panel === 'options') && (
                 <button
                   className="ar-primary"
-                  disabled={busy || !ready || (panel === 'options' && rule.encrypt && password.length < 8)}
-                  onClick={run}
+                  disabled={busy || !ready || (panel==='preview'&&!preview) || (panel === 'options' && rule.encrypt && password.length < 8)}
+                  onClick={panel==='options'?showPreview:run}
                 >
-                  <Play />
-                  执行规则
+                  {panel==='options'?<><Eye/>预览</>:<><Play/>执行规则</>}
                 </button>
               )}
             </footer>
@@ -969,7 +969,10 @@ export default function ProjectArchive({
             (busy ? (
               <Skeleton kind="list" label="正在扫描归档条目…" />
             ) : (
-              preview && <ArchivePreview data={preview} />
+              preview && <><div className="ar-delivery ar-confirm"><div>
+                <strong>{rule.format.toUpperCase()} · {rule.separate&&rule.mode==='children'?count+' 个项目分别打包':'整体打包'}{rule.splitMiB?' · 每卷 '+rule.splitMiB+' MiB':''}</strong>
+                <small>来源　{projectPath}</small><small>{rule.saveOutput?'另存到 '+(rule.outputPath||'已授权规则的成品目录'):'在执行结果中下载'} · 执行结果保留 24 小时</small>
+              </div></div><ArchivePreview data={preview}/></>
             ))}
           {panel === 'rules' && (
             <>

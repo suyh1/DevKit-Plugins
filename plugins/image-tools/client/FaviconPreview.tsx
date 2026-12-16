@@ -54,6 +54,12 @@ export default function FaviconPreview({
           <figcaption>应用图标</figcaption>
         </figure>
       </div>
+      {valid&&<div style={{display:'flex',gap:16,alignItems:'end',flexWrap:'wrap'}} aria-label="实际像素图标预览">
+        {[16,32,96].map(size=><figure key={size} style={{margin:'8px 0'}}>
+          <img src={image} width={size} height={size} style={{objectFit:'contain'}} alt={size+' 像素预览'}/>
+          <figcaption>{size} px</figcaption>
+        </figure>)}
+      </div>}
       <div className="favicon-package">
         <h3>
           <FolderArchive size={16} />

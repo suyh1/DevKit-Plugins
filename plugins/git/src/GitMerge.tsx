@@ -73,6 +73,7 @@ export function MergePanel({
                 <CommitComparison
                   portal={portal}
                   id={id}
+                  key={state.head+target.hash}
                   base={state.head}
                   target={target.hash}
                   generation={generation}

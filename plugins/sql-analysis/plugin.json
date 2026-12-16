@@ -28,10 +28,11 @@
     "mybatis-sql",
     "pg-plan",
     "sql-dialect",
-    "ddl-impact"
+    "ddl-impact",
+    "mysql-plan"
   ],
-  "description": "还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。",
-  "descriptionEn": "Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.",
+  "description": "还原 MyBatis 查询、分析 PostgreSQL 和 MySQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。",
+  "descriptionEn": "Reconstruct MyBatis queries, inspect PostgreSQL and MySQL plans, convert SQL dialects and review DDL risks without connecting to a database.",
   "entry": "代码与查询 → MyBatis 日志还原 SQL、PostgreSQL 执行计划、多数据库 SQL 方言转换、DDL 变更风险与锁表评估",
   "entryEn": "Code and queries → MyBatis SQL, PostgreSQL EXPLAIN, SQL Dialect Converter or DDL Migration Impact Analyzer",
   "input": "MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。",
@@ -277,6 +278,36 @@
         "ext": "csv",
         "second": "旧表结构 DDL（可选，用于精确检测缩窄与生成回滚）",
         "sampleTarget": "CREATE TABLE orders (\n  id BIGINT PRIMARY KEY,\n  amount VARCHAR(64),\n  user_id BIGINT\n);"
+      }
+    },
+    {
+      "group": "tools",
+      "id": "mysql-plan",
+      "name": "MySQL 执行计划",
+      "english": "MySQL EXPLAIN JSON",
+      "description": "解析 MySQL 8 FORMAT=JSON 计划的表顺序、索引、过滤和排序依据。",
+      "section": "code",
+      "input": "EXPLAIN JSON",
+      "output": "访问树与估算依据",
+      "action": "分析执行计划",
+      "hint": "支持 MySQL 8 FORMAT=JSON 版本 1。每次估读行数和通过率为估值，未声明的索引不推断收益。",
+      "workflow": "convert",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "{\"query_block\":{\"nested_loop\":[{\"table\":{\"table_name\":\"orders\",\"access_type\":\"ref\",\"key\":\"idx_status\",\"rows_examined_per_scan\":60,\"filtered\":\"72.5\"}}]}}",
+      "commands": [
+        "MySQL 执行计划",
+        "MySQL EXPLAIN JSON"
+      ],
+      "icon": "ListTree",
+      "analysis": {
+        "ext": "csv",
+        "table": {
+          "columns": 8,
+          "details": 1,
+          "label": "查看计划依据"
+        }
       }
     }
   ],

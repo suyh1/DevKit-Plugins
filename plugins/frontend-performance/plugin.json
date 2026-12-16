@@ -19,10 +19,11 @@
   "tools": [
     "source-map",
     "cpu-profile",
-    "bundle-size"
+    "bundle-size",
+    "lighthouse-compare"
   ],
-  "description": "通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。",
-  "descriptionEn": "Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.",
+  "description": "通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。比较 Lighthouse 报告。",
+  "descriptionEn": "Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds. Compare Lighthouse reports.",
   "entry": "代码与查询 → Source Map 堆栈定位、CPU 采样火焰图、构建体积归因",
   "entryEn": "Code and queries → Source Map Stacktrace, V8 CPU Profile or Webpack esbuild Stats",
   "input": "本地 Source Map 与异常堆栈、V8 CPU 采样文件，或两份 webpack / esbuild 构建统计。大文件入口支持每个文件最多 128 MiB。",
@@ -158,6 +159,31 @@
         "second": "新版构建统计",
         "sampleTarget": "{\"outputs\":{\"app.js\":{\"bytes\":120,\"inputs\":{\"src/app.ts\":{\"bytesInOutput\":120}}}}}",
         "largeFile": true
+      }
+    },
+    {
+      "group": "tools",
+      "id": "lighthouse-compare",
+      "name": "Lighthouse 报告对比",
+      "english": "Lighthouse Report Comparison",
+      "description": "对比两份本地 JSON 报告，核验环境与性能预算。",
+      "section": "code",
+      "input": "基准报告",
+      "output": "预算和性能变化",
+      "action": "比较报告",
+      "hint": "核对设备、节流与最终地址，按毫秒、无量纲和字节分别比较。",
+      "workflow": "compare",
+      "fields": [],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "Lighthouse 报告对比",
+        "Lighthouse Report Comparison"
+      ],
+      "icon": "ChartNoAxesColumn",
+      "analysis": {
+        "ext": "file"
       }
     }
   ],

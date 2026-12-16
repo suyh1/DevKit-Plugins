@@ -36,7 +36,7 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 
 #### Excel workbook inspector · v1.3.0
 
-Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas.
+Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas. Compare two workbooks by address.
 
 - **Open** Excel workbook inspector
 - **Input** XLSX workbook
@@ -53,6 +53,16 @@ Preview typefaces and inspect weights and glyph coverage. WOFF2 provides contain
 - **Result** Multi-size preview and metadata table
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install font-inspector` · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)
+
+#### JSON JMESPath Query · v1.0.0
+
+Filter, project and sort JSON with JMESPath in a local worker.
+
+- **Open** JSON JMESPath Query
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
 
 #### Linux command reference · v1.3.1
 
@@ -124,13 +134,23 @@ Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettie
 
 #### Image toolkit · v1.3.0
 
-Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.
+Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons. Save a re-encoded JPEG without the original metadata.
 
 - **Open** Image compression, screenshot diff or site icons
 - **Input** One image or two equal-size screenshots
 - **Result** Compressed images, a heatmap or a ZIP containing PNGs, ICO, a manifest and sample links
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install image-tools` · [image-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/image-tools-1.3.0.devkit-plugin)
+
+#### PDF Page Organizer · v1.0.0
+
+Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
+
+- **Open** PDF Page Organizer
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
 
 #### Source project archives · v1.3.0
 
@@ -142,6 +162,16 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-archive` · [project-archive-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-archive-1.3.0.devkit-plugin)
 
+#### Offline Screenshot OCR · v1.0.0
+
+Recognize English and Simplified Chinese in a pasted or selected screenshot using bundled offline models.
+
+- **Open** Offline Screenshot OCR
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
 #### SVG optimizer · v1.3.0
 
 Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
@@ -152,13 +182,43 @@ Remove comments, simplify paths and colors, and retain titles, IDs and the viewB
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install svg-optimizer` · [svg-optimizer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/svg-optimizer-1.3.0.devkit-plugin)
 
+#### Table Value Clustering · v1.0.0
+
+Cluster CSV or TSV values by selected rules and export only confirmed replacements.
+
+- **Open** Table Value Clustering
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
+#### XML JSON Conversion · v1.0.0
+
+Convert between XML and JSON using an ordered node model or compact grouped values. DTDs are rejected.
+
+- **Open** XML JSON Conversion
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
 <a name="category-task.analyze"></a>
 
 ### Analysis
 
+#### CSV and Parquet Join · v1.0.0
+
+Preview and join two selected CSV or Parquet files offline. Textual key comparison preserves leading zeroes.
+
+- **Open** CSV and Parquet Join
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
 #### Front-end performance analysis · v1.3.0
 
-Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds.
+Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds. Compare Lighthouse reports.
 
 - **Open** Code and queries → Source Map Stacktrace, V8 CPU Profile or Webpack esbuild Stats
 - **Input** Use a local source map and a stack trace, a V8 CPU profile or two webpack stats or esbuild metafiles. Large-file analysis accepts up to 128 MiB per file.
@@ -186,6 +246,16 @@ Organize events, logs and snapshots, export incident reports or save them to an 
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install incident-blackbox` · [incident-blackbox-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/incident-blackbox-1.3.0.devkit-plugin)
 
+#### IPv6 Range Calculator · v1.0.0
+
+Calculate IPv6 network boundaries and exact address counts without network access.
+
+- **Open** IPv6 Range Calculator
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
 #### Java and JVM diagnostics · v1.3.0
 
 Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
@@ -196,15 +266,45 @@ Inspect thread contention and GC pauses, trace Maven dependencies and read manif
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install java-diagnostics` · [java-diagnostics-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/java-diagnostics-1.3.0.devkit-plugin)
 
+#### Error Pattern Comparison · v1.0.0
+
+Compare error counts and normalized stack traces in two logs. Preserve status codes and mask common credentials.
+
+- **Open** Error Pattern Comparison
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
+#### Quartz Schedule Preview · v1.0.0
+
+Preview six or seven field Quartz schedules in an IANA time zone, without scheduling jobs.
+
+- **Open** Quartz Schedule Preview
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
 #### Advanced SQL analysis · v1.3.0
 
-Reconstruct MyBatis queries, inspect PostgreSQL plans, convert SQL dialects and review DDL risks without connecting to a database.
+Reconstruct MyBatis queries, inspect PostgreSQL and MySQL plans, convert SQL dialects and review DDL risks without connecting to a database.
 
 - **Open** Code and queries → MyBatis SQL, PostgreSQL EXPLAIN, SQL Dialect Converter or DDL Migration Impact Analyzer
 - **Input** Paste MyBatis logs, EXPLAIN JSON or SQL. Include the original table definition for a more specific DDL review.
 - **Result** Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use.
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install sql-analysis` · [sql-analysis-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/sql-analysis-1.3.0.devkit-plugin)
+
+#### Jaeger Trace Viewer · v1.0.0
+
+Inspect Jaeger JSON traces offline, including parallel spans, parent references and estimated self times.
+
+- **Open** Jaeger Trace Viewer
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
 
 <a name="category-task.verify"></a>
 
@@ -219,6 +319,26 @@ Compare snapshots and baseline changes for authorized hosts.
 - **Result** Changes and exported reports
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install fleet-radar` · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)
+
+#### GraphQL Document Check · v1.0.0
+
+Check GraphQL syntax and validate operations against optional local SDL without sending requests.
+
+- **Open** GraphQL Document Check
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
+
+#### OpenAPI Lint · v1.0.0
+
+Lint a single OpenAPI 3.0 or 3.1 JSON or YAML document offline. External references are never fetched.
+
+- **Open** OpenAPI Lint
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
 
 #### Protobuf · v1.3.0
 
@@ -249,6 +369,16 @@ Manage authorized local proxies, review traffic and rules, and save responses to
 - **Result** Session history, rule status and HAR exports
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install traffic-proxy` · [traffic-proxy-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/traffic-proxy-1.3.0.devkit-plugin)
+
+#### Local XSD Validation · v1.0.0
+
+Compile a self-contained XSD 1.0 and validate XML locally. External references and DTDs are disabled.
+
+- **Open** Local XSD Validation
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
 
 <a name="category-task.connect"></a>
 
@@ -357,6 +487,16 @@ Organize tasks, subtasks and recurring work and share lists with authorized brow
 - **Result** Editable lists with archiving and export
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-todos` · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)
+
+#### Batch Rename Preview · v1.0.0
+
+Preview literal replacement and numbering of selected file names. No file system changes are made.
+
+- **Open** Batch Rename Preview
+- **Input** Local text or file
+- **Result** Reviewable results
+- **Compatibility** Plugin API 3 · All desktop platforms
+- In development · not yet published
 
 #### Whiteboard · v1.3.0
 

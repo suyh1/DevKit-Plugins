@@ -1,0 +1,57 @@
+{
+  "id": "json-query",
+  "name": "JSON 条件查询与投影",
+  "nameEn": "JSON JMESPath Query",
+  "category": "task.lookup",
+  "logicalId": "json-query",
+  "taxonomyVersion": "1.0",
+  "domains": ["data"],
+  "primaryEntry": "tools/json-query",
+  "outcome": "运行 JMESPath 查询",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["json-query"],
+  "description": "用 JMESPath 查询 JSON。支持筛选、投影和排序。不会执行脚本，超精度数字请改为字符串。",
+  "descriptionEn": "Filter, project and sort JSON with JMESPath in a local worker.",
+  "entry": "JSON 条件查询与投影",
+  "entryEn": "JSON JMESPath Query",
+  "input": "JSON 数据",
+  "inputEn": "Local text or file",
+  "output": "匹配结果 JSON",
+  "outputEn": "Reviewable results",
+  "libraries": ["@jmespath-community/jmespath"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "json-query",
+      "name": "JSON 条件查询与投影",
+      "english": "JSON JMESPath Query",
+      "description": "用 JMESPath 查询 JSON。支持筛选、投影和排序。不会执行脚本，超精度数字请改为字符串。",
+      "section": "data",
+      "input": "JSON 数据",
+      "output": "匹配结果 JSON",
+      "action": "运行 JMESPath 查询",
+      "hint": "用 JMESPath 查询 JSON。支持筛选、投影和排序。不会执行脚本，超精度数字请改为字符串。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "expression",
+          "label": "JMESPath 表达式",
+          "default": "[?price > `20`].id"
+        }
+      ],
+      "defaults": {
+        "expression": "[?price > `20`].id"
+      },
+      "aliases": ["JMESPath", "JSON 查询", "投影"],
+      "sample": "[{\"id\":\"001\",\"price\":30},{\"id\":\"002\",\"price\":10}]",
+      "commands": ["JSON 条件查询与投影", "JSON JMESPath Query"],
+      "examples": ["运行 JMESPath 查询"],
+      "icon": "FileDiff"
+    }
+  ],
+  "client": true
+}

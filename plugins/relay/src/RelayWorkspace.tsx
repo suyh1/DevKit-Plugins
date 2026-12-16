@@ -108,6 +108,11 @@ function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: s
     {!list.value && !list.error && <Skeleton kind="projects" label="正在读取服务规则" />}
     {list.value && !selected && <p>暂无服务规则。{edit ? '新建规则后可检测现场支持的连接方式。' : '等待主机管理者添加规则。'}</p>}
     {selected && <><label>服务规则<select value={selected.id} onChange={e => { op.clear(); openWorkspaceLink('relay', e.target.value); }}>{rules?.map(rule => <option value={rule.id} key={rule.id}>{rule.name} · {rule.target}:{rule.targetPort}</option>)}</select></label>
+      <div className="relay-scope"><strong>{selected.mode?'服务正在转发':'当前服务范围'}</strong>
+        <span>本机角色 · {selected.role}</span>
+        <code>{selected.bind}:{selected.listenPort} → {selected.target}:{selected.targetPort}</code>
+        <small>{results.length?'已完成 '+results.length+' 项能力检测':control?'可检查当前规则':'仅查看配置'}</small>
+      </div>
       <div className="devkit-bento relay-panels"><section><h3><OverflowName name={selected.name} /></h3>
         <dl className="relay-endpoints">
           <div><dt>DevKit 安装位置</dt><dd>{roles.find(role => role.value === selected.role)?.label}</dd></div>

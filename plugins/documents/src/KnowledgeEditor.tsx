@@ -119,7 +119,10 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
       const size = editor.state.doc.length;
       editor.dispatch({ selection: { anchor: Math.min(pos.anchor, size), head: Math.min(pos.head, size) } });
       requestAnimationFrame(() => {
-        editor.scrollDOM.scrollTop = pos.top;
+        if (pos.top<0) {
+          editor.dispatch({scrollIntoView:true});
+          editor.focus();
+        } else editor.scrollDOM.scrollTop = pos.top;
       });
     }
   }

@@ -26,9 +26,11 @@
 #### 查找与查阅
 
 - **Excel 工作簿检查** · [excel-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/excel-1.3.0.devkit-plugin)<br>
-  切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。
+  切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。可逐格比较两份工作簿。
 - **字体检查** · [font-inspector-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/font-inspector-1.3.0.devkit-plugin)<br>
   预览字体，核对字重和字符覆盖。WOFF2 提供容器信息与预览，完整覆盖统计请用 TTF、OTF 或 WOFF。
+- **JSON 条件查询与投影** · 开发中 · 尚未发布<br>
+  用 JMESPath 查询 JSON。支持筛选、投影和排序。不会执行脚本，超精度数字请改为字符串。
 - **Linux 命令手册** · [linux-manual-1.3.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/linux-manual-1.3.1.devkit-plugin)<br>
   请先安装或更新并启用「团队知识库与开发文档」。在「共享栏目 → 开发文档管理 → Linux 命令手册」离线查阅 23 篇分类文档，可另存副本。
 - **Parquet 数据查看** · [parquet-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/parquet-1.3.0.devkit-plugin)<br>
@@ -52,26 +54,44 @@
 - **前端代码格式化** · [code-format-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/code-format-1.3.0.devkit-plugin)<br>
   使用本地 Prettier 整理 JavaScript、JSX、TypeScript、TSX、CSS、SCSS 和 HTML，不执行代码。
 - **图片处理工具箱** · [image-tools-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/image-tools-1.3.0.devkit-plugin)<br>
-  比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。
+  比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。可另存清理元数据的 JPEG 副本。
+- **PDF 页面整理** · 开发中 · 尚未发布<br>
+  选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。
 - **代码项目打包** · [project-archive-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-archive-1.3.0.devkit-plugin)<br>
   预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
+- **截图离线文字识别** · 开发中 · 尚未发布<br>
+  手动粘贴或选取单张 PNG、JPEG、WebP 截图。内置简体中文和英语，支持矩形选区。数字与路径请人工校对。
 - **SVG 图像优化** · [svg-optimizer-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/svg-optimizer-1.3.0.devkit-plugin)<br>
   清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
+- **表格近似值归并** · 开发中 · 尚未发布<br>
+  为 CSV 或 TSV 的单列生成归并建议，逐组确认后另存清洗副本及替换表。编号、空值和未确认分组保留原样。
+- **XML 与 JSON 互转** · 开发中 · 尚未发布<br>
+  结构模式保留元素、文本、属性、命名空间、CDATA 与注释顺序。简化模式按名称分组会丢失混排顺序、注释与 CDATA 类型。禁止 DTD。
 
 <a name="category-task.analyze"></a>
 
 #### 计算与诊断
 
+- **CSV 与 Parquet 联接查询** · 开发中 · 尚未发布<br>
+  仅在本机按两个文件的指定键联接。先估算行数和检查列，再确认执行。CSV 按文本读取。单文件最多 8 MiB。
 - **前端性能分析** · [frontend-performance-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/frontend-performance-1.3.0.devkit-plugin)<br>
-  通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。
+  通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。比较 Lighthouse 报告。
 - **地理与坐标** · [geography-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/geography-1.3.0.devkit-plugin)<br>
   提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
 - **故障复盘** · [incident-blackbox-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/incident-blackbox-1.3.0.devkit-plugin)<br>
   整理事件、日志和快照，导出故障复盘记录。团队知识库可编辑时，可直接写入复盘报告。
+- **IPv6 地址与网段计算** · 开发中 · 尚未发布<br>
+  每行输入一个 IPv6 地址，可附前缀或范围标识。精确计算地址数量和首末地址，无网络探测。
 - **Java 与 JVM 诊断** · [java-diagnostics-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/java-diagnostics-1.3.0.devkit-plugin)<br>
   检查 Java 线程等待与 GC 停顿，定位 Maven 依赖并查看 JAR、WAR 的清单文件和资源。
+- **错误日志模式对比** · 开发中 · 尚未发布<br>
+  对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。
+- **Quartz 日程预演** · 开发中 · 尚未发布<br>
+  按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。
 - **专业 SQL 分析** · [sql-analysis-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/sql-analysis-1.3.0.devkit-plugin)<br>
-  还原 MyBatis 查询、分析 PostgreSQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
+  还原 MyBatis 查询、分析 PostgreSQL 和 MySQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
+- **Jaeger 调用链查看** · 开发中 · 尚未发布<br>
+  读取 Jaeger JSON，以微秒还原服务与 Span。自身耗时扣除子区间并集。缺失父节点或时钟异常会单列提示。
 
 <a name="category-task.verify"></a>
 
@@ -79,12 +99,18 @@
 
 - **多机基线** · [fleet-radar-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/fleet-radar-1.3.0.devkit-plugin)<br>
   比较已授权主机的配置快照和基线变化。
+- **GraphQL 查询离线校验** · 开发中 · 尚未发布<br>
+  本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。
+- **OpenAPI 规范检查** · 开发中 · 尚未发布<br>
+  检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。
 - **Protobuf** · [protobuf-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protobuf-1.3.0.devkit-plugin)<br>
   比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
 - **网络协议调试** · [protocol-lab-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/protocol-lab-1.3.0.devkit-plugin)<br>
   在授权的调试会话中查看收发记录，串口调试另需串口驱动。
 - **HTTP 代理与故障注入** · [traffic-proxy-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/traffic-proxy-1.3.0.devkit-plugin)<br>
   管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
+- **XML 与本地 XSD 校验** · 开发中 · 尚未发布<br>
+  先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。
 
 <a name="category-task.connect"></a>
 
@@ -115,6 +141,8 @@
   扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 - **待办清单** · [project-todos-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/project-todos-1.3.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
+- **文件批量改名预演** · 开发中 · 尚未发布<br>
+  只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。
 - **白板** · [whiteboard-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/whiteboard-1.3.0.devkit-plugin)<br>
   在截图上共同标注、保存和导出画布。
 

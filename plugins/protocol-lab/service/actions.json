@@ -1,5 +1,7 @@
 {
   "workspaces/protocol-lab": {
+    "mqtt-connect mqtt-close mqtt-subscribe mqtt-unsubscribe mqtt-publish": { "surfaces": ["desktop"], "permission": "connect", "write": true, "scope": "shared", "maxBytes": 300000 },
+    "mqtt-read": { "surfaces": ["desktop"], "permission": "connect", "write": false, "scope": "shared", "maxBytes": 1024 },
     "get frames": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
     "list-serial-ports": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": false, "scope": "shared", "maxBytes": 4100000 },
     "save-profile remove-profile save-spec remove-spec": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },

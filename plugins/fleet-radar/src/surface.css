@@ -1,0 +1,20 @@
+
+.radar-surface{container-type:inline-size;min-width:0}
+.radar-surface .ops-split[data-detail-open]{grid-template-columns:minmax(0,1fr)}
+.radar-surface .ops-split[data-detail-open=false]>aside+.ops-card,.radar-surface .ops-split[data-detail-open=true]>aside.ops-card{display:none}
+.radar-surface .ops-split[data-detail-open=true]>.ops-card>.ops-directory-back {display:inline-flex;justify-self:start}
+.radar-surface .ops-split>aside .ops-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:8px}
+.radar-surface :is(.ops-toolbar,.ops-row-actions){flex-wrap:wrap;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.radar-surface :is(.ops-card,.ops-list-item,.ops-header-actions,.ops-field,select){min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+.radar-surface .radar-matrix{max-height:58dvh;overflow:auto}
+.radar-matrix td:first-child,.radar-matrix th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+.radar-matrix th{position:sticky;top:0;z-index:2;background:var(--soft)}
+.radar-matrix th:first-child{z-index:3;top:0}
+.radar-matrix td,.radar-matrix th{min-width:160px;max-width:270px;overflow-wrap:anywhere;white-space:normal}
+.radar-surface .radar-dimensions{display:none}
+@container(max-width:740px){
+.radar-surface .radar-matrix{display:none}
+.radar-surface .radar-dimensions{display:grid;max-height:60dvh}
+.radar-dimensions summary{cursor:pointer}
+}

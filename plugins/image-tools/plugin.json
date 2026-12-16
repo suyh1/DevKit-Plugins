@@ -27,10 +27,11 @@
   "tools": [
     "image-compress",
     "pixel-diff",
-    "favicon-kit"
+    "favicon-kit",
+    "jpeg-privacy"
   ],
-  "description": "比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。",
-  "descriptionEn": "Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons.",
+  "description": "比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。可另存清理元数据的 JPEG 副本。",
+  "descriptionEn": "Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons. Save a re-encoded JPEG without the original metadata.",
   "entry": "图片压缩对照、截图像素对比、站点图标包",
   "entryEn": "Image compression, screenshot diff or site icons",
   "input": "一张图片或两张同尺寸截图",
@@ -137,6 +138,41 @@
         "Favicon ICO PWA"
       ],
       "icon": "AppWindowMac",
+      "analysis": {
+        "ext": "file"
+      }
+    },
+    {
+      "group": "tools",
+      "id": "jpeg-privacy",
+      "name": "JPEG 隐私清理",
+      "english": "JPEG Metadata Cleanup",
+      "description": "识别 EXIF、GPS 与缩略图，按方向重编码，复查后另存副本。",
+      "section": "color",
+      "input": "源图片",
+      "output": "清理后副本",
+      "action": "清理并复查",
+      "hint": "重编码可能影响画质与色彩配置，请确认后另存副本。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "quality",
+          "label": "目标质量",
+          "default": "90",
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "defaults": {},
+      "aliases": [],
+      "sample": "",
+      "commands": [
+        "JPEG 隐私清理",
+        "JPEG Metadata Cleanup",
+        "清理 EXIF"
+      ],
+      "fileView": "compare-image",
+      "icon": "Images",
       "analysis": {
         "ext": "file"
       }

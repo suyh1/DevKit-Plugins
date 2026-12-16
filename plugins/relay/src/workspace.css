@@ -114,3 +114,18 @@
   .relay-workspace button, .pc-dialog .relay-form .pc-modal-actions button,
   .collab-page[data-module='relay'] .segmented-control > button { min-height: 44px; }
 }
+
+.relay-workspace .relay-scope{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;min-width:0;padding:12px;background:var(--tint);border-radius:12px;overflow-wrap:anywhere}
+.relay-scope small{color:var(--muted)}
+.relay-workspace .relay-panels :is(pre,[role=status]){max-height:min(40vh,320px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--soft);border-radius:8px}
+.relay-workspace .relay-deployment{max-height:42dvh;overflow:auto}
+.relay-workspace .relay-deployment button{position:sticky;bottom:0}
+.relay-workspace :is(label,select,input,.relay-topology>div){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.relay-form .pc-modal-actions {position:sticky;bottom:0;z-index:2;background:var(--surface);flex-wrap:wrap}
+@container collaboration (max-width:920px){
+ .relay-workspace .devkit-bento.relay-panels{grid-template-columns:minmax(0,1fr)}
+ .relay-workspace .relay-topology,.relay-workspace .collab-actions{flex-wrap:wrap}
+ .relay-workspace .relay-scope{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+
+.collab-page .relay-workspace select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

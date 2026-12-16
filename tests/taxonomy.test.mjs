@@ -15,15 +15,19 @@ const baseline = specs.filter(p=>!['theme','ui'].includes(p.kind));
 const mock = baseline.find(p=>p.id==='mock-data');
 const packages = baseline.flatMap(p=>(p.targets ?? ['all']).map(target=>({...p,platforms:[target]})));
 
+const offlineTools = ["openapi-check","table-cluster","json-query","ipv6-range","quartz-preview","graphql-check","xml-json","log-patterns","trace-view","rename-preview","xsd-check","pdf-pages","file-join","screenshot-ocr"];
 test('C01 baseline counts and targets',()=>{
   validateVariants(packages);
-  assert.equal(packages.length,44);
-  assert.equal(packages.flatMap(entries).length,59);
-  assert.equal(filterCatalog(packages).length,39);
-  assert.equal(filterCatalog(packages).flatMap(r=>r.matches).length,54);
+  for (const id of offlineTools) assert.deepEqual(packages.find(p=>p.id===id)?.tools,[id],id);
+  assert.equal(packages.length,44+offlineTools.length);
+  const additionalTools = ['excel-compare','lighthouse-compare','mysql-plan','jpeg-privacy'];
+  for (const id of additionalTools) assert.ok(packages.some(p=>p.tools?.includes(id)),id);
+  assert.equal(packages.flatMap(entries).length,59+offlineTools.length+additionalTools.length);
+  assert.equal(filterCatalog(packages).length,39+offlineTools.length);
+  assert.equal(filterCatalog(packages).flatMap(r=>r.matches).length,54+offlineTools.length+additionalTools.length);
   for (const platform of Object.keys(targets)) {
     const applicable=packages.filter(p=>p.kind!=='driver'||p.platforms.includes(platform));
-    assert.equal(filterCatalog(applicable).length,39);
+    assert.equal(filterCatalog(applicable).length,39+offlineTools.length);
     assert.equal(applicable.filter(p=>p.kind==='runtime').length,3);
   }
 });

@@ -1,0 +1,97 @@
+{
+  "id": "table-cluster",
+  "name": "表格近似值归并",
+  "nameEn": "Table Value Clustering",
+  "category": "task.transform",
+  "logicalId": "table-cluster",
+  "taxonomyVersion": "1.0",
+  "domains": ["files", "data"],
+  "primaryEntry": "tools/table-cluster",
+  "outcome": "查找近似值",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["table-cluster"],
+  "description": "为 CSV 或 TSV 的单列生成归并建议，逐组确认后另存清洗副本及替换表。编号、空值和未确认分组保留原样。",
+  "descriptionEn": "Cluster CSV or TSV values by selected rules and export only confirmed replacements.",
+  "entry": "表格近似值归并",
+  "entryEn": "Table Value Clustering",
+  "input": "CSV / TSV 数据",
+  "inputEn": "Local text or file",
+  "output": "候选分组、清洗副本和替换映射",
+  "outputEn": "Reviewable results",
+  "libraries": ["papaparse"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "table-cluster",
+      "name": "表格近似值归并",
+      "english": "Table Value Clustering",
+      "description": "为 CSV 或 TSV 的单列生成归并建议，逐组确认后另存清洗副本及替换表。编号、空值和未确认分组保留原样。",
+      "section": "data",
+      "input": "CSV / TSV 数据",
+      "output": "候选分组、清洗副本和替换映射",
+      "action": "查找近似值",
+      "hint": "为 CSV 或 TSV 的单列生成归并建议，逐组确认后另存清洗副本及替换表。编号、空值和未确认分组保留原样。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "column",
+          "label": "列名或从 1 开始的列号",
+          "default": "1"
+        },
+        {
+          "key": "header",
+          "label": "首行",
+          "default": "yes",
+          "entries": [
+            ["yes", "作为表头"],
+            ["no", "作为数据"]
+          ]
+        },
+        {
+          "key": "width",
+          "label": "全半角",
+          "default": "yes",
+          "entries": [
+            ["yes", "归一化"],
+            ["no", "保留"]
+          ]
+        },
+        {
+          "key": "space",
+          "label": "空白",
+          "default": "yes",
+          "entries": [
+            ["yes", "归一化"],
+            ["no", "保留"]
+          ]
+        },
+        {
+          "key": "case",
+          "label": "大小写",
+          "default": "yes",
+          "entries": [
+            ["yes", "归一化"],
+            ["no", "保留"]
+          ]
+        }
+      ],
+      "defaults": {
+        "column": "1",
+        "header": "yes",
+        "width": "yes",
+        "space": "yes",
+        "case": "yes"
+      },
+      "aliases": ["清洗", "CSV", "TSV", "聚类"],
+      "sample": "城市,编号\n上海,001\n 上海 ,1\nＳＨ,2\nsh,3",
+      "commands": ["表格近似值归并", "Table Value Clustering"],
+      "examples": ["查找近似值"],
+      "icon": "FileDiff"
+    }
+  ],
+  "client": true
+}

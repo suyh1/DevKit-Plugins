@@ -1,0 +1,5 @@
+Tesseract English and Simplified Chinese LSTM traineddata, integer models.
+https://github.com/tesseract-ocr/tessdata_fast
+https://github.com/naptha/tessdata
+Distributed as @tesseract.js-data/eng and @tesseract.js-data/chi_sim 1.0.0 (4.0.0_best_int).
+The traineddata is distributed under Apache License 2.0, included with Tesseract Core in licenses/tesseract-core.txt.

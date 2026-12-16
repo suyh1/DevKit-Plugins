@@ -1,3 +1,4 @@
+import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Plus, Radar, RefreshCw, ScanSearch, Trash2, Upload } from 'lucide-react';
@@ -209,7 +210,7 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
   const visibleRows = currentScan ? currentScan.matrix.rows.filter((r) => !onlyDrift || r.status !== 'match') : [];
 
   return (
-    <section className="ops-workspace">
+    <section className="ops-workspace radar-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Radar size={20} /></span>
@@ -240,11 +241,12 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
 
       <div className="ops-split" {...directory.split}>
         <aside className="ops-card">
+          {!!scans.length&&<button className="secondary-button" onClick={e=>directory.open(e.currentTarget)}>打开历史矩阵 · {scans.length}</button>}
           <label className="ops-field">筛选巡检方案<input value={listQuery} onChange={event => setListQuery(event.target.value)} /></label>
           {loading ? <Skeleton kind="list" label="读取巡检方案" /> : filtered.length ? (
             <div className="ops-list">
               {filtered.map((p) => (
-                <button key={p.id} className="ops-list-item" aria-current={p.id === currentProfile?.id} disabled={busy} onClick={(e) => { directory.open(e.currentTarget); setSelection(p); setError(''); }}>
+                <button key={p.id} className="ops-list-item" aria-current={p.id === currentProfile?.id} disabled={busy} onClick={(e) => { directory.open(e.currentTarget);setActiveScanId(scans.find(s=>s.profileId===p.id)?.id??''); setSelection(p); setError(''); }}>
                   <div className="ops-list-item-head">
                     <strong>{p.name}</strong>
                     <span className="ops-badge">{p.hostIds.length} 台主机</span>
@@ -278,12 +280,12 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
             </div>
           )}
 
-          {!scans.length ? <div className="ops-empty">点击「一键采集对比」或「导入离线基线对比」生成多机横向漂移矩阵。</div> : (
+          {!scans.length ? <div className="ops-empty">{canScan?'采集主机状态或导入离线基线后，即可查看对比结果。':'尚无可查看的历史扫描。'}</div> : (
             <>
               <div className="ops-toolbar">
                 <div className="ops-row-actions">
                   <select aria-label="选择历史扫描" value={currentScan?.id ?? ''} disabled={busy} onChange={(e) => setActiveScanId(e.target.value)}>
-                    {!currentScan && <option value="" disabled>原扫描已过期，请重新选择</option>}
+                    {!currentScan && <option value="" disabled>{activeScanId?'原扫描已过期，请重新选择':'当前方案暂无扫描，可选择其他历史记录'}</option>}
                     {scans.map((s) => (
                       <option key={s.id} value={s.id}>{new Date(s.scannedAt).toLocaleString('zh-CN', { hour12: false })} · {s.profileName} ({s.matrix.driftCount} 项漂移)</option>
                     ))}
@@ -296,7 +298,17 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
                 </div>
               </div>
 
-              {currentScan && <div className="ops-table-wrap">
+              {currentScan&&!visibleRows.length&&<p role="status">{onlyDrift?'没有漂移或告警项。':'本次扫描没有检查数据。'}</p>}
+              {currentScan&&<div className="ops-list radar-dimensions" key={currentScan.id}>
+                {visibleRows.map(row=><details key={row.key} className="ops-list-item">
+                  <summary>{row.label} · {statusLabel[row.status].text}</summary>
+                  {currentScan.hosts.map(h=><p key={h.id}>
+                    <b>{h.name}{h.id===currentScan.matrix.referenceId?' · 基准':''}</b><br/>
+                    {!h.reachable?'不可达 · '+(h.error||'无返回'):row.values[h.id]??'缺少数据'} {row.reasons?.[h.id]}
+                  </p>)}
+                </details>)}
+              </div>}
+              {currentScan && <div className="ops-table-wrap radar-matrix">
                 <table className="ops-table">
                   <thead>
                     <tr>

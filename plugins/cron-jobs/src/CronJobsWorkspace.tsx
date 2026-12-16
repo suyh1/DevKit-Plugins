@@ -1,3 +1,4 @@
+import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,6 +25,9 @@ const emptyJob = { id: '', name: '', schedule: '0 2 * * *', timezone: '', comman
 
 export default function CronJobsWorkspace({ active, draftSession, seed, canEdit = true, canControl = true }: { draftSession?: DraftSession; active: boolean; seed?: InputSeed; canEdit?: boolean; canControl?: boolean }) {
   const [tab, setTab] = useState<'jobs' | 'history'>('jobs');
+  const [selectedJob,inspect]=useState('');
+  const opener=useRef<HTMLButtonElement|null>(null),back=useRef<HTMLButtonElement|null>(null);
+  useEffect(()=>{if(selectedJob)back.current?.focus();else opener.current?.focus()},[selectedJob]);
   const [jobs, setJobs] = useState<CronJob[]>([]);
   const [historyOrder, setHistoryOrder] = useState('time');
   const [history, setHistory] = useState<RunRecord[]>([]);
@@ -150,8 +154,10 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
     } catch (e) { setError((e as Error).message); }
   }
 
+  const current=jobs.find(job=>job.id===selectedJob);
+  const records=selectedJob?history.filter(r=>r.jobId===selectedJob):history;
   return (
-    <section className="ops-workspace">
+    <section className="ops-workspace cron-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><CalendarClock size={20} /></span>
@@ -176,10 +182,10 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
 
       <SegmentedControl label="定时调度视图" value={tab}
         options={[{ value: 'jobs', label: `调度任务 (${jobs.length})` }, { value: 'history', label: `执行历史 (${history.length})` }]}
-        onChange={(v) => setTab(v as 'jobs' | 'history')} />
+        onChange={(v) => {inspect('');setTab(v as 'jobs' | 'history')}} />
 
-      {loading ? <Skeleton kind="list" label="加载定时任务" /> : tab === 'jobs' ? (
-        <div className="ops-card">
+      {loading ? <Skeleton kind="list" label="加载定时任务" /> : <>
+        <div className="ops-card" hidden={tab!=='jobs'||!!selectedJob}>
           {jobs.length ? (
             <div className="ops-table-wrap">
               <table className="ops-table">
@@ -187,15 +193,14 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
                 <tbody>
                   {jobs.map((job) => (
                     <tr key={job.id}>
-                      <td><strong>{job.name}</strong>{job.project && <div><span className="ops-badge">{job.project}</span></div>}</td>
-                      <td><code>{job.schedule}</code>{job.timezone && <div><small style={{ color: 'var(--muted)' }}>{job.timezone}</small></div>}</td>
-                      <td>{job.command.length > 64 ? <details><summary><code>{job.command.slice(0, 64)}…</code></summary>
-                        <pre className="ops-pre">{job.command}</pre></details> : <code>{job.command}</code>}</td>
+                      <td><button className="text-button cron-open" onClick={e=>{opener.current=e.currentTarget;inspect(job.id)}}><strong>{job.name}</strong> · 运行记录</button>{job.project && <div><span className="ops-badge">{job.project}</span></div>}</td>
+                      <td data-label="计划"><code>{job.schedule}</code>{job.timezone && <div><small style={{ color: 'var(--muted)' }}>{job.timezone}</small></div>}</td>
+                      <td><details><summary>查看命令</summary><pre className="ops-pre">{job.command}</pre></details></td>
                       <td>
                         <span className="ops-badge" data-tone={job.pausePending ? 'danger' : job.enabled ? 'ok' : undefined}>{job.pausePending ? '临时停调，未保存' : job.enabled ? '调度中' : '已暂停'}</span>{' '}
                         <span className="ops-badge" data-tone={job.running ? 'accent' : job.lastStatus === 'success' ? 'ok' : job.lastStatus === 'idle' ? undefined : 'danger'}>{job.running ? '执行中' : runStates[job.lastStatus] || job.lastStatus}</span>
                       </td>
-                      <td><small>{job.enabled && !job.pausePending && job.nextRunAt ? new Date(job.nextRunAt).toLocaleString('zh-CN', { hour12: false }) : '-'}</small></td>
+                      <td data-label="下次执行"><small>{job.enabled && !job.pausePending && job.nextRunAt ? new Date(job.nextRunAt).toLocaleString('zh-CN', { hour12: false }) : '-'}</small></td>
                       <td>
                         <div className="ops-row-actions">
                           {canControl && <button className="text-button" disabled={busy} onClick={() => void toggleJob(job)}><Power size={13} />{job.pausePending ? '重试暂停' : job.enabled ? '暂停' : '启用'}</button>}
@@ -213,15 +218,19 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
             </div>
           ) : <div className="ops-empty">{canEdit ? '暂无定时任务。选择「新建定时任务」设置执行计划。' : '当前没有可查看的定时任务。'}</div>}
         </div>
-      ) : (
-        <div className="ops-card">
-          {history.length > 0 && <label className="ops-toolbar">运行记录 · {history.length} 条
+      {(tab==='history'||selectedJob)&&<div className="ops-card">
+          {selectedJob&&<div className="ops-toolbar cron-sticky">
+            <button ref={back} className="secondary-button" onClick={()=>inspect('')}>返回调度任务</button>
+            <strong>{current?.name||'任务已移除'}</strong>
+            {current?.running&&canControl&&<button className="run-button" disabled={busy} onClick={()=>void stopRun(current)}>停止执行</button>}
+          </div>}
+          {records.length > 0 && <label className="ops-toolbar">运行记录 · {records.length} 条
             <select aria-label="运行记录排序" value={historyOrder} onChange={e => setHistoryOrder(e.target.value)}>
               <option value="time">最近开始</option><option value="status">按执行结果</option><option value="duration">耗时最长</option>
             </select></label>}
-          {history.length ? (
+          {records.length ? (
             <div className="ops-list">
-              {[...history].sort((a, b) => {
+              {[...records].sort((a, b) => {
                 const newest = b.startedAt.localeCompare(a.startedAt);
                 if (historyOrder === 'duration') return b.durationMs - a.durationMs || newest;
                 if (historyOrder === 'status') return a.status.localeCompare(b.status) || newest;
@@ -240,8 +249,8 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
               ))}
             </div>
           ) : <div className="ops-empty">暂无执行历史记录。</div>}
-        </div>
-      )}
+        </div>}
+      </>}
 
       {editing && (
         <OpsEditor title={editing.id ? '编辑定时任务' : '新建定时任务'} draft={editing} save={saveJob} saveLabel="保存任务" fieldForError={message => /time zone|时区/i.test(message) ? "timezone" : /Cron|字段|步长|范围|触发时间/.test(message) ? "schedule" : undefined} close={() => setEditing(null)} wide>
@@ -262,7 +271,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
             {canControl && <label className="ops-check-row full"><input type="checkbox" className="form-check" checked={editing.enabled} onChange={(e) => setEditing({ ...editing, enabled: e.target.checked })} /><span>保存后立即启用定时调度</span></label>}
           </div>
           {previewRuns.length > 0 && (
-            <pre className="ops-pre">未来 6 次触发预览：\n{previewRuns.map((t) => new Date(t).toLocaleString('zh-CN', { hour12: false })).join('\n')}</pre>
+            <pre className="ops-pre">未来 6 次触发预览{'\n'}{previewRuns.map((t) => new Date(t).toLocaleString('zh-CN', { hour12: false })).join('\n')}</pre>
           )}
         </OpsEditor>
       )}

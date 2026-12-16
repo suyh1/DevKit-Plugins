@@ -1,0 +1,7 @@
+.ops-split.audit-review {grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;container-type:inline-size}
+.audit-review[data-detail-open="false"]>aside+.ops-card,.audit-review[data-detail-open="true"]>aside {display:none}
+.ops-split.audit-review>.ops-card>.ops-directory-back {display:inline-flex;justify-self:start}
+.audit-review>.ops-card {grid-template-columns:minmax(0,1fr)}
+.audit-review .ops-toolbar>*,.audit-review .ops-row-actions>*,.audit-review input {min-width:0;max-width:100%}
+.audit-review>.ops-card>.ops-list>.ops-list-item {white-space:normal;overflow-wrap:anywhere}
+@container(min-width:700px){.audit-review>aside .ops-list-item {display:grid;grid-template-columns:minmax(0,2fr) auto minmax(0,1fr);gap:16px;align-items:center}}

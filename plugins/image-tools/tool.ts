@@ -1,3 +1,4 @@
+import { cleanJpeg } from './jpeg-privacy';
 import pixelmatch from 'pixelmatch';
 import JSZip from 'jszip';
 import { register, type Opt } from '../../sdk/tool';
@@ -21,6 +22,7 @@ async function load(file: File) {
   }
 }
 export async function imageReport(id: string, file: File, o: Opt, right?: File): Promise<ImageReport> {
+  if(id==='jpeg-privacy')return cleanJpeg(file,Number(o.quality??90));
   const source = await load(file),
     w = source.width,
     h = source.height;
@@ -123,4 +125,4 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
   };
 }
 
-register(['image-compress','pixel-diff','favicon-kit'], ({id, file, options, right}) => imageReport(id,file!,options,right));
+register(['jpeg-privacy','image-compress','pixel-diff','favicon-kit'], ({id, file, options, right}) => imageReport(id,file!,options,right));

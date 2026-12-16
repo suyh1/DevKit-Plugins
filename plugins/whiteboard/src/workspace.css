@@ -248,7 +248,16 @@
   max-height: 48dvh;
   overflow: auto;
 }
+.board-library .board-rows > .collab-record strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .board-library .board-rows > .collab-record {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   height: auto;
   min-height: max-content;
   white-space: normal;
@@ -312,3 +321,22 @@
 }
 .board-record-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .board-record-picker select { min-width: 0; max-width: 100%; }
+
+.board-layout:not([data-library])>.board-library:has(.board-index:only-child){grid-template-columns:minmax(0,1fr)}
+.board-library .board-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:6px;max-height:54dvh;overflow:auto}
+.board-rows button{min-width:0;overflow-wrap:anywhere}
+.board-rows button strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board-stage{position:relative}
+.board-stage .board-tools{align-self:center;border:1px solid var(--line);border-radius:12px;margin:8px;background:var(--surface);box-shadow:var(--shadow)}
+.board-editor .board-records{position:absolute;z-index:3;inset:8px 8px 8px auto;width:min(320px,100% - 16px);padding:10px;display:flex;flex-direction:column;gap:6px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+.board-records>div{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--surface);padding-bottom:6px}
+.board-records>button{flex:none;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.board-records>button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+.board-editor .board-name{min-width:0;max-width:100%}
+.board-editor .board-name h2{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@container collaboration (max-width:640px){
+ .board-stage .board-tools{order:2;max-width:calc(100% - 16px);justify-content:center}
+ .board-stage .board-records{inset:auto 8px 8px;width:auto;max-height:min(52dvh,90%)}
+ .board-comparison{display:flex;align-items:center;gap:6px}
+ .board-comparison input{min-width:0;flex:1}
+}

@@ -32,7 +32,7 @@ assert.deepEqual(Object.fromEntries(Object.keys(full.sharing).map(id=>[id,grants
     mock: { enabled: false, edit: false },
     relay: { enabled: false, edit: false, control: false },
     whiteboard: { enabled: false, edit: false },
-    'db-workbench': { enabled: false, edit: false, query: false, write: false },
+    'db-workbench': { enabled: false, edit: false, query: false, write: false, dictionary: false },
     containers: { enabled: false, edit: false, control: false },
     'cron-jobs': { enabled: false, edit: false, control: false },
     'env-vault': { enabled: false, edit: false, reveal: false },

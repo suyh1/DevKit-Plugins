@@ -1,0 +1,63 @@
+{
+  "id": "graphql-check",
+  "name": "GraphQL 查询离线校验",
+  "nameEn": "GraphQL Document Check",
+  "category": "task.verify",
+  "logicalId": "graphql-check",
+  "taxonomyVersion": "1.0",
+  "domains": ["api", "code"],
+  "primaryEntry": "tools/graphql-check",
+  "outcome": "校验 GraphQL 查询",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["graphql-check"],
+  "description": "本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。",
+  "descriptionEn": "Check GraphQL syntax and validate operations against optional local SDL without sending requests.",
+  "entry": "GraphQL 查询离线校验",
+  "entryEn": "GraphQL Document Check",
+  "input": "GraphQL 操作文档",
+  "inputEn": "Local text or file",
+  "output": "语法与类型诊断",
+  "outputEn": "Reviewable results",
+  "libraries": ["graphql"],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "graphql-check",
+      "name": "GraphQL 查询离线校验",
+      "english": "GraphQL Document Check",
+      "description": "本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。",
+      "section": "code",
+      "input": "GraphQL 操作文档",
+      "output": "语法与类型诊断",
+      "action": "校验 GraphQL 查询",
+      "hint": "本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。",
+      "workflow": "compare",
+      "fields": [
+        {
+          "key": "operation",
+          "label": "仅检查指定操作（留空检查全部）",
+          "default": ""
+        }
+      ],
+      "defaults": {
+        "operation": "",
+        "target": "type Query { order(id: ID!): String }"
+      },
+      "aliases": ["GraphQL", "SDL", "GQL"],
+      "sample": "query Order($id: ID!) { order(id: $id) }",
+      "commands": ["GraphQL 查询离线校验", "GraphQL Document Check"],
+      "examples": ["校验 GraphQL 查询"],
+      "icon": "FileDiff",
+      "analysis": {
+        "ext": "json",
+        "second": "类型定义 SDL（可选）",
+        "sampleTarget": "type Query { order(id: ID!): String }"
+      }
+    }
+  ],
+  "client": true
+}

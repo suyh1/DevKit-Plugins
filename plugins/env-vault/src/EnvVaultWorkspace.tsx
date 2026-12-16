@@ -1,3 +1,4 @@
+import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
@@ -103,7 +104,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
   useEffect(() => {
     setShown(null); setExportSecrets(false);
     return () => { revealRequest.current++; };
-  }, [selectedId, canReveal, active]);
+  }, [selectedId, canReveal, active,directory.split?.['data-detail-open']]);
 
   async function toggleValue(row: EnvEntry) {
     const request = ++revealRequest.current;
@@ -225,7 +226,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
   }
 
   return (
-    <section className="ops-workspace">
+    <section className="ops-workspace vault-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><KeySquare size={20} /></span>
@@ -294,7 +295,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
                   if (await allowSwitch()) { setLocal(null); setDotenv(null); setError(''); }
                 }}>{current ? '放弃草稿并载入主机版本' : '放弃草稿'}</button>
               </div>}
-              <h2 style={{ overflowWrap: 'anywhere' }}>{draft.env} · {draft.name || '新配置集'} · {draft.project || '未关联项目'}</h2>
+              <details className="vault-title"><summary>{draft.env} · {draft.name || '新配置集'} · {draft.project || '未关联项目'}</summary>{draft.name} · {draft.project || '未关联项目'}</details>
               <div className="ops-form-grid">
                 <label className="ops-field">配置集名称<input readOnly={busy || !canEdit} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="例如：核心后端服务" /></label>
                 <label className="ops-field">所属项目<input readOnly={busy || !canEdit} value={draft.project} onChange={(e) => setDraft({ ...draft, project: e.target.value })} placeholder="项目名称" /></label>
@@ -319,7 +320,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
                 </div>
               </div>
 
-              <div className="ops-toolbar">
+              <div className="ops-toolbar vault-save">
                 <strong>变量清单 ({draft.entries.length})</strong>
                 {canEdit && <MotionButton className="run-button" busy={busy} disabled={conflict || !!duplicate} onClick={() => void saveDraft()}><Save size={14} />保存配置集</MotionButton>}
                 {canEdit && <button className="secondary-button" disabled={busy} onClick={() => setDraft({ ...draft, entries: [...draft.entries, { key: '', value: '', secret: false, note: '' }] })}><Plus size={14} />添加变量</button>}
@@ -327,7 +328,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
               </div>
 
               {duplicate && <div className="ops-banner-note" role="alert" data-tone="error">{duplicate}</div>}
-              <div className="ops-list" style={{ maxHeight: 340 }}>
+              <div className="ops-list" style={{ maxHeight: 'min(60dvh, 620px)' }}>
                 {draft.entries.map((entry, idx) => (
                   <div key={idx} className="ops-kv-row">
                     <input style={{ padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12 }}
@@ -382,7 +383,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
           <label className="ops-field">差异类型<select value={comparison} onChange={(e) => setComparison(e.target.value)}>
             {['全部', '仅当前集', '仅对比集', '不同', '一致', '已掩码'].map((value) => <option key={value}>{value}</option>)}
           </select></label>
-          <div className="ops-table-wrap">
+          <div className="ops-table-wrap vault-compare">
             <table className="ops-table">
               <thead><tr><th>键名</th><th>状态</th><th>当前值</th><th>对比值</th></tr></thead>
               <tbody>
@@ -390,8 +391,8 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
                   <tr key={r.key}>
                     <td><code>{r.key}</code></td>
                     <td><span className="ops-badge" data-tone={r.status === '一致' ? 'ok' : 'warn'}>{r.status}</span></td>
-                    <td><code>{r.a}</code></td>
-                    <td><code>{r.b}</code></td>
+                    <td data-label="当前值"><code>{r.a}</code></td>
+                    <td data-label="对比值"><code>{r.b}</code></td>
                   </tr>
                 ))}
               </tbody>

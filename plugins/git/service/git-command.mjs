@@ -43,7 +43,7 @@ export async function git(
     'GIT_LITERAL_PATHSPECS',
   ])
     delete env[key];
-  const literal = ['add', 'diff', 'rm', 'restore', 'checkout', 'ls-files', 'log', 'ls-tree'].includes(args[0])
+  const literal = ['add', 'diff', 'rm', 'restore', 'checkout', 'ls-files', 'log', 'ls-tree','blame','diff-tree'].includes(args[0])
     ? ['--literal-pathspecs']
     : [];
   // Older Git releases reject the diff option --no-relative. Set its config before the subcommand.
@@ -64,6 +64,7 @@ export async function git(
           GIT_TERMINAL_PROMPT: '0',
           GCM_INTERACTIVE: 'Never',
           GIT_OPTIONAL_LOCKS: '0',
+          ...(!network && { GIT_NO_LAZY_FETCH: '1' }),
           GIT_MERGE_AUTOEDIT: 'no',
           GIT_EDITOR: 'true',
         },

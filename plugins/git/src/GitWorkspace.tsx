@@ -1,3 +1,5 @@
+import { OperationBanner, LocalTools } from './GitLocal';
+import { GitDirectory, directoryScope } from './GitDirectory';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { TextArea } from 'devkit:v1/TextControl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -90,7 +92,7 @@ function Changes({
 }) {
   const [selection, select] = useState({ path: seed?.path ?? '', staged: !!seed?.staged });
   const [query, setQuery] = useState('');
-  const [composing, setComposing] = useState(!!seed?.compose && edit && !state.mergeHead);
+  const [composing, setComposing] = useState(!!seed?.compose && edit && !state.mergeHead && !state.operation);
   const amend = draft.amend?.head === state.head ? draft.amend : undefined;
   const amending = !!amend?.active;
   useEffect(() => {
@@ -119,16 +121,25 @@ function Changes({
         const all = state.files.filter((file) =>
           staged ? file.index !== '.' && !file.conflict : file.work !== '.' || file.conflict,
         );
-        return { staged, all, visible: all.filter((file) => file.path.toLowerCase().includes(query.toLowerCase())) };
+        return {
+          staged,
+          all,
+          visible: all.filter((file) => file.path.toLowerCase().includes(query.toLowerCase())),
+        };
       }),
     [state.files, query],
   );
   const items = groups.flatMap((group) => group.visible.map((file) => ({ file, staged: group.staged })));
   const current =
     items.find((i) => i.staged === selection.staged && i.file.path === selection.path) ??
-    items.find((i) => i.file.path === selection.path) ??
-    items.find((i) => i.staged === selection.staged) ??
-    items[0];
+    items.find((i) => i.file.path === selection.path);
+  const lastFileButton = useRef<HTMLElement | null>(null),
+    backButton = useRef<HTMLButtonElement | null>(null);
+  const [wide, expand] = useState(false);
+  useEffect(() => {
+    if (current) backButton.current?.focus();
+    else lastFileButton.current?.focus();
+  }, [current?.file.path]);
   const stagedCount = groups[1].all.length;
   const selectedFiles = (paths: string[], staged: boolean) =>
     paths.map((path) => ({ path, token: reviewed.current.get((staged ? 'index:' : 'work:') + path) }));
@@ -239,10 +250,10 @@ function Changes({
     ? { id, portal, file: current.file, staged: current.staged, generation, edit, busy, mutate }
     : null;
   return (
-    <div className="git-working-layout devkit-bento">
-      {((edit && !state.mergeHead) || delivery) && (
+    <div className="git-working-layout devkit-bento" data-details={!!current} data-wide={wide && !!current}>
+      {((edit && !state.mergeHead && !state.operation) || delivery) && (
         <div className="git-command-strip" role="group" aria-label="提交与推送">
-          {edit && !state.mergeHead && (
+          {edit && !state.mergeHead && !state.operation && (
             <MotionButton
               className="run-button git-open-commit"
               aria-label={`提交暂存区（${stagedCount} 个文件）`}
@@ -265,7 +276,15 @@ function Changes({
               已暂存内容会保留。
             </p>
             {discard.untracked > 0 && <p>其中 {discard.untracked} 个未跟踪文件将从磁盘删除。</p>}
-            {discard.files.length > 1 && <ul className="disclosure-scroll" tabIndex={0}>{discard.files.map(file => <li key={file.path}><code>{file.path}</code></li>)}</ul>}
+            {discard.files.length > 1 && (
+              <ul className="disclosure-scroll" tabIndex={0}>
+                {discard.files.map((file) => (
+                  <li key={file.path}>
+                    <code>{file.path}</code>
+                  </li>
+                ))}
+              </ul>
+            )}
             {discardPlan.error && <p role="alert">{discardPlan.error}</p>}
           </div>
           <footer className="pc-form-footer">
@@ -289,7 +308,7 @@ function Changes({
           </footer>
         </Modal>
       )}
-      {composing && edit && !state.mergeHead && (
+      {composing && edit && !state.mergeHead && !state.operation && (
         <Modal
           title={'提交到 ' + branchName(state)}
           closeLabel="关闭提交窗口"
@@ -342,7 +361,9 @@ function Changes({
                   type="checkbox"
                   checked={amending}
                   disabled={busy}
-                  onChange={(event) => updateDraft({ amend: { ...amend, head: state.head, active: event.target.checked } })}
+                  onChange={(event) =>
+                    updateDraft({ amend: { ...amend, head: state.head, active: event.target.checked } })
+                  }
                 />
                 修改上次提交（{lastCommit.id.slice(0, 8)}）
               </label>
@@ -366,7 +387,9 @@ function Changes({
               value={commitMessage}
               maxLength={8000}
               onChange={(e) =>
-                amending ? updateDraft({ amend: { ...amend, message: e.target.value } }) : updateDraft({ message: e.target.value })
+                amending
+                  ? updateDraft({ amend: { ...amend, message: e.target.value } })
+                  : updateDraft({ message: e.target.value })
               }
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -378,12 +401,24 @@ function Changes({
             {hasMessage && (
               <div className="git-actions">
                 <small>说明草稿仅保留在本次会话中。</small>
-                <button type="button" className="text-button" disabled={busy} onClick={async () => {
-                  if (await confirm({
-                    title: '放弃提交说明草稿？', detail: '将清除当前说明，暂存区和文件保持不变。',
-                    confirm: '放弃草稿', cancel: '继续编辑',
-                  })) updateDraft(amending ? { amend: { ...amend, message: undefined } } : { message: undefined });
-                }}>放弃说明草稿</button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: '放弃提交说明草稿？',
+                        detail: '将清除当前说明，暂存区和文件保持不变。',
+                        confirm: '放弃草稿',
+                        cancel: '继续编辑',
+                      })
+                    )
+                      updateDraft(amending ? { amend: { ...amend, message: undefined } } : { message: undefined });
+                  }}
+                >
+                  放弃说明草稿
+                </button>
               </div>
             )}
           </ModalForm>
@@ -416,37 +451,55 @@ function Changes({
               activePath={current?.staged === staged ? current.file.path : undefined}
               edit={edit}
               busy={busy}
-              onSelect={(path) => select({ path, staged })}
+              onSelect={(path) => {
+                lastFileButton.current = document.activeElement as HTMLElement;
+                select({ path, staged });
+              }}
               onApply={(paths) => applyFiles(paths, staged)}
               onDiscard={requestDiscard}
             />
           ))}
           {!items.length && (
-            <p className="git-quiet">{state.files.length ? '没有匹配的文件。' : '工作区干净，所有改动均已提交。'}</p>
+            <p className="git-quiet">
+              {state.files.length ? '没有匹配的文件。' : '工作区干净，所有改动均已提交。'}
+            </p>
           )}
         </div>
       </section>
-      {reviewProps ? (
-        current?.file.conflict ? (
-          <ConflictReview key={current.file.path} {...reviewProps} />
-        ) : (
-          <FileReview
-            key={JSON.stringify([current?.file.path, current?.staged])}
-            {...reviewProps}
-            onReviewed={rememberReview}
-            onChanged={(path, staged) => {
-              forgetReviews([path]);
-              select({ path, staged });
-            }}
-          />
-        )
-      ) : (
-        <article className="git-inspector">
-          <header>
-            <h3>差异预览</h3>
-          </header>
-          <p className="git-quiet">选择变更文件后可审阅差异。</p>
-        </article>
+      {reviewProps && (
+        <div className="git-change-detail">
+          <div className="git-review-tools">
+            <button
+              className="text-button"
+              ref={backButton}
+              onClick={() => {
+                select({ path: '', staged: false });
+                expand(false);
+              }}
+            >
+              返回文件
+            </button>
+            <span>
+              {items.indexOf(current!) + 1} / {items.length}
+            </span>
+            <button className="text-button git-expand" onClick={() => expand(!wide)}>
+              {wide ? '显示文件清单' : '收起文件清单'}
+            </button>
+          </div>
+          {current?.file.conflict ? (
+            <ConflictReview key={current.file.path} {...reviewProps} />
+          ) : (
+            <FileReview
+              key={JSON.stringify([current?.file.path, current?.staged])}
+              {...reviewProps}
+              onReviewed={rememberReview}
+              onChanged={(path, staged) => {
+                forgetReviews([path]);
+                select({ path, staged });
+              }}
+            />
+          )}
+        </div>
       )}
     </div>
   );
@@ -594,7 +647,9 @@ function References({
                     className="secondary-button"
                     key={action}
                     disabled={
-                      busy || (action !== 'fetch' && !state.upstream) || (action === 'pull' && !!state.files.length)
+                      busy ||
+                      (action !== 'fetch' && !state.upstream) ||
+                      (action === 'pull' && !!state.files.length)
                     }
                     onClick={() => void synchronize(action, label)}
                   >
@@ -655,7 +710,8 @@ function RepositoryView({
         revision: state.revision,
         ...payload,
       });
-      if (action === 'undo-commit' && result.message !== undefined) updateDraft({ message: result.message, amend: undefined });
+      if (action === 'undo-commit' && result.message !== undefined)
+        updateDraft({ message: result.message, amend: undefined });
       report(result.notice || notice);
       return true;
     } catch (failure) {
@@ -676,12 +732,13 @@ function RepositoryView({
     );
   const key = JSON.stringify([repo.id, state.branch, state.branch === '(detached)' ? state.head : null]);
   const draft = drafts[key] ?? { repo: repo.id };
-  const updateDraft: UpdateDraft = patch => setDrafts(previous => {
-    const next = { ...previous, [key]: { ...previous[key], ...patch, repo: repo.id } };
-    const item = next[key];
-    if (!item.message && !item.amend?.active && item.amend?.message === undefined) delete next[key];
-    return next;
-  });
+  const updateDraft: UpdateDraft = (patch) =>
+    setDrafts((previous) => {
+      const next = { ...previous, [key]: { ...previous[key], ...patch, repo: repo.id } };
+      const item = next[key];
+      if (!item.message && !item.amend?.active && item.amend?.message === undefined) delete next[key];
+      return next;
+    });
   const delivery = sync && state.worktree && (
     <GitDelivery
       open={pushOpen}
@@ -704,11 +761,14 @@ function RepositoryView({
               <GitBranch size={16} />
               当前分支
             </span>
-            <h2>{branchName(state)}</h2>
-            <p>
-              <code>{state.head.slice(0, 8) || 'HEAD'}</code>
-              {latest?.subject || (state.head ? '当前提交' : '等待首次提交')}
-            </p>
+            <details>
+              <summary title={branchName(state)}>{branchName(state)}</summary>
+              <p>{branchName(state)}</p>
+              <p>
+                <code>{state.head.slice(0, 8) || 'HEAD'}</code>
+                {latest?.subject || (state.head ? '当前提交' : '等待首次提交')}
+              </p>
+            </details>
           </div>
           <div className="git-numbers">
             {state.worktree && (
@@ -718,28 +778,46 @@ function RepositoryView({
               </div>
             )}
             <div>
-              <b>{state.references.filter((r) => r.kind === 'heads').length}</b>
-              <span>本地分支</span>
+              <b>{state.upstream ? '↑ ' + state.ahead + ' ↓ ' + state.behind : '—'}</b>
+              <span>{!state.worktree ? '仅提交历史' : state.upstream ? '本地跟踪记录' : '未设置上游'}</span>
             </div>
           </div>
         </section>
-        <SegmentedControl
-          label="Git 仓库视图"
-          value={mode}
-          onChange={onModeChange}
-          options={views
-            .filter((v) => state.worktree || v.value === 'history')
-            .map((v) => ({
-              ...v,
-              content: (
-                <>
-                  <v.Icon size={15} />
-                  {v.label}
-                </>
-              ),
-            }))}
-        />
+        {state.worktree && (
+          <SegmentedControl
+            label="Git 仓库视图"
+            value={mode}
+            onChange={onModeChange}
+            options={views
+              .filter((v) => state.worktree || v.value === 'history')
+              .map((v) => ({
+                ...v,
+                content: (
+                  <>
+                    <v.Icon size={15} />
+                    {v.label}
+                  </>
+                ),
+              }))}
+          />
+        )}
       </div>
+      {state.operation && (
+        <OperationBanner
+          state={state}
+          mutate={mutate}
+          busy={busy || loading}
+          review={() => onModeChange('changes')}
+        />
+      )}
+      {!portal &&
+        !repo.published &&
+        edit &&
+        !state.operation &&
+        !state.mergeHead &&
+        (mode === 'history' || mode === 'refs') && (
+          <LocalTools id={repo.id} generation={generation} busy={busy || loading} mutate={mutate} />
+        )}
       {state.mergeHead && (
         <MergeProgress
           onChanges={() => onModeChange('changes')}
@@ -768,6 +846,11 @@ function RepositoryView({
         />
       ) : mode === 'history' || !state.worktree ? (
         <GitHistory
+          local={
+            !portal && !repo.published && edit && !state.operation && !state.mergeHead
+              ? { id: repo.id, busy: busy || loading, mutate, generation }
+              : undefined
+          }
           initialPath={seed?.mode === 'history' ? seed.path : undefined}
           state={state}
           id={repo.id}
@@ -819,7 +902,7 @@ export default function GitWorkspace({
   canSync?: boolean;
   seed?: import('./git-api').GitSeed;
 }) {
-  const [drafts, setDrafts] = useState<Drafts>(() => edit ? draftSession?.read<Drafts>('git-v1') ?? {} : {});
+  const [drafts, setDrafts] = useState<Drafts>(() => (edit ? (draftSession?.read<Drafts>('git-v1') ?? {}) : {}));
   const [request, setRequest] = useState<{ id: number; value?: GitSeed }>({ id: 0 });
   const [mode, setMode] = useState<GitMode>('changes'),
     [selected, setSelected] = useState('');
@@ -831,28 +914,31 @@ export default function GitWorkspace({
     resource = useWorkspaceResource('git');
   const list = useGitRead<Repository[]>(portal, 'list', {}, active, generation);
   const repos = list.data,
-    repo = repos?.find((r) => r.id === selected) || (!selected ? repos?.[0] : undefined);
+    repo = repos?.find((r) => r.id === selected) || (!selected && repos?.length === 1 ? repos[0] : undefined);
   const container = useRef<HTMLDivElement>(null);
   useCardLight(container, active && !!repos && !repos.length, '[data-resource-card]');
   // Keep the drafts outside RepositoryView, which unmounts on every page
   // switch. Only a successful list response can revoke access to one repo.
-  const dirty = edit && Object.values(drafts).some(d => !!d.message || d.amend?.message !== undefined);
+  const dirty = edit && Object.values(drafts).some((d) => !!d.message || d.amend?.message !== undefined);
   useBeforeUnload(dirty);
   useWorkspaceDraft(draftSession, 'git-v1', dirty ? { resource: repo?.id || selected, data: drafts } : null);
   useEffect(() => {
     if (edit && (!repos || list.loading)) return;
-    const visible = new Set(repos?.filter(r => r.access?.edit !== false).map(r => r.id));
-    setDrafts(previous => {
+    const visible = new Set(repos?.filter((r) => r.access?.edit !== false).map((r) => r.id));
+    setDrafts((previous) => {
       const kept = Object.entries(previous).filter(([, draft]) => edit && visible.has(draft.repo));
       return kept.length === Object.keys(previous).length ? previous : Object.fromEntries(kept);
     });
   }, [edit, repos, list.loading]);
-  const clearRequest = () => setRequest(previous => previous.value ? { id: previous.id } : previous);
+  const clearRequest = () => setRequest((previous) => (previous.value ? { id: previous.id } : previous));
   useEffect(() => {
-    if (!active) { clearRequest(); return; }
+    if (!active) {
+      clearRequest();
+      return;
+    }
     if (!seed) return;
     setMode(seed.mode);
-    setRequest(previous => ({ id: previous.id + 1, value: seed }));
+    setRequest((previous) => ({ id: previous.id + 1, value: seed }));
     seed.consume?.();
   }, [active, seed]);
   useEffect(() => {
@@ -965,76 +1051,115 @@ export default function GitWorkspace({
         </div>
       ) : (
         <>
-          <div className="git-repo-bar">
-            <label>
-              <FolderGit2 size={17} />
-              <select
-                title={repo?.root || repo?.name}
-                aria-label="当前仓库"
-                disabled={busy}
-                value={repo?.id || ''}
-                onChange={(e) => {
-                  clearRequest();
-                  setSelected(e.target.value);
-                  report('');
-                }}
-              >
-                {!repo && <option value="">选择仓库</option>}
-                {repos.map((r) => (
-                  <option value={r.id} key={r.id}>
-                    {r.name}
-                    {!portal && repos.some((other) => other.id !== r.id && other.name === r.name) && ' · ' + r.root}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {repo && (
-              <div className="git-actions">
-                {portal && repo.access && (
-                  <small>
-                    {historyOnly
-                      ? '仅提交历史'
-                      : [
-                          repo.access.edit && edit ? '可编辑工作区' : '工作区只读',
-                          repo.access.sync && sync ? '可同步远端' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                  </small>
-                )}
-                {repo.published && <ResourceLink page="git" id={repo.id} compact />}
-                {!portal && (
-                  <>
-                    {repo && !portal && (
-                      <RepoGrants
-                        key={repo.id}
-                        repo={repo}
-                        onSaved={() => {
-                          refresh();
-                          report('仓库授权已保存');
-                        }}
-                      />
-                    )}
-                    <button className="text-button" disabled={busy} onClick={() => void manage('publish')}>
-                      <Globe2 size={14} />
-                      {repo.published ? '撤下共享' : '发布到网页'}
-                    </button>
-                    <button className="text-button" disabled={busy} onClick={() => void manage('remove')}>
-                      移除登记
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+          {repos.length > 1 && (
+            <GitDirectory
+              key={directoryScope(portal, repos)}
+              portal={portal}
+              repos={repos}
+              active={!repo}
+              generation={generation}
+              open={(id) => {
+                setSelected(id);
+                report('');
+              }}
+            />
+          )}
+          {repo && (
+            <div className="git-repo-bar">
+              {repos.length > 1 && (
+                <button
+                  className="text-button"
+                  disabled={busy}
+                  onClick={() => {
+                    clearRequest();
+                    setSelected('');
+                    report('');
+                    refresh();
+                  }}
+                >
+                  返回仓库一览
+                </button>
+              )}
+              <label>
+                <FolderGit2 size={17} />
+                <select
+                  title={repo?.root || repo?.name}
+                  aria-label="当前仓库"
+                  disabled={busy}
+                  value={repo?.id || ''}
+                  onChange={(e) => {
+                    clearRequest();
+                    setSelected(e.target.value);
+                    report('');
+                  }}
+                >
+                  {!repo && <option value="">选择仓库</option>}
+                  {repos.map((r) => (
+                    <option value={r.id} key={r.id}>
+                      {r.name.length > 21 ? r.name.slice(0, 8) + '…' + r.name.slice(-8) : r.name}
+                      {repos.some((other) => other.id !== r.id && other.name === r.name) &&
+                        ' · ' + r.id.slice(0, 8)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {repo && (
+                <div className="git-actions">
+                  {!portal && repo.root && (
+                    <details className="git-repo-path">
+                      <summary>路径</summary>
+                      {repo.root}
+                    </details>
+                  )}
+                  {portal && repo.access && (
+                    <small>
+                      {historyOnly
+                        ? '仅提交历史'
+                        : [
+                            repo.access.edit && edit ? '可编辑工作区' : '工作区只读',
+                            repo.access.sync && sync ? '可同步远端' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </small>
+                  )}
+                  {repo.published && <ResourceLink page="git" id={repo.id} compact />}
+                  {!portal && (
+                    <>
+                      {repo && !portal && (
+                        <RepoGrants
+                          key={repo.id}
+                          repo={repo}
+                          onSaved={() => {
+                            refresh();
+                            report('仓库授权已保存');
+                          }}
+                        />
+                      )}
+                      <button className="text-button" disabled={busy} onClick={() => void manage('publish')}>
+                        <Globe2 size={14} />
+                        {repo.published ? '撤下共享' : '发布到网页'}
+                      </button>
+                      <button className="text-button" disabled={busy} onClick={() => void manage('remove')}>
+                        移除登记
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {repo ? (
             <RepositoryView
-              key={JSON.stringify([repo.id, request.id])}
+              key={JSON.stringify([repo.id, request.id, repo.access])}
               repo={repo}
               drafts={drafts}
               setDrafts={setDrafts}
               seed={request.value}
-              onModeChange={mode => { clearRequest(); setMode(mode); }}
+              onModeChange={(mode) => {
+                clearRequest();
+                setMode(mode);
+              }}
               portal={portal}
               edit={edit && (repo.access?.edit ?? true)}
               sync={sync && (repo.access?.sync ?? true)}
@@ -1046,7 +1171,14 @@ export default function GitWorkspace({
               report={report}
             />
           ) : (
-            <p role="status">该仓库已移除或撤下，请选择可访问的仓库。</p>
+            selected && (
+              <p role="status">
+                该仓库已移除或撤下。
+                <button className="text-button" onClick={() => setSelected('')}>
+                  重新选择
+                </button>
+              </p>
+            )
           )}
         </>
       )}

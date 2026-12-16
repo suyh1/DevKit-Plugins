@@ -1,0 +1,28 @@
+import { createReview } from '../../../tool-ui/Review';
+import meta from '../plugin.json';
+
+function runClient({ input, options, assetUrl, signal }) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(assetUrl('worker.js'), { type: 'module' });
+    const stop = () => {
+      worker.terminate();
+      signal.removeEventListener('abort', cancel);
+    };
+    const cancel = () => {
+      stop();
+      reject(Error('校验已取消。'));
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    worker.onmessage = ({ data }) => {
+      stop();
+      if (data.error) reject(Error(data.error));
+      else resolve(data.output);
+    };
+    worker.onerror = () => {
+      stop();
+      reject(Error('无法加载本地 XSD 引擎，请检查插件离线资源。'));
+    };
+    worker.postMessage({ id: meta.id, input, options });
+  });
+}
+export const tools = { [meta.id]: { Workbench: createReview(meta), runClient } };

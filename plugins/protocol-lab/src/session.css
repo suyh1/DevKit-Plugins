@@ -1,0 +1,11 @@
+.protocol-session {overflow-wrap:anywhere}
+.protocol-session[data-selected="false"] {grid-template-columns:minmax(0,1fr)}
+.protocol-session[data-selected="false"]>aside+.ops-card {display:none}
+.protocol-session>.ops-card {grid-template-columns:minmax(0,1fr)}
+.protocol-session :is(.ops-toolbar,.ops-row-actions)>*,.protocol-outbox textarea {min-width:0;max-width:100%}
+.protocol-target {position:sticky;top:0;z-index:2;background:var(--surface);padding-block:6px}
+.protocol-session .ops-list:has(details) {max-height:min(420px,38dvh)!important;overflow:auto}
+.protocol-session details.ops-list-item {display:block}
+.protocol-session details summary {cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.protocol-outbox {order:10;position:sticky;bottom:0;grid-template-columns:minmax(0,1fr);z-index:1}
+@media(max-height:580px){.protocol-outbox,.protocol-target{position:static}}

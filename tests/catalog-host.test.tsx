@@ -19,7 +19,7 @@ it('keeps the mock input, rules and previous CSV when its plugin is missing', as
 describe("catalog with installed tools",()=>{
   it('assigns every existing tool to exactly one task category', () => {
     const ids = categories.flatMap(category => category.ids);
-    expect(new Set(ids).size).toBe(114);
+    expect(new Set(ids).size).toBe(132);
     expect(ids.sort()).toEqual(tools.map(tool => tool.id).sort());
     for (const tool of tools) expect(categories.find(category => category.ids.includes(tool.id))?.name).toBe(tool.category);
   });
@@ -73,11 +73,11 @@ describe("catalog with installed tools",()=>{
     expect(searchWorkspaceModules(query)[0]?.id).toBe(id);
   });
   it('runs every built-in sample with defaults and an explicit test-only HMAC key', async () => {
-    expect(tools).toHaveLength(114);
+    expect(tools).toHaveLength(132);
     for (const tool of tools.filter(t => byAnalysis.get(t.id)?.ext !== 'file' && !pluginToolIds.has(t.id))) expect(await transform(tool.id, tool.sample, { ...defaultOptions[tool.id], ...(tool.id === 'hmac' ? { key: 'test-only-key' } : {}) }), tool.id).toBeTruthy();
   });
   it('has one forward entry and one reverse entry, alongside the extended tool catalog', () => {
-    expect(tools).toHaveLength(114);
+    expect(tools).toHaveLength(132);
     expect(tools.filter(tool => ['json-java', 'json-ts'].includes(tool.id))).toEqual([]);
     expect(tools.some(tool => tool.id === 'json-code')).toBe(true);
     expect(tools.some(tool => tool.id === 'type-json')).toBe(true);

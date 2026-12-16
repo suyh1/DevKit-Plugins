@@ -1,3 +1,12 @@
+import {
+  checkPrivate,
+  commonDirectory,
+  localAction,
+  localReads,
+  localWrites,
+  operationState,
+} from './git-local.mjs';
+import { compareFiles, traceLine, fileHistory } from './git-inspect.mjs';
 import { git, patches, fail } from './git-command.mjs';
 import { reviewFile, applyReview, applyFiles, conflictView, resolveConflict } from './git-review.mjs';
 import {
@@ -18,6 +27,7 @@ import { configGroup } from 'devkit:service';
 
 const syncActions = new Set(['fetch', 'pull', 'push']);
 const editActions = new Set([
+  ...localWrites,
   'merge',
   'merge-abort',
   'merge-continue',
@@ -36,7 +46,13 @@ const editActions = new Set([
   'stash-drop',
 ]);
 export const gitReads = new Set([
+  ...localReads,
   'list',
+  'line-preview',
+  'summary',
+  'compare-files',
+  'trace-line',
+  'file-history',
   'state',
   'patch',
   'review',
@@ -49,7 +65,16 @@ export const gitReads = new Set([
   'head-commit',
   'discard-plan',
 ]);
-const publicReads = new Set(['state', 'history', 'compare', 'show']);
+const publicReads = new Set([
+  'summary',
+  'compare-files',
+  'trace-line',
+  'file-history',
+  'state',
+  'history',
+  'compare',
+  'show',
+]);
 const levels = ['none', 'history', 'worktree', 'edit', 'sync', 'collaborate'];
 const legacyPolicy = { default: 'collaborate', visitors: [] };
 function policyFor(v) {
@@ -80,7 +105,7 @@ async function rootOf(directory) {
   return realpath(root);
 }
 
-async function status(root) {
+async function status(root, summary = false) {
   const raw = await git(root, [
     'status',
     '--porcelain=v2',
@@ -112,9 +137,13 @@ async function status(root) {
   }
   const [ahead, behind] = (headers['branch.ab'] || '+0 -0').split(' ').map((n) => Math.abs(Number(n)));
   const head = headers['branch.oid'] === '(initial)' ? '' : headers['branch.oid'];
-  const mergeHead = await mergeStatus(root);
+  const [mergeHead, operation] = summary
+    ? ['', null]
+    : await Promise.all([mergeStatus(root), operationState(root)]);
   return {
     mergeHead,
+    operation,
+    tracked: !!headers['branch.ab'],
     branch: headers['branch.head'],
     upstream: headers['branch.upstream'] || '',
     ahead,
@@ -122,7 +151,7 @@ async function status(root) {
     head,
     files,
     revision: createHash('sha256')
-      .update(raw + '\0' + mergeHead)
+      .update(raw + '\0' + mergeHead + '\0' + JSON.stringify(operation))
       .digest('hex'),
   };
 }
@@ -163,6 +192,24 @@ async function perform(root, action, value, current, authorize, worktree) {
     authorize();
     return git(root, args, options);
   };
+  if (action === 'summary') {
+    return {
+      branch: current.branch,
+      head: current.head,
+      checked: Date.now(),
+      ...(worktree && {
+        upstream: current.upstream,
+        tracked: current.tracked,
+        ahead: current.ahead,
+        behind: current.behind,
+        changed: current.files.length,
+        conflicts: current.files.filter((f) => f.conflict).length,
+      }),
+    };
+  }
+  if (action === 'compare-files') return compareFiles(root, current.head, value);
+  if (action === 'trace-line') return traceLine(root, current.head, value);
+  if (action === 'file-history') return fileHistory(root, current.head, value);
   if (action === 'state') {
     const [log, references, remotes, saved] = await Promise.all([
       history(root, current.head),
@@ -190,20 +237,30 @@ async function perform(root, action, value, current, authorize, worktree) {
   if (action === 'compare') return compareCommits(root, current.head, value);
   if (action === 'show') {
     await visibleCommit(root, current.head, value.commit);
-    return run(['show', '--format=fuller', '--first-parent', '--stat', '--patch', ...patches, value.commit, '--'], {
-      preview: true,
-    });
+    return run(
+      ['show', '--format=fuller', '--first-parent', '--stat', '--patch', ...patches, value.commit, '--'],
+      {
+        preview: true,
+      },
+    );
   }
   if (!gitReads.has(action) && value.revision !== current.revision) fail(409, '仓库已变化，请刷新后重新核对。');
   if (action === 'stash-save') {
     if (!current.head || !current.files.length || current.files.some((f) => f.conflict))
       fail(409, '贮藏需要已有提交和无冲突的本地改动。');
     if (typeof value.message !== 'string' || value.message.length > 500) fail(400, '贮藏说明最多 500 字符。');
-    return run(['stash', 'push', '--include-untracked', ...(value.message.trim() ? ['-m', value.message.trim()] : [])]);
+    return run([
+      'stash',
+      'push',
+      '--include-untracked',
+      ...(value.message.trim() ? ['-m', value.message.trim()] : []),
+    ]);
   }
   if (['stash-show', 'stash-apply', 'stash-pop', 'stash-drop'].includes(action)) {
     const removes = action === 'stash-pop' || action === 'stash-drop';
-    const entry = (await stashes(root)).find((item) => item.id === value.stash && (!removes || item.ref === value.ref));
+    const entry = (await stashes(root)).find(
+      (item) => item.id === value.stash && (!removes || item.ref === value.ref),
+    );
     if (!entry) fail(404, '找不到该贮藏记录，请刷新。');
     if (action === 'stash-show')
       return run(['stash', 'show', '--include-untracked', '--patch', ...patches, entry.id], { preview: true });
@@ -212,12 +269,15 @@ async function perform(root, action, value, current, authorize, worktree) {
     if (action === 'stash-pop') return run(['stash', 'pop', '--index', entry.ref]);
     return run(['stash', 'apply', '--index', entry.id]);
   }
-  if (action === 'discard-plan' || (value.files !== undefined && ['stage', 'unstage', 'discard'].includes(action))) {
+  if (
+    action === 'discard-plan' ||
+    (value.files !== undefined && ['stage', 'unstage', 'discard'].includes(action))
+  ) {
     if (value.revision !== current.revision) fail(409, '文件列表已变化，请刷新后重选。');
     return applyFiles(root, current.files, action, value.files, authorize, value.token);
   }
-  if (['patch', 'review', 'stage', 'unstage', 'discard', 'conflict', 'resolve'].includes(action)) {
-    const staged = action === 'unstage' || (['patch', 'review'].includes(action) && value.staged);
+  if (['line-preview', 'patch', 'review', 'stage', 'unstage', 'discard', 'conflict', 'resolve'].includes(action)) {
+    const staged = action === 'unstage' || (['line-preview', 'patch', 'review'].includes(action) && value.staged);
     const file = current.files.find(
       (f) => f.path === value.path && (f.conflict || (staged ? f.index : f.work) !== '.'),
     );
@@ -373,7 +433,8 @@ export async function createGitWorkspace(directory) {
   )
     throw new Error('Git 仓库登记文件无效。');
   let busy = false;
-  const writing = new Set();
+  const writing = new Set(),
+    locked = new Set();
   for (const repo of repositories) if (repo.policy) policyFor(repo.policy);
   const list = (actor) =>
     repositories
@@ -428,7 +489,7 @@ export async function createGitWorkspace(directory) {
                         : { ...r, published: value.published },
                   );
           }
-          await atomicFile(filename, JSON.stringify(next, null, 2), 0o600, {beforeReplace:authorize});
+          await atomicFile(filename, JSON.stringify(next, null, 2), 0o600, { beforeReplace: authorize });
           repositories = next;
           return list(actor);
         } finally {
@@ -437,6 +498,8 @@ export async function createGitWorkspace(directory) {
       }
       const repo = repositories.find((r) => r.id === value.id && accessFor(r, actor).visible);
       if (!repo) fail(404, '找不到可访问的仓库。');
+      const local = localReads.includes(action) || localWrites.includes(action);
+      if (portal && local) fail(403, '此操作仅在主机开放。');
       const rights = accessFor(repo, actor);
       if (!rights.worktree && !publicReads.has(action)) fail(403, '此仓库仅授权查看提交历史。');
       const mutation = !gitReads.has(action);
@@ -446,6 +509,7 @@ export async function createGitWorkspace(directory) {
         if (busy || writing.has(repo.id)) fail(409, '另一个仓库操作正在进行，请稍后刷新。');
         writing.add(repo.id);
       }
+      let held;
       const verify = () => {
         authorize();
         if (
@@ -461,21 +525,48 @@ export async function createGitWorkspace(directory) {
       };
       try {
         if (path.relative(repo.root, await rootOf(repo.root)) !== '') fail(409, '仓库位置已改变，请重新登记。');
-        const current = rights.worktree
-          ? await status(repo.root)
-          : {
-              branch:
-                (await git(repo.root, ['symbolic-ref', '-q', '--short', 'HEAD'], { allowOne: true }))?.trim() ||
-                '(detached)',
-              head: (await git(repo.root, ['rev-parse', '-q', '--verify', 'HEAD'], { allowOne: true }))?.trim() || '',
-              revision: '',
-              files: [],
-              mergeHead: '',
-              upstream: '',
-              ahead: 0,
-              behind: 0,
-            };
-        const result = await perform(repo.root, action, value, current, verify, rights.worktree);
+        if (mutation) {
+          const common = await commonDirectory(repo.root);
+          if (locked.has(common)) fail(409, '关联工作树已有写操作，请稍后重试。');
+          locked.add(common);
+          held = common;
+        }
+        if (local) await checkPrivate(repo, repositories);
+        const historyOnly = publicReads.has(action) && action !== 'state' && action !== 'summary';
+        const current =
+          rights.worktree && !historyOnly
+            ? await status(repo.root, action === 'summary')
+            : {
+                branch:
+                  (await git(repo.root, ['symbolic-ref', '-q', '--short', 'HEAD'], { allowOne: true }))?.trim() ||
+                  '(detached)',
+                head:
+                  (await git(repo.root, ['rev-parse', '-q', '--verify', 'HEAD'], { allowOne: true }))?.trim() ||
+                  '',
+                revision: '',
+                files: [],
+                mergeHead: '',
+                upstream: '',
+                ahead: 0,
+                behind: 0,
+              };
+        if (mutation && value.revision !== current.revision) fail(409, '仓库已变化，请刷新后重新核对。');
+        if (
+          current.operation &&
+          mutation &&
+          !(
+            current.operation.kind !== 'external' &&
+            !portal &&
+            ['apply-continue', 'apply-abort', 'resolve', 'stage', 'unstage'].includes(action)
+          )
+        )
+          fail(409, '本机有未完成的 Git 操作，请先核对当前工作树。');
+        const journal = filename + '.operation-' + createHash('sha256').update(repo.id).digest('hex') + '.json';
+        const result = local
+          ? await localAction(repo.root, current, action, value, verify, journal)
+          : await perform(repo.root, action, value, current, verify, rights.worktree);
+        if (local) await checkPrivate(repo, repositories);
+        if (portal && action === 'state' && result.operation) result.operation = { kind: 'external' };
         verify();
         return mutation
           ? {
@@ -500,6 +591,7 @@ export async function createGitWorkspace(directory) {
         throw error;
       } finally {
         if (mutation) writing.delete(repo.id);
+        if (held) locked.delete(held);
       }
     },
   };

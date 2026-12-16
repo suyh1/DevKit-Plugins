@@ -1,4 +1,5 @@
 import { officialPlugins } from 'devkit:service';
+import { compareVisible } from './compare.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { mkdir, readFile, unlink } from 'node:fs/promises';
@@ -31,7 +32,11 @@ function visibleSnapshot(snap, access) {
   });
   const sources = new Set([...events.map(event => event.source), '协作批注']);
   const clockOffsets = Object.fromEntries(Object.entries(snap.clockOffsets || {}).filter(([source]) => sources.has(source)));
-  return { ...snap, sections, events, clockOffsets };
+  const sourceStatus={...snap.sourceStatus};
+  if(!canRead(access,'jar'))delete sourceStatus.services;
+  if(!canRead(access,'monitor'))delete sourceStatus.monitors;
+  if(!canRead(access,'containers'))delete sourceStatus.containers;
+  return { ...snap, sections, events, clockOffsets, sourceStatus };
 }
 
 function toIso(value, fallback) {
@@ -133,6 +138,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
     const events = [{ id: randomUUID(), at: capturedAt, source: '黑匣子', level: 'info', message: `${actor} 触发一键现场快照采集` }];
     const sections = { services: [], nginx: [], monitors: [], containers: [], ports: [], envSets: [], logSnippets: [] };
 
+    const sourceStatus={services:'unavailable',monitors:'unavailable',containers:'unavailable'};
     // 1. Services (JAR/npm/script) + redacted log tails
     try {
       const jarMgr = canRead(access, 'jar') && deps.jar?.();
@@ -145,6 +151,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
           const status = statuses.get(service.id);
           return { id: service.id, name: service.name, kind: service.kind || 'jar', running: status?.state === 'running', pid: status?.pid || 0, status: status?.state || 'unknown' };
         });
+        sourceStatus.services=Array.isArray(res?.instances)?'ok':'unknown';
         for (const inst of canReadJarLogs(access) ? list.slice(0, 4) : []) {
           try {
             const tail = await jarMgr.request('log-tail', { id: inst.id, lines: 60 });
@@ -181,8 +188,9 @@ export async function createIncidentBlackbox(directory, deps = {}) {
         const list = Array.isArray(res?.monitors) ? res.monitors : [];
         sections.monitors = list.map((m) => ({
           id: m.id, name: m.name, target: m.source ? m.sourceHost || m.executionHost || '关联来源' : m.url || (m.host ? `${m.host}:${m.port}` : ''), status: m.state || 'unknown',
-          latencyMs: m.samples?.at(-1)?.elapsed ?? null, enabled: Boolean(m.enabled),
+          observedAt:m.samples?.at(-1)?.at??null, latencyMs: m.samples?.at(-1)?.elapsed ?? null, enabled: Boolean(m.enabled),
         }));
+        sourceStatus.monitors=Array.isArray(res?.monitors)?'ok':'unknown';
         const incidents = list.flatMap(monitor => (monitor.incidents || []).map(incident => ({ ...incident, name: monitor.name })));
         incidents.sort((a, b) => String(b.start).localeCompare(String(a.start)));
         for (const inc of incidents.slice(0, 25)) {
@@ -199,6 +207,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       if (cMgr) {
         const res = await cMgr.request('get');
         sections.containers = (res?.containers || []).slice(0, 50);
+        sourceStatus.containers=Array.isArray(res?.containers)?(res.containers.length>50?'partial':'ok'):'unknown';
       }
     } catch { /* optional */ }
 
@@ -238,6 +247,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       clockOffsets: {},
       events: events.slice(0, 300),
       annotations: [],
+      sourceStatus,
       sections,
     };
 
@@ -276,6 +286,18 @@ export async function createIncidentBlackbox(directory, deps = {}) {
     if (action === 'capture') {
       if (!access.capture) throw fail('未授予触发故障快照采集权限。', 403);
       return captureLive(payload, actor, access);
+    }
+
+    if (action === 'compare') {
+      if(payload.id===payload.before) throw fail('请选择两份不同的快照。');
+      const before = visibleSnapshot(await loadSnapshot(payload.before),access);
+      const after = visibleSnapshot(await loadSnapshot(payload.id),access);
+      access.ensureCurrentSession?.();
+      const allowed=new Set();
+      if(canRead(access,'jar'))allowed.add('services');
+      if(canRead(access,'monitor'))allowed.add('monitors');
+      if(canRead(access,'containers')&&(!plugins||plugins.has('containers')))allowed.add('containers');
+      return compareVisible(before,after,allowed);
     }
 
     if (action === 'detail') {

@@ -1,0 +1,75 @@
+{
+  "id": "rename-preview",
+  "name": "文件批量改名预演",
+  "nameEn": "Batch Rename Preview",
+  "category": "task.manage",
+  "logicalId": "rename-preview",
+  "taxonomyVersion": "1.0",
+  "domains": ["files"],
+  "primaryEntry": "tools/rename-preview",
+  "outcome": "预演文件名",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["rename-preview"],
+  "description": "只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。",
+  "descriptionEn": "Preview literal replacement and numbering of selected file names. No file system changes are made.",
+  "entry": "文件批量改名预演",
+  "entryEn": "Batch Rename Preview",
+  "input": "同一目录的文件名，每行一个",
+  "inputEn": "Local text or file",
+  "output": "改名预演与重名提示",
+  "outputEn": "Reviewable results",
+  "libraries": [],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "rename-preview",
+      "name": "文件批量改名预演",
+      "english": "Batch Rename Preview",
+      "description": "只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。",
+      "section": "data",
+      "input": "同一目录的文件名，每行一个",
+      "output": "改名预演与重名提示",
+      "action": "预演文件名",
+      "hint": "只读预演选中文件名的字面替换和编号。可导出清单。当前跨平台接口无法保证排他改名，不写入磁盘、不扫描未选择的文件。",
+      "workflow": "convert",
+      "fields": [
+        {
+          "key": "find",
+          "label": "查找原文字面值",
+          "default": "照片"
+        },
+        {
+          "key": "replace",
+          "label": "替换为",
+          "default": "旅行"
+        },
+        {
+          "key": "start",
+          "label": "编号起点（留空不编号）",
+          "default": ""
+        },
+        {
+          "key": "width",
+          "label": "编号位数（1–8）",
+          "default": "3"
+        }
+      ],
+      "defaults": {
+        "find": "照片",
+        "replace": "旅行",
+        "start": "",
+        "width": "3"
+      },
+      "aliases": ["批量重命名", "文件改名", "重名检查"],
+      "sample": "照片 1.jpg\n照片 2.jpg",
+      "commands": ["文件批量改名预演", "Batch Rename Preview"],
+      "examples": ["预演文件名"],
+      "icon": "FileDiff"
+    }
+  ],
+  "client": true
+}

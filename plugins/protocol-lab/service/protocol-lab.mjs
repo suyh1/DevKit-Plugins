@@ -1,4 +1,5 @@
 import { openProtocol, protocolDevices } from 'devkit:service';
+import { mqttSessions } from './mqtt.mjs';
 import net from 'node:net';
 import dgram from 'node:dgram';
 import path from 'node:path';
@@ -107,6 +108,7 @@ export async function createProtocolLab(directory, plugins) {
     if (err.code !== 'ENOENT') throw err;
   }
 
+  const mqtt=mqttSessions();
   const sessions = new Map(); // profileId -> { status, error, peers, send, close, frames }
   const framesByProfile = new Map();
 
@@ -435,6 +437,8 @@ export async function createProtocolLab(directory, plugins) {
   }
 
   return {
+    mqtt:mqtt.request,
+    release:mqtt.release,
     async request(action, payload = {}, access = { edit: true, connect: true }) {
       if (action === 'get') {
         return {
@@ -586,6 +590,7 @@ export async function createProtocolLab(directory, plugins) {
       throw fail('未知的协议调试操作。', 404);
     },
     async close() {
+      mqtt.close();
       await updates.flush();
       for (const id of new Set([...sessions.keys(), ...connecting.keys()])) await disconnectProfile(id);
     },

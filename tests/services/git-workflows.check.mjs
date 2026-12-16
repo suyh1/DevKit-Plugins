@@ -7,265 +7,491 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 const { createGitWorkspace } = await serviceFixture('git');
 
-serviceTest('reviewed patch bytes, hunks, merge resolution, first push, history, clone and scoped visitors', async (t) => {
-  const parent = await realpath(tmpdir()),
-    folder = await mkdtemp(path.join(parent, 'devkit-git-flow-'));
+serviceTest(
+  'reviewed patch bytes, hunks, merge resolution, first push, history, clone and scoped visitors',
+  async (t) => {
+    const parent = await realpath(tmpdir()),
+      folder = await mkdtemp(path.join(parent, 'devkit-git-flow-'));
+    t.after(async () => {
+      assert.equal(path.dirname(await realpath(folder)), parent);
+      await rm(folder, { recursive: true, force: true });
+    });
+    const root = path.join(folder, 'source'),
+      bare = path.join(folder, 'upstream.git');
+    await mkdir(root);
+    const git = (...args) =>
+      execFileSync('git', args, {
+        cwd: root,
+        encoding: 'utf8',
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      }).trim();
+    git('init', '-b', 'main');
+    git('config', 'core.autocrlf', 'false');
+    git('config', 'user.email', 'review@example.invalid');
+    git('config', 'user.name', 'Review');
+    git('config', 'commit.gpgsign', 'false');
+    const file = 'two blocks.txt',
+      location = path.join(root, file),
+      base = Array.from({ length: 25 }, (_, i) => 'line ' + i).join('\n') + '\n';
+    await writeFile(location, base);
+    git('add', '--', file);
+    git('commit', '-m', 'Initial body');
+    const initial = git('rev-parse', 'HEAD');
+    const manager = await createGitWorkspace(folder),
+      [{ id }] = await manager.request('register', { root });
+    const call = (a, v = {}, ctx) => manager.request(a, { ...v, id }, ctx);
+    const state = () => call('state');
+    const change = async (a, v = {}) => call(a, { revision: (await state()).revision, ...v });
+    const review = (staged = false) => call('review', { path: file, staged });
+    // A file stays "modified" while its reviewed contents change.
+    const changeA = base.replace('line 0', 'first A').replace('line 24', 'last A');
+    await writeFile(location, changeA);
+    const a = await review(),
+      revision = (await state()).revision;
+    assert.equal(a.hunks.length, 2);
+    await writeFile(location, changeA.replace('first A', 'first B'));
+    await assert.rejects(call('stage', { revision, path: file, token: a.token }), { status: 409 });
+    assert.equal(git('diff', '--cached', '--name-only'), '');
+    const b = await review();
+    await change('stage', { path: file, hunk: 0, token: b.token });
+    assert.match(git('diff', '--cached'), /\+first B/);
+    assert.doesNotMatch(git('diff', '--cached'), /last A/);
+    await change('unstage', { path: file, hunk: 0, token: (await review(true)).token });
+    assert.equal(git('diff', '--cached', '--name-only'), '');
+    const fresh = 'new.txt';
+    await writeFile(path.join(root, fresh), 'A');
+    const before = await call('review', { path: fresh });
+    await writeFile(path.join(root, fresh), 'B');
+    await assert.rejects(change('stage', { path: fresh, token: before.token }), { status: 409 });
+    git('add', '.');
+    git('commit', '-m', 'New material');
+    git('branch', 'topic');
+    await writeFile(location, 'current\n');
+    git('commit', '-am', 'Main version');
+    git('switch', 'topic');
+    await writeFile(location, 'topic\n');
+    git('commit', '-am', 'Topic version');
+    const topic = git('rev-parse', 'HEAD');
+    git('switch', 'main');
+    assert.match(await call('compare', { base: git('rev-parse', 'HEAD'), target: topic }), /\+topic/);
+    const start = () => change('merge', { name: 'refs/heads/topic', target: topic });
+    await start();
+    assert.ok((await state()).mergeHead);
+    await change('merge-abort');
+    assert.equal(await readFile(location, 'utf8'), 'current\n');
+    await start();
+    const conflict = await call('conflict', { path: file });
+    assert.equal(conflict.ours.text, 'current\n');
+    assert.equal(conflict.theirs.text, 'topic\n');
+    await assert.rejects(change('merge-continue'), { status: 409 });
+    await change('resolve', { path: file, side: 'manual', text: 'combined\n', token: conflict.token });
+    await change('merge-continue');
+    assert.equal(git('show', 'HEAD:' + file), 'combined');
+    assert.equal(git('show', '-s', '--format=%P').split(' ').length, 2);
+    git('init', '--bare', '-b', 'main', bare);
+    git('remote', 'add', 'origin', bare);
+    const plan = await call('push-plan', { remote: 'origin' });
+    assert.equal(plan.target, 'main');
+    assert.equal(plan.first, true);
+    await assert.rejects(change('push', { remote: 'origin', token: 'old' }), { status: 409 });
+    await change('push', { remote: 'origin', token: plan.token });
+    assert.equal(git('rev-parse', '--abbrev-ref', '@{u}'), 'origin/main');
+    const destination = path.join(folder, 'copies');
+    await mkdir(destination);
+    const clone = (await manager.request('clone', { source: bare, parent: destination })).at(-1);
+    assert.equal(clone.published, false);
+    assert.equal((await readFile(path.join(clone.root, file), 'utf8')).replaceAll('\r\n', '\n'), 'combined\n');
+    await assert.rejects(manager.request('clone', { source: bare, parent: destination }), { status: 409 });
+    const login = (visitor) => ({ portal: true, edit: true, sync: true, visitor });
+    await call('policy', {
+      policy: {
+        default: 'none',
+        visitors: [
+          { name: 'reader', level: 'history' },
+          { name: 'writer', level: 'edit' },
+        ],
+      },
+    });
+    await call('publish', { published: true });
+    assert.deepEqual(await call('list', {}, login('')), []);
+    assert.deepEqual(await call('list', {}, login('other')), []);
+    await writeFile(path.join(root, 'private.txt'), 'Unpublished');
+    const publicState = await call('state', {}, login('reader'));
+    assert.equal(publicState.worktree, false);
+    assert.deepEqual(publicState.files, []);
+    for (const action of ['review', 'conflict', 'stage', 'stash-show', 'push', 'merge', 'resolve'])
+      await assert.rejects(call(action, { path: 'private.txt' }, login('reader')), { status: 403 });
+    assert.equal((await call('list', {}, login('writer')))[0].access.sync, false);
+    assert.ok((await call('state', {}, login('writer'))).files.some((f) => f.path === 'private.txt'));
+    // Create a long history with fast-import in the isolated fixture.
+    const script = Array.from(
+      { length: 205 },
+      (_, i) =>
+        'commit refs/heads/long\ncommitter Review <review@example.invalid> ' +
+        (1800000000 + i) +
+        ' +0000\ndata ' +
+        ('Sequence ' + i).length +
+        '\nSequence ' +
+        i +
+        '\n' +
+        (i === 0 ? 'from ' + initial + '\n' : '') +
+        '\n',
+    ).join('');
+    execFileSync('git', ['fast-import', '--quiet'], { cwd: root, input: script, windowsHide: true });
+    const firstPage = await call('history', {}, login('reader'));
+    assert.equal(firstPage.commits.length, 200);
+    assert.equal(firstPage.more, true);
+    const second = await call('history', { offset: 200, snapshot: firstPage.snapshot }, login('reader'));
+    assert.ok(second.commits.length > 0);
+    assert.match(await call('show', { commit: initial }, login('reader')), /Initial body/);
+    assert.equal(
+      (await call('history', { path: file, query: 'Initial body', field: 'message' }, login('reader'))).commits[0]
+        .id,
+      initial,
+    );
+    assert.equal(
+      (await call('history', { query: initial.slice(0, 12), field: 'hash' }, login('reader'))).commits[0].id,
+      initial,
+    );
+    assert.match(await call('compare', { base: initial, target: topic }, login('reader')), /\+topic/);
+  },
+);
+
+serviceTest(
+  'file and hunk discard, reversible commits and stash actions preserve the correct Git layer',
+  async (t) => {
+    const folder = await mkdtemp(path.join(tmpdir(), 'devkit-git-edits-'));
+    t.after(() => rm(folder, { recursive: true, force: true }));
+    const root = path.join(folder, 'repo');
+    await mkdir(root);
+    const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trimEnd();
+    git('init');
+    git('config', 'user.name', 'Test');
+    git('config', 'user.email', 'test@example.invalid');
+    git('config', 'commit.gpgsign', 'false');
+    git('config', 'diff.relative', 'true');
+    git('config', 'core.autocrlf', 'false');
+    const manager = await createGitWorkspace(folder);
+    const [{ id }] = await manager.request('register', { root });
+    const request = (action, args = {}, access) => manager.request(action, { id, ...args }, access);
+    const state = () => request('state');
+    const change = async (action, args, access) =>
+      request(action, { revision: (await state()).revision, ...args }, access);
+    const file = 'nested/sp ace [1].txt';
+    await mkdir(path.join(root, 'nested'));
+    const location = path.join(root, file);
+    const base = Array.from({ length: 25 }, (_, i) => 'line ' + i + '\n').join('');
+    await writeFile(location, base);
+    const emptyFile = 'empty.bin';
+    await writeFile(path.join(root, emptyFile), '');
+    const files = [{ path: file }, { path: emptyFile }];
+    const edit = async (action, hunk) => {
+      const { token } = await request('review', { path: file, staged: action === 'unstage' });
+      return change(action, { path: file, token, hunk });
+    };
+
+    await assert.rejects(change('commit', { message: 'incomplete', stageAll: true, files: files.slice(1) }), {
+      status: 409,
+    });
+    await change('commit', { message: 'initial\n\nBody', stageAll: true, files });
+    const initial = (await state()).head;
+    assert.equal((await change('undo-commit', { head: initial })).message, 'initial\n\nBody');
+    assert.equal((await state()).head, '');
+    assert.equal(git('rev-parse', 'ORIG_HEAD'), initial);
+    assert.equal(git('show', ':' + file), base.trimEnd());
+    assert.equal(await readFile(location, 'utf8'), base);
+    await change('commit', { message: 'initial again' });
+    const parent = (await state()).head;
+    const staged = base.replace('line 0\n', 'staged\n');
+    await writeFile(location, staged);
+    await edit('stage');
+    const work = staged.replace('line 2\n', 'first work\n').replace('line 24\n', 'second work\n');
+    await writeFile(location, work);
+    assert.equal((await request('review', { path: file })).hunks.length, 2);
+    await edit('discard', 1);
+    assert.equal(await readFile(location, 'utf8'), work.replace('second work\n', 'line 24\n'));
+    assert.equal(git('show', ':' + file), staged.trimEnd());
+    const stale = await request('review', { path: file });
+    await writeFile(location, work);
+    await assert.rejects(change('discard', { path: file, token: stale.token }), { status: 409 });
+    await edit('discard');
+    assert.equal(await readFile(location, 'utf8'), staged);
+    await writeFile(location, work);
+    await change('commit', { message: 'second' });
+    const second = (await state()).head;
+    assert.equal((await request('head-commit', { head: second })).message, 'second');
+    await assert.rejects(change('commit', { message: 'stale amend', amendHead: initial }), { status: 409 });
+    await change('commit', { message: 'amended\n\nBody', amendHead: second });
+    assert.equal(git('log', '-1', '--format=%B'), 'amended\n\nBody');
+    assert.equal(git('show', 'HEAD:' + file), staged.trimEnd());
+    await assert.rejects(change('undo-commit', { head: second }), { status: 409 });
+    assert.equal((await change('undo-commit', { head: (await state()).head })).message, 'amended\n\nBody');
+    assert.equal((await state()).head, parent);
+    assert.equal(await readFile(location, 'utf8'), work);
+    assert.equal(git('show', ':' + file), staged.trimEnd());
+    await edit('unstage');
+    assert.equal(git('show', ':' + file), base.trimEnd());
+    assert.equal(await readFile(location, 'utf8'), work);
+
+    await change('stash-save', { message: 'saved' });
+    const [entry] = (await state()).stashes;
+    const stash = { stash: entry.id, ref: entry.ref };
+    await assert.rejects(change('stash-drop', { ...stash, ref: 'stash@{1}' }), { status: 404 });
+    await change('stash-pop', stash);
+    assert.equal((await state()).stashes.length, 0);
+    assert.equal(await readFile(location, 'utf8'), work);
+    await change('stash-save', { message: 'again' });
+    const [again] = (await state()).stashes;
+    await change('stash-drop', { stash: again.id, ref: again.ref });
+    assert.equal(await readFile(location, 'utf8'), base);
+
+    await rm(location);
+    await edit('discard');
+    assert.equal(await readFile(location, 'utf8'), base);
+    git('rm', '--cached', '--', file);
+    // Staged deletion and an untracked replacement share a path but have different diffs.
+    assert.match((await request('review', { path: file })).text, /new file mode/);
+    assert.match((await request('review', { path: file, staged: true })).text, /deleted file mode/);
+    await edit('discard');
+    await assert.rejects(readFile(location), { code: 'ENOENT' });
+    await edit('unstage');
+    await edit('discard');
+    assert.equal(await readFile(location, 'utf8'), base);
+
+    await writeFile(location, work);
+    const extra = path.join(root, 'untracked.bin');
+    await writeFile(extra, Buffer.from([0, 255, 128]));
+    const discardFiles = [{ path: file }, { path: 'untracked.bin' }];
+    const plan = () => change('discard-plan', { files: discardFiles });
+    const beforeEdit = await plan();
+    await writeFile(location, work + 'later');
+    await assert.rejects(change('discard', { files: discardFiles, ...beforeEdit }), { status: 409 });
+    assert.deepEqual(await readFile(extra), Buffer.from([0, 255, 128]));
+    assert.equal(await readFile(location, 'utf8'), work + 'later');
+    await change('discard', { files: discardFiles, ...(await plan()) });
+    assert.equal(await readFile(location, 'utf8'), base);
+    await assert.rejects(readFile(extra), { code: 'ENOENT' });
+
+    await request('publish', { published: true });
+    await request('policy', { policy: { default: 'worktree', visitors: [] } });
+    for (const action of ['discard', 'undo-commit', 'stash-pop', 'stash-drop', 'commit'])
+      await assert.rejects(change(action, {}, { portal: true, edit: true }), { status: 403 });
+  },
+);
+
+async function reviewFixture(t) {
+  const temp = await realpath(tmpdir()),
+    dir = await mkdtemp(path.join(temp, 'devkit-review-'));
   t.after(async () => {
-    assert.equal(path.dirname(await realpath(folder)), parent);
-    await rm(folder, { recursive: true, force: true });
+    assert.equal(path.dirname(await realpath(dir)), temp);
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   });
-  const root = path.join(folder, 'source'),
-    bare = path.join(folder, 'upstream.git');
+  const root = path.join(dir, 'app');
   await mkdir(root);
   const git = (...args) =>
-    execFileSync('git', args, {
-      cwd: root,
-      encoding: 'utf8',
-      windowsHide: true,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    }).trim();
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true, stdio: 'pipe' }).trim();
   git('init', '-b', 'main');
-  git('config', 'core.autocrlf', 'false');
-  git('config', 'user.email', 'review@example.invalid');
-  git('config', 'user.name', 'Review');
-  git('config', 'commit.gpgsign', 'false');
-  const file = 'two blocks.txt',
-    location = path.join(root, file),
-    base = Array.from({ length: 25 }, (_, i) => 'line ' + i).join('\n') + '\n';
-  await writeFile(location, base);
-  git('add', '--', file);
-  git('commit', '-m', 'Initial body');
-  const initial = git('rev-parse', 'HEAD');
-  const manager = await createGitWorkspace(folder),
-    [{ id }] = await manager.request('register', { root });
-  const call = (a, v = {}, ctx) => manager.request(a, { ...v, id }, ctx);
-  const state = () => call('state');
-  const change = async (a, v = {}) => call(a, { revision: (await state()).revision, ...v });
-  const review = (staged = false) => call('review', { path: file, staged });
-  // A file stays "modified" while its reviewed contents change.
-  const changeA = base.replace('line 0', 'first A').replace('line 24', 'last A');
-  await writeFile(location, changeA);
-  const a = await review(),
-    revision = (await state()).revision;
-  assert.equal(a.hunks.length, 2);
-  await writeFile(location, changeA.replace('first A', 'first B'));
-  await assert.rejects(call('stage', { revision, path: file, token: a.token }), { status: 409 });
-  assert.equal(git('diff', '--cached', '--name-only'), '');
-  const b = await review();
-  await change('stage', { path: file, hunk: 0, token: b.token });
-  assert.match(git('diff', '--cached'), /\+first B/);
-  assert.doesNotMatch(git('diff', '--cached'), /last A/);
-  await change('unstage', { path: file, hunk: 0, token: (await review(true)).token });
-  assert.equal(git('diff', '--cached', '--name-only'), '');
-  const fresh = 'new.txt';
-  await writeFile(path.join(root, fresh), 'A');
-  const before = await call('review', { path: fresh });
-  await writeFile(path.join(root, fresh), 'B');
-  await assert.rejects(change('stage', { path: fresh, token: before.token }), { status: 409 });
-  git('add', '.');
-  git('commit', '-m', 'New material');
-  git('branch', 'topic');
-  await writeFile(location, 'current\n');
-  git('commit', '-am', 'Main version');
-  git('switch', 'topic');
-  await writeFile(location, 'topic\n');
-  git('commit', '-am', 'Topic version');
-  const topic = git('rev-parse', 'HEAD');
-  git('switch', 'main');
-  assert.match(await call('compare', { base: git('rev-parse', 'HEAD'), target: topic }), /\+topic/);
-  const start = () => change('merge', { name: 'refs/heads/topic', target: topic });
-  await start();
-  assert.ok((await state()).mergeHead);
-  await change('merge-abort');
-  assert.equal(await readFile(location, 'utf8'), 'current\n');
-  await start();
-  const conflict = await call('conflict', { path: file });
-  assert.equal(conflict.ours.text, 'current\n');
-  assert.equal(conflict.theirs.text, 'topic\n');
-  await assert.rejects(change('merge-continue'), { status: 409 });
-  await change('resolve', { path: file, side: 'manual', text: 'combined\n', token: conflict.token });
-  await change('merge-continue');
-  assert.equal(git('show', 'HEAD:' + file), 'combined');
-  assert.equal(git('show', '-s', '--format=%P').split(' ').length, 2);
-  git('init', '--bare', '-b', 'main', bare);
-  git('remote', 'add', 'origin', bare);
-  const plan = await call('push-plan', { remote: 'origin' });
-  assert.equal(plan.target, 'main');
-  assert.equal(plan.first, true);
-  await assert.rejects(change('push', { remote: 'origin', token: 'old' }), { status: 409 });
-  await change('push', { remote: 'origin', token: plan.token });
-  assert.equal(git('rev-parse', '--abbrev-ref', '@{u}'), 'origin/main');
-  const destination = path.join(folder, 'copies');
-  await mkdir(destination);
-  const clone = (await manager.request('clone', { source: bare, parent: destination })).at(-1);
-  assert.equal(clone.published, false);
-  assert.equal((await readFile(path.join(clone.root, file), 'utf8')).replaceAll('\r\n', '\n'), 'combined\n');
-  await assert.rejects(manager.request('clone', { source: bare, parent: destination }), { status: 409 });
-  const login = (visitor) => ({ portal: true, edit: true, sync: true, visitor });
-  await call('policy', {
-    policy: {
-      default: 'none',
-      visitors: [
-        { name: 'reader', level: 'history' },
-        { name: 'writer', level: 'edit' },
-      ],
-    },
-  });
-  await call('publish', { published: true });
-  assert.deepEqual(await call('list', {}, login('')), []);
-  assert.deepEqual(await call('list', {}, login('other')), []);
-  await writeFile(path.join(root, 'private.txt'), 'Unpublished');
-  const publicState = await call('state', {}, login('reader'));
-  assert.equal(publicState.worktree, false);
-  assert.deepEqual(publicState.files, []);
-  for (const action of ['review', 'conflict', 'stage', 'stash-show', 'push', 'merge', 'resolve'])
-    await assert.rejects(call(action, { path: 'private.txt' }, login('reader')), { status: 403 });
-  assert.equal((await call('list', {}, login('writer')))[0].access.sync, false);
-  assert.ok((await call('state', {}, login('writer'))).files.some((f) => f.path === 'private.txt'));
-  // Create a long history with fast-import in the isolated fixture.
-  const script = Array.from(
-    { length: 205 },
-    (_, i) =>
-      'commit refs/heads/long\ncommitter Review <review@example.invalid> ' +
-      (1800000000 + i) +
-      ' +0000\ndata ' +
-      ('Sequence ' + i).length +
-      '\nSequence ' +
-      i +
-      '\n' +
-      (i === 0 ? 'from ' + initial + '\n' : '') +
-      '\n',
-  ).join('');
-  execFileSync('git', ['fast-import', '--quiet'], { cwd: root, input: script, windowsHide: true });
-  const firstPage = await call('history', {}, login('reader'));
-  assert.equal(firstPage.commits.length, 200);
-  assert.equal(firstPage.more, true);
-  const second = await call('history', { offset: 200, snapshot: firstPage.snapshot }, login('reader'));
-  assert.ok(second.commits.length > 0);
-  assert.match(await call('show', { commit: initial }, login('reader')), /Initial body/);
-  assert.equal(
-    (await call('history', { path: file, query: 'Initial body', field: 'message' }, login('reader'))).commits[0].id,
-    initial,
-  );
-  assert.equal(
-    (await call('history', { query: initial.slice(0, 12), field: 'hash' }, login('reader'))).commits[0].id,
-    initial,
-  );
-  assert.match(await call('compare', { base: initial, target: topic }, login('reader')), /\+topic/);
-});
-
-serviceTest('file and hunk discard, reversible commits and stash actions preserve the correct Git layer', async (t) => {
-  const folder = await mkdtemp(path.join(tmpdir(), 'devkit-git-edits-'));
-  t.after(() => rm(folder, { recursive: true, force: true }));
-  const root = path.join(folder, 'repo');
-  await mkdir(root);
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: 'pipe' }).trimEnd();
-  git('init');
-  git('config', 'user.name', 'Test');
-  git('config', 'user.email', 'test@example.invalid');
-  git('config', 'commit.gpgsign', 'false');
-  git('config', 'diff.relative', 'true');
-  git('config', 'core.autocrlf', 'false');
-  const manager = await createGitWorkspace(folder);
+  for (const [key, v] of [
+    ['user.name', 'Review'],
+    ['user.email', 'test@example.invalid'],
+    ['core.autocrlf', 'false'],
+    ['commit.gpgsign', 'false'],
+  ])
+    git('config', key, v);
+  const manager = await createGitWorkspace(dir);
   const [{ id }] = await manager.request('register', { root });
-  const request = (action, args = {}, access) => manager.request(action, { id, ...args }, access);
-  const state = () => request('state');
-  const change = async (action, args, access) => request(action, { revision: (await state()).revision, ...args }, access);
-  const file = 'nested/sp ace [1].txt';
-  await mkdir(path.join(root, 'nested'));
-  const location = path.join(root, file);
-  const base = Array.from({ length: 25 }, (_, i) => 'line ' + i + '\n').join('');
-  await writeFile(location, base);
-  const emptyFile = 'empty.bin';
-  await writeFile(path.join(root, emptyFile), '');
-  const files = [{ path: file }, { path: emptyFile }];
-  const edit = async (action, hunk) => {
-    const { token } = await request('review', { path: file, staged: action === 'unstage' });
-    return change(action, { path: file, token, hunk });
+  const call = (action, value = {}, actor) => manager.request(action, { id, ...value }, actor);
+  const change = async (action, value) => call(action, { revision: (await call('state')).revision, ...value });
+  const write = (name, data) => writeFile(path.join(root, name), data);
+  const commit = (msg) => {
+    git('add', '.');
+    git('commit', '-m', msg);
+    return git('rev-parse', 'HEAD');
   };
+  return { call, git, change, write, commit, root, dir, id, manager };
+}
 
-  await assert.rejects(change('commit', { message: 'incomplete', stageAll: true, files: files.slice(1) }), { status: 409 });
-  await change('commit', { message: 'initial\n\nBody', stageAll: true, files });
-  const initial = (await state()).head;
-  assert.equal((await change('undo-commit', { head: initial })).message, 'initial\n\nBody');
-  assert.equal((await state()).head, '');
-  assert.equal(git('rev-parse', 'ORIG_HEAD'), initial);
-  assert.equal(git('show', ':' + file), base.trimEnd());
-  assert.equal(await readFile(location, 'utf8'), base);
-  await change('commit', { message: 'initial again' });
-  const parent = (await state()).head;
-  const staged = base.replace('line 0\n', 'staged\n');
-  await writeFile(location, staged);
-  await edit('stage');
-  const work = staged.replace('line 2\n', 'first work\n').replace('line 24\n', 'second work\n');
-  await writeFile(location, work);
-  assert.equal((await request('review', { path: file })).hunks.length, 2);
-  await edit('discard', 1);
-  assert.equal(await readFile(location, 'utf8'), work.replace('second work\n', 'line 24\n'));
-  assert.equal(git('show', ':' + file), staged.trimEnd());
-  const stale = await request('review', { path: file });
-  await writeFile(location, work);
-  await assert.rejects(change('discard', { path: file, token: stale.token }), { status: 409 });
-  await edit('discard');
-  assert.equal(await readFile(location, 'utf8'), staged);
-  await writeFile(location, work);
-  await change('commit', { message: 'second' });
-  const second = (await state()).head;
-  assert.equal((await request('head-commit', { head: second })).message, 'second');
-  await assert.rejects(change('commit', { message: 'stale amend', amendHead: initial }), { status: 409 });
-  await change('commit', { message: 'amended\n\nBody', amendHead: second });
-  assert.equal(git('log', '-1', '--format=%B'), 'amended\n\nBody');
-  assert.equal(git('show', 'HEAD:' + file), staged.trimEnd());
-  await assert.rejects(change('undo-commit', { head: second }), { status: 409 });
-  assert.equal((await change('undo-commit', { head: (await state()).head })).message, 'amended\n\nBody');
-  assert.equal((await state()).head, parent);
-  assert.equal(await readFile(location, 'utf8'), work);
-  assert.equal(git('show', ':' + file), staged.trimEnd());
-  await edit('unstage');
-  assert.equal(git('show', ':' + file), base.trimEnd());
-  assert.equal(await readFile(location, 'utf8'), work);
+serviceTest(
+  'history-only summaries, filtered history, first parent and fork comparisons, rename lineage',
+  async (t) => {
+    const { call, git, write, commit } = await reviewFixture(t);
+    assert.equal((await call('summary')).head, '');
+    const old = '目录 1.txt',
+      file = '中文 3.txt';
+    await write(old, 'first\nlast\n');
+    const original = commit('root');
+    git('branch', 'topic');
+    await write('main.md', 'on main\n');
+    const main = commit('main only');
+    git('switch', 'topic');
+    git('mv', old, 'temp');
+    commit('rename');
+    git('mv', 'temp', file);
+    commit('rename again');
+    await write(file, 'updated\nlast\n');
+    await write('test.bin', Buffer.from([0, 1, 2]));
+    const target = commit('updated topic');
+    await write('private', 'not committed');
+    await call('publish', { published: true });
+    const visitor = { portal: true, visitor: 'reader' };
+    assert.equal((await call('summary')).changed, 1);
+    assert.equal(Object.hasOwn(await call('summary', {}, visitor), 'changed'), false);
+    const h = await call(
+      'history',
+      {
+        branch: 'refs/heads/topic',
+        author: 'Review',
+        path: file,
+        query: 'updated',
+        since: 1,
+        until: Math.floor(Date.now() / 1000) + 5,
+      },
+      visitor,
+    );
+    assert.deepEqual(
+      h.commits.map((c) => c.id),
+      [target],
+    );
+    await assert.rejects(call('history', { branch: '--all' }, visitor));
+    const compare = (mode) => call('compare-files', { base: main, target, mode }, visitor);
+    assert.ok((await compare('direct')).files.some((f) => f.path === 'main.md'));
+    const fork = await compare('fork');
+    assert.equal(fork.from, original);
+    assert.ok(!fork.files.some((f) => f.path === 'main.md'));
+    assert.equal(fork.files.find((f) => f.path === 'test.bin').binary, true);
+    assert.equal(
+      (await call('compare-files', { mode: 'commit', target: original }, visitor)).files[0].status,
+      'A',
+    );
+    assert.match((await call('compare-files', { mode: 'commit', target, path: file }, visitor)).text, /\+updated/);
+    const trace = await call('trace-line', { commit: target, path: file, line: 2 }, visitor);
+    assert.equal(trace.path, old);
+    assert.equal(trace.id, original);
+    assert.ok(!JSON.stringify(trace).includes('@'));
+    const history = await call('file-history', { commit: target, path: file }, visitor);
+    assert.equal(history.rows.at(-1).id, original);
+    assert.equal(history.rows.filter((x) => x.renamedFrom).length, 2);
+    for (const path of ['test.bin', 'private', '../app/' + file])
+      await assert.rejects(call('trace-line', { commit: target, path, line: 1 }, visitor));
+    await call('publish', { published: false });
+    await assert.rejects(call('trace-line', { commit: target, path: file, line: 1 }, visitor), { status: 404 });
+  },
+);
 
-  await change('stash-save', { message: 'saved' });
-  const [entry] = (await state()).stashes;
-  const stash = { stash: entry.id, ref: entry.ref };
-  await assert.rejects(change('stash-drop', { ...stash, ref: 'stash@{1}' }), { status: 404 });
-  await change('stash-pop', stash);
-  assert.equal((await state()).stashes.length, 0);
-  assert.equal(await readFile(location, 'utf8'), work);
-  await change('stash-save', { message: 'again' });
-  const [again] = (await state()).stashes;
-  await change('stash-drop', { stash: again.id, ref: again.ref });
-  assert.equal(await readFile(location, 'utf8'), base);
+serviceTest(
+  'line staging is derived from the indexed diff, reversible, and rejects stale selections or discards',
+  async (t) => {
+    const { git, call, change, write, commit } = await reviewFixture(t);
+    const file = '示例.txt';
+    const original = 'first\r\nsecond\r\nthird';
+    const fixed = 'first\r\nfixed\r\nthird';
+    const work = 'first\r\nfixed\r\nlog\r\nthird';
+    await write(file, original);
+    commit('base');
+    await write(file, work);
+    const review = await call('review', { path: file });
+    assert.equal(review.lineGroups.length, 2);
+    const payload = { path: file, lines: [review.lineGroups[0][0]], token: review.token };
+    const preview = await call('line-preview', payload);
+    assert.match(preview, /\+fixed\r/);
+    assert.doesNotMatch(preview, /\+log/);
+    assert.equal(git('show', ':' + file), original);
+    await assert.rejects(change('discard', payload), { status: 400 });
+    await assert.rejects(change('stage', { ...payload, lines: [999] }), { status: 400 });
+    await change('stage', payload);
+    assert.equal(git('show', ':' + file), fixed);
+    const staged = await call('review', { path: file, staged: true });
+    const reverse = { path: file, lines: [staged.lineGroups[0][0]], token: staged.token };
+    await call('line-preview', { ...reverse, staged: true });
+    await change('unstage', reverse);
+    assert.equal(git('show', ':' + file), original);
+    await write(file, work + ' external');
+    await assert.rejects(change('stage', payload), { status: 409 });
+    await assert.rejects(call('line-preview', { ...payload, revision: undefined }, { portal: true }));
+  },
+);
 
-  await rm(location);
-  await edit('discard');
-  assert.equal(await readFile(location, 'utf8'), base);
-  git('rm', '--cached', '--', file);
-  // Staged deletion and an untracked replacement share a path but have different diffs.
-  assert.match((await request('review', { path: file })).text, /new file mode/);
-  assert.match((await request('review', { path: file, staged: true })).text, /deleted file mode/);
-  await edit('discard');
-  await assert.rejects(readFile(location), { code: 'ENOENT' });
-  await edit('unstage');
-  await edit('discard');
-  assert.equal(await readFile(location, 'utf8'), base);
-
-  await writeFile(location, work);
-  const extra = path.join(root, 'untracked.bin');
-  await writeFile(extra, Buffer.from([0, 255, 128]));
-  const discardFiles = [{ path: file }, { path: 'untracked.bin' }];
-  const plan = () => change('discard-plan', { files: discardFiles });
-  const beforeEdit = await plan();
-  await writeFile(location, work + 'later');
-  await assert.rejects(change('discard', { files: discardFiles, ...beforeEdit }), { status: 409 });
-  assert.deepEqual(await readFile(extra), Buffer.from([0, 255, 128]));
-  assert.equal(await readFile(location, 'utf8'), work + 'later');
-  await change('discard', { files: discardFiles, ...(await plan()) });
-  assert.equal(await readFile(location, 'utf8'), base);
-  await assert.rejects(readFile(extra), { code: 'ENOENT' });
-
-  await request('publish', { published: true });
-  await request('policy', { policy: { default: 'worktree', visitors: [] } });
-  for (const action of ['discard', 'undo-commit', 'stash-pop', 'stash-drop', 'commit'])
-    await assert.rejects(change(action, {}, { portal: true, edit: true }), { status: 403 });
-});
+serviceTest(
+  'private recovery branch and worktree isolation; cherry-pick, revert, replay preview and restart',
+  async (t) => {
+    const { git, call, change, write, commit, root, dir, manager, id } = await reviewFixture(t);
+    await write('one', 'one\n');
+    const start = commit('initial');
+    git('switch', '-c', 'topic');
+    await write('two', 'two\n');
+    const added = commit('added');
+    await write('three', 'three\n');
+    const tip = commit('three');
+    assert.deepEqual(
+      (await call('rebase-plan', { count: 2 })).rows.map((r) => r.id),
+      [added, tip],
+    );
+    git('branch', 'linked-topic');
+    await assert.rejects(call('rebase-plan', { count: 2 }), { status: 409 });
+    const other = path.join(dir, 'other');
+    git('worktree', 'add', other, 'linked-topic');
+    const trees = await call('worktrees');
+    assert.equal(trees.length, 2);
+    assert.equal(trees.find((r) => r.current).branch, 'topic');
+    const registered = await manager.request('register', { root: other });
+    await manager.request('publish', { id: registered[1].id, published: true });
+    await assert.rejects(call('worktrees'), { status: 403 });
+    await assert.rejects(call('recovery-list'), { status: 403 });
+    await manager.request('publish', { id: registered[1].id, published: false });
+    git('switch', 'main');
+    const pick = { source: added, kind: 'cherry-pick' };
+    const plan = await call('apply-commit-plan', pick);
+    await assert.rejects(change('apply-commit', { ...pick, token: 'wrong' }), { status: 409 });
+    await change('apply-commit', { ...pick, token: plan.token });
+    assert.equal(git('show', ':two'), 'two');
+    const restore = { kind: 'revert', source: git('rev-parse', 'HEAD') };
+    const reverse = await call('apply-commit-plan', restore);
+    await change('apply-commit', { ...restore, token: reverse.token });
+    assert.equal(git('diff', start, 'HEAD'), '');
+    const records = await call('recovery-list');
+    const { key } = records.find((r) => r.commit === restore.source);
+    const { token } = await call('recovery-preview', { key });
+    await write('private', 'dirty\n');
+    git('add', 'private');
+    const before = git('status', '--porcelain');
+    const old = git('rev-parse', 'HEAD');
+    await change('recovery-branch', { key, token, name: 'saved' });
+    assert.equal(git('rev-parse', 'saved'), restore.source);
+    assert.equal(git('rev-parse', 'HEAD'), old);
+    assert.equal(git('status', '--porcelain'), before);
+    await assert.rejects(change('recovery-branch', { key, token, name: 'saved' }));
+    git('commit', '-m', 'private');
+    await call('publish', { published: true });
+    await assert.rejects(call('recovery-list', {}, { portal: true, visitor: 'reader' }), { status: 403 });
+    await call('publish', { published: false });
+    git('switch', 'topic');
+    await write('one', 'topic\n');
+    const divergent = commit('conflicting change');
+    git('switch', 'main');
+    await write('one', 'on main\n');
+    const prior = commit('on main');
+    const conflict = { kind: 'cherry-pick', source: divergent };
+    const apply = async () =>
+      change('apply-commit', { ...conflict, token: (await call('apply-commit-plan', conflict)).token });
+    await apply();
+    const reopened = await createGitWorkspace(dir);
+    const state = await reopened.request('state', { id });
+    assert.equal(state.operation.kind, 'cherry-pick');
+    await reopened.request('apply-abort', { id, revision: state.revision });
+    assert.equal(git('rev-parse', 'HEAD'), prior);
+    assert.equal(git('status', '--porcelain'), '');
+    await apply();
+    const view = await call('conflict', { path: 'one' });
+    assert.equal(view.base.text, 'one\n');
+    await assert.rejects(
+      change('resolve', { path: 'one', side: 'manual', token: view.token, text: view.merged }),
+      { status: 409 },
+    );
+    await change('resolve', { path: 'one', side: 'manual', token: view.token, text: 'combined\n' });
+    await assert.rejects(change('apply-abort', {}), { status: 409 });
+    await change('apply-continue', { index: (await call('state')).operation.index });
+    assert.equal(git('show', 'HEAD:one'), 'combined');
+    assert.equal((await call('state')).operation, null);
+  },
+);

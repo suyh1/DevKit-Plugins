@@ -1,0 +1,77 @@
+{
+  "id": "log-patterns",
+  "name": "错误日志模式对比",
+  "nameEn": "Error Pattern Comparison",
+  "category": "task.analyze",
+  "logicalId": "log-patterns",
+  "taxonomyVersion": "1.0",
+  "domains": ["operations"],
+  "primaryEntry": "tools/log-patterns",
+  "outcome": "对比错误模式",
+  "icon": "code",
+  "kind": "tool",
+  "capability": "tool-worker-v1",
+  "apiVersion": 3,
+  "version": "1.0.0",
+  "tools": ["log-patterns"],
+  "description": "对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。",
+  "descriptionEn": "Compare error counts and normalized stack traces in two logs. Preserve status codes and mask common credentials.",
+  "entry": "错误日志模式对比",
+  "entryEn": "Error Pattern Comparison",
+  "input": "发布前日志",
+  "inputEn": "Local text or file",
+  "output": "新增、消失、增减模式及脱敏样例",
+  "outputEn": "Reviewable results",
+  "libraries": [],
+  "desktop": [
+    {
+      "group": "tools",
+      "id": "log-patterns",
+      "name": "错误日志模式对比",
+      "english": "Error Pattern Comparison",
+      "description": "对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。",
+      "section": "data",
+      "input": "发布前日志",
+      "output": "新增、消失、增减模式及脱敏样例",
+      "action": "对比错误模式",
+      "hint": "对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。",
+      "workflow": "compare",
+      "fields": [
+        {
+          "key": "time",
+          "label": "归一化 ISO 时间",
+          "default": "no",
+          "entries": [
+            ["no", "保留"],
+            ["yes", "忽略"]
+          ]
+        },
+        {
+          "key": "request",
+          "label": "归一化请求标识",
+          "default": "no",
+          "entries": [
+            ["no", "保留"],
+            ["yes", "忽略"]
+          ]
+        }
+      ],
+      "defaults": {
+        "time": "no",
+        "request": "no",
+        "target": "2026-05-02T01:01:01Z ERROR requestId=b timeout HTTP 403"
+      },
+      "aliases": ["日志对比", "堆栈", "错误模式"],
+      "sample": "2026-05-01T01:01:01Z ERROR requestId=a timeout HTTP 401",
+      "commands": ["错误日志模式对比", "Error Pattern Comparison"],
+      "examples": ["对比错误模式"],
+      "icon": "FileDiff",
+      "analysis": {
+        "ext": "json",
+        "second": "发布后日志",
+        "sampleTarget": "2026-05-02T01:01:01Z ERROR requestId=b timeout HTTP 403"
+      }
+    }
+  ],
+  "client": true
+}

@@ -1,3 +1,4 @@
+import {parseLines,prepareLines} from './git-lines.mjs';
 import path from 'node:path';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -80,6 +81,7 @@ export async function reviewFile(root, file, staged) {
   return {
     text: text + (truncated ? '\n… 差异较大，仅显示前段。' : ''),
     token: equivalent || digest(raw),
+    lineGroups: parseLines(raw,file,staged)?.groups,
     truncated,
     hunks: selectable
       ? chunks.map((chunk, i) => ({
@@ -103,12 +105,19 @@ function applyPatch(root, action, input, authorize) {
 }
 
 export async function applyReview(root, file, action, value, authorize) {
-  const raw = await patchForAction(root, file, action);
-  if (!raw.length && action !== 'unstage' && value.hunk === undefined) {
+  const raw = await patchForAction(root,file,action==='line-preview'&&value.staged===true?'unstage':action);
+  if (!raw.length && ['stage','discard'].includes(action) && value.hunk === undefined && value.lines===undefined) {
     const equivalent = await equivalentWorktree(root, file);
     if (equivalent && value.token === equivalent) return reconcileEquivalent(root, action, [file.path], authorize);
   }
   if (!raw.length || value.token !== digest(raw)) fail(409, '文件内容已改变，请核对刷新后的差异，再次操作。');
+  if (value.lines!==undefined || action==='line-preview') {
+    if (action==='discard'||value.hunk!==undefined) fail(400,'行选择仅可用于暂存和取消暂存。');
+    const staged=action==='unstage'||(action==='line-preview'&&value.staged===true);
+    const input=await prepareLines(root,raw,file,staged,value.lines);
+    if(action==='line-preview')return input.toString('utf8');
+    return applyPatch(root,action,input,authorize);
+  }
   let input = raw;
   if (value.hunk !== undefined) {
     const { header, chunks } = splitPatch(raw);
@@ -184,8 +193,8 @@ export async function conflictView(root, file) {
     const raw = await readFile(target);
     if (!raw.includes(0) && Buffer.from(raw.toString('utf8')).equals(raw)) merged = raw.toString('utf8');
   }
-  const [ours, theirs] = await Promise.all([side('2'), side('3')]);
-  return { ours, theirs, merged, token: digest(JSON.stringify([stages, merged, info?.mtimeMs, info?.size])) };
+  const [base,ours, theirs] = await Promise.all([side('1'),side('2'), side('3')]);
+  return { base,ours, theirs, merged, token: digest(JSON.stringify([stages, merged, info?.mtimeMs, info?.size])) };
 }
 export async function resolveConflict(root, file, value, authorize) {
   const preview = await conflictView(root, file);
@@ -199,6 +208,7 @@ export async function resolveConflict(root, file, value, authorize) {
       Buffer.byteLength(value.text) > textLimit
     )
       fail(400, '仅支持编辑 384 KiB 以内的 UTF-8 文本。');
+    if(/^<{7,} |^>{7,} /m.test(value.text)) fail(409,'请先处理剩余的冲突标记。');
     const { target, info } = await targetInfo(root, file.path);
     if (!info?.isFile()) fail(409, '文件类型已经变化。');
     await atomicFile(target, Buffer.from(value.text), info.mode, { beforeReplace: authorize });
@@ -207,6 +217,11 @@ export async function resolveConflict(root, file, value, authorize) {
     if (!preview[value.side].exists) return git(root, ['rm', '--', file.path]);
     await git(root, ['checkout', '--' + value.side, '--', file.path]);
   }
-  authorize();
-  await git(root, ['add', '--', file.path]);
+  try {
+    authorize();
+    await git(root,['add','--',file.path]);
+  }catch(error){
+    if(error.status===403||error.status===404) throw error;
+    fail(409,'工作区已更新，暂存未完成。请刷新并检查磁盘上的合并结果，再重试暂存。');
+  }
 }

@@ -1,0 +1,4 @@
+import { createReview } from '../../../tool-ui/Review';
+import meta from '../plugin.json';
+import { Preview } from './Preview';
+export const tools = { [meta.id]: { Workbench: Preview(createReview(meta)) } };

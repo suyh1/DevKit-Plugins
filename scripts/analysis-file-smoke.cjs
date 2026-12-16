@@ -27,6 +27,20 @@ async function fixture(id) {
       : ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 'DejaVu Sans'];
     return ['sample.ttf', await require('node:fs/promises').readFile(font), family];
   }
+  if (id === 'excel-compare') {
+    const file = require('node:path').join(__dirname,'fixtures', 'orders.xlsx');
+    return ['orders.xlsx', await require('node:fs/promises').readFile(file), '范围内未发现差异'];
+  }
+  if (id === 'lighthouse-compare') {
+    const report = { lighthouseVersion: '13.0.0', finalUrl: 'https://example.org/',
+      configSettings: { formFactor: 'desktop', screenEmulation: { disabled: true }, throttlingMethod: 'provided' },
+      audits: { 'largest-contentful-paint': { numericUnit: 'millisecond', numericValue: 1300 } } };
+    return ['baseline.json', Buffer.from(JSON.stringify(report)), 'largest-contentful-paint'];
+  }
+  if (id === 'jpeg-privacy') {
+    const image = nativeImage.createFromBitmap(Buffer.alloc(8 * 8 * 4, 0xff), { width: 8, height: 8 });
+    return ['photo.jpg', image.toJPEG(90), '原图方向'];
+  }
   if (id === 'parquet-view' || id === 'excel-inspect') {
     const name = id === 'excel-inspect' ? 'orders.xlsx' : 'orders.parquet';
     const file = require('node:path').join(__dirname,'fixtures', name);
@@ -69,12 +83,12 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
           inputs = root.querySelectorAll('input[type=file]');
         const dt = new DataTransfer();
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-        dt.items.add(new File([bytes], name, { type: name.endsWith('.png') ? 'image/png' : '' }));
+        dt.items.add(new File([bytes], name, { type: name.endsWith('.png') ? 'image/png' : name.endsWith('.jpg') ? 'image/jpeg' : '' }));
         inputs[0].files = dt.files;
         inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
-        if (id === 'pixel-diff') {
+        if (['pixel-diff', 'excel-compare', 'lighthouse-compare'].includes(id)) {
           const compare = new DataTransfer();
-          compare.items.add(new File([bytes], 'second.png', { type: 'image/png' }));
+          compare.items.add(new File([bytes], name.replace(/^[^.]+/, 'second'), { type: id === 'pixel-diff' ? 'image/png' : '' }));
           inputs[1].closest('label').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: compare }));
         }
       }).toString() +

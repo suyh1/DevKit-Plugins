@@ -1,4 +1,5 @@
 import './workspace.css';
+import { MockCoverage } from './MockCoverage';
 type HttpDraft = { name: string; config: string };
 import { OptionalPanel } from 'devkit:v1/forms';
 import FloatingDetails from 'devkit:v1/FloatingDetails';
@@ -137,6 +138,8 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
     [tab, setTab] = useState(0),
     [query, setQuery] = useState('');
   const [panel, setPanel] = useState<'response' | 'calls'>('response');
+  const [railHidden,hideRail]=useState(false);
+  const [coverage,setCoverage]=useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [imports, setImports] = useState<Route[]>([]);
   useBeforeUnload(dirty);
@@ -211,9 +214,10 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
   const matches = (list.value || []).filter((item) =>
     (item.name + item.path + (item.project || '')).toLowerCase().includes(query.toLowerCase()),
   );
+  if(coverage && active && !list.error && list.value) return <MockCoverage routes={list.value} close={()=>setCoverage(false)}/>;
   const notice = list.error || detail.error || op.message;
   return (
-    <div className="collab-layout mock-layout">
+    <div className="collab-layout mock-layout" data-focused={railHidden&&!!row} data-empty={!row&&!!list.value&&!list.value.length}>
       {row && (
         <button
           className="mock-directory-toggle"
@@ -237,7 +241,8 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
             </button>
           )}
         </div>
-        <label className="collab-search">
+        <button disabled={!list.value||!!list.error} onClick={async()=>{if(guard('http')&&await leave()){setDirty(false);setListOpen(false);setCoverage(true)}}}>检查覆盖</button>
+        {!!list.value?.length&&<label className="collab-search">
           <Search size={16} />
           <TextInput
             aria-label="查找接口"
@@ -245,7 +250,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-        </label>
+        </label>}
         {!!list.value?.length && !matches.length && <p role="status">没有匹配的接口。</p>}
         {matches.map((item) => (
           <button
@@ -338,6 +343,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
               <div>
                 <span className="request-method">{row.method}</span>
                 <h2>{row.name || '新建模拟接口'}</h2>
+                <code className="mock-current-path" title={row.path}>{row.path}</code>
               </div>
               <span className="mock-state" data-published={!dirty && !!saved?.published && row.id === saved.id}>
                 {dirty ? '有未保存修改' : saved?.published ? '已发布' : '草稿'}
@@ -360,7 +366,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
                     }
                   >
                     <Save size={16} />
-                    保存接口
+                    {row.published?'保存并发布':'保存接口'}
                   </button>
                   {dirty && (
                     <button
@@ -377,6 +383,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
               )}
             </header>
             <nav className="mock-sections" aria-label="接口详情">
+              <button className="mock-rail-switch" aria-expanded={!railHidden} onClick={()=>hideRail(!railHidden)}>{railHidden?'显示目录':'收起目录'}</button>
               <button aria-pressed={!row.id || panel === 'response'} onClick={() => setPanel('response')}>
                 <Braces size={16} />
                 响应配置
