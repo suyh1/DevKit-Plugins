@@ -1,10 +1,18 @@
 import { register, type Opt } from '../../sdk/tool';
 const timestamp = /\b\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?/i;
+function hideHeader(_match: string, prefix: string, tail: string) {
+  // Header values can contain spaces, commas and semicolons. Never re-emit
+  // an arbitrary suffix. Keep only explicit HTTP error codes outside quoted
+  // credentials, so a changed response does not vanish from the comparison.
+  const outside = tail.replace(/"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)/g, '');
+  const codes = outside.match(/\bHTTP(?:\/\d(?:\.\d)?)?[ \t]+[45]\d{2}(?=$|[\s,;)}\]])/gi);
+  return prefix + '[隐藏]' + (codes ? ' ' + codes.join(' ') : '');
+}
 function mask(s: string) {
   return s
-    .replace(/((?:authorization|cookie|set-cookie|proxy-authorization)["']?\s*[=:]\s*).*/gi, '$1[隐藏]')
+    .replace(/((?:authorization|cookie|set-cookie|proxy-authorization)["']?\s*[=:]\s*)(.*)/gi, hideHeader)
     .replace(
-      /((?:password|passwd|token|secret|api[-_]?key|access[-_]?key)["']?\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi,
+      /((?:password|passwd|token|secret|api[-_]?key|access[-_]?key)["']?\s*[=:]\s*)(?:"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|[^\s,;&]+)/gi,
       '$1[隐藏]',
     )
     .replace(/\b(?:Bearer|Basic)\s+\S+/gi, '[隐藏]')

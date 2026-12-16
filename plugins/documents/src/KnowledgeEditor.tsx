@@ -20,6 +20,8 @@ export const outlines: Record<Template, string> = {
 };
 type Props = {
   initial: WritingDraft;
+  fromCheck?: boolean;
+  unmatchedLine?: number;
   prefix: string;
   active: boolean;
   folders: string[];
@@ -27,8 +29,9 @@ type Props = {
   saved: (page: KnowledgePage) => void;
   leave: (id?: string) => void;
 };
-export function KnowledgeEditor({ initial, prefix, active, folders, projects, saved, leave }: Props) {
+export function KnowledgeEditor({ initial, prefix, active, folders, projects, saved, leave, fromCheck, unmatchedLine }: Props) {
   const { request, name } = useDocumentLibrary();
+  const [sourceLine, setSourceLine] = useState(unmatchedLine);
   const [draft, setDraft] = useState(initial),
     live = useRef(draft),
     view = useRef<EditorView | null>(null);
@@ -171,6 +174,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
         time: Date.now(),
       });
       saved(page);
+      setSourceLine(undefined);
       setConflict(undefined);
       if (finish && !changed) {
         clearDraft();
@@ -234,7 +238,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
       <header className="kb-writing-bar">
         <button className="text-button" onClick={back} disabled={busy}>
           <ArrowLeft size={16} />
-          {name === '团队知识库' ? '知识库' : name}
+          {fromCheck ? '返回引用检查' : name === '团队知识库' ? '知识库' : name}
         </button>
         <span role="status" className="kb-save-state">
           {busy
@@ -262,6 +266,9 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
         </button>
       </header>
       <div className="kb-manuscript">
+        {sourceLine !== undefined && <p role="status" className="pc-notice">
+          无法确认已保存正文第 {sourceLine} 行在草稿中的位置，已保留草稿和原光标。保存后可重新检查引用。
+        </p>}
         <TextInput embedded
           className="kb-title-input"
           aria-label="文档标题"

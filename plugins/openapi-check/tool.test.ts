@@ -30,3 +30,45 @@ it('never expands references into examples or recursive schemas', () => {
   expect(() => inspect(yaml + 'x: &x [*x]')).toThrow(/别名/);
   expect(() => inspect(yaml + 'openapi: 3.0.0')).toThrow();
 });
+
+it('checks schemas named like literal keywords without inspecting payloads or emitting example values', () => {
+  const missing = { $ref: '#/components/schemas/not-present' };
+  const cases = ['value', 'default', 'enum', 'example', 'examples', 'const', '$ref', 'a/b~c'];
+  const properties = Object.fromEntries(cases.map((k) => [k, missing]));
+  const literal = { $ref: '#/private-example' };
+  const doc = {
+    openapi: '3.1.0',
+    paths: {},
+    components: {
+      schemas: {
+        default: {
+          type: 'object',
+          properties,
+          default: literal,
+          example: literal,
+          examples: [literal],
+          enum: [literal],
+          const: literal,
+        },
+        value: { type: 'string' },
+      },
+      examples: { example: { value: literal } },
+    },
+  };
+  const report = inspect(JSON.stringify(doc, null, 2));
+  expect(report.rows.map((r) => r[1])).toEqual(cases.map(() => 'REF003'));
+  expect(report.rows.map((r) => r[3])).toEqual(
+    cases.map(
+      (name) =>
+        '/components/schemas/default/properties/' + name.replace('~', '~0').replace('/', '~1') + '/$ref',
+    ),
+  );
+  expect(report.export).not.toContain('private-example');
+  missing.$ref = '#/components/schemas/value';
+  expect(inspect(JSON.stringify(doc)).rows).toEqual([]);
+  expect(
+    inspect(
+      'openapi: 3.0.3\npaths: {}\ncomponents:\n  schemas:\n    Item:\n      properties:\n        value:\n          $ref: "#/missing"',
+    ).rows[0].slice(1, 3),
+  ).toEqual(['REF003', 8]);
+});

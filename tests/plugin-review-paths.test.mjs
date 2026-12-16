@@ -71,6 +71,48 @@ test('compare after permissions change filters stored snapshot sources on the se
  assert.deepEqual(report.summary.map(x=>x.source),['应用服务']);
  assert.doesNotMatch(JSON.stringify(report),/hidden monitor/);
 });
+test('comparison refresh, export and grant changes discard stale sources and pending exports',async t=>{
+ const at='2026-12-16T12:00:00Z';
+ const items=['a','b','c'].map(id=>({id,title:id,project:'',severity:'P2',portCount:0,capturedAt:at}));
+ const detail={...items[0],host:{},timeline:[],sections:{services:[],ports:[],logSnippets:[]}};
+ let allowed=true,restricted=false,pending,hold=false;
+ const saved=[];
+ const data=source=>({from:at,to:at,summary:[{source,changed:1,unknown:0,before:'ok',after:'ok'}],
+   rows:[{source,reason:'名称',coverage:'完整',before:{name:source+'对象',status:'ok'}}]});
+ const app=await mountWorkspace(t,'incident-blackbox',{canEdit:false,canCapture:false},{
+   'devkit:v1/related':{workspaceRestriction:id=>restricted&&id==='monitor'?'已撤销':''},
+   'devkit:v1/files':{saveText:async text=>{saved.push(text);return '已保存'}},
+   'devkit:v1/operations':{opsRequest:async(_id,action,payload)=>{
+     if(action==='get')return {items:items.slice()};
+     if(action==='detail')return {snapshot:detail};
+     assert.equal(action,'compare');
+     if(hold){hold=false;return new Promise(resolve=>{pending=resolve})}
+     return data(payload.before==='b'&&allowed?'监控':'容器');
+   }}
+ });
+ const ui=controls(app);
+ await ui.click('快照对照');await ui.select(0,'b');
+ assert.match(app.container.textContent,/监控对象/);
+ allowed=false;
+ await ui.click('另存脱敏摘要');
+ assert.equal(saved.length,1);
+ assert.doesNotMatch(saved[0],/监控|对象/);
+ assert.doesNotMatch(app.container.textContent,/监控对象/);
+ assert.match(app.container.textContent,/容器对象/);
+ allowed=true;await ui.click('刷新');
+ assert.match(app.container.textContent,/监控对象/);
+ hold=true;await ui.click('另存脱敏摘要');await ui.select(0,'c');
+ await act(async()=>pending(data('监控')));
+ assert.equal(saved.length,1);
+ assert.doesNotMatch(app.container.textContent,/监控对象/);
+ await ui.select(0,'b');
+ hold=true;await ui.click('另存脱敏摘要');
+ allowed=false;restricted=true;await app.render();
+ await act(async()=>pending(data('监控')));
+ assert.equal(saved.length,1);
+ assert.doesNotMatch(app.container.textContent,/监控对象/);
+ assert.equal(ui.button('另存脱敏摘要'),undefined);
+});
 test('mock coverage revocation removes project and finding rows without writing any mock',async t=>{
  let denied=false,saved='';
  const empty={value:[],refresh:async()=>{},error:''};
@@ -108,4 +150,90 @@ test('document reference check jumps to a saved source and does not reveal missi
  assert.doesNotMatch(app.container.textContent,/invisible/);
  assert.match(app.container.textContent,/第 3 行/);
  await ui.click('打开原文');assert.equal(resource,'source');
+});
+test('read-only reference checks restore filters, scroll and focus for first and last results',async t=>{
+ const pages=[{id:'source',revision:1,updated:new Date().toISOString(),title:'来源',project:'',folder:'测试/子目录',tags:[],
+   body:Array.from({length:57},(_,i)=>'[引用](#knowledge/missing'+i+')').join('\n\n')}];
+ let resource='';
+ const app=await mountWorkspace(t,'documents',{canEdit:false,portal:true},{
+   'devkit:v1/operations':{opsRequest:async()=>({pages,folders:[]})},
+   'devkit:v1/navigation':{useWorkspaceResource:()=>resource,openWorkspaceLink:(_module,id)=>{resource=id}}
+ });
+ const ui=controls(app);await ui.click('检查引用');
+ await ui.select(0,'测试');await ui.select(1,'source');await ui.select(2,'不可核实');
+ await ui.click('再显示 50 条');
+ const list=()=>app.container.querySelector('.kb-check-list');
+ for(const i of [0,56]){
+   list().scrollTop=i*60;
+   await act(async()=>list().querySelectorAll('[data-issue]')[i].click());
+   assert.equal(app.container.querySelector('.kb-location')?.dataset.kbLine,String(i*2));
+   await ui.click('返回引用检查');
+   assert.deepEqual(Array.from(app.container.querySelectorAll('select'),e=>e.value),['测试','source','不可核实']);
+   assert.equal(list().scrollTop,i*60);
+   assert.equal(app.window.document.activeElement,list().querySelectorAll('[data-issue]')[i]);
+ }
+ await app.render({active:false});await app.render({active:true});await ui.click('检查引用');
+ assert.equal(app.container.querySelectorAll('select')[2].value,'');
+});
+test('reference navigation preserves existing drafts and only applies matching line numbers',async t=>{
+ const page={id:'source',revision:1,updated:new Date().toISOString(),title:'来源',project:'',folder:'',tags:[],
+   body:'标题\r\n\r\n[引用](#knowledge/missing)'};
+ let resource='';
+ const app=await mountWorkspace(t,'documents',{canEdit:true},{
+   'devkit:v1/operations':{opsRequest:async()=>({pages:[page],folders:[]})},
+   'devkit:v1/navigation':{useWorkspaceResource:()=>resource,openWorkspaceLink:(_module,id)=>{resource=id}},
+   'devkit:v1/CodeEditor':{default:()=>null}
+ });
+ const old=globalThis.matchMedia;
+ globalThis.matchMedia=app.window.matchMedia.bind(app.window);
+ t.after(()=>{if(old)globalThis.matchMedia=old;else delete globalThis.matchMedia});
+ const ui=controls(app),key='devkit:knowledge-draft:2:desktop:abc';
+ await ui.click('检查引用');
+ for(const different of [false,true]){
+   const form={...page,title:'未保存标题',body:(different?'本机新增一行\n':'')+page.body};
+   const draft={form,token:'abc',documentId:page.id,revision:1,time:Date.now(),changed:true,position:{anchor:1,head:2,top:42}};
+   app.window.localStorage.setItem(key,JSON.stringify(draft));
+   await ui.click('打开原文');await app.render();
+   assert.equal(resource,'write:abc');
+   assert.equal(app.container.textContent.includes('无法确认已保存正文第 3 行'),different);
+   await ui.click('返回引用检查');await app.render();
+   const saved=JSON.parse(app.window.localStorage.getItem(key));
+   assert.deepEqual(saved.form,form);
+   assert.deepEqual(saved.position,different?draft.position:{anchor:4,head:4,top:-1});
+   assert.equal(app.window.document.activeElement,app.container.querySelector('[data-issue]'));
+ }
+});
+test('database comparison confirms unknown SQLite identity, resets on changes and checks export separately',async t=>{
+ const connections=['a','b'].map(id=>({id,engine:'sqlite',name:id,database:'',filePath:id+'.sqlite'}));
+ let content='';
+ const app=await mountWorkspace(t,'db-workbench',{canEdit:false,canQuery:true,canDictionary:false},{
+   'devkit:v1/files':{saveText:async text=>{content=text;return '已保存'}},
+   'devkit:v1/operations':{opsRequest:async(_id,action,payload)=>{
+     if(action==='get')return {connections,savedQueries:[]};
+     if(action==='schema')return {tables:[{name:'orders'}]};
+     assert.equal(action,'table-details');
+     return {columns:[['id',payload.id==='a'?'INTEGER':'TEXT','否','']],indexes:[]};
+   }}
+ });
+ const ui=controls(app);await ui.click('结构快照对比');
+ for(const [i,c] of connections.entries()){
+   const group=app.container.querySelectorAll('h3');
+   const panel=Array.from(group).find(el=>el.textContent===(i?'对照':'基准')).parentElement;
+   const select=panel.querySelector('select');
+   await act(async()=>{select.value=c.id;select.dispatchEvent(new app.window.Event('change',{bubbles:true}))});
+   await act(async()=>panel.querySelector('button').click());
+   await act(async()=>panel.querySelector('input[type=checkbox]').click());
+   await act(async()=>Array.from(panel.querySelectorAll('button')).find(b=>b.textContent.includes('采集已选')).click());
+ }
+ const check=()=>Array.from(app.container.querySelectorAll('label')).find(e=>e.textContent.includes('确认将基准')).querySelector('input');
+ assert.match(app.container.textContent,/确认跨库映射/);
+ assert.doesNotMatch(app.container.textContent,/筛选出/);
+ await act(async()=>check().click());
+ assert.match(app.container.textContent,/筛选出 1 \/ 1/);
+ assert.equal(ui.button('另存筛选结果'),undefined);
+ await app.render({canDictionary:true});await ui.click('另存筛选结果');
+ assert.match(content,/INTEGER/);assert.doesNotMatch(content,/\.sqlite/);
+ await app.render({canDictionary:false});assert.equal(ui.button('另存筛选结果'),undefined);
+ await ui.click('采集已选 1 张表');assert.equal(check().checked,false);
+ await app.render({canQuery:false});assert.doesNotMatch(app.container.textContent,/确认跨库映射|结构快照对比/);
 });

@@ -1,7 +1,7 @@
 import {IncidentCompare} from './IncidentCompare';
 import './review.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, Camera, Download, MessageSquarePlus, RefreshCw, Save, ShieldAlert, Trash2 } from 'lucide-react';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
@@ -11,6 +11,7 @@ import { Modal, ModalCancel } from 'devkit:v1/forms';
 import Skeleton from 'devkit:v1/Skeleton';
 import { saveText } from 'devkit:v1/files';
 import { opsRequest } from 'devkit:v1/operations';
+import { workspaceRestriction } from 'devkit:v1/related';
 import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type SnapshotMeta = {
@@ -47,6 +48,11 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
   active: boolean; canEdit?: boolean; canCapture?: boolean;
 }) {
   const canPublish = canEdit && canWriteTo(access, 'suyh1/documents/workspaces/knowledge');
+  // A source grant can change independently of the snapshot workspace.
+  // Discard old projections and request the current visible data from the service.
+  const scope = JSON.stringify([workspaceRestriction('jar'),workspaceRestriction('jar','backend'),
+    workspaceRestriction('monitor'),workspaceRestriction('containers'),access.workspaces?.containers]);
+  const listVersion = useRef(0);
   const [items, setItems] = useState<SnapshotMeta[]>([]);
   const [listQuery, setListQuery] = useState('');
   const filtered = items.filter(item => (`${item.title} ${item.project} ${item.severity}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
@@ -89,27 +95,34 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
   });
 
   const loadList = useCallback(async () => {
+    const token = ++listVersion.current;
     setLoading(true);
     try {
       const res = await opsRequest<{ items: SnapshotMeta[] }>('incident-blackbox', 'get');
+      if(token!==listVersion.current)return;
       setItems(res.items);
       setSelectedId((prev) => (prev && res.items.some((i) => i.id === prev) ? prev : res.items[0]?.id || ''));
       setError('');
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
+    } catch (e) {
+      if(token===listVersion.current){setItems([]);setError((e as Error).message)}
+    }
+    finally { if(token===listVersion.current)setLoading(false); }
   }, []);
 
-  useEffect(() => { if (active) void loadList(); }, [active, loadList]);
+  useLayoutEffect(() => {
+    if(active)void loadList();
+    return ()=>{++listVersion.current};
+  }, [active, loadList,scope]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setDetail(null);
-    if (!selectedId) return;
+    if (!active||!selectedId) return;
     let mounted = true;
     void opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'detail', { id: selectedId })
       .then((res) => { if (mounted) setDetail(res.snapshot); })
       .catch((e) => { if (mounted) setError((e as Error).message); });
     return () => { mounted = false; };
-  }, [selectedId]);
+  }, [active,selectedId,scope]);
 
   async function runCapture() {
     if (!capturing) return;
@@ -286,7 +299,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                   { value: 'logs', label: `脱敏日志与配置键 (${detail.sections.logSnippets.length})` },
                 ]}
                 onChange={(v) => setSubTab(v as 'timeline' | 'runtime' | 'logs' | 'compare')} />
-              {active && subTab==='compare' && <IncidentCompare key={detail.id} items={items} id={detail.id}/>}
+              {active && subTab==='compare' && <IncidentCompare key={detail.id} items={items} id={detail.id} refreshing={loading}/>}
 
               {subTab === 'timeline' && (
                 <>

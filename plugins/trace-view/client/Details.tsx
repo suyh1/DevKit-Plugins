@@ -1,16 +1,38 @@
-import { useState } from 'devkit:react';
+import { useRef, useState } from 'devkit:react';
 export function Details({ result }) {
   const [i, index] = useState(0),
     [scale, zoom] = useState(1),
     [service, choose] = useState(''),
     [order,setOrder] = useState('service'),
     [page, go] = useState(0);
+  const panel = useRef(null);
+  const positions = useRef(new WeakMap());
+  function remember(event) {
+    const detail = event.currentTarget.closest('details');
+    if (!detail.open && panel.current) {
+      positions.current.set(detail, { left: panel.current.scrollLeft, top: panel.current.scrollTop });
+    }
+  }
+  function restore(detail) {
+    const position = positions.current.get(detail);
+    if (!position || !panel.current || detail.open) return;
+    positions.current.delete(detail);
+    const summary = detail.querySelector('summary');
+    summary.focus({ preventScroll: true });
+    // Bring the row back to the outer viewport, then restore the zoomed
+    // timeline. scrollIntoView on its own resets the horizontal pan.
+    summary.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    panel.current.scrollTop = position.top;
+    panel.current.scrollLeft = position.left;
+  }
   const t = result.timelines[i] || result.timelines[0];
   const visible = t.spans.filter((s) => !service || s.service === service);
   const counts = new Map();
   for (const s of visible) counts.set(s.service,(counts.get(s.service)??0)+1);
   if (order==='service') visible.sort((a,b)=>a.service.localeCompare(b.service)||a.offset-b.offset);
   const slice = visible.slice(page * 50, page * 50 + 50);
+  // The bars pan together while service names, span text and actions stay readable.
+  const anchored = { position: 'sticky', left: 0, width: 100 / scale + '%', overflowWrap: 'anywhere' };
   return (
     <>
       <label>
@@ -67,15 +89,17 @@ export function Details({ result }) {
           下一页
         </button>
       </div>
-      <div key={JSON.stringify([i,page,service,order])} style={{ overflow: 'auto', maxHeight: '55vh',minWidth:0,scrollPaddingBlock:10 }}>
+      <div ref={panel} role="region" aria-label="调用时间轴" key={JSON.stringify([i,page,service,order])} style={{ overflow: 'auto', maxHeight: '55vh',minWidth:0,scrollPaddingBlock:10 }}>
         {slice.map((s,j) => (
-          <div key={s.id}>
+          <div key={s.id} style={{width: scale * 100 + '%'}}>
           {order==='service' && slice[j-1]?.service!==s.service &&
-            <strong style={{display:'block',padding:'6px',background:'var(--soft)'}}>{s.service} · {counts.get(s.service)} 条</strong>}
-          <details style={{ padding: '6px 0' }}>
-            <summary>
-              {s.service} / {s.op} · {s.duration} μs {s.failed ? '错误' : ''} {s.issues.join('、')}
-              <div style={{ width: scale * 100 + '%' }}>
+            <strong style={{...anchored,display:'block',boxSizing:'border-box',padding:'6px',background:'var(--soft)'}}>{s.service} · {counts.get(s.service)} 条</strong>}
+          <details style={{ padding: '6px 0' }} onToggle={event => restore(event.currentTarget)}>
+            <summary onClick={remember}>
+              <span style={{...anchored,display:'inline-block',width:'calc(' + anchored.width + ' - 1.5em)'}}>
+                {s.service} / {s.op} · {s.duration} μs {s.failed ? '错误' : ''} {s.issues.join('、')}
+              </span>
+              <div style={{ width: '100%' }}>
                 <div
                   style={{
                     height: 8,
@@ -88,6 +112,7 @@ export function Details({ result }) {
                 />
               </div>
             </summary>
+            <div style={anchored}>
             <p>
               {s.id} · 父节点 {s.parent || '—'} · 起点 +{s.offset} μs · 自身{' '}
               {s.self === null ? '无法可靠估算' : s.self + ' μs'}
@@ -96,9 +121,9 @@ export function Details({ result }) {
             <div><button className="secondary-button" onClick={e=>{
               const detail=e.currentTarget.closest('details');
               detail.open=false;
-              detail.querySelector('summary').focus({preventScroll:true});
-              detail.querySelector('summary').scrollIntoView({block:'nearest',inline:'nearest'});
+              restore(detail);
             }}>收起跨度详情</button></div>
+            </div>
           </details>
           </div>
         ))}

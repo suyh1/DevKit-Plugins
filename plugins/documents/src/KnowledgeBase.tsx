@@ -105,7 +105,10 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     return ()=>observer.disconnect();
   },[]);
   const narrow=viewportNarrow||compact;
-  const [checking,setChecking]=useState<CheckState>();
+  const [checking,setChecking]=useState<CheckState & {
+    reading?:boolean;
+    editing?:{token:string;id:string;revision:number;line:number};
+  }>();
   const referenceCache=useRef<SessionIndex>(new Map());
   const [browsing,setBrowsing] = useState(false);
   const [pages, setPages] = useState<KnowledgePage[]>(),
@@ -309,11 +312,21 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       </button>
     );
   }
-  if (initial && canEdit)
+  if (initial && canEdit) {
+    const target = checking?.editing?.token === token ? checking.editing : undefined;
+    const source = target && checkPages.find(p => p.id === target.id && p.revision === target.revision);
+    // A draft can change in another window after the check. Resolve its position
+    // against the latest local draft, never write back the copy from the list.
+    const sameBody = source && source.id === initial.documentId && source.body === initial.form.body;
+    const lines = sameBody ? source.body.split(/\r\n?|\n/) : [];
+    const line = target && target.line >= 0 && target.line < lines.length ? target.line : undefined;
+    const anchor = line ? lines.slice(0,line).join('\n').length + 1 : 0;
     return (
       <KnowledgeEditor
         key={prefix + token}
-        initial={initial}
+        initial={line === undefined ? initial : {...initial,position:{anchor,head:anchor,top:-1}}}
+        fromCheck={!!target}
+        unmatchedLine={target && line === undefined ? target.line + 1 : undefined}
         prefix={prefix}
         active={active}
         folders={folders}
@@ -322,20 +335,22 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
         leave={navigate}
       />
     );
-  if(active && checking && !error && pages) return <ReferenceCheck pages={checkPages} section={section} state={checking}
+  }
+  if(active && checking && !checking.reading && !error && pages) return <ReferenceCheck pages={checkPages} section={section} state={checking}
     cache={referenceCache} setState={setChecking} close={()=>{setChecking(undefined);referenceCache.current.clear()}}
     refresh={()=>void refresh()} open={(p,line)=>{
       if(canEdit){
-        const existing=drafts.find(d=>d.documentId===p.id);
-        if(existing){navigate('write:'+existing.token);return}
-        const draft=createDraft(articleFields(p),p);
-        const anchor=line?p.body.split('\n').slice(0,line).join('\n').length+1:0;
-        draft.position={anchor,head:anchor,top:-1};
-        openDraft(draft);
+        const existing=savedDrafts(prefix).find(d=>d.documentId===p.id);
+        const draft=existing??createDraft(articleFields(p),p);
+        setChecking(prev=>prev&&{...prev,editing:{token:draft.token,id:p.id,revision:p.revision,line}});
+        if(existing)navigate('write:'+draft.token);
+        else openDraft(draft);
       }else{
         selectedHere.current=p.id;
         revealDocument(p);
-        setJump({id:p.id,line});setChecking(undefined);navigate(p.id);
+        setJump({id:p.id,line});
+        setChecking(prev=>prev&&{...prev,reading:true,editing:undefined});
+        navigate(p.id);
       }
     }} />;
   return (
@@ -364,9 +379,9 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
             }}>Linux 命令手册 · {manual.ids.length} 篇</button>
           )}
           <button className="secondary-button" disabled={!pages||!!error} onClick={()=>{
-            setChecking({folder:folder||'',source:'',kind:'',limit:50,top:0});
+            setChecking(checking?.reading ? {...checking,reading:false} : {folder:folder||'',source:'',kind:'',limit:50,top:0});
             void refresh();
-          }}>检查引用</button>
+          }}>{checking?.reading?'返回引用检查':'检查引用'}</button>
           <button className="icon-button" aria-label="刷新文档" onClick={() => void refresh()}>
             <RefreshCw size={16} />
           </button>

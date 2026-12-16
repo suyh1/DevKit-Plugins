@@ -1,5 +1,45 @@
-import { compile, search, tokenize } from '@jmespath-community/jmespath';
+import { compile, registerFunction, search, tokenize, TYPE_ANY } from '@jmespath-community/jmespath';
 import { register } from '../../sdk/tool';
+
+// Compare the source decimal value with the shortest JSON round trip. This
+// detects loss in exponent notation and subnormals without rejecting 0.1,
+// insignificant trailing zeros or a change between plain and exponent form.
+function decimalKey(value: string) {
+  const [mantissa, exponent] = value.replace(/^-/, '').split(/e/i);
+  const digits = mantissa.replace('.', '');
+  const first = digits.search(/[1-9]/);
+  if (first < 0) return '0';
+  let end = digits.length;
+  while (digits[end - 1] === '0') end--;
+  const fraction = mantissa.includes('.') ? mantissa.length - mantissa.indexOf('.') - 1 : 0;
+  return digits.slice(first, end) + 'e' + (Number(exponent ?? 0) - fraction + digits.length - end);
+}
+
+class PrecisionError extends Error {}
+function checkedNumber(value: string) {
+  const number = Number(value);
+  if (
+    !Number.isFinite(number) ||
+    (Number.isInteger(number) && !Number.isSafeInteger(number)) ||
+    decimalKey(value) !== decimalKey(String(number))
+  )
+    throw new PrecisionError('数字精度超出安全范围，请将编号改成字符串或使用保留原文的路径工具。');
+  return number;
+}
+
+// Only validate strings actually converted by an expression. Quoted IDs in
+// unrelated fields remain unchanged. The interpreter lives in this tool's worker.
+registerFunction(
+  'to_number',
+  ([value]) => {
+    if (typeof value === 'number') return value;
+    if (typeof value !== 'string' || !/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value))
+      return null;
+    return checkedNumber(value);
+  },
+  [{ types: [TYPE_ANY] }],
+  { override: true },
+);
 
 function checkNumbers(s: string) {
   let depth = 0,
@@ -16,19 +56,7 @@ function checkNumbers(s: string) {
       depth--;
       continue;
     }
-    const n = Number(v);
-    const significant = v
-      .split(/e/i)[0]
-      .replace(/[-.]/g, '')
-      .replace(/^0+|0+$/g, '');
-    if (
-      !Number.isFinite(n) ||
-      (Number.isInteger(n) && !Number.isSafeInteger(n)) ||
-      (!Number.isInteger(n) && significant.length > 15) ||
-      (n === 0 && significant.length > 0) ||
-      (Number.isInteger(n) && v.includes('.') && significant.length > 16)
-    )
-      throw Error('数字精度超出安全范围，请将编号改成字符串或使用保留原文的路径工具。');
+    checkedNumber(v);
   }
 }
 function syntaxColumn(expr: string, err: unknown) {
@@ -65,17 +93,24 @@ export function query(input: string, expr: string) {
   let result: unknown;
   try {
     result = search(data, ast);
-  } catch {
+  } catch (error) {
+    if (error instanceof PrecisionError) throw error;
     throw Error('表达式执行失败，请检查函数名、参数类型和排序字段。');
   }
   // JMESPath functions can produce unsafe numbers even from quoted IDs or
   // individually safe inputs. Validate every projected value before export.
-  const out = JSON.stringify(result, (_key, value) => {
-    if (typeof value === 'number' &&
-      (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value))))
-      throw Error('查询结果的数字精度超出安全范围，请保留编号字符串或缩小计算范围。');
-    return value;
-  }, 2);
+  const out = JSON.stringify(
+    result,
+    (_key, value) => {
+      if (
+        typeof value === 'number' &&
+        (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value)))
+      )
+        throw Error('查询结果的数字精度超出安全范围，请保留编号字符串或缩小计算范围。');
+      return value;
+    },
+    2,
+  );
   if (out === undefined || out.length > 1500000) throw Error('结果无法完整导出，请缩小范围。');
   return {
     summary: Array.isArray(result)

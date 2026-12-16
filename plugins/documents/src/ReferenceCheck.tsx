@@ -24,7 +24,12 @@ export function ReferenceCheck({pages,section,cache,state,setState,open,close,re
   useEffect(()=>{
     if(!current||!list.current)return;
     list.current.scrollTop=state.top;
-    if(state.focus!==undefined)list.current.querySelectorAll('button')[state.focus]?.focus({preventScroll:true});
+    if(state.focus!==undefined){
+      const buttons=list.current.querySelectorAll<HTMLButtonElement>('button[data-issue]');
+      const target=buttons[Math.min(state.focus,buttons.length-1)]??list.current;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'nearest'});
+    }
   },[current,state.top,state.focus]);
   function update(change:Partial<CheckState>){setState({...state,limit:50,top:0,focus:undefined,...change})}
   return <section className="kb-check">
@@ -41,10 +46,10 @@ export function ReferenceCheck({pages,section,cache,state,setState,open,close,re
       {['不可核实','标题已失效','无入链','解析失败'].map(k=><option key={k}>{k}</option>)}</select></label>
     </div>
     <p role="status">{filtered?'已检查 '+pages.length+' 篇文档，筛选出 '+filtered.length+' 条':'正在检查引用…'}</p>
-    <div ref={list} className="kb-check-list">
+    <div ref={list} className="kb-check-list" tabIndex={-1} role="region" aria-label="引用检查结果">
       {filtered?.slice(0,state.limit).map((item,i)=>{
         const p=byId.get(item.source)!;
-        return <button key={i} onClick={()=>{
+        return <button key={i} data-issue="" onClick={()=>{
           setState({...state,focus:i,top:list.current?.scrollTop??0}); open(p,item.line);
         }}><span>{item.kind}</span><strong>{p.folder} / {p.title} · 第 {item.line+1} 行</strong>
           {item.target&&<span>→ {byId.get(item.target)?.title} · {item.anchor}</span>}<span>打开原文</span></button>;

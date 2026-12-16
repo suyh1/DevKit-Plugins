@@ -221,9 +221,25 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         await has('订单中心');
         await click('下一页');
         await has('查单50');
+        await setField('input[type=range]', 0, '5');
+        const timeline = all('[aria-label="调用时间轴"]') + '[0]';
+        await waitFor(timeline + '.scrollWidth > 2 * ' + timeline + '.clientWidth');
+        await js(timeline + '.scrollLeft=245');
+        const before = await js(timeline + '.scrollLeft');
+        assert.ok(before > 0);
         await js(all('summary') + '.at(-1).click()');
+        await waitFor('!!' + all('details[open]') + '[0]');
+        const visibleInTimeline = node => '(' + ((element, panel) => {
+          const rect = element.getBoundingClientRect(), bounds = panel.getBoundingClientRect();
+          return rect.width > 0 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
+        }).toString() + ')(' + node + ',' + timeline + ')';
+        assert.ok(await js(visibleInTimeline(button('收起跨度详情'))));
+        await js(timeline + '.scrollLeft=0');
         await click('收起跨度详情');
         await waitFor('document.activeElement===' + all('summary') + '.at(-1)');
+        assert.equal(await js(timeline + '.scrollLeft'),before);
+        assert.ok(await js(visibleInTimeline(all('summary span') + '.at(-1)')));
+        assert.equal(await js(all('input[type=range]') + '[0].value'),'5');
         break;
       }
       case 'log-patterns': {

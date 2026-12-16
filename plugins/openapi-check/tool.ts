@@ -95,16 +95,28 @@ export function inspect(source: string, team = true) {
     }
     return object(val) ? val : undefined;
   }
-  function checkRefs(v: unknown, p: string) {
+  // Keys in a named map are user-defined. A schema property called "example",
+  // "default" or even "$ref" still contains a schema, not a literal payload.
+  const namedMaps = new Set([
+    'properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas',
+    'schemas', 'responses', 'parameters', 'examples', 'requestBodies', 'headers',
+    'securitySchemes', 'links', 'callbacks', 'pathItems', 'webhooks', 'paths', 'content', 'encoding',
+  ]);
+  const literals = new Set(['example', 'value', 'default', 'enum', 'const']);
+  function checkRefs(v: unknown, p: string, named = false) {
     if (!v || typeof v !== 'object') return;
     for (const [k, x] of Object.entries(v)) {
       const path = p + '/' + escape(k);
-      if (k === '$ref') {
+      if (named) {
+        checkRefs(x, path);
+      } else if (k === '$ref') {
         if (typeof x !== 'string' || !x) emit('REF001', path, '引用值无效', '填写本地 JSON 指针');
         else if (!x.startsWith('#') || (v31 && /^#[^/]/.test(x)))
           emit('REF002', path, '外部引用或锚点未展开', '请单独核实依赖', '未核实');
         else if (deref(x) === undefined) emit('REF003', path, '找不到本地引用目标', '修正路径和转义');
-      } else if (!['example', 'value', 'default', 'enum'].includes(k)) checkRefs(x, path);
+      } else if (!literals.has(k) && !(k === 'examples' && Array.isArray(x))) {
+        checkRefs(x, path, namedMaps.has(k) && object(x));
+      }
     }
   }
   checkRefs(root, '');

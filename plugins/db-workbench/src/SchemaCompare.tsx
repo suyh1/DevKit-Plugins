@@ -2,10 +2,11 @@ import {useState,useRef,useEffect,useMemo} from 'react';
 import {isOpsDesktop,opsRequest} from 'devkit:v1/operations';
 import {saveText} from 'devkit:v1/files';
 import {Modal} from 'devkit:v1/forms';
-import {snapshot,schemaDiff,renderDiff,dictionary,type TableInfo,type Snapshot} from './schema-diff';
+import {snapshot,schemaDiff,renderDiff,dictionary,needsMapping,tableLabel,type TableInfo,type Snapshot} from './schema-diff';
 
 type Connection={id:string;database:string;engine:string;name:string};
 type Entry={name:string;schema?:string;table?:string};
+const databaseLabel=(s:Snapshot)=>s.database.trim()?s.database:s.engine==='sqlite'?'未记录文件路径':'库名未知';
 function Capture({label,connections,value,apply,canExport}:{label:string;connections:Connection[];value?:Snapshot;apply:(x?:Snapshot)=>void;canExport:boolean}){
   const [id,pick]=useState(''),[tables,setTables]=useState<Entry[]>([]),[selected,select]=useState<number[]>([]);
   const [busy,working]=useState(false),[message,note]=useState('');
@@ -42,7 +43,7 @@ function Capture({label,connections,value,apply,canExport}:{label:string;connect
       <div style={{overflow:'auto',maxHeight:'22vh',overflowWrap:'anywhere'}}>
       {tables.map((t,i)=><label key={i} style={{display:'block'}}><input type="checkbox" disabled={busy} checked={selected.includes(i)} onChange={e=>{
         apply(undefined);select(e.target.checked?[...selected,i]:selected.filter(x=>x!==i));
-      }}/> {t.name}</label>)}
+      }}/> {tableLabel(t.schema||'',t.table||t.name)}</label>)}
       </div>
       <button className="run-button" disabled={busy||!selected.length||selected.length>64} onClick={()=>void run(async token=>{
         apply(undefined);
@@ -61,7 +62,7 @@ function Capture({label,connections,value,apply,canExport}:{label:string;connect
     </>}
     {busy&&<button onClick={()=>{++seq.current;working(false);note('已停止后续采集，当前请求结果将丢弃。')}}>取消</button>}
     {value&&<>
-      <p>{value.engine} · {value.database} · {value.tables.length} 张表 · {new Date(value.captured).toLocaleString()}</p>
+      <p>{value.engine} · {databaseLabel(value)} · {value.tables.length} 张表 · {new Date(value.captured).toLocaleString()}</p>
       {canExport&&<div className="ops-toolbar">
        <button disabled={busy} className="text-button" onClick={()=>void run(async()=>note(await saveText(JSON.stringify(value),'结构快照-'+label+'.json')))}>另存 JSON 快照</button>
        <button disabled={busy} className="text-button" onClick={()=>void run(async()=>note(await saveText(dictionary(value),'数据字典-'+label+'.md')))}>另存 Markdown 字典</button>
@@ -98,7 +99,10 @@ export function SchemaCompare({connections,close,canExport}:{connections:Connect
     <Capture label="基准" connections={connections} value={a} apply={x=>{reset();setA(x)}} canExport={exportable}/>
     <Capture label="对照" connections={connections} value={b} apply={x=>{reset();setB(x)}} canExport={exportable}/>
   </div>
-  {a&&b&&a.database!==b.database&&<label><input type="checkbox" checked={mapped} onChange={e=>confirmMap(e.target.checked)}/>确认将 {a.database} 与 {b.database} 的同模式同名表配对</label>}
+  {a&&b&&a.engine===b.engine&&needsMapping(a,b)&&<label style={{display:'block',marginBlock:12,lineHeight:1.6,overflowWrap:'anywhere'}}>
+    <input type="checkbox" checked={mapped} onChange={e=>{reset();confirmMap(e.target.checked)}}/>
+    确认将基准（{databaseLabel(a)}）与对照（{databaseLabel(b)}）的同模式同名表配对
+  </label>}
   {result?.error&&<p role="alert">{result.error}</p>}
   {rows&&result?.rows&&<>
     <div className="ops-toolbar">

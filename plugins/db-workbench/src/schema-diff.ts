@@ -29,15 +29,24 @@ export function snapshot(raw:unknown): Snapshot {
   });
   return {version:1,engine:x.engine,database:text(x.database),captured:x.captured,state:'complete',tables};
 }
+export function needsMapping(a:Snapshot,b:Snapshot){
+  return !a.database.trim() || !b.database.trim() || a.database!==b.database;
+}
+export function tableLabel(schema:string,name:string){
+  // Quote each part independently so e.g. "sales.eu".orders stays distinct
+  // from sales."eu.orders" in the selector, result tree and exported Markdown.
+  const quote=(s:string)=>/[."]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;
+  return schema?quote(schema)+'.'+quote(name):quote(name);
+}
 export function schemaDiff(a:Snapshot,b:Snapshot,mapped:boolean){
   if(a.engine!==b.engine)throw Error('只能比较相同引擎。');
-  if(!mapped&&a.database!==b.database)throw Error('库名不同，请明确确认跨库映射。');
+  if(!mapped&&needsMapping(a,b))throw Error('库名不同或无法核实，请先确认跨库映射。');
   const key=(t:TableInfo)=>JSON.stringify([t.schema,t.name]);
   const left=new Map(a.tables.map(t=>[key(t),t])),right=new Map(b.tables.map(t=>[key(t),t]));
   const changes:{table:string;item:string;field:string;before:string;after:string}[]=[];
   for(const id of new Set([...left.keys(),...right.keys()])){
     const l=left.get(id),r=right.get(id),t=(l||r)!;
-    const table=[t.schema,t.name].filter(Boolean).join('.');
+    const table=tableLabel(t.schema,t.name);
     if(!l||!r){
       changes.push({table,item:'表',field:'采集范围',before:l?'可见':'未选或不可见',after:r?'可见':'未选或不可见'});
       continue;
@@ -61,7 +70,7 @@ function code(x:string) {
 }
 export function dictionary(doc:Snapshot) {
  return ['# 结构字典 · '+doc.engine,code(doc.database)+' · '+new Date(doc.captured).toLocaleString(),
-   ...doc.tables.flatMap(t=>['## '+code([t.schema,t.name].filter(Boolean).join('.')),
+   ...doc.tables.flatMap(t=>['## '+code(tableLabel(t.schema,t.name)),
      '| 字段 | 类型 | 必填 | 默认值 |','| --- | --- | --- | --- |',
      ...t.columns.map(row=>'| '+row.map(code).join(' | ')+' |'),'',
      '| 索引 | 唯一 | 字段顺序或定义 |','| --- | --- | --- |',...t.indexes.map(row=>'| '+row.map(code).join(' | ')+' |'),''])
