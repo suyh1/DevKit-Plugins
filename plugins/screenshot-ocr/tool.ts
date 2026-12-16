@@ -1,3 +1,4 @@
+import { drawSample, validateFile, validateSize } from './image';
 import { register, type Opt } from '../../sdk/tool';
 // The engine and compressed language packs are embedded by build.mjs.
 declare function TesseractCore(): Promise<any>;
@@ -52,15 +53,11 @@ async function image(file: File | undefined, o: Opt) {
   if (!file && o.sample === 'yes') {
     const canvas = new OffscreenCanvas(530, 104),
       ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 530, 104);
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 45px Arial';
-    ctx.fillText('ORDER 1234', 24, 68);
+    drawSample(ctx);
     return canvas.transferToImageBitmap();
   }
-  if (!file || file.size > 10000000 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
-    throw Error('请提供 10 MB 内的 PNG、JPEG 或 WebP 截图。');
+  if (!file) throw Error('请先选择图片。');
+  validateFile(file);
   return createImageBitmap(file);
 }
 async function recognize(file: File | undefined, o: Opt) {
@@ -69,10 +66,11 @@ async function recognize(file: File | undefined, o: Opt) {
   const { width, height } = bitmap;
   let png: Blob,
     source: Blob,
+    original: ReturnType<typeof crop>,
     region: ReturnType<typeof crop>,
     note = '';
   try {
-    if (width * height > 16000000) throw Error('原图超过 1600 万像素。');
+    validateSize(bitmap);
     region = crop(width, height, o.region, o.shrink !== 'off');
     const { x, y, w, h } = region;
     const size = fit(w, h);
@@ -83,6 +81,7 @@ async function recognize(file: File | undefined, o: Opt) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, size.w, size.h);
     ctx.drawImage(bitmap, x, y, w, h, 0, 0, size.w, size.h);
+    original = region;
     region = { ...region, ...size };
     source = await canvas.convertToBlob({ type: 'image/png' });
     const pixels = ctx.getImageData(0, 0, size.w, size.h);
@@ -94,6 +93,7 @@ async function recognize(file: File | undefined, o: Opt) {
         text: '',
         low: [],
         region,
+        original,
         source,
       };
     if (inverted) ctx.putImageData(pixels, 0, 0);
@@ -153,6 +153,7 @@ async function recognize(file: File | undefined, o: Opt) {
       text,
       low,
       region,
+      original,
       source,
     };
   } finally {

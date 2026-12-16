@@ -19,8 +19,8 @@
   "tools": [
     "screenshot-ocr"
   ],
-  "description": "粘贴或选择截图，框选文字，离线识别中英文与深色终端，定位低置信片段并校对后保存。",
-  "descriptionEn": "Paste or select an image, crop it visually, and recognize English or Simplified Chinese offline. Check uncertain words against the original and save corrected text.",
+  "description": "拖入、粘贴或选择图片，自动离线识别中英文。可框选局部，对照原图校对并复制或另存文字。",
+  "descriptionEn": "Drop, paste or select an image for automatic offline OCR in English and Simplified Chinese. Select a region, review the text alongside the original, then copy or save it.",
   "entry": "截图离线文字识别",
   "entryEn": "Offline Screenshot OCR",
   "input": "截图",
@@ -36,12 +36,12 @@
       "id": "screenshot-ocr",
       "name": "截图离线文字识别",
       "english": "Offline Screenshot OCR",
-      "description": "粘贴或选择截图，框选文字，离线识别中英文与深色终端，定位低置信片段并校对后保存。",
+      "description": "拖入、粘贴或选择图片，自动离线识别中英文。可框选局部，对照原图校对并复制或另存文字。",
       "section": "data",
       "input": "截图",
       "output": "可校对文本与低置信片段",
-      "action": "识别截图文字",
-      "hint": "手动粘贴或选择截图，拖动框选，也可填写像素坐标。仅本机识别。数字和路径请对照原图校对。",
+      "action": "识别文字",
+      "hint": "拖入图片或按 Ctrl + V（Mac 上按 ⌘ V）粘贴，自动在本机识别。可拖动框选局部，再识别选区。",
       "workflow": "convert",
       "fields": [
         {
@@ -122,11 +122,12 @@
       "examples": [
         "识别截图文字"
       ],
-      "icon": "FileDiff"
+      "icon": "Images"
     }
   ],
   "webAssets": [
     "worker.js"
   ],
-  "client": true
+  "client": true,
+  "styles": true
 }

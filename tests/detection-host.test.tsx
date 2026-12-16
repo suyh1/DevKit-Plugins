@@ -66,6 +66,10 @@ describe('总览匹配清单', () => {
       expect(inspectContent(value).suggestions.some(x=>x.id==='protocol-lab')).toBe(false);
     }
   });
+  it('粘贴和拖入图片的识别指令打开离线文字识别', () => {
+    for (const query of ['粘贴截图识别文字', '拖入图片提取文字', '剪贴板图片转文字'])
+      expect(inspectContent(query).suggestions[0]?.id, query).toBe('screenshot-ocr');
+  });
   it('按单表列数与两表联接区分 Parquet 任务', () => {
     for (const query of ['Parquet 有多少列', '帮我数一下 Parquet 一共有几列', '查看 Parquet 文件字段'])
       expect(inspectContent(query).suggestions[0]?.id, query).toBe('parquet-view');

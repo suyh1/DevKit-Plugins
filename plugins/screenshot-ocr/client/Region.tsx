@@ -8,15 +8,19 @@ function rectangle(start, end) {
     Math.abs(start[1] - end[1]),
   ];
 }
-export function Region({ slot, busy, o, change }) {
+export function Region({ slot, busy, o, change, mark }) {
   const file = slot.file;
   const [preview, setPreview] = useState(null);
   const [drag, setDrag] = useState(null);
   const anchor = useRef(null);
+  const canvas = useRef(null);
+  useEffect(() => {
+    if (mark) canvas.current?.scrollIntoView({ block: 'nearest' });
+  }, [mark]);
   useEffect(() => {
     anchor.current = null;
     setDrag(null);
-    if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10000000) {
+    if (!file) {
       setPreview(null);
       return;
     }
@@ -40,81 +44,101 @@ export function Region({ slot, busy, o, change }) {
     setDrag(null);
   }
   return (
-    <div style={{ display: 'grid', gap: 6, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+    <div className="ocr-region">
+      <div className="ocr-meta">
         <span aria-live="polite">
           {preview.error
             ? '无法预览，请重新选择截图'
             : w
-              ? w + ' × ' + h + ' 像素 · ' + (valid ? '选区 ' + width + ' × ' + height : '拖动框选，默认整张')
+              ? w +
+                ' × ' +
+                h +
+                ' 像素 · ' +
+                (valid ? '选区 ' + width + ' × ' + height : o.region ? '请检查选区坐标' : '拖动框选局部')
               : '正在加载本机截图'}
         </span>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={busy || !o.region}
-          onClick={() => change({ region: '' })}
-        >
-          恢复整张
-        </button>
+        {o.region && (
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={busy || !o.region}
+            onClick={() => change({ region: '' })}
+          >
+            恢复整张
+          </button>
+        )}
       </div>
-      <div
-        style={{
-          width: 'fit-content',
-          maxWidth: '100%',
-          position: 'relative',
-          touchAction: 'none',
-          cursor: busy ? 'wait' : 'crosshair',
-          userSelect: 'none',
-        }}
-        onPointerDown={(e) => {
-          if (!w || !h || busy || e.button !== 0 || !e.isPrimary) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          anchor.current = point(e);
-        }}
-        onPointerMove={(e) => {
-          if (anchor.current && e.isPrimary) setDrag(rectangle(anchor.current, point(e)));
-        }}
-        onPointerCancel={clear}
-        onLostPointerCapture={clear}
-        onPointerUp={(e) => {
-          if (!anchor.current || !e.isPrimary) return;
-          const rect = rectangle(anchor.current, point(e));
-          clear();
-          if (!busy && rect[2] > 0 && rect[3] > 0) change({ region: rect.join(',') });
-        }}
-      >
-        <img
-          src={url}
-          alt="待识别的截图"
-          draggable={false}
-          style={{ display: 'block', maxWidth: '100%', maxHeight: 280, width: 'auto', height: 'auto' }}
-          onError={() => setPreview({ url, file, error: true })}
-          onLoad={(e) =>
-            setPreview({
-              url,
-              file,
-              width: e.currentTarget.naturalWidth,
-              height: e.currentTarget.naturalHeight,
-            })
-          }
-        />
-        {valid ? (
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              pointerEvents: 'none',
-              boxSizing: 'border-box',
-              border: '2px solid #148bff',
-              background: '#2288ff2b',
-              left: (100 * x) / w + '%',
-              top: (100 * y) / h + '%',
-              width: (100 * width) / w + '%',
-              height: (100 * height) / h + '%',
-            }}
+      <div className="ocr-canvas" ref={canvas}>
+        <div
+          style={{
+            width: 'fit-content',
+            overflow: 'hidden',
+            maxWidth: '100%',
+            position: 'relative',
+            touchAction: 'none',
+            cursor: busy ? 'wait' : 'crosshair',
+            userSelect: 'none',
+          }}
+          onPointerDown={(e) => {
+            if (!w || !h || busy || e.button !== 0 || !e.isPrimary) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            anchor.current = point(e);
+          }}
+          onPointerMove={(e) => {
+            if (anchor.current && e.isPrimary) setDrag(rectangle(anchor.current, point(e)));
+          }}
+          onPointerCancel={clear}
+          onLostPointerCapture={clear}
+          onPointerUp={(e) => {
+            if (!anchor.current || !e.isPrimary) return;
+            const rect = rectangle(anchor.current, point(e));
+            clear();
+            if (!busy && rect[2] > 0 && rect[3] > 0) change({ region: rect.join(',') });
+          }}
+        >
+          <img
+            src={url}
+            alt="待识别的截图"
+            draggable={false}
+            className="ocr-image"
+            onError={() => setPreview({ url, file, error: true })}
+            onLoad={(e) =>
+              setPreview({
+                url,
+                file,
+                width: e.currentTarget.naturalWidth,
+                height: e.currentTarget.naturalHeight,
+              })
+            }
           />
-        ) : null}
+          {valid ? (
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                pointerEvents: 'none',
+                boxSizing: 'border-box',
+                border: '2px solid #148bff',
+                boxShadow: '0 0 0 100vmax #10182870',
+                left: (100 * x) / w + '%',
+                top: (100 * y) / h + '%',
+                width: (100 * width) / w + '%',
+                height: (100 * height) / h + '%',
+              }}
+            />
+          ) : null}
+          {mark && w && h && (
+            <div
+              className="ocr-highlight"
+              style={{
+                left: (100 * mark.x) / w + '%',
+                top: (100 * mark.y) / h + '%',
+                width: (100 * mark.w) / w + '%',
+                height: (100 * mark.h) / h + '%',
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

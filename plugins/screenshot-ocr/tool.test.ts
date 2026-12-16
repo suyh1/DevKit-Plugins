@@ -1,3 +1,4 @@
+import { originalBox, validateFile, validateSize } from './image';
 import { expect, it } from 'vitest';
 import { crop, fit, preparePixels } from './tool';
 it('limits the recognition rectangle and does not silently clip invalid coordinates', () => {
@@ -18,4 +19,22 @@ it('reduces large selections, distinguishes blanks and inverts only for dark bac
   expect(pixels[0]).toBe(255);
   expect(preparePixels(pixels, 'auto').inverted).toBe(false);
   expect(preparePixels(new Uint8ClampedArray(32), 'auto').blank).toBe(true);
+});
+
+it('validates drop and clipboard images and maps uncertain words to the original crop', () => {
+  for (const [size, type] of [
+    [0, 'image/png'],
+    [10_000_001, 'image/jpeg'],
+    [1, 'text/plain'],
+  ]) {
+    expect(() => validateFile({ size, type } as File)).toThrow();
+  }
+  expect(() => validateSize({ width: 4000, height: 4001 })).toThrow();
+  expect(
+    originalBox(
+      { x: 15, y: 10, w: 80, h: 20 },
+      { x: 20, y: 40, w: 2000, h: 1000 },
+      { x: 20, y: 40, w: 4000, h: 2000 },
+    ),
+  ).toEqual({ x: 50, y: 60, w: 160, h: 40 });
 });

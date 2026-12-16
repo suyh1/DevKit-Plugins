@@ -60,7 +60,7 @@
 - **代码项目打包** · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)<br>
   预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 - **截图离线文字识别** · [screenshot-ocr-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/screenshot-ocr-1.0.0.devkit-plugin)<br>
-  粘贴或选择截图，框选文字，离线识别中英文与深色终端，定位低置信片段并校对后保存。
+  拖入、粘贴或选择图片，自动离线识别中英文。可框选局部，对照原图校对并复制或另存文字。
 - **SVG 图像优化** · [svg-optimizer-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/svg-optimizer-1.4.0.devkit-plugin)<br>
   清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。
 - **表格近似值归并** · [table-cluster-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/table-cluster-1.0.0.devkit-plugin)<br>

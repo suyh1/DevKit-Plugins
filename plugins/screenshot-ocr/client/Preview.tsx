@@ -1,86 +1,105 @@
 import { useEffect, useState } from 'devkit:react';
 import { copyText } from 'devkit:motion-primitives';
-export function Preview({ report: r, download }) {
-  const [text, set] = useState(r.text),
-    [box, mark] = useState(null),
-    [url, src] = useState(''),
-    [notice, notify] = useState('');
+import { Copy, Download } from 'devkit:icons';
+import { saveBlob } from 'devkit:files';
+import { originalBox } from '../image';
+
+export function Preview({ report, slot, busy, onNotice, mark, highlight }) {
+  const [text, set] = useState('');
+  const [notice, notify] = useState('');
   useEffect(() => {
-    const u = URL.createObjectURL(r.source);
-    src(u);
-    return () => URL.revokeObjectURL(u);
-  }, [r]);
+    set(report?.text || '');
+    notify('');
+    highlight(null);
+  }, [report]);
+
+  async function copy() {
+    try {
+      await copyText(text);
+      onNotice('已复制校对文字', 'success');
+    } catch {
+      onNotice('复制失败，请选中文字手动复制。', 'error');
+    }
+  }
+  async function save() {
+    try {
+      const message = await saveBlob(
+        new Blob([text], { type: 'text/plain;charset=utf-8' }),
+        'screenshot.txt',
+      );
+      notify(message);
+      onNotice(message, 'info');
+    } catch {
+      onNotice('另存失败，请重试。', 'error');
+    }
+  }
+  const words = report?.low || [];
   return (
     <>
-      <strong>对照校对</strong>
-      <small>仅复制或另存下方编辑区的文字。路径、数字与相似字符需要人工确认。另存时选择 TXT 保存位置。</small>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button
-          disabled={!text}
-          className="secondary-button"
-          onClick={async () => {
-            try {
-              await copyText(text);
-              notify('已复制');
-            } catch {
-              notify('复制失败，可另存文本。');
-            }
-          }}
-        >
-          复制校对文本
+      <div className="ocr-heading">
+        <strong>识别文字</strong>
+        <button className="secondary-button" disabled={!text || busy} onClick={copy}>
+          <Copy size={15} />
+          复制
         </button>
         <button
-          disabled={!text}
-          className="secondary-button"
-          onClick={() => void download(new Blob([text], { type: 'text/plain' }), 'screenshot.txt')}
+          className="ocr-link"
+          disabled={!text || busy}
+          onClick={save}
+          title="选择保存位置，另存为 screenshot.txt"
         >
-          另存 screenshot.txt
-        </button>{' '}
-        {notice}
+          <Download size={15} />
+          另存 TXT
+        </button>
       </div>
-      <div
-        style={{
-          display: 'grid',
-          gap: 8,
-          gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))',
-        }}
-      >
-        <div style={{ position: 'relative', alignSelf: 'start' }}>
-          {url && <img src={url} style={{ display: 'block', width: '100%' }} alt="识别区域" />}
-          {box && (
-            <div
-              style={{
-                position: 'absolute',
-                boxSizing: 'border-box',
-                pointerEvents: 'none',
-                border: '2px solid #df7612',
-                background: '#fad92f55',
-                left: (100 * box.x) / r.region.w + '%',
-                top: (100 * box.y) / r.region.h + '%',
-                width: (100 * box.w) / r.region.w + '%',
-                height: (100 * box.h) / r.region.h + '%',
-              }}
-            />
-          )}
+      {busy ? (
+        <div className="skeleton-lines ocr-loading" aria-hidden="true">
+          <span />
+          <span />
+          <span />
         </div>
+      ) : (
         <textarea
+          className="ocr-editor"
           aria-label="校对文字"
-          style={{ maxWidth: '100%', minHeight: 150 }}
+          readOnly={!report}
+          spellCheck={false}
+          placeholder={report ? '没有识别到文字，可以在这里补录' : '识别后可在这里校对文字'}
           value={text}
-          onChange={(e) => set(e.target.value)}
+          onChange={(e) => {
+            slot.dirty = e.target.value !== report.text;
+            set(e.target.value);
+            notify('');
+          }}
         />
-      </div>
-      {r.low.length > 0 && (
-        <details>
-          <summary>置信度低于 80，点击定位原图</summary>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', overflow: 'auto', maxHeight: 200 }}>
-            {r.low.map((b, i) => (
-              <button key={i} className="secondary-button" aria-pressed={box === b} onClick={() => mark(b)}>
-                {b.label} · {b.confidence}%
+      )}
+      {!!words.length && !busy && (
+        <details className="ocr-low">
+          <summary>待核对 {words.length} 处，点击词语定位原图</summary>
+          <div>
+            {words.map((word, i) => (
+              <button
+                key={i}
+                className="secondary-button"
+                aria-pressed={mark?.word === word}
+                onClick={() =>
+                  highlight(
+                    mark?.word === word
+                      ? null
+                      : { word, ...originalBox(word, report.region, report.original) },
+                  )
+                }
+              >
+                {word.label} · {word.confidence}%
               </button>
             ))}
           </div>
         </details>
+      )}
+      {notice && (
+        <div className="ocr-foot" role="status">
+          {notice}
+        </div>
       )}
     </>
   );

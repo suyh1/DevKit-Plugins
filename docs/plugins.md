@@ -164,7 +164,7 @@ Preview files in approved folders, apply exclusions and package projects togethe
 
 #### Offline Screenshot OCR · v1.0.0
 
-Paste or select an image, crop it visually, and recognize English or Simplified Chinese offline. Check uncertain words against the original and save corrected text.
+Drop, paste or select an image for automatic offline OCR in English and Simplified Chinese. Select a region, review the text alongside the original, then copy or save it.
 
 - **Open** Offline Screenshot OCR
 - **Input** Local text or file

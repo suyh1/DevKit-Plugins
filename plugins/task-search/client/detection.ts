@@ -37,7 +37,7 @@ const intents: Partial<Record<ToolId, string[]>> = {
   'rename-preview': ['批量改名预览', '批量改名预演'],
   'xsd-check': ['用 xsd 校验 xml', '校验 xml 结构', 'xml schema 校验', '验证 xsd'],
   'file-join': ['联接 csv 和 parquet', '查询 parquet 表格', 'csv 和 parquet 关联汇总', '联接两个 csv'],
-  'screenshot-ocr': ['离线识别截图文字', '图片文字识别', '截图转文字', '提取截图文字'],
+  'screenshot-ocr': ['离线识别截图文字', '图片文字识别', '截图转文字', '提取截图文字', '粘贴截图识别文字', '拖入图片提取文字', '剪贴板图片转文字'],
   password: ['生成密码', '随机密码'], hash: ['计算哈希', '计算摘要'], uuid: ['生成 uuid', '生成uuid'],
   'css-flex': ['弹性布局'], hmac: ['计算 hmac'],
   'css-motion-shadow': ['动效曲线', '贝塞尔曲线', '阴影生成', 'box-shadow'],

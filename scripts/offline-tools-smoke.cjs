@@ -217,18 +217,112 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
           ctx.fillRect(0, 0, c.width, c.height);
           return c.toDataURL().split(',')[1];
         }).toString() + ')()');
+        const capture = async name => {
+          if (process.env.DEVKIT_OCR_PREVIEW) {
+            await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(resolve,900))))');
+            await window.webContents.capturePage();
+            await fs.writeFile(path.join(process.env.DEVKIT_OCR_PREVIEW, name+'.png'), (await window.webContents.capturePage()).toPNG());
+          }
+        };
+        const transfer = (kind,name,type='image/png') => js('(' + ((panel,kind,name,type,base64)=>{
+          const data = new DataTransfer();
+          data.items.add(new File([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],name,{type}));
+          if(kind==='drop') return panel.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:data}));
+          return document.body.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
+        }).toString()+')('+all('.ocr-workbench')+'[0],'+[kind,name,type,base64].map(v=>JSON.stringify(v)).join(',')+')');
+        const theme = await js('document.documentElement.dataset.theme');
+        await js('document.documentElement.dataset.theme="light"');
+        await capture('sample');
+        await js(all('[aria-label=移除图片]')+'[0].click()');
+        await has('拖入图片');
+        await capture('empty');
+        assert.equal(await transfer('paste','剪贴板.png'),false);
+        await has('剪贴板.png');
+        await waitFor(status('success'));
+        await has('未识别到文字');
+        assert.equal(await transfer('drop','无效.txt','text/plain'),false);
+        await has('10 MB');
+        await has('剪贴板.png');
+        const longName = '很长的截图文件名'.repeat(20)+'.png';
+        assert.equal(await transfer('drop',longName),false);
+        await has(longName);
+        await waitFor(status('success'));
+        const size=window.getSize(),minimum=window.getMinimumSize();
+        window.setMinimumSize(350,600);
+        for(const width of [390,820,1360]){
+          window.setContentSize(width,844);
+          await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,80))))');
+          assert.ok(await js(all('.ocr-workbench,.ocr-panes,.ocr-heading,.ocr-bar,.ocr-source,.ocr-result')+'.every(n=>n.clientWidth>0&&n.scrollWidth<=n.clientWidth+1)'), 'OCR layout '+width);
+          if(width===390) {
+            await js('document.querySelector(".sidebar-backdrop")?.click()');
+            await capture('narrow');
+          }
+        }
+        window.setMinimumSize(...minimum);
+        window.setSize(...size);
+        const screenshot = await js('(' + (() => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 850;
+          canvas.height = 426;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0,0,850,426);
+          ctx.fillStyle = '#1c365d';
+          ctx.font = 'bold 44px Arial';
+          ctx.fillText('Order confirmation',48,90);
+          ctx.fillStyle = '#283548';
+          ctx.font = '34px Arial';
+          ctx.fillText('Order number     126840',48,180);
+          ctx.fillText('Delivery date      2026-12-18',48,246);
+          ctx.fillText('Quantity              24',48,312);
+          ctx.fillText('Total                    USD 120.00',48,378);
+          return canvas.toDataURL().split(',')[1];
+        }).toString()+')()');
+        await choose(0, [['订单确认.png', Buffer.from(screenshot,'base64'), 'image/png']]);
+        await has('订单确认.png');
+        await waitFor(status('success'));
+        await waitFor(all('.ocr-editor')+'[0].value.includes("126840")');
+        await capture('review');
+        if (await js(all('.ocr-low summary') + '.length')) {
+          await js(all('.ocr-low summary')+'[0].click()');
+          await js(all('.ocr-low button')+'[0].click()');
+          await waitFor('!!'+all('.ocr-highlight')+'[0]');
+          await js(all('.ocr-low button')+'.at(-1).click()');
+        }
+        const rect = await js(all('.ocr-image')+'[0].getBoundingClientRect().toJSON()');
+        const pointer = (type, fraction) => window.webContents.sendInputEvent({
+          type, button:'left', clickCount:1, x:Math.round(rect.x+rect.width*fraction), y:Math.round(rect.y+rect.height*fraction),
+        });
+        pointer('mouseDown',0.05);
+        pointer('mouseMove',0.85);
+        pointer('mouseUp',0.85);
+        await has('恢复整张');
+        await has('识别选区');
+        await click('恢复整张');
+        await js('document.documentElement.dataset.theme='+JSON.stringify(theme));
         await choose(0, [['空白.png', Buffer.from(base64, 'base64'), 'image/png']]);
         await has('空白.png');
         await has('330 × 96');
-        await setField('input:not([type=file])',0,'5,5,250,80');
+        await waitFor(status('success'));
+        await js(all('button[aria-expanded=false]')+'.find(b=>b.textContent.includes("高级设置")).click()');
+        await waitFor('!!'+all('.ocr-advanced input')+'[0]');
+        await setField('.ocr-advanced input',0,'5,5,250,80');
         await has('选区 250 × 80');
         await click('恢复整张');
         await has('拖动框选');
         await run();
         await has('未识别到文字');
-        assert.equal(await js(button('另存 screenshot.txt') + '.disabled'), true);
+        assert.equal(await js(button('另存 TXT') + '.disabled'), true);
         await setField('textarea[aria-label=校对文字]', 0, '订单 001');
-        assert.equal((await binary('screenshot.txt')).toString('utf8'), '订单 001');
+        await transfer('paste','替换.png');
+        await has('保留校对');
+        await click('保留校对');
+        await js(`Object.defineProperty(navigator, 'clipboard', {configurable:true,value:{writeText:async text=>{window.ocrCopied=text}}})`);
+        try {
+          await click('复制');
+          await waitFor('window.ocrCopied==="订单 001"');
+        } finally { await js('delete navigator.clipboard; delete window.ocrCopied'); }
+        assert.equal((await save('另存 TXT','screenshot.txt')).toString('utf8'), '订单 001');
         break;
       }
       case 'trace-view': {
