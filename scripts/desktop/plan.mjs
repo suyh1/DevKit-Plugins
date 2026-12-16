@@ -23,11 +23,21 @@ export async function prepare(environment, packages, supportedPlugin) {
   }
   const workspaceScopes = ['workspace-plugins','dev-docs','logs','git','archive','workspace-pages','shared-flows','collaboration','sessions','vnc','inventory','design','sharing-settings','workbench','navigation','search','features'];
   environment.DEVKIT_TEST_WORKSPACE_PLUGINS_ONLY = process.argv.includes('--workspace-plugins-only') ? '1' : '';
+  if (environment.DEVKIT_TEST_WORKSPACE_PLUGINS_ONLY) {
+    const { testPackage } = await packages();
+    await testPackage('task-search');
+    environment.DEVKIT_TEST_TOOL_PACKAGES = JSON.stringify(['task-search']);
+  }
   if (full || workspaceScopes.some(scope => process.argv.includes('--' + scope + '-only'))) {
     const { testPackage } = await packages();
     const {catalog}=await packages();
     const ids = catalog.filter(p => (p.apiVersion === 4 || p.contributes.workspaces?.length && p.kind === 'tool' ||
       environment.DEVKIT_TEST_SESSIONS_ONLY === '1' && (p.contributes.protocols?.length || p.featureViews?.length)) && supportedPlugin(p)).map(p => p.id);
+    // The full run installs search during search-smoke. Focused design checks
+    // need the same provider before pasting content on the home screen.
+    if (process.argv.includes('--workbench-only') || process.argv.includes('--design-only')) {
+      if (!ids.includes('task-search')) ids.push('task-search');
+    }
     for (let start=0; start<ids.length; start+=5) await Promise.all(ids.slice(start,start+5).map(id => testPackage(id)));
     environment.DEVKIT_TEST_WORKSPACE_PACKAGES = JSON.stringify(ids);
   }
