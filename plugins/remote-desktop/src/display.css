@@ -31,6 +31,23 @@
 .lan-dock-tools .lan-gateway-tools { display: grid; gap: 0; padding: 0; justify-content: stretch; }
 .lan-rdp-active .lan-gateway-tools { position: static; }
 .lan-inline-tools .lan-gateway-tools { justify-content: flex-start; }
+/* Give the screen the space left after the connection and clipboard controls.
+   A fixed viewport height can leave the second toolbar behind the dialog
+   header after a narrow window is restored. Keep a scrollable minimum on
+   short screens, and leave the separate full-screen dock alone. */
+.lan-rdp-active :is(.pc-modal-slot, .pc-modal-body):has(> .lan-rdp-view:not([hidden], :fullscreen, .lan-rdp-maximized)),
+.lan-rdp-active .lan-rdp-view:not([hidden], :fullscreen, .lan-rdp-maximized) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lan-rdp-active .lan-rdp-view > .lan-session-dock[data-floating=false] { flex: none; }
+.lan-rdp-active .lan-rdp-view:not(:fullscreen, .lan-rdp-maximized) > .lan-rdp-viewport { flex: 1 1 auto; }
+@media (max-width: 560px), (max-height: 560px) {
+  /* On short screens the controls can take several rows. They must scroll
+     together so the first row cannot cover buttons on the next one. */
+  .lan-rdp-active .lan-session-dock[data-floating=false] .lan-rdp-toolbar { position: static; }
+}
 .lan-gateway-name { overflow-wrap: anywhere; }
 .lan-rdp-viewport[data-original=true] {
   overflow: auto;

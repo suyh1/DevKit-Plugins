@@ -85,6 +85,12 @@ exports.checkSession = async ({ window, fixture, js, wait, button, fill, selecto
       window.setSize(520, 700);
       await wait('window.innerWidth <= 520');
       await wait('Array.from(document.querySelectorAll(".lan-rdp-toolbar button")).every(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; })');
+      // Scrolling to the bottom of a short dialog used to leave a stale
+      // scroll offset behind the header when the window grew again.
+      await js(`(() => {
+        const body = document.querySelector('.lan-rdp-view').closest('.pc-modal-body, .pc-modal-slot');
+        body.scrollTop = body.scrollHeight;
+      })()`);
     } finally { window.setSize(...dimensions); }
     // Native resize returns before the renderer reflows the clipboard. Only send
     // pointer input after both the viewport and the hit target have settled.
@@ -103,6 +109,20 @@ exports.checkSession = async ({ window, fixture, js, wait, button, fill, selecto
     await fill('.lan-session-clipboard textarea:not([readonly])', '本地文本');
     await button('发送到远端', '.lan-session-clipboard button');
     await wait('document.querySelector(".lan-session-clipboard [role=status]").textContent.includes("已发送")');
+    const toolbar = await js(`(() => {
+      const screen = document.querySelector('.lan-rdp-viewport');
+      const body = screen.closest('.pc-modal-body, .pc-modal-slot');
+      const rect = body.getBoundingClientRect();
+      const blocked = [...document.querySelectorAll('.lan-rdp-toolbar button')].filter(button => {
+        const box = button.getBoundingClientRect();
+        return box.height && (box.top < rect.top || box.bottom > rect.bottom ||
+          !button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)));
+      });
+      return { viewport: [innerWidth, innerHeight], scroll: body.scrollTop,
+        height: screen.clientHeight, blocked: blocked.map(button => button.textContent) };
+    })()`);
+    assert.ok(toolbar.height >= 180, JSON.stringify(toolbar));
+    assert.deepEqual(toolbar.blocked, [], JSON.stringify(toolbar));
     await button('原始比例', '.lan-rdp-toolbar button');
     await wait('document.querySelector(".lan-rdp-viewport").dataset.original === "true"');
     await button('适配窗口', '.lan-rdp-toolbar button');
