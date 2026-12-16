@@ -122,7 +122,8 @@ module.exports = async function archiveRules(window, installation, wait) {
       assert.equal(await js("document.querySelector('.ar-project-path').textContent"), project);
       await wait("document.querySelector('.ar-directory-list').innerText.includes('.config')");
       assert.ok(await js("!document.querySelector('.ar-directory-list').innerText.includes('first-child')"));
-      if (width === 390) await click('归档与排除');
+      await click('2 · 归档与排除');
+      await wait("document.querySelector('.ar-side select')?.checkVisibility() && !document.querySelector('.ar-projects').checkVisibility()");
       const format = await js(`(() => {
         const select = document.querySelector('.ar-side select');
         select.value = select.value === 'zip' ? 'tar.gz' : 'zip';
@@ -164,10 +165,16 @@ module.exports = async function archiveRules(window, installation, wait) {
       await click('切换规则');
       await js("document.querySelector('.ar-preset button').click()");
       await wait(`document.querySelector('.ar-project-path').textContent === ${JSON.stringify(project)}`);
-      await click('预览');
+      const beforePreview = (await getState()).jobs.length;
+      await click('3 · 预览');
       await wait("document.querySelector('.ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
       assert.ok(await js("!document.querySelector('.ar-file-list').innerText.includes('outside-project')"));
+      assert.ok(await js(`document.querySelector('dialog[open] .ar-confirm')?.innerText.includes(${JSON.stringify(output)})`));
       await click('关闭');
+      await wait("!document.querySelector('.project-archive dialog[open]')");
+      assert.equal((await getState()).jobs.length, beforePreview, 'Cancelling preview cannot start an archive job');
+      await click('3 · 预览');
+      await wait("document.querySelector('dialog[open] .ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
       await click('执行规则');
       await wait("!!document.querySelector('.ar-results .ar-product button')");
       assert.ok(await js("document.querySelector('.ar-projects').checkVisibility() && !document.querySelector('dialog[open]')"));
@@ -208,7 +215,9 @@ module.exports = async function archiveRules(window, installation, wait) {
       },
     }));
     const dirs = Array.from({ length: 5000 }, (_, i) => '目录 ' + i);
-    window.webContents.ipc.handle('devkit:ops', (_event, _module, action) => {
+    window.webContents.ipc.handle('devkit:ops', (_event, module, action) => {
+      if (module === 'project-todos' && action === 'get') return { data: { documents: [] } };
+      assert.equal(module, 'project-archive');
       if (action === 'browse') return { data: dirs };
       assert.equal(action, 'get');
       return { data: { roots, presets, jobs: [], hosts: [] } };
