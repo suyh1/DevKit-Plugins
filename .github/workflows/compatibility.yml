@@ -17,7 +17,9 @@ jobs:
       matrix:
         os: [windows-2025, ubuntu-24.04, ubuntu-24.04-arm, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    # The full Windows matrix includes native Git recovery and every desktop
+    # plugin in one job. Keep individual process and interaction timeouts intact.
+    timeout-minutes: ${{ matrix.os == 'windows-2025' && 40 || 25 }}
     steps:
       - uses: actions/checkout@v4
         with:

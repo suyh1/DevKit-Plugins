@@ -96,6 +96,15 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     await wait(target + ' && !' + target + '.disabled');
     await js(target + '.click()');
   }
+  const key = (keyCode, modifiers = []) => {
+    window.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
+    if (keyCode === 'Enter') window.webContents.sendInputEvent({ type: 'char', keyCode: '\r' });
+    window.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
+  };
+  const search = 'document.querySelector(".lan-search input")';
+  const fixture = 'document.querySelector(".lan-connection-select[aria-current=true]")';
+  const fixtureFocused = fixture + '?.checkVisibility() && document.activeElement===' + fixture
+    + ' && ' + fixture + '.querySelector("strong").textContent==="VNC fixture"';
   const waitConnected = async () => {
     await wait('document.querySelector(".lan-vnc-session [role=status]")?.textContent === "VNC 已连接"');
     await wait('document.querySelector(".lan-vnc-screen canvas")?.getContext("2d").getImageData(0,0,1,1).data[0] === 220');
@@ -241,13 +250,39 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
         pressClipboardKey(window, 'C');
         for (let i = 0; i < 100 && !delayedCopyReply; i++) await new Promise(resolve => setTimeout(resolve, 20));
         assert.ok(delayedCopyReply, 'VNC peer should receive Ctrl+C before focus leaves the session');
-        await js('document.querySelector(".lan-search input").focus()');
-        assert.ok(await js('document.activeElement === document.querySelector(".lan-search input")'));
+        // The directory is hidden in a dedicated session. Move focus off the
+        // canvas without hiding it: hidden sessions must ignore clipboard data.
+        const back = button('.lan-session-controls', '返回主机列表');
+        await wait(back + '?.checkVisibility() && !' + back + '.disabled');
+        await js(back + '.focus()');
+        assert.ok(await js('document.activeElement===' + back + ' && document.querySelector(".lan-vnc-screen canvas").checkVisibility()'));
         assert.equal(await clipboard.readText(), 'before-remote-copy');
         socket.write(delayedCopyReply);
         for (let i = 0; i < 80 && await clipboard.readText() !== selection; i++) await new Promise(resolve => setTimeout(resolve, 25));
         assert.ok(await clipboard.readText() === selection, 'in-flight VNC Ctrl+C should still reach OS clipboard after focus moves');
       } finally { holdCopyReply = false; delayedCopyReply = undefined; }
+      // Actual keyboard route through the directory. Going back must not
+      // reconnect, lose the selected host or reset the user's filter.
+      key('Enter');
+      await wait(fixtureFocused);
+      key('Tab', ['shift']);
+      await wait('document.activeElement===' + search + ' && ' + search + '.checkVisibility()');
+      assert.ok(await js('document.activeElement === document.querySelector(".lan-search input")'));
+      await window.webContents.insertText('VNC fixture');
+      await wait(search + '.value==="VNC fixture" && document.querySelectorAll(".lan-connection-select").length===1');
+      key('Tab');
+      await wait(fixtureFocused);
+      key('Tab', ['shift']);
+      await wait('document.activeElement===' + search);
+      key('Tab', ['shift']);
+      await wait('document.activeElement.matches(".lan-resume") && document.activeElement.checkVisibility()');
+      key('Enter');
+      await wait('document.activeElement.matches(".lan-terminal-tabs [role=tab][aria-selected=true]") && document.activeElement.textContent.includes("VNC fixture")');
+      await wait('document.querySelector(".lan-vnc-screen canvas")?.checkVisibility()');
+      // This is the same live session. The status can still contain the
+      // oversized-clipboard warning tested above, so verify its frame and controls.
+      await wait('document.querySelector(".lan-vnc-screen canvas").getContext("2d").getImageData(0,0,1,1).data[0] === 220');
+      await wait(button('.lan-vnc-session', '发送 Ctrl+Alt+Del') + '?.disabled === false');
       assert.equal(connections, 1);
       // Verify text-only server CAPS receives text-only client CAPS (no DIB bit).
       supportsDib = true;
@@ -305,10 +340,12 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     await js('document.querySelector(".lan-terminal-tabs .icon-button").click()');
     try { await wait('document.activeElement.matches(".lan-connection-select")'); }
     catch (error) { throw new Error(error.message + ': ' + await js('JSON.stringify({ focused: document.activeElement.outerHTML.slice(0, 240), rows: document.querySelectorAll(".lan-connection-select").length, tabs: document.querySelectorAll(".lan-terminal-tabs [role=tab]").length })')); }
-    await js('[...document.querySelectorAll(".lan-connection-select")].find(el => el.querySelector("strong").textContent === "VNC fixture").focus()');
-    window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Enter' });
-    window.webContents.sendInputEvent({ type: 'char', keyCode: '\r' });
-    window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Enter' });
+    assert.ok(await js(fixtureFocused));
+    assert.equal(await js(search + '.value'), 'VNC fixture');
+    // Leave the directory unfiltered for the subsequent Telnet/FTP profiles.
+    await js('(() => {const el=' + search + ';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,"");el.dispatchEvent(new Event("input",{bubbles:true}));})()');
+    await wait(search + '.value==="" && ' + fixtureFocused);
+    key('Enter');
     await waitConnected();
     assert.equal(connections, 3);
     rejectPassword = true;

@@ -213,7 +213,7 @@ module.exports = async function workspacePages(window, output) {
           const metrics = await js(`(() => {
             const list = document.querySelector('${active} ${selector}');
             return { height: list.clientHeight, count: list.children.length, overflow: list.scrollHeight > list.clientHeight,
-              bottom: list.getBoundingClientRect().bottom };
+              viewport: innerHeight, bottom: list.getBoundingClientRect().bottom };
           })()`);
           const todo = name === '待办清单';
           assert.equal(metrics.count, todo ? count : Math.min(count, 40));
@@ -242,7 +242,25 @@ module.exports = async function workspacePages(window, output) {
             }
           } else {
             assert.equal(metrics.overflow, count > 2, name + ' ' + width + ' ' + JSON.stringify(metrics));
-            if (count > 2 && width > 390) assert.ok(metrics.bottom > 760, name + ' uses available desktop height');
+            if (count > 2 && width > 390) {
+              // macOS can constrain the requested 844px window to the available display.
+              // Preserve the original 84px footer budget against the actual viewport.
+              const gap = metrics.viewport - metrics.bottom;
+              assert.ok(gap >= -1 && gap < 84, name + ' uses available desktop height ' + JSON.stringify(metrics));
+            }
+            if (count > 2) {
+              const reached = await js(`(() => {
+                const list = document.querySelector('${active} ${selector}');
+                const button = list.lastElementChild.querySelector('button');
+                button.focus({ preventScroll: true });
+                button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                const row = button.getBoundingClientRect(), box = list.getBoundingClientRect();
+                const target = document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2);
+                return document.activeElement === button && button.contains(target) &&
+                  row.top >= Math.max(0, box.top) - 1 && row.bottom <= Math.min(innerHeight, box.bottom) + 1;
+              })()`);
+              assert.ok(reached, name + ' last visible row is fully reachable at ' + width);
+            }
           }
         }
       }
