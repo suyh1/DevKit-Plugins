@@ -759,3 +759,127 @@ serviceTest(
     await assert.rejects(save(saved.token), { status: 409 });
   },
 );
+
+serviceTest('local apply refreshes an included source and an empty cherry-pick without replay', async (t) => {
+  const { git, write, commit, call, change, dir, id } = await reviewFixture(t);
+  git('config', '--local', 'core.hooksPath', '.git/fixture-hooks');
+  await write('base', 'initial\n');
+  const included = commit('initial');
+  git('switch', '-c', 'topic');
+  await write('same', 'equivalent\n');
+  const source = commit('topic changes');
+  git('switch', 'main');
+  await write('same', 'equivalent\n');
+  const head = commit('independent implementation');
+  const before = await call('state');
+  const again = { kind: 'cherry-pick', source: included };
+  await assert.rejects(call('apply-commit-plan', again), { status: 409, message: /已包含/ });
+  await assert.rejects(change('apply-commit', again), { status: 409, message: /已包含/ });
+  assert.deepEqual(await call('state'), before);
+
+  const pick = { kind: 'cherry-pick', source };
+  const { token } = await call('apply-commit-plan', pick);
+  const result = await change('apply-commit', { ...pick, token });
+  assert.match(result.notice, /尚未完成/);
+  const reopened = await createGitWorkspace(dir);
+  const pending = await reopened.request('state', { id });
+  assert.equal(pending.head, head);
+  assert.equal(pending.operation.kind, 'cherry-pick');
+  assert.equal(pending.operation.source, source);
+  assert.deepEqual(pending.files, []);
+  assert.notEqual(pending.revision, before.revision);
+  await assert.rejects(change('apply-commit', { ...pick, token }), { status: 409 });
+  await reopened.request('apply-abort', { id, revision: pending.revision });
+  assert.deepEqual(await call('state'), before);
+  assert.equal(git('status', '--porcelain'), '');
+});
+
+serviceTest('local apply refreshes the index after a real commit hook rejects a pick or revert', async (t) => {
+  const { git, write, commit, call, change, root, dir, id } = await reviewFixture(t);
+  const hooks = path.join(root, '.git', 'fixture-hooks');
+  await mkdir(hooks);
+  git('config', '--local', 'core.hooksPath', '.git/fixture-hooks');
+  await write('base', 'initial\n');
+  commit('initial');
+  git('switch', '-c', 'topic');
+  await write('added', 'addition\n');
+  const source = commit('topic changes');
+  git('switch', 'main');
+  const hook = path.join(hooks, 'prepare-commit-msg');
+  const marker = path.join(root, '.git', 'fixture-hook-ran');
+  const reject = async (kind, source, expected) => {
+    const before = await call('state');
+    const { token } = await call('apply-commit-plan', { kind, source });
+    await writeFile(hook, '#!/bin/sh\necho rejected > .git/fixture-hook-ran\nexit 1\n', { mode: 0o755 });
+    const outcome = await change('apply-commit', { kind, source, token }).catch(error => ({ error }));
+    assert.equal((await readFile(marker, 'utf8')).trim(), 'rejected');
+    await rm(hook);
+    await rm(marker);
+    const reopened = await createGitWorkspace(dir);
+    const pending = await reopened.request('state', { id });
+    assert.equal(pending.head, before.head);
+    assert.notEqual(pending.revision, before.revision);
+    assert.deepEqual(pending.files.map(f => [f.path, f.index, f.work]), [['added', expected, '.']]);
+    await assert.rejects(call('apply-commit-plan', { kind, source }), { status: 409 });
+    // Git versions can leave staged changes without a sequencer marker,
+    // especially for revert. Trust the real repository, never invent a task.
+    const ref = kind === 'revert' ? 'REVERT_HEAD' : 'CHERRY_PICK_HEAD';
+    const markerId = await readFile(path.join(root, '.git', ref), 'utf8').catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+      return '';
+    });
+    if (markerId) {
+      assert.equal(markerId.trim(), source);
+      assert.equal(pending.operation.kind, kind);
+      assert.equal(pending.operation.source, source);
+      assert.match(outcome.notice, /尚未完成/);
+      await reopened.request('apply-continue', { id, revision: pending.revision, index: pending.operation.index });
+    } else {
+      assert.equal(outcome.error?.status, 400);
+      assert.equal(pending.operation, null);
+      await assert.rejects(change('apply-abort', {}), { status: 409 });
+      assert.deepEqual(await call('state'), pending);
+      git('commit', '-m', 'explicitly reviewed staged changes');
+    }
+    assert.equal(git('rev-parse', 'HEAD^'), before.head);
+    const after = await call('state');
+    assert.equal(after.operation, null);
+    assert.deepEqual(after.files, []);
+    return after.head;
+  };
+  const picked = await reject('cherry-pick', source, 'A');
+  assert.equal(git('show', 'HEAD:added'), 'addition');
+  await reject('revert', picked, 'D');
+  assert.equal(git('diff', 'HEAD~2', 'HEAD'), '');
+});
+
+serviceTest('lost reply after a completed local apply is recovered by refreshing instead of retrying', async (t) => {
+  const { git, write, commit, call, dir, id } = await reviewFixture(t);
+  git('config', '--local', 'core.hooksPath', '.git/fixture-hooks');
+  await write('base', 'initial\n');
+  commit('initial');
+  git('switch', '-c', 'topic');
+  await write('new', 'once\n');
+  const source = commit('topic change');
+  git('switch', 'main');
+  const before = await call('state');
+  const pick = { kind: 'cherry-pick', source };
+  const { token } = await call('apply-commit-plan', pick);
+  const request = { ...pick, revision: before.revision, token };
+  const disconnected = Object.assign(new Error('test connection lost'), { code: 'ECONNRESET' });
+  // Drop the response at the final request check, after Git updates HEAD.
+  await assert.rejects(call('apply-commit', request, {
+    authorize() {
+      if (git('rev-parse', 'HEAD') !== before.head) throw disconnected;
+    },
+  }), error => error === disconnected);
+  const reopened = await createGitWorkspace(dir);
+  const refreshed = await reopened.request('state', { id });
+  assert.equal(refreshed.head, git('rev-parse', 'HEAD'));
+  assert.equal(git('rev-parse', 'HEAD^'), before.head);
+  assert.equal(git('show', 'HEAD:new'), 'once');
+  assert.equal(refreshed.operation, null);
+  assert.deepEqual(refreshed.files, []);
+  await assert.rejects(reopened.request('apply-commit', { id, ...request }), { status: 409 });
+  assert.deepEqual(await reopened.request('state', { id }), refreshed);
+});

@@ -42,19 +42,38 @@ module.exports = async function gitSmoke(window, output, installation) {
       'Git UI condition failed: ' + expression + '\n' + (await execute('document.body.innerText')).slice(-1500),
     );
   };
-  const click = async (execute, selector) => {
-    const element = 'document.querySelector(' + JSON.stringify(selector) + ')';
-    await wait(execute, element + ' && !' + element + '.disabled');
-    await execute(element + '.click()');
-  };
-  const chooseText = async (execute, label) => {
-    const target =
-      '[...document.querySelectorAll(".git-workspace button")].find(b => b.textContent.trim() === ' +
-      JSON.stringify(label) +
-      ')';
-    await wait(execute, target);
-    await execute(target + '.click()');
-  };
+  // Select and activate in the same frame. A hidden list can remain mounted behind a narrow-screen detail.
+  const click = (execute, selector, label, path) => wait(execute, `(() => {
+    const modal = document.querySelector('dialog:modal');
+    const target = [...document.querySelectorAll(${JSON.stringify(selector)})].find(node =>
+      !node.matches(':disabled') && node.checkVisibility({ visibilityProperty: true }) &&
+      (!modal || node.closest('dialog:modal')) &&
+      ${path == null ? 'true' : 'node.querySelector("span")?.textContent.endsWith(' + JSON.stringify('　' + path) + ')'} &&
+      ${label == null ? 'true' : 'node.textContent.trim() === ' + JSON.stringify(label)});
+    if (!target) return false;
+    target.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+    target.focus({preventScroll:true});
+    target.click();
+    return true;
+  })()`);
+  const chooseText = (execute, label) => click(execute, '.git-workspace button', label);
+  async function checkHead(execute, subject) {
+    await wait(execute, '!document.querySelector("dialog:modal")');
+    await click(execute, '.git-hero-main summary');
+    await wait(execute, `document.querySelector(".git-hero-main :popover-open .git-context p:last-of-type")?.innerText.includes(${JSON.stringify(subject)})`);
+    await click(execute, '.git-hero-main .floating-details-close');
+    await wait(execute, '!document.querySelector(".git-hero-main[open], .git-hero-main :popover-open")');
+    assert.equal(git('log', '-1', '--format=%s').toString().trim(), subject);
+  }
+  async function openCommit(execute, subject) {
+    await click(execute, '.git-commit-row:has(strong[title="' + subject + '"])');
+    await wait(execute, `document.querySelector(".git-selected-commit h4")?.innerText === ${JSON.stringify(subject)}`);
+  }
+  async function inspectReadme(execute, expected) {
+    await click(execute, '.git-history-detail .git-delta-row', undefined, 'README.md');
+    await wait(execute, `document.querySelector(".git-history-detail .git-diff")?.innerText.includes(${JSON.stringify(expected)})`);
+    await wait(execute, 'document.querySelector(".git-history-detail .git-diff")?.innerText.includes("README.md")');
+  }
   // Read computed styles in the same renderer used by desktop and shared browsers.
   async function checkAppearance(execute, contents, surface, shot) {
     const original = await execute('({...document.documentElement.dataset})');
@@ -80,7 +99,7 @@ module.exports = async function gitSmoke(window, output, installation) {
               textMatches: css.color === color('text'),
               accentMatches: getComputedStyle(page.querySelector('.git-heading svg')).color === color('accent'),
               titleSize: parseFloat(getComputedStyle(page.querySelector('h1')).fontSize),
-              branchSize: parseFloat(getComputedStyle(panel.querySelector('h2')).fontSize),
+              branchSize: parseFloat(getComputedStyle(panel.querySelector('summary b, :scope > h2')).fontSize),
               bodySize: parseFloat(getComputedStyle(page).fontSize),
             };
             probe.remove();
@@ -138,14 +157,20 @@ module.exports = async function gitSmoke(window, output, installation) {
     assert.equal(await top(desktop), beforeClone);
     await click(desktop, '.git-clone-dialog [aria-label="关闭克隆仓库"]');
     await chooseText(desktop, '选择工作目录');
+    await click(desktop, '.git-path[title="README.md"]');
     await wait(desktop, 'document.querySelector(".git-diff")?.textContent.includes("+Reviewed change")');
-    const text = await desktop('document.querySelector(".git-hero h2").textContent');
+    const text = await desktop('document.querySelector(".git-hero-main summary b").textContent');
     assert.equal(text, 'main');
     await checkTextarea(desktop);
     await checkAppearance(desktop, window.webContents, '.git-hero', 'git-workspace');
     await fs.writeFile(path.join(output, 'git-desktop.png'), (await window.webContents.capturePage()).toPNG());
+    await chooseText(desktop, '返回文件');
     await click(desktop, '.git-file-row [aria-label="暂存 README.md"]');
+    await wait(desktop, 'document.querySelector(\'.git-review-tools [aria-label="取消暂存 README.md"]\')');
+    await chooseText(desktop, '返回文件');
     await click(desktop, '.git-file-row [aria-label="取消暂存 README.md"]');
+    await wait(desktop, 'document.querySelector(\'.git-review-tools [aria-label="暂存 README.md"]\')');
+    await chooseText(desktop, '返回文件');
     await wait(desktop, `document.querySelector('.git-file-group[aria-label="未暂存"] .git-batch-action')?.textContent.includes("（3）")`);
     const beforeSmartCommit = git('rev-parse', 'HEAD').toString().trim();
     await click(desktop, '.git-file-group[aria-label="未暂存"] .git-batch-action');
@@ -164,13 +189,13 @@ module.exports = async function gitSmoke(window, output, installation) {
     assert.equal(git('rev-parse', 'HEAD').toString().trim(), beforeSmartCommit);
     await click(desktop, '.git-commit-dialog button[type="submit"]');
     await click(desktop, '.confirm-dialog[open] .confirm-discard');
-    await wait(desktop, 'document.querySelector(".git-hero-main p")?.textContent.includes("临时提交")');
+    await checkHead(desktop, '临时提交');
     await click(desktop, '.git-open-commit');
     await click(desktop, '.git-amend-choice input');
     await wait(desktop, 'document.querySelector("#git-message")?.value === "临时提交"');
     await setCommitMessage('补充说明');
     await click(desktop, '.git-commit-dialog button[type="submit"]');
-    await wait(desktop, 'document.querySelector(".git-hero-main p")?.textContent.includes("补充说明")');
+    await checkHead(desktop, '补充说明');
     await click(desktop, '.git-open-commit');
     await chooseText(desktop, '撤销上次提交…');
     await click(desktop, '.confirm-dialog[open] .confirm-discard');
@@ -205,9 +230,11 @@ module.exports = async function gitSmoke(window, output, installation) {
     await chooseText(desktop, '暂存所选（1）');
     await wait(desktop, 'document.querySelector(\'.git-file-row [aria-label="取消暂存 one.txt"]\')');
     assert.equal(git('diff', '--cached', '--name-only').toString().trim(), 'one.txt');
+    await chooseText(desktop, '返回文件');
     await click(desktop, '[aria-label="全选本页已暂存文件"]');
     await chooseText(desktop, '取消暂存所选（1）');
     await wait(desktop, 'document.querySelector(\'.git-file-row [aria-label="暂存 one.txt"]\')');
+    await chooseText(desktop, '返回文件');
     await filterFiles('');
     await click(desktop, '[aria-label="选择未暂存文件 README.md"]');
     await click(desktop, '[aria-label="选择未暂存文件 one.txt"]');
@@ -224,7 +251,6 @@ module.exports = async function gitSmoke(window, output, installation) {
     await click(desktop, '.git-open-commit');
     await wait(desktop, 'document.querySelector("#git-message")?.value === "网页审阅样本"');
     await click(desktop, '.git-submit-next');
-    await wait(desktop, 'document.querySelector(".git-hero-main p")?.textContent.includes("网页审阅样本")');
     await wait(desktop, 'document.querySelector(".git-push-preview ul")?.textContent.includes("网页审阅样本")');
     await desktop('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
     await checkAppearance(desktop, window.webContents, '.git-hero', 'git-push');
@@ -233,16 +259,18 @@ module.exports = async function gitSmoke(window, output, installation) {
     await click(desktop, '.git-push-preview .run-button');
     await wait(desktop, 'document.querySelector(".notice-stack")?.textContent.includes("origin/main")');
     assert.equal(git('rev-parse', '--abbrev-ref', '@{u}').toString().trim(), 'origin/main');
+    await checkHead(desktop, '网页审阅样本');
     await click(desktop, '.git-workspace button[aria-label="提交历史"]');
+    await openCommit(desktop, '网页审阅样本');
     await wait(desktop, 'document.querySelector(".git-selected-commit")?.textContent.includes("HEAD")');
     await wait(desktop, 'document.querySelector(".git-graph-scroll")?.textContent.includes("guide-v1")');
     await wait(desktop, 'document.querySelector(".git-selected-commit")?.textContent.includes("origin/main")');
-    await wait(desktop, 'document.querySelector(".git-history-detail .git-diff")?.textContent.includes("+Reviewed change")');
+    await inspectReadme(desktop, '+Reviewed change');
     await fs.writeFile(path.join(output, 'git-commit-graph.png'), (await window.webContents.capturePage()).toPNG());
     await chooseText(desktop, '设为比较起点');
-    await desktop('Array.from(document.querySelectorAll(".git-commit-row")).find(row => row.textContent.includes("补充使用指南")).click()');
-    await wait(desktop, 'document.querySelector(".git-inspector h3, .git-inspector strong")?.textContent.includes("版本差异")');
-    await wait(desktop, 'document.querySelector(".git-diff")?.textContent.includes("README.md")');
+    await openCommit(desktop, '补充使用指南');
+    await wait(desktop, 'document.querySelector(\'.git-inspector select[aria-label="比较范围"]\')?.value === "direct"');
+    await inspectReadme(desktop, '-Reviewed change');
     await click(desktop, '.git-workspace button[aria-label="工作区"]');
     await wait(desktop, 'document.querySelector(".git-open-commit")');
     const beforePublish = await actionTop();
@@ -287,11 +315,12 @@ module.exports = async function gitSmoke(window, output, installation) {
       '(()=>{const field=document.querySelector(".portal-login input[type=password]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,"git-smoke-only"); field.dispatchEvent(new Event("input",{bubbles:true}));})()',
     );
     await click(web, '.portal-login button[type=submit]');
-    await wait(web, 'document.querySelector(".git-hero h2")?.textContent === "main"');
+    await wait(web, 'document.querySelector(".git-hero-main summary b")?.textContent === "main"');
     assert.equal(await web('!!document.querySelector(".git-open-commit, .git-push")'), false);
-    await click(web, '.git-workspace button[aria-label="提交历史"]');
-    await wait(web, 'document.querySelector(".git-diff")?.textContent.includes("+Reviewed change")');
-    assert.equal(await web('document.querySelectorAll(".git-commit-row").length'), 4);
+    assert.equal(await web('!!document.querySelector(".git-view-bar .segmented-control")'), false);
+    await wait(web, 'document.querySelectorAll(".git-commit-row").length === 4');
+    await openCommit(web, '网页审阅样本');
+    await inspectReadme(web, '+Reviewed change');
     await checkAppearance(web, browser.webContents, '.git-hero', 'git-portal');
     assert.equal(await web('document.documentElement.scrollWidth <= window.innerWidth'), true);
     const [published] = await web(post('git/list', {}) + '.then(r=>r.json())');
@@ -351,6 +380,8 @@ module.exports = async function gitSmoke(window, output, installation) {
     await wait(web, 'document.querySelector(".git-open-commit")');
     await checkTextarea(web);
     await click(web, '.git-file-row [aria-label="暂存 review.txt"]');
+    await wait(web, 'document.querySelector(\'.git-review-tools [aria-label="取消暂存 review.txt"]\')');
+    await chooseText(web, '返回文件');
     await click(web, '.git-file-group[aria-label="已暂存"] .git-path[title="review.txt"]');
     await wait(web, 'document.querySelector(".git-review-tools button[aria-label=\\"取消暂存 review.txt\\"]")');
     assert.equal(git('diff', '--cached', '--name-only').toString().trim(), 'review.txt');
@@ -371,6 +402,7 @@ module.exports = async function gitSmoke(window, output, installation) {
     for (const execute of [desktop, web]) {
       await click(execute, '[aria-label="刷新仓库"]');
       await wait(execute, 'document.querySelector(\'.git-file-group[aria-label="已暂存"] h4 small\')?.textContent === "本页 50 · 共 1000 · 已选 0"');
+      await click(execute, '.git-path[title="README.md"]');
       await wait(execute, 'document.querySelector(".git-diff")?.textContent.includes("long diff")');
       const metrics = await execute(`(() => {
         const box = selector => document.querySelector(selector).getBoundingClientRect();
@@ -402,6 +434,7 @@ module.exports = async function gitSmoke(window, output, installation) {
       contents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
       contents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
       await wait(execute, "document.activeElement.matches('.git-push')");
+      await chooseText(execute, '返回文件');
       const group = '.git-file-group[aria-label="已暂存"] ';
       await click(execute, group + '[aria-label="选择已暂存文件 many-files/0000.txt"]');
       await click(execute, group + '[aria-label="下一页"]');
