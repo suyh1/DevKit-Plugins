@@ -149,16 +149,29 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
               await wait(win,field + '.value!=="shared-flow-ok"');
             } else assert.ok(!await js('Boolean(' + button('显示或隐藏 EXAMPLE') + ')'));
           } else if (id === 'runbooks') {
-            await wait(win,q('pre') + '?.textContent.includes("echo shared-flow-ok")');
+            const step = q('.handbook-progress h2');
+            const template = q('pre.ops-pre') + '?.textContent.trim()==="echo shared-flow-ok"';
+            const parameters = step + '?.textContent==="填写参数" && ' + template;
             const run = button('在主机执行');
+            const hasRun = buttons('button') + '.some(b=>b.textContent.trim()==="在主机执行")';
+            await wait(win,parameters);
+            assert.equal(await js(hasRun),false);
+            await click(button('核对执行内容'));
+            await wait(win,step + '?.textContent==="核对主机执行内容" && ' +
+              q('.handbook-review b') + '?.textContent==="执行位置 · DevKit 主机" && ' + template);
             if (granted('run')) {
               await click(run);
-              await wait(win,q('[role=status]') + '?.textContent.includes("退出码 0")');
-              await wait(win,buttons('.ops-card .ops-badge') + '.some(b=>b.textContent.includes("exit 0") && b.closest(".ops-card").querySelector("pre")?.textContent.trim()==="shared-flow-ok")');
-            } else assert.ok(!await js('Boolean(' + run + ')'));
+              await wait(win,step + '?.textContent==="执行输出" && ' +
+                q('.ops-banner-note[role=status]') + '?.textContent.includes("退出码 0")');
+              await wait(win,buttons('.ops-card .ops-card .ops-badge') + '.some(b=>b.checkVisibility() && b.textContent.startsWith("exit 0 · ") && b.closest(".ops-card").querySelector("pre.ops-pre")?.textContent.trim()==="shared-flow-ok")');
+            } else assert.equal(await js(hasRun),false);
+            // The selected runbook persists when we return at the next viewport.
+            await click(button('返回填写'));
+            await wait(win,parameters);
+            assert.equal(await js(hasRun),false);
           } else if (id === 'audit-release') {
             if (editable) {
-              await click(button('编辑'));
+              await click(button('编辑发布单'));
               await wait(win,'document.querySelector("dialog[open] input")?.value==="双端验收"');
               const save = '[...document.querySelectorAll("dialog[open] button")].find(b=>b.textContent.trim()==="保存发布单").click()';
               const draft = '验收草稿 ' + role + '-' + width;
@@ -177,8 +190,10 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
               }
               await js(save);
               await wait(win,'!document.querySelector("dialog[open]")');
-              await wait(win,q('.ops-card pre') + '?.textContent.includes(' + JSON.stringify(draft) + ') || ' +
-                q('.ops-split') + '?.innerText.includes(' + JSON.stringify(draft) + ')');
+              const rollback = q('.ops-split details > pre.ops-pre');
+              await wait(win,rollback + '?.textContent===' + JSON.stringify(draft));
+              if (!await js(rollback + '.closest("details").open')) await click(button('回滚预案','details > summary'));
+              await wait(win,rollback + '?.checkVisibility() && ' + rollback + '.textContent===' + JSON.stringify(draft));
             } else assert.ok(!await js('Boolean(' + button('编辑') + ')'));
             await click(button('操作审计日志 ('));
             await wait(win,q('input[placeholder*="操作人"]'));
