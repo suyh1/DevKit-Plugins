@@ -105,14 +105,47 @@ jobs:
         working-directory: .devkit-host
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1720x1080x24" node scripts/dev-regression.mjs shared-flows
-      - name: Test desktop and shared web workflows
+      - name: Test shared web workflows on Windows and the full suite on macOS
         working-directory: .devkit-host
         if: runner.os != 'Linux'
+        env:
+          DEVKIT_SHARED_PHASE: ${{ runner.os == 'Windows' && 'web' || 'all' }}
         run: node scripts/dev-regression.mjs shared-flows
+      # Each Electron process has its own ten-minute deadline. Keep both phases
+      # isolated and reconstruct the same ordered report as the single-run suite.
+      - name: Test Windows desktop recovery and shared record permissions
+        working-directory: .devkit-host
+        if: runner.os == 'Windows'
+        env:
+          DEVKIT_SHARED_PHASE: desktop
+        run: node scripts/dev-regression.mjs shared-flows
+      - name: Verify and combine Windows shared workflow reports
+        working-directory: .devkit-host
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { globSync, readFileSync, writeFileSync } from 'node:fs';
+          import { dirname, join } from 'node:path';
+          function part(name) {
+            const files = globSync('artifacts/electron-smoke/run-*/shared-' + name + '.json');
+            assert.equal(files.length, 1, 'Expected one ' + name + ' report');
+            return { path: files[0], rows: JSON.parse(readFileSync(files[0], 'utf8')) };
+          }
+          const web = part('web'), desktop = part('desktop');
+          const sections = new Set(web.rows.map(row => row.id)).size;
+          assert.ok(sections > 0);
+          assert.equal(web.rows.length, sections * 5); // Two roles at two widths plus excluded routes.
+          assert.equal(desktop.rows.length, sections * 2 + 56); // Desktop recovery plus 4 roles, 7 modules, 2 widths.
+          const rows = [...web.rows, ...desktop.rows];
+          writeFileSync(join(dirname(desktop.path), 'shared-flows.json'), JSON.stringify(rows, null, 2), { flag: 'wx' });
+          console.log('Shared workflow records:', rows.length);
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: shared-flows-${{ matrix.os }}
-          path: .devkit-host/artifacts/electron-smoke/run-*/shared-flows.json
+          path: .devkit-host/artifacts/electron-smoke/run-*/shared-*.json
           if-no-files-found: error
           include-hidden-files: true

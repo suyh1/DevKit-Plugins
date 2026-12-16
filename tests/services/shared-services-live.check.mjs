@@ -114,6 +114,10 @@ serviceTest('Redis, MySQL and PostgreSQL accept queries after correcting an unre
 });
 
 serviceTest('Compose validates a repaired file and starts, serves, restarts and stops a real Nginx container', {skip:!enabled}, async () => {
+  // Check the runner's CLI independently before testing invalid YAML. A missing
+  // Compose installation must never count as rejection of the broken file.
+  const {stdout: version} = await exec('docker',['compose','version'],{timeout:15000});
+  assert.ok(version.trim(), 'Docker Compose must be available on this runner');
   const directory = await mkdtemp(path.join(tmpdir(), 'devkit-compose-live-'));
   const containers = await createContainersManager(directory);
   let started = false, id;
@@ -122,7 +126,8 @@ serviceTest('Compose validates a repaired file and starts, serves, restarts and 
     const saved = await containers.request('save-project',{name:'Live',directory,file:'compose.yml'});
     id = saved.projects[0].id;
     await containers.request('save-compose',{id,content:'services: ['});
-    await assert.rejects(compose('config'));
+    await assert.rejects(compose('config'), error =>
+      Number.isInteger(error.code) && error.code !== 0 && /ya?ml|pars|line|expected/i.test(error.stderr));
     const content = 'name: devkit-' + randomUUID() + '\nservices:\n  web:\n    image: nginx:stable-alpine\n    ports:\n      - "127.0.0.1::80"\n';
     await containers.request('save-compose',{id,content});
     assert.equal((await containers.request('read-compose',{id})).content,content);

@@ -40,6 +40,12 @@ async function localPort() {
 }
 
 module.exports = async function sharedFlows(desktop, output) {
+  const phase = process.env.DEVKIT_SHARED_PHASE || 'all';
+  assert.ok(['all', 'web', 'desktop'].includes(phase), 'Unknown shared workflow phase');
+  const desktopOnly = !!process.env.DEVKIT_DESKTOP_RECOVERY_ONLY;
+  const recordsOnly = !!process.env.DEVKIT_RECORDS_ONLY;
+  const report = desktopOnly ? 'desktop-recovery' : recordsOnly ? 'shared-records'
+    : phase === 'all' ? 'shared-flows' : 'shared-' + phase;
   const { emptySharingServices, sharingDeclarations } = await hostImport('../shared/sharing.mjs');
   const publishedGrants = sharingDeclarations(await desktop.webContents.executeJavaScript('window.devkitPlugins.request("snapshot").then(s => s.registry)'));
   const services = emptySharingServices(publishedGrants), viewer = emptySharingServices(publishedGrants);
@@ -68,13 +74,12 @@ module.exports = async function sharedFlows(desktop, output) {
   const start = await host('start', { host:'127.0.0.1', port, password:randomUUID(), allowDefault:false, services, visitors:[...visitors,operator,...restricted] });
   assert.equal(start.error, undefined);
   const results = [];
+  const recoverDesktop = () => require('./shared-desktop-recovery.cjs')(desktop, Object.keys(services), results, wait);
+  const checkRecords = () => require('./shared-records-smoke.cjs')(desktop, url, [...visitors,operator], results, wait);
   try {
-    if (process.env.DEVKIT_DESKTOP_RECOVERY_ONLY) {
-      await require('./shared-desktop-recovery.cjs')(desktop, Object.keys(services), results, wait);
-      return;
-    }
-    if (process.env.DEVKIT_RECORDS_ONLY) {
-      await require('./shared-records-smoke.cjs')(desktop, url, [...visitors,operator], results, wait);
+    if (desktopOnly || recordsOnly || phase === 'desktop') {
+      if (!recordsOnly || desktopOnly) await recoverDesktop();
+      if (!desktopOnly) await checkRecords();
       return;
     }
     for (const visitor of visitors) {
@@ -178,10 +183,11 @@ module.exports = async function sharedFlows(desktop, output) {
         results.push({role:'未共享',id,route,status:response.status});
       }
     }
-    await require('./shared-desktop-recovery.cjs')(desktop, Object.keys(services), results, wait);
-    await require('./shared-records-smoke.cjs')(desktop, url, [...visitors,operator], results, wait);
+    if (phase === 'all') {
+      await recoverDesktop();
+      await checkRecords();
+    }
   } finally {
-    const report = process.env.DEVKIT_RECORDS_ONLY ? 'shared-records' : process.env.DEVKIT_DESKTOP_RECOVERY_ONLY ? 'desktop-recovery' : 'shared-flows';
     await writeFile(path.join(output,report + '.json'),JSON.stringify(results,null,2));
     await host('stop');
   }
