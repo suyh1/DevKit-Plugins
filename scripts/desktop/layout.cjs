@@ -57,7 +57,15 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
           if(count===150 && i===0) await capture('redis-'+width);
           await web("trigger.click()");
         }
-        await wait("trigger===document.activeElement");
+        // Focus must still be on the key after the next paint, including a
+        // pending directory transition or a modal unmount.
+        await web('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+        const focus = await web(`(() => {
+          const el = document.activeElement;
+          return { same: trigger === el, attached: trigger.isConnected,
+            active: el?.className, label: el?.getAttribute('aria-label') };
+        })()`);
+        assert.ok(focus.same, JSON.stringify({width,count,i,long,...focus}));
       }
     }
   }

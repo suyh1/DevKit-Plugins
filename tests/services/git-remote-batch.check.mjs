@@ -1,7 +1,8 @@
 import { fromHost } from './host.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, mkdir, writeFile, symlink, readFile } from 'node:fs/promises';
+import fs, { mkdtemp, rm, mkdir, writeFile, symlink, readFile } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -182,19 +183,44 @@ test('signed service checks scopes, selection, history, stale previews, undo, re
   await desktop('targets', { targets: [] });
   await assert.rejects(guest('apply', { id: revoked.id, selected }, { modify: true }), { status: 403 });
   const stopPlan = await desktop('preview', rule);
+  const file = path.join(directory, 'sharing/git-remote-batch.json');
+  // Stop at a known repository boundary. On fast hosts the second repository
+  // can already be running by the time two separate status/stop calls arrive.
+  // Publish the real pending journal, holding only its acknowledgement.
+  const published = Promise.withResolvers(), resume = Promise.withResolvers();
+  const renameFile = fs.rename;
+  const gate = t.mock.method(fs, 'rename', async (source, target) => {
+    await renameFile(source, target);
+    if (target === file) {
+      published.resolve();
+      await resume.promise;
+    }
+  });
+  syncBuiltinESMExports();
   const running = desktop('apply', { id: stopPlan.id, selected });
-  for (let i = 0; i < 100 && !(await desktop('status')); i++)
-    await new Promise((resolve) => setTimeout(resolve, 1));
-  const stopped = await desktop('stop');
-  const partial = await running;
-  assert.ok(stopped?.stop);
+  let partial;
+  try {
+    await Promise.race([published.promise, running]);
+    const active = JSON.parse(await readFile(file, 'utf8')).history[0];
+    assert.deepEqual(active.rows.map((r) => r.state), ['pending', 'waiting']);
+    assert.deepEqual(await desktop('status'), { total: 2, finished: 0, stop: false });
+    const stopped = await desktop('stop');
+    assert.ok(stopped?.stop);
+    assert.equal(stopped.finished, 0);
+  } finally {
+    gate.mock.restore();
+    syncBuiltinESMExports();
+    resume.resolve();
+    partial = await running;
+  }
   assert.deepEqual(
     partial.rows.map((r) => r.state),
     ['done', 'waiting'],
   );
+  assert.equal(url(partial.rows[0].relative), partial.rows[0].next);
+  assert.equal(url(partial.rows[1].relative), partial.rows[1].old);
   assert.equal((await desktop('retry-preview', { id: partial.id })).rows.length, 1);
   await services.close();
-  const file = path.join(directory, 'sharing/git-remote-batch.json');
   const json = await readFile(file, 'utf8');
   assert.ok(!json.includes('secret-token'));
   // Simulate both possible crash points, before and after the config rename.

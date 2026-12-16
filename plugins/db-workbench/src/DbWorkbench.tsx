@@ -324,6 +324,8 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                                 aria-expanded={redisItem?.key === item.key} aria-label={(redisItem?.key === item.key ? '收起值 ' : '查看值 ') + item.key}
                                 onClick={event => {
                                   keyTrigger.current = event.currentTarget;
+                                  // Pointer clicks on macOS may leave focus on a different control.
+                                  event.currentTarget.focus({ preventScroll: true });
                                   setKeyError(null); setRedisItem(null);
                                   if (redisItem?.key !== item.key) void readConnection<NonNullable<typeof redisItem>>('redis-get', { key:item.key }, setRedisItem, message => setKeyError({ key:item.key, message }));
                                 }}>{redisItem?.key === item.key ? '收起值' : '查看值'}</button></td>
