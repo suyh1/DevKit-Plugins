@@ -68,7 +68,19 @@ module.exports = async function archiveRules(window, installation, wait) {
     await openWorkspace('代码项目打包');
     await wait("!!document.querySelector('.project-archive .ar-projects input[maxlength]')");
     await setName('未保存的规则');
-    await js('window.devkitPlugins.request("disable", "project-archive")');
+    await wait("document.querySelector('.ar-projects input[maxlength]')?.value === '未保存的规则'");
+    // Reopening this tab starts a fresh read even if the editor is already visible.
+    // Keep the host's active-task guard and retry only its explicit busy response.
+    const deadline = Date.now() + 5000;
+    for (;;) {
+      try {
+        await js('window.devkitPlugins.request("disable", "project-archive")');
+        break;
+      } catch (error) {
+        if (error?.message !== '插件正在处理任务，完成后可重试。' || Date.now() >= deadline) throw error;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
     await wait('!document.querySelector("#tab-project-archive, #panel-project-archive")');
     await js('window.devkitPlugins.request("enable", "project-archive")');
     await openWorkspace('代码项目打包');
