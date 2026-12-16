@@ -36,6 +36,10 @@ exports.focused = async ({ window, output, installation, waitFor }) => {
   }
 };
 exports.inventory = async ({ count, openWorkspace, wait, js, hostCount, resize, checkDisclosure, visible, click, element }) => {
+  // Closing the last terminal returns focus on the next animation frame.
+  // Opening the directory sooner lets that focus change dismiss it on blur.
+  await wait('!document.fullscreenElement && document.activeElement?.matches("[data-host-id] .lan-connection-select")');
+  await resize(1340);
   await openWorkspace(count === 2 ? '团队知识库' : '开发文档管理');
   const create = '[...document.querySelectorAll(".kb-header button")].find(button => button.checkVisibility() && button.textContent.trim() === "新建文档")';
   await wait(create + ' && !' + create + '.disabled');
