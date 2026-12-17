@@ -28,7 +28,7 @@
   "output": "可校对文本与低置信片段",
   "outputEn": "Reviewable results",
   "libraries": [
-    "tesseract.js-core"
+    "onnxruntime-web"
   ],
   "desktop": [
     {
@@ -126,7 +126,12 @@
     }
   ],
   "webAssets": [
-    "worker.js"
+    "worker.js",
+    "ort.mjs",
+    "ort.wasm",
+    "det.onnx",
+    "ch.onnx",
+    "en.onnx"
   ],
   "client": true,
   "styles": true

@@ -1,5 +1,13 @@
-Tesseract English and Simplified Chinese LSTM traineddata, integer models.
-https://github.com/tesseract-ocr/tessdata_fast
-https://github.com/naptha/tessdata
-Distributed as @tesseract.js-data/eng and @tesseract.js-data/chi_sim 1.0.0 (4.0.0_best_int).
-The traineddata is distributed under Apache License 2.0, included with Tesseract Core in licenses/tesseract-core.txt.
+PaddleOCR PP-OCRv5 mobile (Apache License 2.0)
+https://github.com/PaddlePaddle/PaddleOCR
+ONNX exports by RapidAI/RapidOCR (Apache License 2.0)
+https://github.com/RapidAI/RapidOCR/blob/main/python/rapidocr/default_models.yaml
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx
+https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/en_PP-OCRv5_rec_mobile.onnx
+
+Unmodified models. SHA-256 checks in build.mjs. Recognition dictionaries are extracted
+from the corresponding ONNX metadata during the offline build. See licenses/paddleocr.txt.
+
+ONNX Runtime Web (MIT) https://github.com/microsoft/onnxruntime
+See licenses/onnxruntime.txt.

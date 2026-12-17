@@ -260,6 +260,18 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         }
         window.setMinimumSize(...minimum);
         window.setSize(...size);
+        // Fixed 14px dark screenshots keep the model checks independent of installed fonts.
+        for (const [language, name, expected] of [
+          ['中英文', 'small-zh.png', '截图离线文字识别\n拖入图片，提取文字\n识别选区'],
+          ['英文', 'small-en.png', 'File name: index.ts\nBuild completed in 1.52s'],
+        ]) {
+          await click(language);
+          await choose(0, [[name, await fs.readFile(path.join(__dirname, '../tests/fixtures', name)), 'image/png']]);
+          await has(name);
+          await waitFor(status('success'));
+          await waitFor(all('.ocr-editor') + '[0].value === ' + JSON.stringify(expected));
+        }
+        await click('中英文');
         const screenshot = await js('(' + (() => {
           const canvas = document.createElement('canvas');
           canvas.width = 850;

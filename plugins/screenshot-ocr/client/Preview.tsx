@@ -75,7 +75,7 @@ export function Preview({ report, slot, busy, onNotice, mark, highlight }) {
       )}
       {!!words.length && !busy && (
         <details className="ocr-low">
-          <summary>待核对 {words.length} 处，点击词语定位原图</summary>
+          <summary>待核对 {words.length} 处，点击片段定位原图</summary>
           <div>
             {words.map((word, i) => (
               <button
