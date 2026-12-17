@@ -325,9 +325,9 @@
     "release": "plugins-20261217-f067d3ad98c5"
   },
   "screenshot-ocr": {
-    "version": "1.1.0",
-    "sha256": "1739ef57ee9f84387061e2067cbe7a2f8867982f847432dac052016c5a3fa26d",
-    "release": "plugins-20261217-a28f86759ae5"
+    "version": "1.2.0",
+    "sha256": "adef3c1aec2aea1e89d1b5258dc45f701b0a64a6e7587c3da36cc26469b74ece",
+    "release": "plugins-20261217-36bf037bd888"
   },
   "table-cluster": {
     "version": "1.0.0",

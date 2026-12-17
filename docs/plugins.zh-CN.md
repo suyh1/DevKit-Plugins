@@ -162,7 +162,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-archive` · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)
 
-#### 截图离线文字识别 · v1.1.0
+#### 截图离线文字识别 · v1.2.0
 
 拖入、粘贴或选择图片，自动离线识别中英文。可框选局部，对照原图校对并复制或另存文字。
 
@@ -170,7 +170,7 @@
 - **输入** 截图
 - **结果** 可校对文本与低置信片段
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/screenshot-ocr-1.1.0.devkit-plugin)
+- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-36bf037bd888/screenshot-ocr-1.2.0.devkit-plugin)
 
 #### SVG 图像优化 · v1.4.0
 

@@ -162,7 +162,7 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-archive` · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)
 
-#### Offline Screenshot OCR · v1.1.0
+#### Offline Screenshot OCR · v1.2.0
 
 Drop, paste or select an image for automatic offline OCR in English and Simplified Chinese. Select a region, review the text alongside the original, then copy or save it.
 
@@ -170,7 +170,7 @@ Drop, paste or select an image for automatic offline OCR in English and Simplifi
 - **Input** Local text or file
 - **Result** Reviewable results
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/screenshot-ocr-1.1.0.devkit-plugin)
+- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-36bf037bd888/screenshot-ocr-1.2.0.devkit-plugin)
 
 #### SVG optimizer · v1.4.0
 

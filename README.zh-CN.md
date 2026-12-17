@@ -59,7 +59,7 @@
   选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。
 - **代码项目打包** · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)<br>
   预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
-- **截图离线文字识别** · [screenshot-ocr-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/screenshot-ocr-1.1.0.devkit-plugin)<br>
+- **截图离线文字识别** · [screenshot-ocr-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-36bf037bd888/screenshot-ocr-1.2.0.devkit-plugin)<br>
   拖入、粘贴或选择图片，自动离线识别中英文。可框选局部，对照原图校对并复制或另存文字。
 - **SVG 图像优化** · [svg-optimizer-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/svg-optimizer-1.4.0.devkit-plugin)<br>
   清理注释和冗余属性，精简路径与颜色，保留标题、ID 和视口。

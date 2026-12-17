@@ -59,7 +59,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
 - **Source project archives** · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)<br>
   Preview files in approved folders, apply exclusions and package projects together or separately.
-- **Offline Screenshot OCR** · [screenshot-ocr-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/screenshot-ocr-1.1.0.devkit-plugin)<br>
+- **Offline Screenshot OCR** · [screenshot-ocr-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-36bf037bd888/screenshot-ocr-1.2.0.devkit-plugin)<br>
   Drop, paste or select an image for automatic offline OCR in English and Simplified Chinese. Select a region, review the text alongside the original, then copy or save it.
 - **SVG optimizer** · [svg-optimizer-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/svg-optimizer-1.4.0.devkit-plugin)<br>
   Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
