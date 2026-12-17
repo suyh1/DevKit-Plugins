@@ -15,12 +15,12 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "tools": [
     "screenshot-ocr"
   ],
-  "description": "使用 DevKit 3.11.0 或更高版本框选屏幕，松开自动离线识别中英文。也可粘贴或导入图片，校对文字，复制或另存文字和截图。",
-  "descriptionEn": "Select a screen region in DevKit 3.11.0 or later for automatic offline OCR in English and Simplified Chinese. You can also paste or import an image, review the text, and copy or save the text and screenshot.",
+  "description": "使用 DevKit 3.11.0 或更高版本框选屏幕，松开自动离线识别中英文。3.12.0 起可从截图编辑区发送图片识别。也可粘贴或导入图片，校对后复制或另存文字和截图。",
+  "descriptionEn": "Select a screen region in DevKit 3.11.0 or later for automatic offline OCR in English and Simplified Chinese. DevKit 3.12.0 adds recognition from the screenshot editor. You can also paste or import an image, review the text, and copy or save the text and screenshot.",
   "entry": "截图离线文字识别",
   "entryEn": "Offline Screenshot OCR",
   "input": "截图",
