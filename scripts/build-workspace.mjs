@@ -20,16 +20,24 @@ export async function buildWorkspace(spec) {
       resolveDir: path.join(dir, 'src'), loader: 'tsx',
     },
     plugins: [{ name:'workspace-api', setup(builder) {
+      // Adding even an unused declaration changes esbuild's minified names.
+      // Keep the original files module byte-stable for existing signed clients.
+      builder.onResolve({ filter: /^devkit:v1\/files$/ }, async args => {
+        const source = await readFile(args.importer, 'utf8');
+        const capture = /\bcaptureRegion\b/.test(source);
+        return { ...expose(args), suffix: capture ? '?captureRegion' : '' };
+      });
       builder.onResolve({ filter: /^(?:react(?:-dom|\/jsx-runtime)?|devkit:.*)$/ }, args => {
         if (!Object.hasOwn(contract, args.path)) throw Error('Undeclared workspace binding ' + args.path);
         return expose(args);
       });
-      builder.onLoad({filter: /.*/, namespace:'host'}, ({ path: name }) => {
+      builder.onLoad({filter: /.*/, namespace:'host'}, ({ path: name, suffix }) => {
         imports.add(name);
         // Preserve ESM default identity. A CommonJS wrapper can turn React
         // components into a namespace object when the package is type=module.
         const mod = '__devkitHost[' + JSON.stringify(name) + ']';
-        const contents = contract[name].map(key => key === 'default'
+        const keys = contract[name].filter(key => key !== 'captureRegion' || suffix === '?captureRegion');
+        const contents = keys.map(key => key === 'default'
           ? 'export default ' + mod + '.default;'
           : 'export const ' + key + ' = ' + mod + '.' + key + ';').join('\n');
         return { contents };

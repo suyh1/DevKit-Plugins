@@ -59,8 +59,8 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
 - **Source project archives** · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)<br>
   Preview files in approved folders, apply exclusions and package projects together or separately.
-- **Offline Screenshot OCR** · [screenshot-ocr-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-36bf037bd888/screenshot-ocr-1.2.0.devkit-plugin)<br>
-  Drop, paste or select an image for automatic offline OCR in English and Simplified Chinese. Select a region, review the text alongside the original, then copy or save it.
+- **Offline Screenshot OCR** · [screenshot-ocr-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8139ed21a388/screenshot-ocr-1.3.0.devkit-plugin)<br>
+  Select a screen region in DevKit 3.11.0 or later for automatic offline OCR in English and Simplified Chinese. You can also paste or import an image, review the text, and copy or save the text and screenshot.
 - **SVG optimizer** · [svg-optimizer-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/svg-optimizer-1.4.0.devkit-plugin)<br>
   Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
 - **Table Value Clustering** · [table-cluster-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/table-cluster-1.0.0.devkit-plugin)<br>
@@ -218,7 +218,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 #### Interaction
 
-- **Offline smart search** · [task-search-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/task-search-1.5.1.devkit-plugin)<br>
+- **Offline smart search** · [task-search-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8139ed21a388/task-search-1.5.2.devkit-plugin)<br>
   Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 - **Advanced terminal** · [terminal-tools-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/terminal-tools-1.4.0.devkit-plugin)<br>
   Use Enter or Shift+Enter to find matching lines in this session. Esc closes search. Save the current buffer separately.

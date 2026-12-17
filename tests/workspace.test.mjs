@@ -45,6 +45,20 @@ for (const spec of (await descriptors()).filter(p => p.capability === 'workspace
   });
 }
 
+test('unused screen capture leaves the signed bytes of file-saving workspaces unchanged', async () => {
+  const spec = (await descriptors()).find(p => p.id === 'fleet-radar');
+  const current = await buildWorkspace(spec);
+  const names = contract['devkit:v1/files'];
+  assert.ok(names.includes('captureRegion'));
+  assert.match(current['ui.js'], /devkit:v1\/files/);
+  try {
+    contract['devkit:v1/files'] = names.filter(name => name !== 'captureRegion');
+    assert.equal((await buildWorkspace(spec))['ui.js'] === current['ui.js'], true);
+  } finally {
+    contract['devkit:v1/files'] = names;
+  }
+});
+
 test('collaboration renderers carry their own styles without host asset paths',async()=>{
   const plugins=await descriptors();
   for(const [id,marker] of [['mock-data','.mock-layout'],['relay','.relay-modes'],['whiteboard','.board-layout'],

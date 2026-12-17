@@ -162,15 +162,15 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-archive` · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)
 
-#### 截图离线文字识别 · v1.2.0
+#### 截图离线文字识别 · v1.3.0
 
-拖入、粘贴或选择图片，自动离线识别中英文。可框选局部，对照原图校对并复制或另存文字。
+使用 DevKit 3.11.0 或更高版本框选屏幕，松开自动离线识别中英文。也可粘贴或导入图片，校对文字，复制或另存文字和截图。
 
 - **入口** 截图离线文字识别
 - **输入** 截图
 - **结果** 可校对文本与低置信片段
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-36bf037bd888/screenshot-ocr-1.2.0.devkit-plugin)
+- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8139ed21a388/screenshot-ocr-1.3.0.devkit-plugin)
 
 #### SVG 图像优化 · v1.4.0
 
@@ -760,7 +760,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 
 ### 交互与辅助
 
-#### 离线智能搜索 · v1.5.1
+#### 离线智能搜索 · v1.5.2
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -768,7 +768,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-a28f86759ae5/task-search-1.5.1.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8139ed21a388/task-search-1.5.2.devkit-plugin)
 
 #### 高级终端 · v1.4.0
 
