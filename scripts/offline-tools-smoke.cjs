@@ -383,6 +383,18 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
           await waitFor('window.ocrCopied==="订单 001"');
         } finally { await js('delete navigator.clipboard; delete window.ocrCopied'); }
         assert.equal((await save('另存 TXT','screenshot.txt')).toString('utf8'), '订单 001');
+        if (await js('typeof window.devkitDesktop?.onCaptured==="function"')) {
+          const frame=await fs.readFile(path.join(__dirname,'../tests/fixtures/small-zh.png'));
+          window.webContents.send('devkit:shortcut-result',{data:frame});
+          await waitFor('!!'+all('.capture-output')+'[0]');
+          await js(all('.capture-output button')+'.find(b=>b.textContent.includes("识别文字")).click()');
+          await waitFor(all('.ocr-editor')+'[0]?.value.includes("截图离线文字识别")');
+          console.log('已核对快捷键截图交给新任务识别');
+          await js('document.querySelector(".task-tab.selected .tab-close").click()');
+          await waitFor('!!'+all('.capture-output')+'[0]');
+          await js('document.querySelector(".task-tab.selected .tab-close").click()');
+          await waitFor(all('.ocr-editor')+'[0]?.value==="订单 001"');
+        }
         break;
       }
       case 'trace-view': {

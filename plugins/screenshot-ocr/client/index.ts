@@ -4,6 +4,7 @@ import { Workbench, slots } from './Workbench';
 
 export const tools = {
   [meta.id]: {
+    imageAction: '识别文字',
     Workbench,
     async runClient(args) {
       const key = args.options.localKey;

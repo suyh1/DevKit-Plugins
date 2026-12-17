@@ -44,6 +44,8 @@ register(['demo-upper'], ({ input, options }) => {
 
 工具客户端可从 `devkit:files` 获取 `captureRegion()`，工作区使用 `devkit:v1/files` 的同名方法。仅在桌面用户点击时调用，框选后返回 PNG Blob，取消返回 null。调用前检查方法是否可用，旧版宿主可提示粘贴系统截图。禁止从访客页面或后台发起截图。
 
+提供 Workbench 的工具可用 imageAction 声明图片操作名称。用户在截图编辑区点击后，新任务通过 initialImage 接收 PNG File，按普通导入处理。接口可选，插件直接框选仍调用 captureRegion()，不要求先打开其他工具。
+
 ## 工作区公开模块
 
 在 `components` 中填写组件名，在 `src/<组件名>.tsx` 默认导出 React 组件。用 `desktop[].component` 指向对应组件。将新工作区的插件目录加入 [tsconfig.json](../../tsconfig.json) 的 `rootDirs`。[构建器](../../scripts/build-workspace.mjs)生成 `createWorkspace(bindings)` 和导入清单。工具包也可同时声明 `components` 和 `contributes.workspaces`，见 [mock-data](../../plugins/mock-data/plugin.json)。

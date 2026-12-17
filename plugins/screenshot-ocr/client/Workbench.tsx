@@ -55,7 +55,7 @@ function ScanIllustration() {
   );
 }
 
-export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
+export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotice }) {
   const root = useRef(null),
     picker = useRef(null);
   const slot = useRef({ sequence: 0 }).current;
@@ -76,6 +76,11 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
       slot.sequence++;
     };
   }, [task.id]);
+
+  // Explicitly handed off by the user. Direct capture still calls the shared files API.
+  useEffect(() => {
+    if (initialImage && !slot.file) void importFiles([initialImage]);
+  }, [initialImage]);
 
   // Wait for the host to commit the new task options before starting OCR.
   useEffect(() => {

@@ -27,6 +27,7 @@ const examples: Partial<Record<ToolId, string>> = {
   'rename-preview': '批量改名预览',
   'xsd-check': '用 XSD 校验 XML',
   'file-join': '联接 CSV 和 Parquet',
+  'screen-capture': '屏幕截图',
   'screenshot-ocr': '离线识别截图文字',
   base64: '5L2g5aW9', gzip: 'H4sIAAAAAAACA/NIzcnJBwCCidH3BQAAAA==',
   unicode: '\\u4F60\\u597D', diff: '第一行\n第二行', regex: '/订单\\d+/g',
@@ -66,8 +67,13 @@ describe('总览匹配清单', () => {
       expect(inspectContent(value).suggestions.some(x=>x.id==='protocol-lab')).toBe(false);
     }
   });
+  it('截图和滚动截图进入主程序的对应模式', () => {
+    for(const query of ['屏幕截图','截图工具','窗口截图','滚动截图','截长图']){
+      expect(inspectContent(query).suggestions[0]).toMatchObject({id:'screen-capture',options:{mode:/滚动|长图/.test(query)?'scroll':'region'}});
+    }
+  });
   it('粘贴和拖入图片的识别指令打开离线文字识别', () => {
-    for (const query of ['粘贴截图识别文字', '拖入图片提取文字', '剪贴板图片转文字', '截图识别', '屏幕截图', '框选屏幕识别文字', '截屏取字'])
+    for (const query of ['粘贴截图识别文字', '拖入图片提取文字', '剪贴板图片转文字', '截图识别', '框选屏幕识别文字', '截屏取字'])
       expect(inspectContent(query).suggestions[0]?.id, query).toBe('screenshot-ocr');
   });
   it('按单表列数与两表联接区分 Parquet 任务', () => {
