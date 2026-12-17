@@ -42,6 +42,8 @@ register(['demo-upper'], ({ input, options }) => {
 - 请求带有 `id`、`input`、字符串选项表 `options`，可选 `file`、`right` 和 `operation: "inverse"`。处理器同步或异步返回字符串、`FileReport` 或含 `summary` 与 `files: [{ name, blob }]` 的结果。注册器限制单文件 128 MiB 和字符串结果 4,000,000 字符。异常信息会返回界面，避免包含原始输入或凭据。
 - `client: true` 启用 [client/index.ts 构建](../../scripts/build-client.mjs)。工具可按局部 ID 导出 `tools` 下的编辑器和报告。需要在浏览器渲染时，参考 [runClient](../../plugins/mermaid/client/index.ts)，用 `assetUrl` 定位资源、响应取消信号、在 `dispose` 释放缓存。客户端、Worker 和主机服务分别构建，不能共享内存状态。
 
+工具客户端可从 `devkit:files` 获取 `captureRegion()`，工作区使用 `devkit:v1/files` 的同名方法。仅在桌面用户点击时调用，框选后返回 PNG Blob，取消返回 null。调用前检查方法是否可用，旧版宿主可提示粘贴系统截图。禁止从访客页面或后台发起截图。
+
 ## 工作区公开模块
 
 在 `components` 中填写组件名，在 `src/<组件名>.tsx` 默认导出 React 组件。用 `desktop[].component` 指向对应组件。将新工作区的插件目录加入 [tsconfig.json](../../tsconfig.json) 的 `rootDirs`。[构建器](../../scripts/build-workspace.mjs)生成 `createWorkspace(bindings)` 和导入清单。工具包也可同时声明 `components` 和 `contributes.workspaces`，见 [mock-data](../../plugins/mock-data/plugin.json)。

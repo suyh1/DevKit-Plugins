@@ -36,12 +36,12 @@
       "id": "screenshot-ocr",
       "name": "截图离线文字识别",
       "english": "Offline Screenshot OCR",
-      "description": "拖入、粘贴或选择图片，自动离线识别中英文。可框选局部，对照原图校对并复制或另存文字。",
+      "description": "框选屏幕、粘贴或导入图片，自动离线识别中英文。可校对文字，复制或另存文字和截图。",
       "section": "data",
       "input": "截图",
       "output": "可校对文本与低置信片段",
       "action": "识别文字",
-      "hint": "拖入图片或按 Ctrl + V（Mac 上按 ⌘ V）粘贴，自动在本机识别。可拖动框选局部，再识别选区。",
+      "hint": "点击「截图识别」后拖动框选，松开识别，Esc 取消。也可以粘贴或拖入图片。",
       "workflow": "convert",
       "fields": [
         {
@@ -112,7 +112,9 @@
       "aliases": [
         "OCR",
         "图片文字识别",
-        "提取文字"
+        "提取文字",
+        "截图识别",
+        "屏幕截图"
       ],
       "sample": "ORDER 1234",
       "commands": [
@@ -120,7 +122,8 @@
         "Offline Screenshot OCR"
       ],
       "examples": [
-        "识别截图文字"
+        "识别截图文字",
+        "框选屏幕识别文字"
       ],
       "icon": "Images"
     }

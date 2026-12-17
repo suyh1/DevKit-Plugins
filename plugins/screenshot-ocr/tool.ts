@@ -1,25 +1,6 @@
-import { drawSample, validateFile, validateSize } from './image';
+import { crop, drawSample, validateFile, validateSize } from './image';
 import { register, type Opt } from '../../sdk/tool';
 import { recognizeText } from './engine';
-export function crop(width: number, height: number, raw = '', shrink = false) {
-  const a = raw.trim()
-    ? raw.split(/[,，]/).map((x) => (/^\s*\d+\s*$/.test(x) ? Number(x) : NaN))
-    : [0, 0, width, height];
-  const [x, y, w, h] = a;
-  if (
-    a.length !== 4 ||
-    !a.every(Number.isSafeInteger) ||
-    x < 0 ||
-    y < 0 ||
-    w < 1 ||
-    h < 1 ||
-    x + w > width ||
-    y + h > height ||
-    w * h > (shrink ? 16000000 : 5000000)
-  )
-    throw Error('请检查区域边界。单次最多识别 500 万像素，较大选区可选择自动缩小。');
-  return { x, y, w, h };
-}
 export function preparePixels(data: Uint8ClampedArray, tone: string) {
   const histogram = new Uint32Array(256);
   let min = 255,

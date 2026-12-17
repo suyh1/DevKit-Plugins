@@ -31,6 +31,20 @@ const render = (Component, values = {}) => renderToStaticMarkup(h(Component, {
   source:'', options:{}, text:'', ...values,
 }));
 
+test('the OCR client keeps import and paste available on desktops without screen capture', async () => {
+  const bundle = await buildClient('screenshot-ocr');
+  const module = await import('data:text/javascript;base64,' + Buffer.from(bundle).toString('base64'));
+  const { tools } = module.register({
+    ...bindings,
+    'devkit:platform-keys': { isApplePlatform: () => true, modShortcut: key => '⌘ ' + key },
+  });
+  const html = render(tools['screenshot-ocr'].Workbench, { task: { id: 'sample', options: {} } });
+  assert.doesNotMatch(html, /aria-label="截图识别"/);
+  assert.match(html, /⌃ ⇧ ⌘ 4 框选/);
+  assert.match(html, /⌘ V/);
+  assert.match(html, /选择图片/);
+});
+
 test('packaged worksheet, SQLite, Parquet and font controls retain file scope and long choices', async () => {
   const choices = Array.from({ length: 128 }, (_, i) => '来源' + 'x'.repeat(70) + i);
   const controls = { text: key => key, choices, columnNames: choices, options:{ sheet:choices.at(-1), offset:'1000', limit:'50', query:'x' } };

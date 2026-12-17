@@ -236,6 +236,40 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         await js(all('[aria-label=移除图片]')+'[0].click()');
         await has('拖入图片');
         await capture('empty');
+        // Never acquire the actual desktop in automated plugin tests.
+        if (await js('typeof window.devkitDesktop?.captureRegion==="function"')) {
+          const frame = await fs.readFile(path.join(__dirname, '../tests/fixtures/small-zh.png'));
+          let calls = 0;
+          const shoot = async () => {
+            const target = all('button[aria-label=截图识别]:enabled') + '[0]';
+            await waitFor('!!' + target);
+            await js(target + '.click()');
+          };
+          window.webContents.ipc.handle('devkit:capture-region', () => {
+            calls++;
+            return calls === 1 ? {error:'测试截图失败'} : {data:calls === 3 ? null : frame};
+          });
+          try {
+            await shoot();
+            await has('测试截图失败');
+            await shoot();
+            await waitFor(all('.ocr-editor')+'[0]?.value.includes("截图离线文字识别")');
+            await setField('.ocr-editor',0,'保留我的校对');
+            await shoot();
+            await waitFor('!!'+all('button[aria-label=截图识别]:enabled')+'[0]');
+            await waitFor(all('.ocr-editor')+'[0].value==="保留我的校对"');
+            await shoot();
+            await has('保留校对');
+            await click('保留校对');
+            assert.equal(await js(all('.ocr-editor')+'[0].value'),'保留我的校对');
+            assert.equal(calls,4);
+            await js(all('[aria-label=移除图片]')+'[0].click()');
+            await click('确认替换');
+            await has('拖入图片');
+          } finally {
+            window.webContents.ipc.removeHandler('devkit:capture-region');
+          }
+        }
         assert.equal(await transfer('paste','剪贴板.png'),false);
         await has('剪贴板.png');
         await waitFor(status('success'));
@@ -320,6 +354,20 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         await waitFor('!!'+all('.ocr-advanced input')+'[0]');
         await setField('.ocr-advanced input',0,'5,5,250,80');
         await has('选区 250 × 80');
+        const selectedImage = await saveCase(window, id, () => click('另存选区 PNG'));
+        assert.match(path.basename(selectedImage), /^截图-\d{8}-\d{6}\.png$/);
+        await has(selectedImage);
+        const png = await fs.readFile(selectedImage);
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [250, 80]);
+        await js(`Object.defineProperty(navigator, 'clipboard', {configurable:true,value:{write:async ([item])=>{
+          const picture=await createImageBitmap(await item.getType('image/png'));
+          window.ocrSize=[picture.width,picture.height].join('x');
+          picture.close();
+        }}})`);
+        try {
+          await click('复制选区');
+          await waitFor('window.ocrSize==="250x80"');
+        } finally { await js('delete navigator.clipboard; delete window.ocrSize'); }
         await click('恢复整张');
         await has('拖动框选');
         await run();

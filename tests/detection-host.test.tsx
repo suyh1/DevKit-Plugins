@@ -67,7 +67,7 @@ describe('总览匹配清单', () => {
     }
   });
   it('粘贴和拖入图片的识别指令打开离线文字识别', () => {
-    for (const query of ['粘贴截图识别文字', '拖入图片提取文字', '剪贴板图片转文字'])
+    for (const query of ['粘贴截图识别文字', '拖入图片提取文字', '剪贴板图片转文字', '截图识别', '屏幕截图', '框选屏幕识别文字', '截屏取字'])
       expect(inspectContent(query).suggestions[0]?.id, query).toBe('screenshot-ocr');
   });
   it('按单表列数与两表联接区分 Parquet 任务', () => {

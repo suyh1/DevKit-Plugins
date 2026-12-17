@@ -1,7 +1,7 @@
-import { originalBox, validateFile, validateSize } from './image';
+import { crop, screenshotName, originalBox, validateFile, validateSize } from './image';
 import { expect, it } from 'vitest';
 import { decode, readingOrder, textBoxes } from './layout';
-import { crop, fit, preparePixels } from './tool';
+import { fit, preparePixels } from './tool';
 it('limits the recognition rectangle and does not silently clip invalid coordinates', () => {
   expect(crop(300, 200, '5,6,10,20')).toEqual({ x: 5, y: 6, w: 10, h: 20 });
   for (const v of ['-1,0,10,10', '0,0,0,1', '0,0,301,1', '0,,1,1']) expect(() => crop(300, 200, v)).toThrow();
@@ -70,4 +70,8 @@ it('decodes CTC blanks, repeated digits, spaces and Chinese without counting pad
   );
   expect(decode(scores, 4, dictionary)).toEqual({ text: '单 00', sum: 3, count: 4 });
   expect(() => decode(scores, 5, dictionary)).toThrow(/字典/);
+});
+
+it('names screenshots using the local calendar and a filesystem-safe time', () => {
+  expect(screenshotName(new Date(2026, 0, 2, 3, 4, 5))).toBe('截图-20260102-030405.png');
 });

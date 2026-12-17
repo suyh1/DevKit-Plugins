@@ -124,6 +124,9 @@
   padding: 8px 20px;
   font-size: 0.9rem;
 }
+.ocr-start {
+  justify-content: center;
+}
 .ocr-start .editor-footer {
   background: transparent;
   border: 0;
@@ -373,4 +376,16 @@
   .ocr-loading span {
     animation: none;
   }
+}
+
+.ocr-shot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ocr-shot-actions [role='status'] {
+  width: 100%;
+  max-height: 5em;
+  overflow: auto;
 }

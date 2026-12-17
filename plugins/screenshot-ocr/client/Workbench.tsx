@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'devkit:react';
 import { MotionButton } from 'devkit:Motion';
 import { FileImage, FlaskConical, Upload, X } from 'devkit:icons';
-import { modShortcut } from 'devkit:platform-keys';
+import { captureRegion } from 'devkit:files';
+import { isApplePlatform, modShortcut } from 'devkit:platform-keys';
 import SegmentedControl from 'devkit:SegmentedControl';
 import meta from '../plugin.json';
-import { drawSample, formats, validateFile, validateSize } from '../image';
+import { drawSample, formats, screenshotName, validateFile, validateSize } from '../image';
 import { Region } from './Region';
+import { ShotActions } from './ShotActions';
 import { Preview } from './Preview';
 
 const form = meta.desktop[0];
@@ -62,6 +64,7 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
   const [problem, warn] = useState(''),
     [pending, setPending] = useState(null);
   const [mark, highlight] = useState(null);
+  const [capturing, setCapturing] = useState(false);
   const busy = task.status === 'running';
   const { file, report } = slot;
   const options = { ...form.defaults, ...task.options };
@@ -106,6 +109,23 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
     change(sample ? form.defaults : { region: '' });
     root.current.scrollTop = 0;
   }
+  async function capture() {
+    if (busy || pending || slot.capturing) return;
+    const seq = ++slot.sequence;
+    warn('');
+    setCapturing(true);
+    slot.capturing = true;
+    try {
+      const blob = await captureRegion();
+      if (!blob || seq !== slot.sequence || slots.get(task.id) !== slot) return;
+      await importFiles([new File([blob], screenshotName(), { type: 'image/png' })]);
+    } catch (error) {
+      if (seq === slot.sequence) warn(error.message || '截图失败，请重试或使用系统截图后粘贴。');
+    } finally {
+      slot.capturing = false;
+      setCapturing(false);
+    }
+  }
   async function importFiles(files) {
     if (pending) return;
     if (busy) return warn('正在识别，请先停止或等待识别完成。');
@@ -130,7 +150,12 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
   useEffect(() => {
     function paste(event) {
       const node = root.current;
-      if (!node?.getClientRects().length || node.closest('[hidden],[inert]') || event.defaultPrevented)
+      if (
+        slot.capturing ||
+        !node?.getClientRects().length ||
+        node.closest('[hidden],[inert]') ||
+        event.defaultPrevented
+      )
         return;
       const inside = node.contains(event.target);
       if (!inside && event.target.closest?.('input,textarea,[contenteditable=true],[role=dialog]')) return;
@@ -167,9 +192,42 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
       <kbd>{modShortcut('V')}</kbd> 粘贴图片
     </span>
   );
+  const screenShot =
+    typeof captureRegion === 'function' ? (
+      <MotionButton
+        className={file ? 'secondary-button' : 'run-button'}
+        disabled={busy || capturing}
+        aria-label="截图识别"
+        onClick={capture}
+        title="暂时隐藏 DevKit，拖动框选屏幕，松开自动识别。Esc 取消"
+      >
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M7 12h10m-5-5v10" />
+        </svg>
+        {capturing ? '正在截图…' : '截图识别'}
+      </MotionButton>
+    ) : (
+      <span className="ocr-foot">
+        {isApplePlatform()
+          ? '按 ⌃ ⇧ ⌘ 4 框选'
+          : /Win/.test(navigator.platform)
+            ? '按 Win + Shift + S 框选'
+            : '用系统截图工具框选并复制'}
+        ，再按 {shortcut}
+      </span>
+    );
   const select = (
     <button
-      className={file ? 'secondary-button' : 'run-button'}
+      className={file || typeof captureRegion === 'function' ? 'secondary-button' : 'run-button'}
       disabled={busy}
       onClick={() => picker.current.click()}
     >
@@ -249,7 +307,7 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
           {feedback}
         </div>
       )}
-      <div inert={!!pending}>
+      <div inert={!!pending || capturing}>
         {!file ? (
           <div className="ocr-empty">
             <div
@@ -271,6 +329,7 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
               <span className="ocr-formats">PNG、JPEG 或 WebP，最大 10 MB</span>
             </div>
             <div className="ocr-start">
+              {screenShot}
               {select}
               <span className="editor-footer">
                 <button disabled={busy} onClick={() => replace(sampleImage(), true)}>
@@ -279,7 +338,9 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
                 </button>
               </span>
             </div>
-            <small>导入后自动识别中英文，图片只在本机处理</small>
+            <small>
+              {typeof captureRegion === 'function' && '截图时暂时隐藏 DevKit，按 Esc 取消。'}图片仅在本机识别。
+            </small>
           </div>
         ) : (
           <>
@@ -337,6 +398,7 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
                     <FileImage size={17} />
                     原图
                   </strong>
+                  {screenShot}
                   {select}
                   <button
                     className="ocr-link"
@@ -349,7 +411,12 @@ export function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
                   </button>
                 </div>
                 <Region {...{ slot, busy, change, mark }} o={options} />
-                <div className="ocr-foot">拖入新图或 {shortcut}</div>
+                <ShotActions
+                  key={slot.generation + options.region}
+                  file={file}
+                  region={options.region}
+                  onNotice={onNotice}
+                />
               </div>
               <div className="ocr-result">
                 <Preview key={slot.generation} {...{ report, slot, busy, onNotice, mark, highlight }} />
