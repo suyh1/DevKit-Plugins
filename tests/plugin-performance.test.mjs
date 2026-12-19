@@ -78,6 +78,68 @@ test('reading a large library mounts a bounded directory and ignores stale artic
   assert.deepEqual(details, ['239', '12']);
 });
 
+test('checks wait for bodies, ignore stale sessions, and allow retry and genuinely empty libraries', async t => {
+  const pages = Array.from({ length: 12 }, (_, i) => ({
+    id: String(i), title: 'Article ' + i, project: '', folder: '', tags: [], revision: 1, updated: '2026-01-01',
+  }));
+  const library = { pages: pages.map(page => ({ ...page, body: 'content' })), folders: [] };
+  const checks = [];
+  const { container, render } = await mountWorkspace(t, 'documents', { portal: true, visitor: 'first' }, {
+    'devkit:v1/TextControl': { TextInput: ({ embedded, ...rest }) => createElement('input', rest) },
+    'devkit:v1/useNarrowWorkspace': { useNarrowWorkspace: () => true },
+    'devkit:v1/operations': { async opsRequest(_, action, input) {
+      assert.equal(action, 'library');
+      if (input.summary) return { pages, folders: [] };
+      assert.ok(input.check);
+      const check = Promise.withResolvers();
+      checks.push(check);
+      return check.promise;
+    } },
+  });
+  const click = text => act(async () => [...container.querySelectorAll('button')].find(b => b.textContent === text).click());
+  await click('检查引用');
+  assert.match(container.textContent, /正在读取文档正文/);
+  assert.doesNotMatch(container.textContent, /已检查/);
+  await click('重新读取并复查');
+  assert.equal(checks.length, 1);
+  await act(async () => checks[0].resolve(library));
+  assert.match(container.textContent, /已检查 12 篇/);
+  await click('重新读取并复查');
+  await act(async () => checks[1].reject(Error('读取中断')));
+  assert.match(container.textContent, /读取中断/);
+  await click('重新读取并复查');
+  await act(async () => checks[2].resolve({ pages: [], folders: [] }));
+  assert.match(container.textContent, /已检查 0 篇/);
+  await click('重新读取并复查');
+  await click('返回文档库');
+  await act(async () => checks[3].resolve(library));
+  assert.equal(container.querySelector('.kb-check'), null);
+  await click('检查引用');
+  await render({ visitor: 'second' });
+  await act(async () => checks[4].resolve(library));
+  assert.equal(container.querySelector('.kb-check'), null);
+});
+
+test('switching to the narrow directory restores the current item without stealing subsequent search focus', async t => {
+  const page = { id: 'a', title: 'One', revision: 1, folder: '', project: '', tags: [], body: 'Hello' };
+  const { container, window } = await mountWorkspace(t, 'documents', { portal: true }, {
+    'devkit:v1/TextControl': { TextInput: ({ embedded, ...rest }) => createElement('input', rest) },
+    'devkit:v1/useNarrowWorkspace': { useNarrowWorkspace: () => true },
+    'devkit:v1/navigation': { useWorkspaceResource: () => page.id },
+    'devkit:v1/operations': { async opsRequest(_, action, input) {
+      return input.references ? { ids: [] } : { pages: [page], folders: [] };
+    } },
+  });
+  const button = container.querySelector('.kb-reader-switch');
+  button.focus();
+  await act(async () => button.click());
+  assert.equal(window.document.activeElement, container.querySelector('.kb-card'));
+  const search = container.querySelector('.kb-search input');
+  search.focus();
+  await new Promise(resolve => window.requestAnimationFrame(resolve));
+  assert.equal(window.document.activeElement, search);
+});
+
 test('draft writes are merged and flushed on page hide and loss of edit permission', async t => {
   let token = '';
   let change;

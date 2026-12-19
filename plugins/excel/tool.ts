@@ -25,13 +25,16 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
                 ? v.error
                 : JSON.stringify(v)
           : v;
-  if (sheet.rowCount * Math.max(sheet.columnCount, 1) > 1_000_000)
+  // ExcelJS scans the rows on every columnCount access.
+  const height = sheet.rowCount, width = sheet.columnCount;
+  if (height * Math.max(width, 1) > 1_000_000)
     throw Error('工作表超过 1,000,000 个单元格');
-  for (let i = 1; i <= sheet.rowCount; i++) {
-    const row = sheet.getRow(i),
+  for (let i = 1; i <= height; i++) {
+    const row = sheet.findRow(i),
       cells: unknown[] = [];
-    for (let j = 1; j <= sheet.columnCount; j++) {
-      const cell = row.getCell(j);
+    for (let j = 1; j <= width; j++) {
+      const cell = row?.findCell(j);
+      if (!cell) { cells.push(''); continue; }
       cells.push(value(cell.formula ? cell.result : cell.value));
       if (cell.formula) rows.push([cell.address, cell.formula, cell.result==null?'未保存结果':value(cell.result)]);
     }

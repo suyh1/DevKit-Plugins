@@ -1,12 +1,52 @@
 import { serviceFixture } from './host-fixture/service.mjs';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-const { createCronManager } = await serviceFixture('cron-jobs');
+const { createCronManager, computeNextRuns } = await serviceFixture('cron-jobs');
 
 const task = { name: '测试', schedule: '* * * * *', command: 'echo history', enabled: false };
+
+test('impossible dates skip calendar scans while weekday alternatives, leap days and DST remain valid', t => {
+  const start = Date.parse('2026-03-01T00:00:00+08:00');
+  const parts = t.mock.method(Intl.DateTimeFormat.prototype, 'formatToParts');
+  assert.throws(() => computeNextRuns('0 0 31 2 *', 'Asia/Shanghai', 6, start), /不存在/);
+  assert.equal(parts.mock.callCount(), 0);
+  parts.mock.restore();
+  assert.deepEqual(computeNextRuns('0 0 31 2 1', 'Asia/Shanghai', 1, start), ['2027-01-31T16:00:00.000Z']);
+  const leap = computeNextRuns('0 0 29 2 *', 'UTC', 6, Date.parse('2096-03-01T00:00:00Z'));
+  assert.deepEqual(leap.map(iso => iso.slice(0, 10)),
+    ['2104-02-29', '2108-02-29', '2112-02-29', '2116-02-29', '2120-02-29', '2124-02-29']);
+  assert.deepEqual(computeNextRuns('30 2 * * *', 'America/New_York', 1, Date.parse('2026-03-08T05:00:00Z')),
+    ['2026-03-09T06:30:00.000Z']);
+  assert.deepEqual(computeNextRuns('30 1 * * *', 'America/New_York', 2, Date.parse('2026-11-01T04:00:00Z')),
+    ['2026-11-01T05:30:00.000Z', '2026-11-01T06:30:00.000Z']);
+});
+
+test('invalid imported schedules remain visible, skip future ticks, and recover on edit', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setInterval'], now: Date.parse('2026-01-01T00:00:00Z') });
+  const root = await mkdtemp(path.join(tmpdir(), 'cron-invalid-'));
+  const dir = path.join(root, 'cron-jobs');
+  await mkdir(dir);
+  const bad = { ...task, enabled: true, schedule: '0 0 31 2 *', timezone: 'Asia/Shanghai' };
+  await writeFile(path.join(dir, 'state.json'), JSON.stringify({ jobs: [
+    { ...bad, id: 'a' }, { ...bad, id: 'b', nextRunAt: '2025-01-01T00:00:00Z' },
+  ] }));
+  const manager = await createCronManager(root, null);
+  t.after(async () => { await manager.close(); await rm(root, { recursive: true, force: true }); });
+  const before = await manager.request('get');
+  assert.ok(before.jobs.every(job => job.scheduleError && !job.nextRunAt));
+  const dates = t.mock.method(Intl, 'DateTimeFormat');
+  t.mock.timers.tick(60_000);
+  assert.equal(dates.mock.callCount(), 0);
+  dates.mock.restore();
+  assert.deepEqual(await manager.request('get'), before);
+  const saved = await manager.request('upsert', { ...bad, id: 'a', schedule: '0 0 1 2 *' });
+  assert.equal(saved.jobs[0].scheduleError, undefined);
+  assert.equal(saved.jobs[0].nextRunAt, '2026-01-31T16:00:00.000Z');
+  assert.ok(saved.jobs[1].scheduleError);
+});
 
 async function fixture(t) {
   const root = await mkdtemp(path.join(tmpdir(), 'devkit-cron-save-'));

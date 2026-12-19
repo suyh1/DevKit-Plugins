@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { sqliteQueries } from './sqlite-query.mjs';
+import { parsePgCsv, parseMysqlRows, queryPreview } from './sql-rows.mjs';
 import { createRespReader, redisBudget } from './resp.mjs';
 import { atomicJsonUpdates } from 'devkit:service';
 
@@ -147,31 +148,6 @@ function cliError(error, engine, action) {
   if (error.code === 'ENOENT') return fail('当前主机未安装 ' + (engine === 'postgresql' ? 'psql' : 'mysql') + ' 客户端。');
   if (error.killed) return fail(name + action + '超时。', 504);
   return fail(name + action + '失败：' + (error.stderr?.trim() || '请检查连接、凭据和数据库权限。'));
-}
-
-function parsePgCsv(text) {
-  const rows = [];
-  let row = [], cell = '', quoted = false;
-  for (let index = 0; index < text.length; index++) {
-    const char = text[index];
-    if (char === '"') {
-      if (quoted && text[index + 1] === '"') { cell += '"'; index++; }
-      else quoted = !quoted;
-    } else if (!quoted && char === ',') {
-      row.push(cell); cell = '';
-    } else if (!quoted && (char === '\n' || char === '\r' && text[index + 1] === '\n')) {
-      rows.push([...row, cell]); row = []; cell = '';
-      if (char === '\r') index++;
-    } else cell += char;
-  }
-  if (row.length || cell) rows.push([...row, cell]);
-  return rows;
-}
-
-function parseMysqlRows(text) {
-  const escaped = { n: '\n', t: '\t', r: '\r', '0': '\0', '\\': '\\' };
-  return text.replace(/\r?\n$/, '').split(/\r?\n/).map(line => line.split('\t').map(value =>
-    value.replace(/\\([ntr0\\])/g, (_, char) => escaped[char])));
 }
 
 const redisReadCommands = new Set(['PING', 'INFO', 'DBSIZE', 'SCAN', 'TYPE', 'TTL', 'PTTL', 'GET', 'MGET', 'STRLEN', 'HGETALL', 'HSCAN', 'SSCAN', 'HGET', 'HLEN', 'LRANGE', 'LLEN', 'SMEMBERS', 'SCARD', 'ZRANGE', 'ZCARD', 'EXISTS']);
@@ -340,11 +316,11 @@ export async function createDbWorkbench(directory) {
         try {
           if (conn.engine === 'postgresql') {
             const { stdout } = await sqlCli(conn, ['-t', '-c', "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2 LIMIT 200"]);
-            const tables = parsePgCsv(stdout).map(([schema, table, type]) => ({ schema, table, name: schema + '.' + table, type }));
+            const tables = parsePgCsv(stdout).rows.map(([schema, table, type]) => ({ schema, table, name: schema + '.' + table, type }));
             return { engine: conn.engine, tables };
           }
           const { stdout } = await sqlCli(conn, ['-N', '-e', 'SHOW FULL TABLES']);
-          const tables = stdout ? parseMysqlRows(stdout).map(([name, type]) => ({ name, type: type || 'BASE TABLE' })) : [];
+          const tables = parseMysqlRows(stdout).rows.map(([name, type]) => ({ name, type: type || 'BASE TABLE' }));
           return { engine: conn.engine, tables };
         } catch (error) { throw cliError(error, conn.engine, '结构读取'); }
       }
@@ -376,13 +352,13 @@ export async function createDbWorkbench(directory) {
               'JOIN pg_catalog.pg_attribute a ON a.attrelid=r.oid AND a.attname=c.column_name AND a.attnum>0 AND NOT a.attisdropped ' +
               'WHERE ' + metadata + ' ORDER BY c.ordinal_position LIMIT 501']);
             const indexes = await sqlCli(conn, ['-t', '-c', "SELECT indexname, CASE WHEN indexdef LIKE 'CREATE UNIQUE%' THEN '是' ELSE '否' END, indexdef FROM pg_indexes WHERE schemaname=" + literal(schema || 'public') + ' AND tablename=' + literal(table) + ' ORDER BY indexname LIMIT 201']);
-            return { columns: parsePgCsv(columns.stdout), indexes: parsePgCsv(indexes.stdout) };
+            return { columns: parsePgCsv(columns.stdout).rows, indexes: parsePgCsv(indexes.stdout).rows };
           }
           if (conn.engine === 'mysql') {
             const literal = "CONVERT(0x" + Buffer.from(table).toString('hex') + " USING utf8mb4)";
             const columns = await sqlCli(conn, ['-N', '-e', "SELECT COLUMN_NAME, COLUMN_TYPE, IF(IS_NULLABLE='YES','否','是'), COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=" + literal + ' ORDER BY ORDINAL_POSITION LIMIT 501']);
             const indexes = await sqlCli(conn, ['-N', '-e', "SELECT INDEX_NAME, IF(MIN(NON_UNIQUE)=0,'是','否'), GROUP_CONCAT(COALESCE(COLUMN_NAME,'表达式') ORDER BY SEQ_IN_INDEX) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=" + literal + ' GROUP BY INDEX_NAME ORDER BY INDEX_NAME LIMIT 201']);
-            return { columns: parseMysqlRows(columns.stdout), indexes: indexes.stdout.trim() ? parseMysqlRows(indexes.stdout) : [] };
+            return { columns: parseMysqlRows(columns.stdout).rows, indexes: indexes.stdout.trim() ? parseMysqlRows(indexes.stdout).rows : [] };
           }
         } catch (error) { throw cliError(error, conn.engine, '表结构读取'); }
         throw fail('当前连接类型没有表结构。');
@@ -447,8 +423,8 @@ export async function createDbWorkbench(directory) {
             ? (canWrite ? ['-c', sql] : ['-c', 'BEGIN READ ONLY', '-c', sql, '-c', 'COMMIT'])
             : ['-e', canWrite ? sql : 'SET SESSION TRANSACTION READ ONLY; ' + sql];
           const { stdout } = await sqlCli(conn, args, 15000);
-          const [columns = [], ...records] = stdout ? (postgres ? parsePgCsv(stdout) : parseMysqlRows(stdout)) : [];
-          return { elapsedMs: Date.now() - start, columns, rows: records.slice(0, 500), total: records.length, truncated: records.length > 500 };
+          const preview = queryPreview(stdout, postgres);
+          return { elapsedMs: Date.now() - start, ...preview };
         } catch (error) { throw cliError(error, conn.engine, '查询'); }
       }
       throw fail('未知的数据库工作台操作。', 404);

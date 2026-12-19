@@ -14,7 +14,7 @@ import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
 type CronJob = {
   id: string; name: string; schedule: string; timezone: string; command: string; cwd: string;
-  project: string; timeoutSec: number; enabled: boolean; pausePending?: boolean; running: boolean; nextRunAt: string; lastRunAt: string; lastStatus: string;
+  project: string; timeoutSec: number; enabled: boolean; pausePending?: boolean; scheduleError?: string; running: boolean; nextRunAt: string; lastRunAt: string; lastStatus: string;
 };
 type RunRecord = { id: string; jobId: string; jobName: string; trigger: string; startedAt: string; status: string; exitCode: number | null; durationMs: number; output?: string };
 
@@ -64,7 +64,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
   useEffect(() => { if (active) void load(); }, [active, load]);
   useInputSeed(active && canEdit && !editing, seed, text => setEditing({ ...emptyJob, schedule: text }));
   const pollMs = jobs.some(job => job.running) ? 1500 :
-    jobs.some(job => job.enabled && !job.pausePending) ? 10_000 : 0;
+    jobs.some(job => job.enabled && !job.pausePending && !job.scheduleError) ? 10_000 : 0;
   useEffect(() => {
     if (!active || !pollMs || busy || loading) return;
     let stopped = false;
@@ -199,10 +199,10 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
                       <td data-label="计划"><code>{job.schedule}</code>{job.timezone && <div><small style={{ color: 'var(--muted)' }}>{job.timezone}</small></div>}</td>
                       <td><details><summary>查看命令</summary><pre className="ops-pre">{job.command}</pre></details></td>
                       <td>
-                        <span className="ops-badge" data-tone={job.pausePending ? 'danger' : job.enabled ? 'ok' : undefined}>{job.pausePending ? '临时停调，未保存' : job.enabled ? '调度中' : '已暂停'}</span>{' '}
+                        <span className="ops-badge" data-tone={job.pausePending || job.scheduleError ? 'danger' : job.enabled ? 'ok' : undefined}>{job.pausePending ? '临时停调，未保存' : job.scheduleError ? '计划无效' : job.enabled ? '调度中' : '已暂停'}</span>{' '}
                         <span className="ops-badge" data-tone={job.running ? 'accent' : job.lastStatus === 'success' ? 'ok' : job.lastStatus === 'idle' ? undefined : 'danger'}>{job.running ? '执行中' : runStates[job.lastStatus] || job.lastStatus}</span>
                       </td>
-                      <td data-label="下次执行"><small>{job.enabled && !job.pausePending && job.nextRunAt ? new Date(job.nextRunAt).toLocaleString('zh-CN', { hour12: false }) : '-'}</small></td>
+                      <td data-label="下次执行"><small>{job.scheduleError || (job.enabled && !job.pausePending && job.nextRunAt ? new Date(job.nextRunAt).toLocaleString('zh-CN', { hour12: false }) : '-')}</small></td>
                       <td>
                         <div className="ops-row-actions">
                           {canControl && <button className="text-button" disabled={busy} onClick={() => void toggleJob(job)}><Power size={13} />{job.pausePending ? '重试暂停' : job.enabled ? '暂停' : '启用'}</button>}

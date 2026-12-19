@@ -39,9 +39,14 @@ module.exports = async function focusSmoke(wc, wait, output, narrow) {
   }
   const renderedColors = new Set();
   try {
-    if (narrow) await run("document.querySelector('.kb-reader-switch[aria-expanded=false]')?.click()");
+    if (narrow) {
+      await run("document.querySelector('.kb-reader-switch[aria-expanded=false]')?.click()");
+      await wait(wc, 'document.querySelector(".kb-search input")?.getClientRects().length > 0');
+    }
     await click(search);
     await wait(wc, 'document.activeElement.matches(".kb-search input")');
+    await run('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+    assert.ok(await run('document.activeElement.matches(".kb-search input")'), '目录切换后搜索框应保留焦点');
     assert.equal(await run('getComputedStyle(document.activeElement).outlineStyle'), 'none');
     assert.equal(await run('getComputedStyle(document.activeElement).boxShadow'), 'none');
     await click(select);

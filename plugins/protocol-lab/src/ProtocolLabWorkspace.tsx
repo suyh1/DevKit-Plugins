@@ -26,7 +26,7 @@ type ProtocolProfile = {
 type FrameSpec = { id: string; name: string; fields: { name: string; type: string; length?: number; bits?: string[] }[] };
 type FrameEntry = {
   id: string; at: string; dir: 'tx' | 'rx'; peer: string; bytes: number; hex: string; text: string; truncated?: boolean;
-  decoded: { name: string; offset: number; value: string; hex: string }[];
+  decoded: { name: string; offset: number; value: string; hex: string }[]; decodeBytes?: number;
 };
 
 type FrameHeader = Pick<FrameEntry, 'id' | 'at' | 'dir' | 'peer' | 'bytes' | 'truncated'>;
@@ -60,8 +60,11 @@ function FrameRow({ header: f, endpoint, viewMode }: { header: FrameHeader; endp
     {open && (detail ? <>
       {viewMode === 'hex' || f.bytes > 4096 ? <pre className="ops-pre" style={{ marginTop: 6 }}>{viewMode === 'hex' ? detail.hex : detail.text}</pre>
         : <JsonValuePreview text={detail.text}><pre className="ops-pre">{detail.text}</pre></JsonValuePreview>}
+      {detail.decodeBytes && <small>字段仅解码前 {detail.decodeBytes / 1024} KiB。</small>}
       {detail.decoded.length > 0 && <div className="ops-row-actions" style={{ flexWrap: 'wrap', marginTop: 6 }}>
-        {detail.decoded.map((d, i) => <span key={i} className="ops-badge">{d.name}: <strong>{d.value}</strong></span>)}
+        {detail.decoded.map((d, i) => d.value.length > 128
+          ? <div key={i} style={{ minWidth: 0, width: '100%' }}>{d.name}<pre className="ops-pre" style={{ maxHeight: 200, overflow: 'auto' }}>{d.value}</pre></div>
+          : <span key={i} className="ops-badge">{d.name}: <strong>{d.value}</strong></span>)}
       </div>}
     </> : <small role="status">{error || '正在读取报文…'}</small>)}
   </details>;
@@ -103,7 +106,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   const captureRef = useRef(capture);
   function receive(id: string, data: FramePage) {
     const previous = captureRef.current?.id === id ? captureRef.current.frames : [];
-    if (!data.frames.length && (!previous.length || data.reset === false)) return;
+    if (!data.frames.length && (!previous.length || (data.reset === false && previous.length <= (data.limit ?? Infinity)))) return;
     const frames = data.reset === false ? data.frames.concat(previous).slice(0, data.limit) : data.frames;
     captureRef.current = { id, frames };
     setCapture(captureRef.current);

@@ -2,21 +2,22 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {KnowledgePage,DocumentSection} from './knowledge-api';
 import {checkReferences,type SessionIndex,type Issue} from './reference-check';
 export interface CheckState { folder:string; source:string; kind:string; limit:number; top:number; focus?:number }
-export function ReferenceCheck({pages,section,cache,state,setState,open,close,refresh}:{
-  pages:KnowledgePage[];section:DocumentSection;cache:{current:SessionIndex};state:CheckState;
+export function ReferenceCheck({pages,failure,section,cache,state,setState,open,close,refresh}:{
+  pages?:KnowledgePage[];failure?:string;section:DocumentSection;cache:{current:SessionIndex};state:CheckState;
   setState:(s:CheckState)=>void;open:(p:KnowledgePage,line:number)=>void;close:()=>void;refresh:()=>void
 }){
   const [result,setResult]=useState<{pages:KnowledgePage[];issues:Issue[]}>();
   const list=useRef<HTMLDivElement>(null);
-  const byId=useMemo(()=>new Map(pages.map(p=>[p.id,p])),[pages]);
+  const byId=useMemo(()=>new Map(pages?.map(p=>[p.id,p])),[pages]);
   useEffect(()=>{
+    if(!pages){setResult(undefined);return}
     const abort=new AbortController();
     void checkReferences(pages,section,cache.current,abort.signal).then(r=>{
       if(!abort.signal.aborted){cache.current=r.index;setResult({pages,issues:r.issues})}
     }).catch(e=>{if(!abort.signal.aborted)throw e});
     return ()=>abort.abort();
   },[pages,section,cache]);
-  const current=result?.pages===pages?result.issues:undefined;
+  const current=result && result.pages===pages?result.issues:undefined;
   const filtered=current?.filter(i=>{
     const folder=byId.get(i.source)?.folder||'';
     return (!state.folder||folder===state.folder||folder.startsWith(state.folder+'/'))&&(!state.kind||state.kind===i.kind)&&(!state.source||i.source===state.source);
@@ -34,7 +35,8 @@ export function ReferenceCheck({pages,section,cache,state,setState,open,close,re
   function update(change:Partial<CheckState>){setState({...state,limit:50,top:0,focus:undefined,...change})}
   return <section className="kb-check">
     <div><h2>检查引用</h2><button className="secondary-button" onClick={close}>返回文档库</button>
-      <button disabled={!current} className="run-button" onClick={refresh}>重新读取并复查</button></div>
+      <button disabled={!current&&!failure} className="run-button" onClick={refresh}>重新读取并复查</button></div>
+    {failure?<p role="alert">{failure}</p>:!pages?<p role="status">正在读取文档正文…</p>:<>
     <p>仅检查本库可见的已保存文档，忽略外链、代码块和挂载手册。跨库、已删除或不可见的目标统一标为不可核实。无入链仅供参考。</p>
     <div><label>目录<select value={state.folder} onChange={e=>update({folder:e.target.value,source:''})}>
       <option value="">全部目录</option>
@@ -55,6 +57,6 @@ export function ReferenceCheck({pages,section,cache,state,setState,open,close,re
           {item.target&&<span>→ {byId.get(item.target)?.title} · {item.anchor}</span>}<span>打开原文</span></button>;
       })}
       {!!filtered&&filtered.length>state.limit&&<button onClick={()=>setState({...state,limit:state.limit+50})}>再显示 50 条</button>}
-    </div>
+    </div></>}
   </section>
 }

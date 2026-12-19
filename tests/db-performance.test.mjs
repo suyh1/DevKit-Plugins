@@ -8,6 +8,27 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { serviceFixture } from './host-fixture/service.mjs';
 import { createRespReader, redisBudget } from '../plugins/db-workbench/service/resp.mjs';
+import { queryPreview, parsePgCsv, parseMysqlRows } from '../plugins/db-workbench/service/sql-rows.mjs';
+
+test('CLI previews count every record while only retaining the header and first 500 rows', () => {
+  const large = 'n\n' + '1\n'.repeat(500_000);
+  for (const postgres of [false, true]) {
+    const result = queryPreview(large, postgres);
+    assert.deepEqual(result.columns, ['n']);
+    assert.equal(result.rows.length, 500);
+    assert.equal(result.total, 500_000);
+    assert.equal(result.truncated, true);
+    assert.equal(queryPreview('n\n' + '1\n'.repeat(500), postgres).truncated, false);
+    assert.deepEqual(queryPreview('', postgres), { columns: [], rows: [], total: 0, truncated: false });
+    assert.deepEqual(queryPreview('n\r\n\r\n', postgres).rows, [['']]);
+  }
+  const csv = '"a""b","x\r\ny",\r\n"1\n2","3""4"\r\n""';
+  assert.deepEqual(parsePgCsv(csv, 1), { rows: [['a"b', 'x\r\ny', '']], total: 3 });
+  assert.deepEqual(parsePgCsv(csv).rows.at(-1), ['']);
+  const mysql = 'a\\nb\tc\\td\\r\\\\\\0\r\n2\n3';
+  assert.deepEqual(parseMysqlRows(mysql, 1), { rows: [['a\nb', 'c\td\r\\\0']], total: 3 });
+  assert.equal(parseMysqlRows(mysql).rows.length, 3);
+});
 
 async function manager(t) {
   const directory = await mkdtemp(join(tmpdir(), 'db-limits-'));

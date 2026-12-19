@@ -116,7 +116,10 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     editing?:{token:string;id:string;revision:number;line:number};
   }>();
   const referenceCache=useRef<SessionIndex>(new Map());
+  const checkRequest = useRef<number | undefined>(undefined);
+  const [checkLoad, setCheckLoad] = useState<{ pending: boolean; failure?: string }>({ pending: false });
   const [browsing,setBrowsing] = useState(false);
+  const switchFocus = useRef<Element | null>(null);
   const [pages, setPages] = useState<Summary[]>(),
     [directories, setDirectories] = useState<string[]>([]);
   const [manual, setManual] = useState<{ ids: string[]; error?: string; hidden?: number }>();
@@ -135,7 +138,10 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     selectedHere = useRef<string>(''),
     confirm = useConfirmation();
   const refresh = useCallback(async (check = false) => {
+    if (check && checkRequest.current === seq.current) return;
     const tick = ++seq.current;
+    checkRequest.current = check ? tick : undefined;
+    setCheckLoad({ pending: check });
     try {
       const lib = await request<{ pages: Summary[]; folders: string[]; manual?: typeof manual }>('library', check ? { check: true } : { summary: true });
       if (tick === seq.current) {
@@ -143,13 +149,19 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
         setDirectories(lib.folders);
         setManual(lib.manual);
         setError('');
+        if (check) setCheckLoad({ pending: false });
       }
     } catch (e) {
-      if (tick === seq.current) {setError((e as Error).message);if(portal)setPages(undefined)}
+      if (tick !== seq.current) return;
+      if (check) setCheckLoad({ pending: false, failure: (e as Error).message || '读取文档失败。' });
+      else setError((e as Error).message);
+      if (portal) setPages(undefined);
+    } finally {
+      if (checkRequest.current === tick) checkRequest.current = undefined;
     }
   }, [request,portal,visitor]);
   useEffect(() => {
-    if (active) void refresh();
+    if (active) void refresh(!!checking && !checking.reading);
     return () => {
       ++seq.current;
     };
@@ -266,6 +278,20 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
   }, [page, seedQuery, query, hits]);
   const [incoming, setIncoming] = useState<{ libraryKey: object; id: string; ids: Set<string> }>();
   const pageId = page?.id;
+  useLayoutEffect(() => {
+    const source = switchFocus.current;
+    if (!source || !active || !narrow || !source.isConnected || document.activeElement !== source) {
+      switchFocus.current = null;
+      return;
+    }
+    if (!browsing && !readerHeading.current) return;
+    switchFocus.current = null;
+    if (!browsing) { readerHeading.current?.focus(); return; }
+    const chosen = grid.current?.querySelector<HTMLButtonElement>('[aria-current="page"]');
+    const group = chosen?.closest('details');
+    if (group) group.open = true;
+    (chosen ?? grid.current?.closest('aside')?.querySelector('input'))?.focus();
+  }, [active, narrow, browsing, pageId]);
   useEffect(() => {
     if (!reading || !pageId || !pages) return;
     let live = true;
@@ -407,7 +433,8 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       />
     );
   }
-  if(active && checking && !checking.reading && !error && pages) return <ReferenceCheck pages={checkPages} section={section} state={checking}
+  if(active && checking && !checking.reading && !error) return <ReferenceCheck
+    pages={checkLoad.pending || checkLoad.failure ? undefined : checkPages} failure={checkLoad.failure} section={section} state={checking}
     cache={referenceCache} setState={setChecking} close={()=>{setChecking(undefined);referenceCache.current.clear();void refresh()}}
     refresh={()=>void refresh(true)} open={(p,line)=>{
       if(canEdit){
@@ -514,13 +541,9 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       {!pages && !error && <Skeleton kind="list" label={developer ? "正在读取开发文档" : "正在读取知识库"} />}
       {pages && (
         <div className="kb-layout" data-compact={narrow} data-focus={!narrow&&readingOnly&&!!page}>
-          {narrow && id && selected && <button className="secondary-button kb-reader-switch" aria-expanded={browsing} onClick={() => {
+          {narrow && id && selected && <button className="secondary-button kb-reader-switch" aria-expanded={browsing} onClick={event => {
+            switchFocus.current = event.currentTarget;
             setBrowsing(!browsing);
-            requestAnimationFrame(() => { if (browsing) readerHeading.current?.focus(); else {
-              const selected = grid.current?.querySelector<HTMLButtonElement>('[aria-current="page"]');
-              const group = selected?.closest('details'); if (group) group.open = true;
-              (selected ?? grid.current?.closest('aside')?.querySelector('input'))?.focus();
-            } });
           }}>{browsing ? '返回正文' : '文档目录'}</button>}
           <aside className="kb-library" hidden={narrow ? !!id&&!!selected&&!browsing : readingOnly&&!!page}>
             <label className="kb-search">

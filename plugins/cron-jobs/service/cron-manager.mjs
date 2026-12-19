@@ -55,10 +55,20 @@ export function computeNextRuns(expr, tz = '', count = 5, fromMs = Date.now()) {
   const formatter = tz ? new Intl.DateTimeFormat('en-US', {
     timeZone: tz, hour12: false, minute: 'numeric', hour: 'numeric', day: 'numeric', month: 'numeric', weekday: 'short',
   }) : null;
+  // Day of month and weekday are alternatives when both are restricted.
+  // February 29 is always a possible date, including across non-leap centuries.
+  const monthLengths = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (dowAny && Math.min(...doms) > Math.max(...[...mons].map(month => monthLengths[month - 1])))
+    throw new Error('指定月份中不存在该日期');
   const runs = [];
   const cursor = new Date(Math.floor(fromMs / 60_000) * 60_000);
-  const maxSteps = 525_600; // up to 1 year minute scan
-  for (let step = 0; step < maxSteps && runs.length < count; step++) {
+  // A gap between leap days can span eight years. Bound elapsed calendar
+  // time separately from the number of iterations, which may skip whole days.
+  const horizon = new Date(fromMs);
+  const years = Math.min(48, count * 8);
+  horizon.setUTCFullYear(horizon.getUTCFullYear() + years);
+  for (let step = 0; cursor <= horizon && runs.length < count; step++) {
+    if (step >= 40_000) throw new Error('计划过于复杂，请缩小时间范围');
     const p = zonedParts(cursor, formatter);
     if (!mons.has(p.mon)) {
       // Advance to the start of the next day (00:00 in target timezone, conservative for DST).
@@ -76,13 +86,13 @@ export function computeNextRuns(expr, tz = '', count = 5, fromMs = Date.now()) {
     if (mins.has(p.min)) {
       for (const second of seconds) {
         const time = cursor.getTime() + second * 1000;
-        if (time > fromMs) runs.push(new Date(time).toISOString());
+        if (time > fromMs && time <= horizon.getTime()) runs.push(new Date(time).toISOString());
         if (runs.length >= count) break;
       }
     }
     cursor.setUTCMinutes(cursor.getUTCMinutes() + 1);
   }
-  if (!runs.length) throw new Error('未来一年内无匹配触发时间');
+  if (!runs.length) throw new Error(`未来 ${years} 年内无匹配触发时间`);
   return runs;
 }
 
@@ -203,6 +213,17 @@ export async function createCronManager(directory, plugins = officialPlugins) {
 
   // Runtime state never publishes an uncommitted change as a saved choice.
   const nextTimes = new Map();
+  const scheduleErrors = new Map();
+  function advance(job, now) {
+    try {
+      nextTimes.set(job.id, computeNextRuns(job.schedule, job.timezone, 1, now)[0]);
+    } catch (error) {
+      // Keep an invalid imported job editable without retrying on each tick.
+      scheduleErrors.set(job.id, error.message);
+      return false;
+    }
+    return true;
+  }
   const pendingPauses = new Set();
   const unsavedRuns = new Map();
   const nextTime = job => nextTimes.get(job.id) ?? job.nextRunAt;
@@ -214,7 +235,8 @@ export async function createCronManager(directory, plugins = officialPlugins) {
     const records = [...active, ...unsavedRuns.values(), ...state.history].sort(byTime).slice(0, 100);
     if (outputId) return { output: records.find(row => row.id === outputId)?.output ?? null };
     return {
-      jobs: state.jobs.map(job => ({ ...job, nextRunAt: nextTime(job), running: running.has(job.id), pausePending: pendingPauses.has(job.id) })),
+      jobs: state.jobs.map(job => ({ ...job, nextRunAt: nextTime(job), running: running.has(job.id), pausePending: pendingPauses.has(job.id),
+        ...(scheduleErrors.has(job.id) && { scheduleError: scheduleErrors.get(job.id), nextRunAt: '' }) })),
       history: records.map(({ output, ...metadata }) => summary ? metadata : { ...metadata, output }),
       pauseWarning: pendingPauses.size ? pauseWarning : '',
       historyWarning: unsavedRuns.size ? historyWarning : '',
@@ -224,7 +246,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
     const jobs = candidate.jobs.map(job => job.id === resetId ? job : { ...job, nextRunAt: nextTime(job) });
     await atomicFile(file, JSON.stringify({ ...candidate, jobs }, null, 2));
     state = candidate;
-    if (resetId) nextTimes.delete(resetId);
+    if (resetId) { nextTimes.delete(resetId); scheduleErrors.delete(resetId); }
   }
   async function saveJob(id, replacement, summary) {
     const existing = state.jobs.find(job => job.id === id);
@@ -270,11 +292,8 @@ export async function createCronManager(directory, plugins = officialPlugins) {
     const now = Date.now();
     let changed = false;
     for (const job of state.jobs) {
-      if (!job.enabled || Date.parse(nextTime(job)) > now) continue;
-      try {
-        nextTimes.set(job.id, computeNextRuns(job.schedule, job.timezone, 1, now)[0]);
-        changed = true;
-      } catch { /* keep invalid schedules for editing */ }
+      if (!job.enabled || scheduleErrors.has(job.id) || Date.parse(nextTime(job)) > now) continue;
+      if (advance(job, now)) changed = true;
     }
     if (changed) void enqueue(() => persist(state)).catch(() => console.error('下次计划时间未保存，将按当前计划重新计算。'));
   }
@@ -295,7 +314,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
         if (closed || run.cancelled || !state.jobs.includes(job)) throw fail('任务启动已取消。', 409);
         if (trigger === 'schedule') {
           if (!enabled || !job.enabled || pendingPauses.has(job.id) || nextTime(job) !== due) throw fail('计划已变更。', 409);
-          nextTimes.set(job.id, computeNextRuns(job.schedule, job.timezone, 1)[0]);
+          if (!advance(job)) throw fail('计划无效，请编辑后保存。');
         }
         authorize?.();
         const child = launch(job, trigger);
@@ -380,13 +399,13 @@ export async function createCronManager(directory, plugins = officialPlugins) {
     if (!enabled) return;
     const now = Date.now();
     for (const job of state.jobs) {
-      if (!job.enabled || pendingPauses.has(job.id) || running.has(job.id)) continue;
+      if (!job.enabled || scheduleErrors.has(job.id) || pendingPauses.has(job.id) || running.has(job.id)) continue;
       try {
         const nextTs = Date.parse(nextTime(job));
         if (nextTs && nextTs <= now) {
           void runJob(job, 'schedule').catch(() => refreshSchedule());
         } else if (!nextTs) {
-          nextTimes.set(job.id, computeNextRuns(job.schedule, job.timezone, 1)[0]);
+          advance(job, now);
         }
       } catch { /* invalid expression skipped */ }
     }

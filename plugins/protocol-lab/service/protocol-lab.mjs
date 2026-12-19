@@ -1,5 +1,6 @@
 import { openProtocol, protocolDevices } from 'devkit:service';
 import { mqttSessions } from './mqtt.mjs';
+import { createFrameHistory } from './frame-history.mjs';
 import net from 'node:net';
 import dgram from 'node:dgram';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { atomicJsonUpdates } from 'devkit:service';
 import { acquireWorkspaceLease } from 'devkit:service';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
-const MAX_FRAMES = 300;
+const MAX_UDP_PEERS = 300;
 
 function crc16Modbus(bytes) {
   let crc = 0xffff;
@@ -110,26 +111,33 @@ export async function createProtocolLab(directory, plugins) {
 
   const mqtt=mqttSessions();
   const sessions = new Map(); // profileId -> { status, error, peers, send, close, frames }
-  const framesByProfile = new Map();
+  const history = createFrameHistory();
 
   const updates = atomicJsonUpdates(file, state);
 
-  function getFrames(profileId) {
-    if (!framesByProfile.has(profileId)) framesByProfile.set(profileId, []);
-    return framesByProfile.get(profileId);
+  function frameDetail({ header, raw, fields }) {
+    return {
+      ...header,
+      hex: bufferToHex(raw.subarray(0, 2048)),
+      text: raw.subarray(0, 4096).toString('utf8'),
+      decoded: decodeFrameWithSpec(raw, fields),
+      ...(fields.length && raw.length < header.bytes ? { decodeBytes: raw.length } : {}),
+    };
   }
 
   // Frame IDs are unique across clears/reconnects. Missing or evicted cursors
   // force a full metadata reset. Never allocate buffers for unknown endpoints.
   function framePage(input) {
-    const rows = framesByProfile.get(input.id) ?? [];
-    if (input.detailId) return { frame: rows.find(row => row.id === input.detailId) ?? null };
-    if (!input.summary) return { frames: rows };
-    const index = input.cursor ? rows.findIndex(row => row.id === input.cursor) : -1;
+    const rows = history.rows(input.id);
+    if (input.detailId) {
+      const row = rows.find(row => row.header.id === input.detailId);
+      return { frame: row ? frameDetail(row) : null };
+    }
+    if (!input.summary) return { frames: rows.map(frameDetail) };
+    const index = input.cursor ? rows.findIndex(row => row.header.id === input.cursor) : -1;
     return {
-      reset: index < 0, limit: MAX_FRAMES,
-      frames: (index < 0 ? rows : rows.slice(0, index)).map(({ id, at, dir, peer, bytes, truncated }) =>
-        ({ id, at, dir, peer, bytes, truncated })),
+      reset: index < 0, limit: rows.length,
+      frames: (index < 0 ? rows : rows.slice(0, index)).map(row => row.header),
     };
   }
 
@@ -142,11 +150,7 @@ export async function createProtocolLab(directory, plugins) {
     // A live socket outlasts committed changes to its rules and frame layout.
     const profile = state.profiles.find(row => row.id === opened.id);
     if (!profile) return;
-    const list = getFrames(profile.id);
     const buf = Buffer.isBuffer(payloadBuf) ? payloadBuf : Buffer.from(String(payloadBuf), 'utf8');
-    const hex = bufferToHex(buf.subarray(0, 2048));
-    const text = buf.subarray(0, 4096).toString('utf8');
-    const decoded = decodeFrameWithSpec(buf, findSpecFields(profile));
     const entry = {
       id: randomUUID(),
       at: new Date().toISOString(),
@@ -154,22 +158,21 @@ export async function createProtocolLab(directory, plugins) {
       peer,
       bytes: buf.length,
       truncated: buf.length > 2048,
-      hex,
-      text,
-      decoded,
     };
-    list.unshift(entry);
-    if (list.length > MAX_FRAMES) list.length = MAX_FRAMES;
+    history.add(profile.id, entry, buf, findSpecFields(profile));
 
     // Evaluate non-HTTP auto-reply rules on incoming RX frames
     if (dir === 'rx' && Array.isArray(profile.autoReplies)) {
       const active = sessions.get(profile.id);
       if (active?.send) {
+        let hex, text;
         for (const rule of profile.autoReplies) {
           const needle = String(rule.match || '').trim();
           if (!rule.enabled || !needle) continue;
           const value = rule.matchMode === 'hex' ? needle.replace(/0x|\s+/gi, '').toUpperCase() : needle;
-          const matched = value && (rule.matchMode === 'hex' ? hex.replace(/\s+/g, '').includes(value) : text.includes(value));
+          const matched = value && (rule.matchMode === 'hex'
+            ? (hex ??= buf.subarray(0, 2048).toString('hex').toUpperCase()).includes(value)
+            : (text ??= buf.subarray(0, 4096).toString('utf8')).includes(value));
           if (!matched) continue;
           const wait = Math.max(0, Math.min(10_000, Number(rule.delayMs) || 0));
           setTimeout(() => {
@@ -195,7 +198,7 @@ export async function createProtocolLab(directory, plugins) {
       status: active?.status || 'disconnected',
       error: active?.error || '',
       peers: active?.peers || 0,
-      frameCount: framesByProfile.get(p.id)?.length ?? 0,
+      frameCount: history.rows(p.id).length,
     };
   }
 
@@ -396,7 +399,7 @@ export async function createProtocolLab(directory, plugins) {
       });
       sock.on('message', (msg, info) => {
         const peer = `${info.address}:${info.port}`;
-        if (peers.size >= MAX_FRAMES) peers.delete(peers.keys().next().value);
+        if (peers.size >= MAX_UDP_PEERS) peers.delete(peers.keys().next().value);
         peers.set(peer, info);
         pushFrame(profile, 'rx', msg, peer);
       });
@@ -526,7 +529,7 @@ export async function createProtocolLab(directory, plugins) {
           draft.profiles = draft.profiles.filter((p) => p.id !== payload.id);
         }, async () => {
           await disconnectProfile(payload.id);
-          framesByProfile.delete(payload.id);
+          history.clear(payload.id);
         });
         return { profiles: state.profiles.map(p => profileStatus(p)), specs: state.specs };
       }
@@ -597,7 +600,7 @@ export async function createProtocolLab(directory, plugins) {
       if (action === 'clear-frames') {
         if (!access.connect) throw fail('未授予清空报文流权限。', 403);
         access.ensureCurrentSession?.();
-        framesByProfile.delete(payload.id);
+        history.clear(payload.id);
         return { frames: [] };
       }
 

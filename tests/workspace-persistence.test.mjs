@@ -1,4 +1,5 @@
 import { serviceFixture } from './host-fixture/service.mjs';
+import { createFrameHistory } from '../plugins/protocol-lab/service/frame-history.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -61,6 +62,33 @@ for (const [open, relative, kind, collection, key, fields] of cases) {
   });
 }
 
+test('protocol history stores bounded raw prefixes, evicts globally and per endpoint, and does not decode while receiving', () => {
+  const history = createFrameHistory();
+  const bytes = Buffer.alloc(128 * 1024, 1);
+  const fields = [{ get type() { throw Error('unexpected decode'); } }];
+  const add = (id, index) => history.add(id, { id: id + index, peer: '' }, bytes, fields);
+  add('first', 0);
+  bytes.fill(9);
+  const [row] = history.rows('first');
+  assert.equal(row.raw.length, 64 * 1024);
+  assert.equal(row.raw[0], 1);
+  assert.equal(row.decoded, undefined);
+  for (let i = 1; i <= 100; i++) add('first', i);
+  const retained = history.rows('first');
+  assert.ok(retained.length > 1 && retained.length <= 64);
+  assert.equal(retained[0].header.id, 'first100');
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  for (const id of ids) for (let n = 0; n < 60; n++) add(id, n);
+  assert.deepEqual(history.rows('first'), []);
+  assert.equal(history.rows('e').length, 60);
+  const size = ids.flatMap(id => history.rows(id)).reduce((n, frame) => n + frame.raw.length, 0);
+  assert.ok(size <= 16 * 1024 * 1024);
+  for (const id of ids) history.clear(id);
+  for (let n = 0; n < 301; n++) history.add('tiny', { id: String(n), peer: '' }, Buffer.alloc(1), []);
+  assert.equal(history.rows('tiny').length, 300);
+  assert.equal(history.rows('tiny').at(-1).header.id, '1');
+});
+
 test('failed protocol changes preserve the original listener, received frames and template binding', async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'devkit-profile-'));
   const file = path.join(root, 'protocol-lab/state.json');
@@ -95,6 +123,10 @@ test('failed protocol changes preserve the original listener, received frames an
   assert.equal(current.profile.port, bound.port);
   assert.equal(current.frames[0].text, 'before');
   await unblock();
+  await manager.request('save-spec', {
+    id: listener.specId, name: 'new', fields: [{ name: 'payload', type: 'bytes' }],
+  });
+  assert.equal((await detail()).frame.decoded[0].name, 'slave');
   const edit = await manager.request('save-profile', { ...bound, autoReplies: [{ match: 'PING', reply: 'OK' }] });
   assert.equal(edit.reconfigured, false);
   await manager.request('send', { id: client.id, mode: 'text', data: 'PING' });
@@ -102,6 +134,15 @@ test('failed protocol changes preserve the original listener, received frames an
   const updates = await delta();
   assert.equal(updates.reset, false);
   assert.equal(updates.frames.length, 2);
+  const received = updates.frames.find(frame => frame.dir === 'rx');
+  const changed = await manager.request('frames', { id: listener.id, detailId: received.id });
+  assert.equal(changed.frame.decoded[0].name, 'payload');
+  assert.equal(changed.frame.decoded[0].value, '50 49 4E 47');
+  await manager.request('save-profile', { ...bound, autoReplies: [{ matchMode: 'hex', match: '0x50 49', reply: 'ACK' }] });
+  await manager.request('send', { id: client.id, mode: 'text', data: 'PING', summary: true });
+  await t.waitFor(async () => assert.equal((await manager.request('frames', client)).frames[0]?.text, 'ACK'));
+  await manager.request('remove-spec', { id: listener.specId });
+  assert.equal((await detail()).frame.decoded[0].name, 'slave');
   await manager.request('clear-frames', listener);
   assert.equal((await delta()).reset, true);
   assert.equal((await detail()).frame, null);
