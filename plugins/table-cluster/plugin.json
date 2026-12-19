@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tools": ["table-cluster"],
   "description": "为 CSV 或 TSV 的单列生成归并建议，逐组确认后另存清洗副本及替换表。编号、空值和未确认分组保留原样。",
   "descriptionEn": "Cluster CSV or TSV values by selected rules and export only confirmed replacements.",

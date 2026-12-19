@@ -54,7 +54,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install font-inspector` · [font-inspector-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/font-inspector-1.4.0.devkit-plugin)
 
-#### JSON 条件查询与投影 · v1.0.0
+#### JSON 条件查询与投影 · v1.0.1
 
 用 JMESPath 查询 JSON。支持筛选、投影和排序。不会执行脚本，超精度数字请改为字符串。
 
@@ -62,7 +62,7 @@
 - **输入** JSON 数据
 - **结果** 匹配结果 JSON
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install json-query` · [json-query-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/json-query-1.0.0.devkit-plugin)
+- `devkit plugin install json-query` · [json-query-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/json-query-1.0.1.devkit-plugin)
 
 #### Linux 命令手册 · v1.3.1
 
@@ -142,7 +142,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install image-tools` · [image-tools-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/image-tools-1.4.0.devkit-plugin)
 
-#### PDF 页面整理 · v1.0.0
+#### PDF 页面整理 · v1.0.1
 
 选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。
 
@@ -150,9 +150,9 @@
 - **输入** PDF A
 - **结果** 新 PDF 与页码清单
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install pdf-pages` · [pdf-pages-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/pdf-pages-1.0.0.devkit-plugin)
+- `devkit plugin install pdf-pages` · [pdf-pages-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/pdf-pages-1.0.1.devkit-plugin)
 
-#### 代码项目打包 · v1.4.0
+#### 代码项目打包 · v1.5.0
 
 预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 
@@ -160,9 +160,9 @@
 - **输入** 本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置
 - **结果** 文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install project-archive` · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/project-archive-1.5.0.devkit-plugin)
 
-#### 截图离线文字识别 · v1.4.0
+#### 截图离线文字识别 · v1.5.0
 
 使用 DevKit 3.11.0 或更高版本框选屏幕，松开自动离线识别中英文。3.12.0 起可从截图编辑区发送图片识别。也可粘贴或导入图片，校对后复制或另存文字和截图。
 
@@ -170,7 +170,7 @@
 - **输入** 截图
 - **结果** 可校对文本与低置信片段
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8783a9941144/screenshot-ocr-1.4.0.devkit-plugin)
+- `devkit plugin install screenshot-ocr` · [screenshot-ocr-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/screenshot-ocr-1.5.0.devkit-plugin)
 
 #### SVG 图像优化 · v1.4.0
 
@@ -182,7 +182,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install svg-optimizer` · [svg-optimizer-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/svg-optimizer-1.4.0.devkit-plugin)
 
-#### 表格近似值归并 · v1.0.0
+#### 表格近似值归并 · v1.0.1
 
 为 CSV 或 TSV 的单列生成归并建议，逐组确认后另存清洗副本及替换表。编号、空值和未确认分组保留原样。
 
@@ -190,9 +190,9 @@
 - **输入** CSV / TSV 数据
 - **结果** 候选分组、清洗副本和替换映射
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install table-cluster` · [table-cluster-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/table-cluster-1.0.0.devkit-plugin)
+- `devkit plugin install table-cluster` · [table-cluster-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/table-cluster-1.0.1.devkit-plugin)
 
-#### XML 与 JSON 互转 · v1.0.0
+#### XML 与 JSON 互转 · v1.0.1
 
 结构模式保留元素、文本、属性、命名空间、CDATA 与注释顺序。简化模式按名称分组会丢失混排顺序、注释与 CDATA 类型。禁止 DTD。
 
@@ -200,13 +200,13 @@
 - **输入** XML 或 JSON
 - **结果** 转换预览与新文件
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install xml-json` · [xml-json-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/xml-json-1.0.0.devkit-plugin)
+- `devkit plugin install xml-json` · [xml-json-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/xml-json-1.0.1.devkit-plugin)
 
 <a name="category-task.analyze"></a>
 
 ### 计算与诊断
 
-#### CSV 与 Parquet 联接查询 · v1.0.0
+#### CSV 与 Parquet 联接查询 · v1.0.1
 
 在本机按列联接两份 CSV 或 Parquet。先核对字段、重复键与行数，再筛选、计数、求和或取极值并另存 CSV。
 
@@ -214,7 +214,7 @@
 - **输入** 左表 CSV 或 Parquet
 - **结果** 联接规模与另存 CSV
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install file-join` · [file-join-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/file-join-1.0.0.devkit-plugin)
+- `devkit plugin install file-join` · [file-join-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/file-join-1.0.1.devkit-plugin)
 
 #### 前端性能分析 · v1.4.0
 
@@ -246,7 +246,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install incident-blackbox` · [incident-blackbox-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/incident-blackbox-1.4.0.devkit-plugin)
 
-#### IPv6 地址与网段计算 · v1.0.0
+#### IPv6 地址与网段计算 · v1.0.1
 
 每行输入一个 IPv6 地址，可附前缀或范围标识。精确计算地址数量和首末地址，无网络探测。
 
@@ -254,7 +254,7 @@
 - **输入** IPv6 地址与前缀
 - **结果** 展开、压缩、范围和包含关系
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install ipv6-range` · [ipv6-range-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/ipv6-range-1.0.0.devkit-plugin)
+- `devkit plugin install ipv6-range` · [ipv6-range-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/ipv6-range-1.0.1.devkit-plugin)
 
 #### Java 与 JVM 诊断 · v1.4.0
 
@@ -266,7 +266,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install java-diagnostics` · [java-diagnostics-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/java-diagnostics-1.4.0.devkit-plugin)
 
-#### 错误日志模式对比 · v1.0.0
+#### 错误日志模式对比 · v1.0.1
 
 对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。
 
@@ -274,9 +274,9 @@
 - **输入** 发布前日志
 - **结果** 新增、消失、增减模式及脱敏样例
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install log-patterns` · [log-patterns-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/log-patterns-1.0.0.devkit-plugin)
+- `devkit plugin install log-patterns` · [log-patterns-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/log-patterns-1.0.1.devkit-plugin)
 
-#### Quartz 日程预演 · v1.0.0
+#### Quartz 日程预演 · v1.0.1
 
 按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。
 
@@ -284,7 +284,7 @@
 - **输入** Quartz 表达式
 - **结果** 时间、偏移与命中原因
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install quartz-preview` · [quartz-preview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/quartz-preview-1.0.0.devkit-plugin)
+- `devkit plugin install quartz-preview` · [quartz-preview-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/quartz-preview-1.0.1.devkit-plugin)
 
 #### 专业 SQL 分析 · v1.4.0
 
@@ -296,7 +296,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install sql-analysis` · [sql-analysis-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/sql-analysis-1.4.0.devkit-plugin)
 
-#### Jaeger 调用链查看 · v1.0.0
+#### Jaeger 调用链查看 · v1.0.1
 
 读取 Jaeger JSON，以微秒还原服务与 Span。自身耗时扣除子区间并集。缺失父节点或时钟异常会单列提示。
 
@@ -304,7 +304,7 @@
 - **输入** Jaeger JSON 导出文件
 - **结果** 服务时间轴与 Span 明细
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install trace-view` · [trace-view-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/trace-view-1.0.0.devkit-plugin)
+- `devkit plugin install trace-view` · [trace-view-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/trace-view-1.0.1.devkit-plugin)
 
 <a name="category-task.verify"></a>
 
@@ -320,7 +320,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install fleet-radar` · [fleet-radar-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/fleet-radar-1.4.0.devkit-plugin)
 
-#### GraphQL 查询离线校验 · v1.0.0
+#### GraphQL 查询离线校验 · v1.0.1
 
 本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。
 
@@ -328,9 +328,9 @@
 - **输入** GraphQL 操作文档
 - **结果** 语法与类型诊断
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install graphql-check` · [graphql-check-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/graphql-check-1.0.0.devkit-plugin)
+- `devkit plugin install graphql-check` · [graphql-check-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/graphql-check-1.0.1.devkit-plugin)
 
-#### OpenAPI 规范检查 · v1.0.0
+#### OpenAPI 规范检查 · v1.0.1
 
 检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。
 
@@ -338,7 +338,7 @@
 - **输入** OpenAPI 文档
 - **结果** 按规则、行号、JSON 指针列出的诊断
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install openapi-check` · [openapi-check-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/openapi-check-1.0.0.devkit-plugin)
+- `devkit plugin install openapi-check` · [openapi-check-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/openapi-check-1.0.1.devkit-plugin)
 
 #### Protobuf · v1.4.0
 
@@ -350,7 +350,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install protobuf` · [protobuf-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/protobuf-1.4.0.devkit-plugin)
 
-#### 网络协议调试 · v1.4.0
+#### 网络协议调试 · v1.5.0
 
 在授权的会话中调试网络协议和本机串口。桌面 MQTT 3.1.1 支持 TLS、指定主题和手动发布。
 
@@ -358,9 +358,9 @@
 - **输入** 连接设置与测试消息
 - **结果** 连接状态及收发记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install protocol-lab` · [protocol-lab-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/protocol-lab-1.4.0.devkit-plugin)
+- `devkit plugin install protocol-lab` · [protocol-lab-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/protocol-lab-1.5.0.devkit-plugin)
 
-#### HTTP 代理与故障注入 · v1.4.0
+#### HTTP 代理与故障注入 · v1.4.1
 
 管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
 
@@ -368,9 +368,9 @@
 - **输入** 代理配置与测试规则
 - **结果** 会话记录、规则状态与 HAR 导出
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install traffic-proxy` · [traffic-proxy-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/traffic-proxy-1.4.0.devkit-plugin)
+- `devkit plugin install traffic-proxy` · [traffic-proxy-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/traffic-proxy-1.4.1.devkit-plugin)
 
-#### XML 与本地 XSD 校验 · v1.0.0
+#### XML 与本地 XSD 校验 · v1.0.1
 
 先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。
 
@@ -378,7 +378,7 @@
 - **输入** XML 文档
 - **结果** Schema 编译错误或文档校验结果
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install xsd-check` · [xsd-check-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/xsd-check-1.0.0.devkit-plugin)
+- `devkit plugin install xsd-check` · [xsd-check-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/xsd-check-1.0.1.devkit-plugin)
 
 <a name="category-task.connect"></a>
 
@@ -404,7 +404,7 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install relay` · [relay-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/relay-1.4.0.devkit-plugin)
 
-#### VNC 与 RDP 远程桌面 · v1.4.0
+#### VNC 与 RDP 远程桌面 · v1.4.1
 
 在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。
 
@@ -412,7 +412,7 @@
 - **输入** 主机清单中的 VNC 或 RDP 连接
 - **结果** 独立会话和连接状态
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install remote-desktop` · [remote-desktop-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/remote-desktop-1.4.0.devkit-plugin)
+- `devkit plugin install remote-desktop` · [remote-desktop-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/remote-desktop-1.4.1.devkit-plugin)
 
 #### Telnet 终端 · v1.4.0
 
@@ -438,7 +438,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install audit-release` · [audit-release-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/audit-release-1.4.0.devkit-plugin)
 
-#### 数据库与缓存 · v1.4.0
+#### 数据库与缓存 · v1.5.0
 
 浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
 
@@ -446,9 +446,9 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 连接设置、查询或缓存键
 - **结果** 可分页查看与导出的查询结果
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install db-workbench` · [db-workbench-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/db-workbench-1.4.0.devkit-plugin)
+- `devkit plugin install db-workbench` · [db-workbench-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/db-workbench-1.5.0.devkit-plugin)
 
-#### 团队知识库与开发文档 · v1.5.0
+#### 团队知识库与开发文档 · v1.6.0
 
 在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
 
@@ -456,9 +456,9 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** Markdown、附件、项目引用或修订记录
 - **结果** 可按权限共享的文章、目录与历史版本
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install documents` · [documents-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/documents-1.5.0.devkit-plugin)
+- `devkit plugin install documents` · [documents-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/documents-1.6.0.devkit-plugin)
 
-#### Git 仓库管理 · v1.4.0
+#### Git 仓库管理 · v1.4.1
 
 查看分支历史与差异，按授权管理仓库和评审变更。
 
@@ -466,9 +466,9 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 授权仓库、分支与提交
 - **结果** 提交图、差异预览和操作记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git` · [git-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/git-1.4.0.devkit-plugin)
+- `devkit plugin install git` · [git-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/git-1.4.1.devkit-plugin)
 
-#### Git 远端仓库统一修改 · v1.2.0
+#### Git 远端仓库统一修改 · v1.2.1
 
 扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 
@@ -476,9 +476,9 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 项目目录、远端名称或地址替换规则
 - **结果** 逐远端预览、修改结果和可撤销的历史记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git-remote-batch` · [git-remote-batch-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/git-remote-batch-1.2.0.devkit-plugin)
+- `devkit plugin install git-remote-batch` · [git-remote-batch-1.2.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/git-remote-batch-1.2.1.devkit-plugin)
 
-#### 待办清单 · v1.4.0
+#### 待办清单 · v1.4.1
 
 记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
 
@@ -486,9 +486,9 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 任务文本、清单文件、完成状态
 - **结果** 可编辑、归档和导出的清单
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install project-todos` · [project-todos-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-todos-1.4.0.devkit-plugin)
+- `devkit plugin install project-todos` · [project-todos-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/project-todos-1.4.1.devkit-plugin)
 
-#### 文件批量改名 · v1.0.0
+#### 文件批量改名 · v1.0.1
 
 可粘贴文件名预演替换与编号。桌面可选定本机目录，核对清单后逐项改名并按回执撤回。
 
@@ -496,9 +496,9 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 每行一个文件名，或通过桌面授权一个本机目录
 - **结果** 改名预演、冲突提示和本机操作回执
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install rename-preview` · [rename-preview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/rename-preview-1.0.0.devkit-plugin)
+- `devkit plugin install rename-preview` · [rename-preview-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/rename-preview-1.0.1.devkit-plugin)
 
-#### 白板 · v1.4.0
+#### 白板 · v1.4.1
 
 在截图上共同标注、保存和导出画布。
 
@@ -506,7 +506,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 截图、文字与标注
 - **结果** 共享画布及导出图片
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install whiteboard` · [whiteboard-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/whiteboard-1.4.0.devkit-plugin)
+- `devkit plugin install whiteboard` · [whiteboard-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/whiteboard-1.4.1.devkit-plugin)
 
 <a name="category-task.run"></a>
 
@@ -522,7 +522,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install containers` · [containers-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/containers-1.4.0.devkit-plugin)
 
-#### 定时任务 · v1.4.0
+#### 定时任务 · v1.5.0
 
 管理计划和执行记录。停用插件会暂停调度，重新启用后从下个计划时间继续。
 
@@ -530,7 +530,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 任务、时区和执行计划
 - **结果** 下次执行时间及日志
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install cron-jobs` · [cron-jobs-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/cron-jobs-1.4.0.devkit-plugin)
+- `devkit plugin install cron-jobs` · [cron-jobs-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/cron-jobs-1.5.0.devkit-plugin)
 
 #### 运维脚本库 · v1.4.0
 
@@ -760,7 +760,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 
 ### 交互与辅助
 
-#### 离线智能搜索 · v1.5.3
+#### 离线智能搜索 · v1.5.4
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -768,7 +768,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.5.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8783a9941144/task-search-1.5.3.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.5.4.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/task-search-1.5.4.devkit-plugin)
 
 #### 高级终端 · v1.4.0
 

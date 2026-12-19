@@ -14,7 +14,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tools": [
     "rename-preview"
   ],

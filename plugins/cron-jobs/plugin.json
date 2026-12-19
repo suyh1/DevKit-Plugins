@@ -21,7 +21,7 @@
       "disable": "停用后将暂停调度，保留已有计划。重新启用后从下一个计划时间继续，不补跑错过的任务。"
     }
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "管理计划和执行记录。停用插件会暂停调度，重新启用后从下个计划时间继续。",
   "descriptionEn": "Manage schedules and run history. Disabling the plugin pauses scheduling. Enabling it resumes at the next scheduled time.",
   "entry": "定时任务",

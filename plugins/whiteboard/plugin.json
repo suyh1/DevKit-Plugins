@@ -17,7 +17,7 @@
   "apiVersion": 4,
   "service": {},
   "collaboration": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "在截图上共同标注、保存和导出画布。",
   "descriptionEn": "Annotate screenshots together and save or export the canvas.",
   "entry": "白板",

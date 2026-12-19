@@ -29,7 +29,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas. Compare two workbooks by address.
 - **Font inspector** · [font-inspector-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/font-inspector-1.4.0.devkit-plugin)<br>
   Preview typefaces and inspect weights and glyph coverage. WOFF2 provides container details and preview. Use TTF, OTF or WOFF for full coverage.
-- **JSON JMESPath Query** · [json-query-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/json-query-1.0.0.devkit-plugin)<br>
+- **JSON JMESPath Query** · [json-query-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/json-query-1.0.1.devkit-plugin)<br>
   Filter, project and sort JSON with JMESPath in a local worker.
 - **Linux command reference** · [linux-manual-1.3.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261215-25f175f641a2/linux-manual-1.3.1.devkit-plugin)<br>
   Install or update and enable Knowledge base and developer docs first. Open Developer docs → Linux command reference to browse 23 offline chapters and save copies.
@@ -55,24 +55,24 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Format JavaScript, JSX, TypeScript, TSX, CSS, SCSS and HTML locally with Prettier without running the code.
 - **Image toolkit** · [image-tools-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/image-tools-1.4.0.devkit-plugin)<br>
   Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons. Save a re-encoded JPEG without the original metadata.
-- **PDF Page Organizer** · [pdf-pages-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/pdf-pages-1.0.0.devkit-plugin)<br>
+- **PDF Page Organizer** · [pdf-pages-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/pdf-pages-1.0.1.devkit-plugin)<br>
   Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
-- **Source project archives** · [project-archive-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-archive-1.4.0.devkit-plugin)<br>
+- **Source project archives** · [project-archive-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/project-archive-1.5.0.devkit-plugin)<br>
   Preview files in approved folders, apply exclusions and package projects together or separately.
-- **Offline Screenshot OCR** · [screenshot-ocr-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8783a9941144/screenshot-ocr-1.4.0.devkit-plugin)<br>
+- **Offline Screenshot OCR** · [screenshot-ocr-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/screenshot-ocr-1.5.0.devkit-plugin)<br>
   Select a screen region in DevKit 3.11.0 or later for automatic offline OCR in English and Simplified Chinese. DevKit 3.12.0 adds recognition from the screenshot editor. You can also paste or import an image, review the text, and copy or save the text and screenshot.
 - **SVG optimizer** · [svg-optimizer-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/svg-optimizer-1.4.0.devkit-plugin)<br>
   Remove comments, simplify paths and colors, and retain titles, IDs and the viewBox.
-- **Table Value Clustering** · [table-cluster-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/table-cluster-1.0.0.devkit-plugin)<br>
+- **Table Value Clustering** · [table-cluster-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/table-cluster-1.0.1.devkit-plugin)<br>
   Cluster CSV or TSV values by selected rules and export only confirmed replacements.
-- **XML JSON Conversion** · [xml-json-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/xml-json-1.0.0.devkit-plugin)<br>
+- **XML JSON Conversion** · [xml-json-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/xml-json-1.0.1.devkit-plugin)<br>
   Convert between XML and JSON using an ordered node model or compact grouped values. DTDs are rejected.
 
 <a name="category-task.analyze"></a>
 
 #### Analysis
 
-- **CSV and Parquet Join** · [file-join-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/file-join-1.0.0.devkit-plugin)<br>
+- **CSV and Parquet Join** · [file-join-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/file-join-1.0.1.devkit-plugin)<br>
   Join two local CSV or Parquet tables. Inspect columns and cardinality, filter, count or summarize numeric values and export CSV.
 - **Front-end performance analysis** · [frontend-performance-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/frontend-performance-1.4.0.devkit-plugin)<br>
   Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds. Compare Lighthouse reports.
@@ -80,17 +80,17 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
 - **Incident review** · [incident-blackbox-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/incident-blackbox-1.4.0.devkit-plugin)<br>
   Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
-- **IPv6 Range Calculator** · [ipv6-range-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/ipv6-range-1.0.0.devkit-plugin)<br>
+- **IPv6 Range Calculator** · [ipv6-range-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/ipv6-range-1.0.1.devkit-plugin)<br>
   Calculate IPv6 network boundaries and exact address counts without network access.
 - **Java and JVM diagnostics** · [java-diagnostics-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/java-diagnostics-1.4.0.devkit-plugin)<br>
   Inspect thread contention and GC pauses, trace Maven dependencies and read manifests and resources inside JAR and WAR archives.
-- **Error Pattern Comparison** · [log-patterns-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/log-patterns-1.0.0.devkit-plugin)<br>
+- **Error Pattern Comparison** · [log-patterns-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/log-patterns-1.0.1.devkit-plugin)<br>
   Compare error counts and normalized stack traces in two logs. Preserve status codes and mask common credentials.
-- **Quartz Schedule Preview** · [quartz-preview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/quartz-preview-1.0.0.devkit-plugin)<br>
+- **Quartz Schedule Preview** · [quartz-preview-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/quartz-preview-1.0.1.devkit-plugin)<br>
   Preview six or seven field Quartz schedules in an IANA time zone, without scheduling jobs.
 - **Advanced SQL analysis** · [sql-analysis-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/sql-analysis-1.4.0.devkit-plugin)<br>
   Reconstruct MyBatis queries, inspect PostgreSQL and MySQL plans, convert SQL dialects and review DDL risks without connecting to a database.
-- **Jaeger Trace Viewer** · [trace-view-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/trace-view-1.0.0.devkit-plugin)<br>
+- **Jaeger Trace Viewer** · [trace-view-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/trace-view-1.0.1.devkit-plugin)<br>
   Inspect Jaeger JSON traces offline, including parallel spans, parent references and estimated self times.
 
 <a name="category-task.verify"></a>
@@ -99,17 +99,17 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 - **Fleet baselines** · [fleet-radar-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/fleet-radar-1.4.0.devkit-plugin)<br>
   Compare snapshots and baseline changes for authorized hosts.
-- **GraphQL Document Check** · [graphql-check-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/graphql-check-1.0.0.devkit-plugin)<br>
+- **GraphQL Document Check** · [graphql-check-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/graphql-check-1.0.1.devkit-plugin)<br>
   Check GraphQL syntax and validate operations against optional local SDL without sending requests.
-- **OpenAPI Lint** · [openapi-check-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/openapi-check-1.0.0.devkit-plugin)<br>
+- **OpenAPI Lint** · [openapi-check-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/openapi-check-1.0.1.devkit-plugin)<br>
   Lint a single OpenAPI 3.0 or 3.1 JSON or YAML document offline. External references are never fetched.
 - **Protobuf** · [protobuf-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/protobuf-1.4.0.devkit-plugin)<br>
   Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
-- **Protocol lab** · [protocol-lab-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/protocol-lab-1.4.0.devkit-plugin)<br>
+- **Protocol lab** · [protocol-lab-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/protocol-lab-1.5.0.devkit-plugin)<br>
   Test authorized network and serial connections. Desktop MQTT 3.1.1 supports TLS, exact topic subscriptions and manual publishing.
-- **HTTP proxy and fault simulation** · [traffic-proxy-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/traffic-proxy-1.4.0.devkit-plugin)<br>
+- **HTTP proxy and fault simulation** · [traffic-proxy-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/traffic-proxy-1.4.1.devkit-plugin)<br>
   Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.
-- **Local XSD Validation** · [xsd-check-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/xsd-check-1.0.0.devkit-plugin)<br>
+- **Local XSD Validation** · [xsd-check-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/xsd-check-1.0.1.devkit-plugin)<br>
   Compile a self-contained XSD 1.0 and validate XML locally. External references and DTDs are disabled.
 
 <a name="category-task.connect"></a>
@@ -120,7 +120,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
 - **Network relays** · [relay-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/relay-1.4.0.devkit-plugin)<br>
   Review and manage authorized forwarding jobs and gateway status.
-- **VNC and RDP remote desktop** · [remote-desktop-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/remote-desktop-1.4.0.devkit-plugin)<br>
+- **VNC and RDP remote desktop** · [remote-desktop-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/remote-desktop-1.4.1.devkit-plugin)<br>
   Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
 - **Telnet terminal** · [telnet-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/telnet-1.4.0.devkit-plugin)<br>
   Telnet sends data in plain text. Open this terminal on a trusted network and disconnect to release the session.
@@ -131,19 +131,19 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 - **Release requests** · [audit-release-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/audit-release-1.4.0.devkit-plugin)<br>
   Submit a versioned release request for independent approval or return and keep a record of revisions, releases and rollbacks.
-- **Databases and caches** · [db-workbench-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/db-workbench-1.4.0.devkit-plugin)<br>
+- **Databases and caches** · [db-workbench-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/db-workbench-1.5.0.devkit-plugin)<br>
   Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
-- **Knowledge base and developer docs** · [documents-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/documents-1.5.0.devkit-plugin)<br>
+- **Knowledge base and developer docs** · [documents-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/documents-1.6.0.devkit-plugin)<br>
   Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
-- **Git workbench** · [git-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/git-1.4.0.devkit-plugin)<br>
+- **Git workbench** · [git-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/git-1.4.1.devkit-plugin)<br>
   Inspect history and diffs, review changes and manage repositories with the granted access.
-- **Batch Git remote editor** · [git-remote-batch-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/git-remote-batch-1.2.0.devkit-plugin)<br>
+- **Batch Git remote editor** · [git-remote-batch-1.2.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/git-remote-batch-1.2.1.devkit-plugin)<br>
   Scan approved project folders, preview and change Git remote names and URLs, save rules and undo batches.
-- **Todo lists** · [project-todos-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/project-todos-1.4.0.devkit-plugin)<br>
+- **Todo lists** · [project-todos-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/project-todos-1.4.1.devkit-plugin)<br>
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
-- **Batch File Rename** · [rename-preview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/rename-preview-1.0.0.devkit-plugin)<br>
+- **Batch File Rename** · [rename-preview-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/rename-preview-1.0.1.devkit-plugin)<br>
   Preview literal replacements and numbering from a list of names. On desktop, select a local folder, review changes, apply them without overwriting and undo verified results.
-- **Whiteboard** · [whiteboard-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/whiteboard-1.4.0.devkit-plugin)<br>
+- **Whiteboard** · [whiteboard-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/whiteboard-1.4.1.devkit-plugin)<br>
   Annotate screenshots together and save or export the canvas.
 
 <a name="category-task.run"></a>
@@ -152,7 +152,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 - **Containers and Compose** · [containers-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/containers-1.4.0.devkit-plugin)<br>
   Inspect container status, logs and Compose projects on authorized hosts.
-- **Scheduled jobs** · [cron-jobs-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/cron-jobs-1.4.0.devkit-plugin)<br>
+- **Scheduled jobs** · [cron-jobs-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/cron-jobs-1.5.0.devkit-plugin)<br>
   Manage schedules and run history. Disabling the plugin pauses scheduling. Enabling it resumes at the next scheduled time.
 - **Runbooks** · [runbooks-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/runbooks-1.4.0.devkit-plugin)<br>
   Edit scripts and parameters and review authorized runs and audit history.
@@ -218,7 +218,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 #### Interaction
 
-- **Offline smart search** · [task-search-1.5.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-8783a9941144/task-search-1.5.3.devkit-plugin)<br>
+- **Offline smart search** · [task-search-1.5.4.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-8c8cc9f61100/task-search-1.5.4.devkit-plugin)<br>
   Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 - **Advanced terminal** · [terminal-tools-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/terminal-tools-1.4.0.devkit-plugin)<br>
   Use Enter or Shift+Enter to find matching lines in this session. Esc closes search. Save the current buffer separately.

@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tools": ["log-patterns"],
   "description": "对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。",
   "descriptionEn": "Compare error counts and normalized stack traces in two logs. Preserve status codes and mask common credentials.",

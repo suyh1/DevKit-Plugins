@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tools": ["trace-view"],
   "description": "读取 Jaeger JSON，以微秒还原服务与 Span。自身耗时扣除子区间并集。缺失父节点或时钟异常会单列提示。",
   "descriptionEn": "Inspect Jaeger JSON traces offline, including parallel spans, parent references and estimated self times.",

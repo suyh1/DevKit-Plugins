@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tools": ["quartz-preview"],
   "description": "按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。",
   "descriptionEn": "Preview six or seven field Quartz schedules in an IANA time zone, without scheduling jobs.",
