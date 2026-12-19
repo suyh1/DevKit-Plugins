@@ -1,3 +1,4 @@
+import { createPreviewBudget } from './preview-budget.mjs';
 import { captureBody, captureLimit } from './traffic-body.mjs';
 import http from 'node:http';
 import { once } from 'node:events';
@@ -145,6 +146,7 @@ export async function createTrafficProxy(directory, { collab, plugins } = {}) {
     id: 'default', name: '默认代理', config: { ...defaultConfig, ...saved.config }, rules: Array.isArray(saved.rules) ? saved.rules : [],
   }];
   const proxies = new Map();
+  const previews = createPreviewBudget();
   const profiles = () => Array.from(proxies.values(), proxy => proxy.profile);
   function persist(next) {
     return atomicFile(file, JSON.stringify({ proxies: next }, null, 2));
@@ -154,7 +156,7 @@ export async function createTrafficProxy(directory, { collab, plugins } = {}) {
       const updated = { ...profile, ...changes };
       await persist(profiles().map(item => item === profile ? updated : item));
       Object.assign(profile, changes);
-    }, plugins);
+    }, plugins, previews);
     proxies.set(profile.id, proxy);
     return proxy;
   }
@@ -212,19 +214,25 @@ export async function createTrafficProxy(directory, { collab, plugins } = {}) {
   };
 }
 
-function createListener(state, collab, update, plugins) {
+function createListener(state, collab, update, plugins, previews) {
   let server = null;
   let release;
   let activePort = 0;
   let activeHost = '';
   const sockets = new Set();
+  let disposed = false;
   const captures = [];
   const marked = new Map();
 
   function recordCapture(entry) {
+    if (disposed) return;
     const traceIds = correlationHeaders.flatMap(name => [entry.reqHeaders[name], entry.resHeaders[name]]);
     captures.unshift({ ...entry, traceIds: [...new Set(traceIds.flat().filter(Boolean))] });
-    if (captures.length > MAX_CAPTURES) captures.length = MAX_CAPTURES;
+    if (captures.length > MAX_CAPTURES) {
+      const expired = captures.pop();
+      if (!marked.has(expired.id)) previews.remove(expired);
+    }
+    previews.add(captures[0]);
   }
 
   function findCapture(id) {
@@ -499,6 +507,11 @@ function createListener(state, collab, update, plugins) {
         if (!access.edit) throw fail('未授予抓包标记编辑权限。', 403);
         const { id } = payload;
         if (action === 'unmark-capture') {
+          const row = marked.get(id)?.capture;
+          if (row) {
+            if (captures.includes(row)) previews.mark(row, false);
+            else previews.remove(row);
+          }
           marked.delete(id);
           return;
         }
@@ -506,6 +519,7 @@ function createListener(state, collab, update, plugins) {
         const capture = findCapture(id);
         if (!capture) throw fail('这条请求已移出实时流量，无法标记。', 404);
         if (marked.size >= MAX_MARKED_CAPTURES) throw fail(`每个代理最多标记 ${MAX_MARKED_CAPTURES} 条请求，请先取消部分标记。`, 409);
+        previews.mark(capture, true);
         marked.set(id, { capture, mark: { by: actor, at: new Date().toISOString() } });
         return;
       }
@@ -565,6 +579,7 @@ function createListener(state, collab, update, plugins) {
 
       if (action === 'clear') {
         if (!access.control) throw fail('未授予清空流量记录权限。', 403);
+        for (const row of captures) if (!marked.has(row.id)) previews.remove(row);
         captures.length = 0;
         return;
       }
@@ -601,6 +616,9 @@ function createListener(state, collab, update, plugins) {
       throw fail('未知的流量代理操作。', 404);
     },
     async close() {
+      disposed = true;
+      for (const row of captures) previews.remove(row);
+      for (const { capture } of marked.values()) previews.remove(capture);
       await stopServer();
     },
   };

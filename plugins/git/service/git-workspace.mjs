@@ -113,6 +113,25 @@ async function rootOf(directory) {
 }
 
 async function status(root, summary = false) {
+  const headers = {}, files = [];
+  let changed = 0, conflicts = 0, remainder = '';
+  function readStdout(chunk) {
+    const data = remainder + chunk;
+    let start = 0;
+    for (let end; (end = data.indexOf('\0', start)) !== -1; start = end + 1) {
+      if (end === start) continue;
+      if (data[start] === '#') readHeader(data.slice(start, end));
+      else {
+        changed++;
+        if (data[start] === 'u') conflicts++;
+      }
+    }
+    remainder = data.slice(start);
+  }
+  function readHeader(entry) {
+    const i = entry.indexOf(' ', 2);
+    headers[entry.slice(2, i)] = entry.slice(i + 1);
+  }
   const raw = await git(root, [
     'status',
     '--porcelain=v2',
@@ -121,13 +140,10 @@ async function status(root, summary = false) {
     '--no-renames',
     '--untracked-files=all',
     '--ignore-submodules=dirty',
-  ]);
-  const headers = {},
-    files = [];
+  ], summary ? { readStdout } : {});
   for (const entry of raw.split('\0').filter(Boolean)) {
     if (entry.startsWith('# ')) {
-      const i = entry.indexOf(' ', 2);
-      headers[entry.slice(2, i)] = entry.slice(i + 1);
+      readHeader(entry);
     } else if (entry.startsWith('? ')) {
       files.push({ path: entry.slice(2), index: '.', work: '?' });
     } else {
@@ -157,9 +173,9 @@ async function status(root, summary = false) {
     behind,
     head,
     files,
-    revision: createHash('sha256')
+    ...(summary ? { changed, conflicts } : { revision: createHash('sha256')
       .update(raw + '\0' + mergeHead + '\0' + JSON.stringify(operation))
-      .digest('hex'),
+      .digest('hex') }),
   };
 }
 
@@ -209,8 +225,8 @@ async function perform(root, action, value, current, authorize, worktree) {
         tracked: current.tracked,
         ahead: current.ahead,
         behind: current.behind,
-        changed: current.files.length,
-        conflicts: current.files.filter((f) => f.conflict).length,
+        changed: current.changed,
+        conflicts: current.conflicts,
       }),
     };
   }

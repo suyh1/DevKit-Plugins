@@ -49,7 +49,7 @@ test('outgoing content, mode and destination stay together through driver remova
   assert.match(field().placeholder, /HEX/);
   await click('连接 / 监听');
   await click('发送帧');
-  assert.deepEqual(sent, [{ id: 'b', mode: 'text', data: 'hello' }, { id: 'a', mode: 'hex', data: '41 42' }]);
+  assert.deepEqual(sent, [{ id: 'b', mode: 'text', data: 'hello', summary: true, cursor: undefined }, { id: 'a', mode: 'hex', data: '41 42', summary: true, cursor: undefined }]);
   await click('移除');
   assert.ok(!field() && !button('发送帧'));
   await click('Socket B');

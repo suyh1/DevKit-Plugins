@@ -2,7 +2,8 @@ const { testPackage } = require('./harness.cjs');
 const assert = require('node:assert/strict');
 
 // Render the real signed plugin against a fresh loopback host. No scheduled
-// commands are created. Only delays and a single HTTP 503 are injected.
+// commands are created. Exercise a legacy host on the first login, then
+// the inline registry on reauthentication, plus one transient HTTP 503.
 module.exports = async function portalPluginSmoke({ window, fixture, js, wait, login, button, fill }) {
   await fixture.plugins.importFile(await testPackage('cron-jobs'));
   const viewer = 'plugin-reader', password = 'portal-viewer-fixture';
@@ -22,8 +23,19 @@ module.exports = async function portalPluginSmoke({ window, fixture, js, wait, l
   await wait('!!document.querySelector(".portal-login button[type=submit]:enabled")');
   await js(`(() => {
     const original = window.fetch;
-    const probe = window.pluginPoll = { calls: 0, failures: 0, expired: 0, failNext: false };
+    const probe = window.pluginPoll = { calls: 0, failures: 0, expired: 0, failNext: false, logins: 0, inline: 0 };
     window.fetch = async (...args) => {
+      if (args[0] === '/api/sharing/login') {
+        if (++probe.logins === 1) {
+          // Older hosts ignore this opt-in and require the standalone GET.
+          const headers = new Headers(args[1].headers);
+          headers.delete('X-DevKit-Plugin-Snapshot');
+          return original(args[0], {...args[1],headers});
+        }
+        const response = await original(...args);
+        if ((await response.clone().json()).pluginSnapshot) probe.inline++;
+        return response;
+      }
       if (args[0] !== '/api/official-plugins') return original(...args);
       const n = ++probe.calls;
       if (probe.failNext) {
@@ -72,6 +84,15 @@ module.exports = async function portalPluginSmoke({ window, fixture, js, wait, l
   await wait(`!document.querySelector(".workspace-portal").inert && !!document.querySelector("${panel} .ops-header-actions")`);
   assert.equal(await js('[...document.querySelectorAll("input")].some(field => field.value === "draft-42")'), false);
   assert.equal(await js(`document.querySelector("${panel}").innerText.includes("新建定时任务")`), false);
+  assert.equal(await js('window.pluginPoll.inline'), 2, 'reauthentication must include the current guest projection');
+  const pin = '.portal-sidebar .portal-nav-pin';
+  await button('',pin);
+  await wait(`document.querySelector("${pin}")?.getAttribute("aria-pressed") === "true"`);
+  const saved = await js("JSON.parse(localStorage.getItem('devkit:portal-pinned'))");
+  assert.ok(saved.some(key => key.endsWith('/workspaces/cron-jobs')), 'persist the stable entry key');
+  await window.loadURL(fixture.url + '?audit=plugin-pin#cron-jobs');
+  await wait(`document.querySelector("${pin}")?.getAttribute("aria-pressed") === "true"`);
+  await js("localStorage.removeItem('devkit:portal-pinned')");
   await fixture.plugins.change('cron-jobs', 'disable');
   await wait('!document.querySelector("#panel-cron-jobs") && document.body.innerText.includes("当前访客无可访问栏目")');
   await fixture.host.start(fixture.options);

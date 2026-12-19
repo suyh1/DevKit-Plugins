@@ -1,8 +1,8 @@
 import { TextInput } from './todo-plugin-api';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, GitBranch, ListTree, Play } from 'lucide-react';
 import { isTodoDate, todoReferences, todoTaskTitle } from '../shared/todo-text.mjs';
-import type { TodoDependency, TodoModel, TodoTask } from '../shared/todo-text.mjs';
+import type { TodoDependency, TodoModel, TodoTask, TodoSection } from '../shared/todo-text.mjs';
 
 const dependencyLabels: Record<TodoDependency['state'], string> = {
   open: '前置未完成', done: '前置已完成', cancelled: '前置已取消', self: '引用了当前任务', duplicate: '前置编号重复', missing: '找不到前置任务',
@@ -44,29 +44,93 @@ function matchesState(task: TodoTask, state: string, today: string) {
   }
 }
 
+const chunkSize = 32;
+type OutlineRow = TodoSection | TodoTask;
+
+// Rows wrap and can expand to show checks. Measure small groups instead of
+// imposing a fixed height on text, keeping a group on either side for focus.
+function OutlineWindow({ rows, render }: { rows: OutlineRow[]; render(item: OutlineRow): ReactNode }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const measured = useRef(new Map<number, number>());
+  const [page, setPage] = useState(0);
+  const count = Math.ceil(rows.length / chunkSize);
+  const center = Math.min(page, count - 1);
+  const first = Math.max(0, center - 1), end = Math.min(count, center + 2);
+  const height = (i: number) => measured.current.get(i) ?? Math.min(chunkSize, rows.length - i * chunkSize) * 44;
+  function space(from: number, to: number) {
+    let total = 0;
+    for (let i = from; i < to; i++) total += height(i);
+    return total;
+  }
+  useLayoutEffect(() => {
+    const root = viewport.current;
+    if (!root) return;
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const list = entry.target as HTMLUListElement;
+        if (list.offsetHeight > 0) measured.current.set(Number(list.dataset.page), list.offsetHeight);
+      }
+    });
+    for (const list of root.querySelectorAll('ul')) {
+      if (list.offsetHeight > 0) measured.current.set(Number(list.dataset.page), list.offsetHeight);
+      observer?.observe(list);
+    }
+    return () => observer?.disconnect();
+  }, [first, end, rows.length]);
+  function scroll() {
+    let top = viewport.current?.scrollTop ?? 0, index = 0;
+    while (index < count - 1 && top >= height(index)) top -= height(index++);
+    setPage(index);
+  }
+  const groups = [];
+  for (let i = first; i < end; i++) {
+    groups.push(<ul key={i} data-page={i}>{rows.slice(i * chunkSize, (i + 1) * chunkSize).map(render)}</ul>);
+  }
+  return <div className="td-outline-scroll" ref={viewport} onScroll={scroll}>
+    <div aria-hidden="true" style={{ height: space(0, first) }} />
+    {groups}
+    <div aria-hidden="true" style={{ height: space(end, count) }} />
+  </div>;
+}
+
 export default function TodoOutline({ model, today, jump }: { model: TodoModel; today: string; jump(line: number): void }) {
   const [search, setSearch] = useState(''), [status, setStatus] = useState('all');
-  const query = search.trim().toLowerCase();
+  const normalized = search.trim().toLowerCase();
+  const [filter, setFilter] = useState('');
+  const delayFilter = model.tasks.length > 500 && normalized !== '';
+  useEffect(() => {
+    if (!delayFilter) return;
+    const timer = setTimeout(() => setFilter(normalized), 60);
+    return () => clearTimeout(timer);
+  }, [delayFilter, normalized]);
+  const query = delayFilter ? filter : normalized;
   const view = model.views.find(item => status === `view:${item.name}`);
   const mode = status.startsWith('view:') ? 'all' : status;
-  const tasks = model.tasks.filter(task => {
-    if (!todoTaskTitle(task) || !matchesState(task, mode, today)) return false;
-    if (view && !view.filters.every(filter => filter.name === 'tag' ? hasTag(task, filter.value) : matchesState(task, filter.value.trim(), today))) return false;
-    if (query.startsWith('@')) return hasTag(task, query);
-    return !query || `${task.text} ${task.path} ${task.resume?.text ?? ''} ${task.waiting?.person ?? ''}`.toLowerCase().includes(query);
-  });
+  const { rows, steps } = useMemo(() => {
+    const tasks = model.tasks.filter(task => {
+      if (!todoTaskTitle(task) || !matchesState(task, mode, today)) return false;
+      if (view && !view.filters.every(filter => filter.name === 'tag' ? hasTag(task, filter.value) : matchesState(task, filter.value.trim(), today))) return false;
+      if (query.startsWith('@')) return hasTag(task, query);
+      return !query || `${task.text} ${task.path} ${task.resume?.text ?? ''} ${task.waiting?.person ?? ''}`.toLowerCase().includes(query);
+    });
+    const steps = tasks.flatMap(task => !task.archived && task.status === 'open' && task.resume ? [task.resume] : []);
+    const matched = !query && mode === 'all' && !view ? undefined : new Set(tasks.map(task => task.section));
+    // Both inputs are already in document order.
+    const rows: OutlineRow[] = [];
+    let index = 0;
+    for (const section of model.sections) {
+      while (index < tasks.length && tasks[index].line < section.line) rows.push(tasks[index++]);
+      if (!matched || matched.has(section.line)) rows.push(section);
+    }
+    while (index < tasks.length) rows.push(tasks[index++]);
+    return { rows, steps };
+  }, [model.tasks, model.sections, view, mode, query, today]);
   const [resumeLine, setResumeLine] = useState(0);
-  const steps = tasks.flatMap(task => !task.archived && task.status === 'open' && task.resume ? [task.resume] : []);
   const position = steps.findIndex(step => step.line === resumeLine);
   function navigateStep(delta: number) {
     const index = position < 0 ? (delta > 0 ? 0 : steps.length - 1) : (position + delta + steps.length) % steps.length;
     const next = steps[index]; setResumeLine(next.line); jump(next.line);
   }
-  const matched = new Set(tasks.map(task => task.section));
-  const rows = [
-    ...model.sections.filter(section => (!query && mode === 'all' && !view) || matched.has(section.line)),
-    ...tasks,
-  ].sort((a, b) => a.line - b.line);
   return <aside className="td-outline" aria-label="清单大纲">
     <h3>大纲</h3>
     <div className="td-outline-filters">
@@ -79,7 +143,7 @@ export default function TodoOutline({ model, today, jump }: { model: TodoModel; 
       </select>
     </div>
     {!!steps.length && <nav className="resume-player" aria-label="浏览续做点"><button aria-label="上一个续做点" onClick={() => navigateStep(-1)}>‹</button><span>{position >= 0 ? steps[position].text : '继续做'} · {position >= 0 ? (position + 1) + '/' : ''}{steps.length}</span><button aria-label="下一个续做点" onClick={() => navigateStep(1)}>›</button></nav>}
-    {rows.length ? <ul>{rows.map(item => {
+    {rows.length ? <OutlineWindow key={JSON.stringify([query, status])} rows={rows} render={item => {
       if (item.kind === 'section') return <li key={item.line}>
         <button type="button" className="td-outline-section" onClick={() => jump(item.line)}><ListTree size={14} /><strong>{item.path}</strong><small>{item.line}</small></button>
       </li>;
@@ -109,6 +173,6 @@ export default function TodoOutline({ model, today, jump }: { model: TodoModel; 
           })}
         </div>
       </li>;
-    })}</ul> : <p>没有匹配的任务。</p>}
+    }} /> : <p>没有匹配的任务。</p>}
   </aside>;
 }

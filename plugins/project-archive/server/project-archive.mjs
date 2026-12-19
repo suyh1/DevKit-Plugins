@@ -456,23 +456,28 @@ export async function createProjectArchive(directory, lan, bindings) {
   async function request(action, v = {}, ctx = desktop) {
     validateSession(ctx);
     const presetOwner = ctx.presetOwner || ctx.owner;
-    if (action === 'get')
+    if (action === 'get') {
+      const ids = Array.isArray(v.jobIds) ? new Set(v.jobIds) : null;
+      const visible = [...jobs.values()]
+        .filter(
+          (j) =>
+            (!ids || ids.has(j.id)) &&
+            !expires(j) &&
+            (ctx.admin || j.owner === ctx.owner) &&
+            state.roots.some((r) => r.id === j.rootId && (!ctx.localOnly || !r.hostId)),
+        )
+        .map((j) => publicJob(j, ctx.admin === true))
+        .reverse();
+      if (ids) return { jobs: visible };
       return {
         roots: state.roots.filter((r) => !ctx.localOnly || !r.hostId).map((r) => summary(r, ctx.admin)),
         hosts: ctx.admin ? hostList() : [],
         presets: state.presets
           .filter((p) => p.owner === presetOwner || p.owner === 'desktop')
           .map((p) => visiblePreset(p, ctx)),
-        jobs: [...jobs.values()]
-          .filter(
-            (j) =>
-              !expires(j) &&
-              (ctx.admin || j.owner === ctx.owner) &&
-              state.roots.some((r) => r.id === j.rootId && (!ctx.localOnly || !r.hostId)),
-          )
-          .map((j) => publicJob(j, ctx.admin === true))
-          .reverse(),
+        jobs: visible,
       };
+    }
     if (action === 'add-root') {
       if (!ctx.admin) denied();
       const root = await prepareRoot(v);

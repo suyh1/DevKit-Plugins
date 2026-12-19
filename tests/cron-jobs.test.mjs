@@ -51,8 +51,8 @@ test('a failed pause shows the host warning until a durable retry, and history r
   await click('重试保存历史');
   assert.ok(!container.querySelector('[role=alert]'));
   assert.deepEqual(calls, [
-    ['toggle', { id: job.id, targetEnabled: false }],
-    ['toggle', { id: job.id, targetEnabled: false }],
-    ['retry-history', undefined],
+    ['toggle', { id: job.id, targetEnabled: false, summary: true }],
+    ['toggle', { id: job.id, targetEnabled: false, summary: true }],
+    ['retry-history', { summary: true }],
   ]);
 });

@@ -427,22 +427,23 @@ export default function GitRemoteBatch({
     }
   });
   useEffect(() => {
-    if (!running) return;
+    if (!active || !running) return;
     let live = true;
-    const timer = setInterval(
-      () =>
-        void request<{ finished: number; total: number; stop: boolean } | null>('status')
-          .then((p) => {
-            if (live && p) setProgress((p.stop ? '正在停止' : '已处理') + ' ' + p.finished + ' / ' + p.total);
-          })
-          .catch(() => {}),
-      600,
-    );
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        if (document.hidden) return;
+        const p = await request<{ finished: number; total: number; stop: boolean } | null>('status');
+        if (live && p) setProgress((p.stop ? '正在停止' : '已处理') + ' ' + p.finished + ' / ' + p.total);
+      } catch { /* The operation itself reports failures. Retry status on the next tick. */ }
+      finally { if (live) timer = setTimeout(() => void poll(), 600); }
+    }
+    timer = setTimeout(() => void poll(), 600);
     return () => {
       live = false;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
-  }, [running]);
+  }, [active, running]);
   async function scanProjects(tick: number, root: string) {
     setBusy('scan');
     const data = await request<Result>('scan', { root, remote: rule.remote, recursive: rule.recursive });

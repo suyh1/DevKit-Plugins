@@ -1,0 +1,99 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:net';
+import { serviceFixture } from './host-fixture/service.mjs';
+import { createRespReader, redisBudget } from '../plugins/db-workbench/service/resp.mjs';
+
+async function manager(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'db-limits-'));
+  const { createDbWorkbench } = await serviceFixture('db-workbench');
+  const service = await createDbWorkbench(directory);
+  t.after(async () => {
+    await service.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+  return { directory, service };
+}
+
+test('SQLite stops at a full row or byte budget, preserves duplicate names and distinguishes exact totals', async t => {
+  const { directory, service } = await manager(t);
+  const filePath = join(directory, 'items.db');
+  const db = new DatabaseSync(filePath);
+  db.exec('CREATE TABLE items AS WITH RECURSIVE n(id) AS (VALUES(1) UNION ALL SELECT id+1 FROM n WHERE id<100000) SELECT id FROM n');
+  db.close();
+  const { connections: [{ id }] } = await service.request('save-connection', { engine: 'sqlite', name: 'local', filePath });
+  const query = sql => service.request('query', { id, sql });
+  const full = await query('SELECT id FROM items LIMIT 500');
+  assert.equal(full.total, 500);
+  assert.equal(full.truncated, false);
+  const more = await query('SELECT id, id+1 AS id FROM items');
+  assert.equal(more.rows.length, 500);
+  assert.deepEqual(more.rows.at(-1), ['500', '501']);
+  assert.equal(more.limit, 'rows');
+  assert.equal(more.total, undefined);
+  const large = await query("SELECT printf('%0100000d', id) FROM items");
+  assert.equal(large.limit, 'bytes');
+  assert.equal(large.total, undefined);
+  assert.ok(large.rows.every(([cell]) => cell.length === 100000));
+  assert.ok(Buffer.byteLength(JSON.stringify(large)) <= 4 * 1024 * 1024);
+  await assert.rejects(query("SELECT printf('%05000000d', 1)"), /单行结果/);
+  await assert.rejects(query('SELECT zeroblob(5000000)'), /单行结果/);
+  const ticket = randomUUID();
+  const running = service.request('query', { id, ticket, sql: 'SELECT sum(a.id * b.id) FROM items a, items b' });
+  const stopped = assert.rejects(running, /取消/);
+  await new Promise(resolve => setTimeout(resolve, 60));
+  await assert.rejects(service.request('query', { id, cancel: ticket }, { query: false }), /权限/);
+  assert.deepEqual(await service.request('query', { id, cancel: randomUUID() }), { cancelled: false });
+  assert.deepEqual(await service.request('query', { id, cancel: ticket }), { cancelled: true });
+  await stopped;
+  assert.deepEqual((await query('SELECT 9223372036854775807')).rows, [['9223372036854775807']]);
+});
+
+test('RESP reader accepts nested arrays and split UTF-8 data and rejects excessive responses', () => {
+  const read = createRespReader();
+  const responses = [];
+  const message = '+OK\r\n*3\r\n$3\r\n好\r\n*2\r\n:1\r\n$-1\r\n*0\r\n';
+  for (const byte of Buffer.from(message)) read(Buffer.from([byte]), responses, 2);
+  assert.deepEqual(responses, ['OK', ['好', [1, null], []]]);
+  assert.throws(() => createRespReader()(Buffer.from('$' + (redisBudget + 1) + '\r\n'), [], 1), /过大/);
+  assert.throws(() => createRespReader()(Buffer.alloc(redisBudget + 1), [], 1), /过大/);
+  assert.throws(() => createRespReader()(Buffer.from('*1\r\n'.repeat(40)), [], 1), /过大/);
+});
+
+test('Redis hash and set browsing uses the returned cursor, including an empty first batch', async t => {
+  const { service } = await manager(t);
+  let type = 'hash';
+  const scans = [];
+  const server = createServer(socket => {
+    socket.on('error', () => {});
+    socket.on('data', chunk => {
+      const command = chunk.toString('utf8');
+      if (command.includes('TYPE')) socket.write('+' + type + '\r\n');
+      if (command.includes('TTL')) socket.write(':20\r\n');
+      if (command.includes('SCAN')) {
+        scans.push(command);
+        socket.write(command.includes('\r\n42\r\n')
+          ? '*2\r\n$1\r\n0\r\n*2\r\n+a\r\n+b\r\n'
+          : '*2\r\n$2\r\n42\r\n*0\r\n');
+      }
+    });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const { connections: [{ id }] } = await service.request('save-connection', {
+    engine: 'redis', host: '127.0.0.1', name: 'local', port: server.address().port,
+  });
+  for (type of ['hash', 'set']) {
+    const { cursor } = await service.request('redis-get', { id, key: 'things' });
+    assert.equal(cursor, '42');
+    const last = await service.request('redis-get', { id, key: 'things', cursor });
+    assert.equal(last.cursor, '0');
+    assert.deepEqual(JSON.parse(JSON.stringify(last.value)), type === 'hash' ? { a: 'b' } : ['a', 'b']);
+    assert.match(scans.at(-1), type === 'hash' ? /HSCAN/ : /SSCAN/);
+  }
+});

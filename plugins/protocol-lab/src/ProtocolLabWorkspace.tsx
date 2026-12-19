@@ -3,7 +3,7 @@ import { MqttSession, mqttSeed } from './MqttSession';
 import { isCollabDesktop } from 'devkit:v1/collaboration';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { JsonValuePreview } from 'devkit:v1/JsonViewer';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Cable, Play, Plus, RefreshCw, Send, Square, Trash2 } from 'lucide-react';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { available, type Providers } from '../../../sdk/contributions';
@@ -21,13 +21,51 @@ type ProtocolProfile = {
   url: string; host: string; port: number; localPort: number;
   serialPath: string; baudRate: number; dataBits: number; stopBits: number; parity: 'none' | 'even' | 'odd';
   specId: string; autoReplies: AutoReply[];
-  status?: string; error?: string; peers?: number; frameCount?: number;
+  updatedAt?: string; status?: string; error?: string; peers?: number; frameCount?: number;
 };
 type FrameSpec = { id: string; name: string; fields: { name: string; type: string; length?: number; bits?: string[] }[] };
 type FrameEntry = {
   id: string; at: string; dir: 'tx' | 'rx'; peer: string; bytes: number; hex: string; text: string; truncated?: boolean;
   decoded: { name: string; offset: number; value: string; hex: string }[];
 };
+
+type FrameHeader = Pick<FrameEntry, 'id' | 'at' | 'dir' | 'peer' | 'bytes' | 'truncated'>;
+type FramePage = { frames: FrameHeader[]; reset?: boolean; limit?: number };
+
+const frameTime = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+function FrameRow({ header: f, endpoint, viewMode }: { header: FrameHeader; endpoint: string; viewMode: 'text' | 'hex' }) {
+  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState<FrameEntry>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!open) { setDetail(undefined); return; }
+    if (detail) return;
+    let live = true;
+    setError('');
+    void opsRequest<{ frame?: FrameEntry; frames?: FrameEntry[] }>('protocol-lab', 'frames', { id: endpoint, detailId: f.id })
+      .then(data => {
+        if (!live) return;
+        const row = data.frame ?? data.frames?.find(item => item.id === f.id);
+        if (row) setDetail(row);
+        else setError('记录已过期或已清空。');
+      }).catch(e => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, [open, detail, endpoint, f.id]);
+  const at = useMemo(() => frameTime.format(new Date(f.at)), [f.at]);
+  return <details className="ops-list-item" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary><span>
+      <span className="ops-badge" data-tone={f.dir === 'tx' ? 'accent' : 'ok'}>{f.dir === 'tx' ? '发送 TX' : '接收 RX'}</span>{' '}
+      <small>{at} · {f.bytes} B · {f.peer}{f.truncated && (viewMode === 'hex' || f.bytes > 4096) && ' · 预览已截断'}</small>
+    </span></summary>
+    {open && (detail ? <>
+      {viewMode === 'hex' || f.bytes > 4096 ? <pre className="ops-pre" style={{ marginTop: 6 }}>{viewMode === 'hex' ? detail.hex : detail.text}</pre>
+        : <JsonValuePreview text={detail.text}><pre className="ops-pre">{detail.text}</pre></JsonValuePreview>}
+      {detail.decoded.length > 0 && <div className="ops-row-actions" style={{ flexWrap: 'wrap', marginTop: 6 }}>
+        {detail.decoded.map((d, i) => <span key={i} className="ops-badge">{d.name}: <strong>{d.value}</strong></span>)}
+      </div>}
+    </> : <small role="status">{error || '正在读取报文…'}</small>)}
+  </details>;
+}
 
 const protocolLabels: Record<ProtocolProfile['protocol'], string> = {
   ws: 'WebSocket', sse: 'SSE 事件流', 'tcp-client': 'TCP 客户端', 'tcp-server': 'TCP 模拟服务端', udp: 'UDP 数据报', serial: '串口 (Serial)',
@@ -61,7 +99,15 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   // disappeared and a person must explicitly choose the next recipient.
   const [selectedId, setSelectedId] = useState<string | null>(restored ? restored.selectedId : '');
   const [outboxes, setOutboxes] = useState<Record<string, Outbox>>(canConnect && restored?.outboxes || {});
-  const [capture, setCapture] = useState<{ id: string; frames: FrameEntry[] }>();
+  const [capture, setCapture] = useState<{ id: string; frames: FrameHeader[] }>();
+  const captureRef = useRef(capture);
+  function receive(id: string, data: FramePage) {
+    const previous = captureRef.current?.id === id ? captureRef.current.frames : [];
+    if (!data.frames.length && (!previous.length || data.reset === false)) return;
+    const frames = data.reset === false ? data.frames.concat(previous).slice(0, data.limit) : data.frames;
+    captureRef.current = { id, frames };
+    setCapture(captureRef.current);
+  }
   const [viewMode, setViewMode] = useState<'text' | 'hex'>('text');
   const [editing, setEditing] = useState<ProtocolProfile | null>(canEdit ? restored?.editing ?? null : null);
   const [serialDraft, setSerialDraft] = useState<ProtocolProfile | null>(canEdit ? restored?.serialDraft ?? null : null);
@@ -79,21 +125,27 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   const directory = useDirectoryDetail('端点列表');
   const confirm = useConfirmation();
 
+  const pollEpoch = useRef(0);
+  const readEpoch = useRef(0);
   const load = useCallback(async () => {
+    const epoch = ++readEpoch.current;
+    pollEpoch.current++;
+    setLoading(true);
     try {
       const data = await opsRequest<{ profiles: ProtocolProfile[]; specs: FrameSpec[] }>('protocol-lab', 'get');
+      if (epoch !== readEpoch.current) return;
       setProfiles(data.profiles);
       setSpecs(data.specs);
       setSelectedId(prev => prev === '' ? data.profiles.find(p => serial || p.protocol !== 'serial')?.id || '' : prev);
       setError('');
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
+    } catch (e) { if (epoch === readEpoch.current) setError((e as Error).message); }
+    finally { if (epoch === readEpoch.current) setLoading(false); }
   }, [serial]);
 
   useEffect(() => {
     if (!active) return;
-    setLoading(true);
     void load();
+    return () => { readEpoch.current++; };
   }, [active, load]);
 
   const visible = serial ? profiles : profiles.filter(p => p.protocol !== 'serial');
@@ -115,6 +167,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   const canSend = canConnect && !!current && current.protocol !== 'sse' && current.status === 'connected'
     && !loading && !busy && !!payloadText.trim();
   const currentId = current?.id;
+  const revision = current?.updatedAt;
   const frames = capture?.id === currentId ? capture?.frames ?? [] : [];
   const [listQuery, setListQuery] = useState('');
   const filtered = visible.filter(p => (`${p.name} ${p.url} ${p.host} ${p.serialPath}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
@@ -135,21 +188,46 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   });
 
   useEffect(() => {
-    if (!active || !currentId) { setCapture(undefined); return; }
+    if (!active || !currentId) { captureRef.current = undefined; setCapture(undefined); return; }
+    if (busy || loading) return;
     let live = true;
+    let timer: number;
+    let interval = 1500;
     const poll = async () => {
       try {
-        const res = await opsRequest<{ profile: ProtocolProfile | null; frames: FrameEntry[] }>('protocol-lab', 'frames', { id: currentId });
-        if (!live) return;
-        setCapture({ id: currentId, frames: res.frames });
-        if (res.profile) setProfiles(old => old.map(p => p.id === currentId ? res.profile! : p));
+        if (document.hidden) return;
+        const epoch = pollEpoch.current;
+        const cursor = captureRef.current?.id === currentId ? captureRef.current.frames[0]?.id : undefined;
+        const res = await opsRequest<FramePage & { profile: Partial<ProtocolProfile> | null }>('protocol-lab', 'frames',
+          { id: currentId, summary: true, cursor, revision });
+        if (!live || epoch !== pollEpoch.current) return;
+        receive(currentId, res);
+        const profile = res.profile;
+        interval = profile?.status === 'connected' || profile?.status === 'connecting' ? 1500 : 10_000;
+        if (profile) setProfiles(old => {
+          const prev = old.find(p => p.id === currentId);
+          if (!prev || (prev.updatedAt === profile.updatedAt && prev.specId === profile.specId && prev.status === profile.status &&
+            prev.frameCount === profile.frameCount && prev.peers === profile.peers &&
+            prev.error === profile.error && prev.port === profile.port)) return old;
+          return old.map(p => p.id === currentId ? { ...p, ...profile } : p);
+        });
         else setProfiles(old => old.filter(p => p.id !== currentId));
-      } catch { /* ignore transient poll errors */ }
+      } catch { interval = 5000; }
+      finally { if (live) timer = window.setTimeout(poll, interval); }
     };
     void poll();
-    const timer = window.setInterval(poll, 1500);
-    return () => { live = false; window.clearInterval(timer); };
-  }, [active, currentId]);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [active, currentId, revision, busy, loading]);
+
+  async function clearFrames(id: string) {
+    pollEpoch.current++;
+    setBusy(true);
+    try {
+      await opsRequest('protocol-lab', 'clear-frames', { id });
+      receive(id, { frames: [] });
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
 
   useBeforeUnload(!!serialDraft || unsent);
   useEffect(() => {
@@ -177,6 +255,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
 
   async function saveProfile() {
     if (!editing) return;
+    pollEpoch.current++;
     setBusy(true); setError(''); setNotice('');
     try {
       const res = await opsRequest<{ profiles: ProtocolProfile[]; specs: FrameSpec[]; reconfigured: boolean }>('protocol-lab', 'save-profile', editing);
@@ -191,6 +270,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
 
   async function removeProfile(p: ProtocolProfile) {
     if (!await confirm({ title: `移除协议端点「${p.name}」？`, detail: '将断开当前连接并删除该端点档案、发送草稿及自动应答规则。', confirm: '移除端点', cancel: '取消' })) return;
+    pollEpoch.current++;
     setBusy(true); setError('');
     try {
       const res = await opsRequest<{ profiles: ProtocolProfile[]; specs: FrameSpec[] }>('protocol-lab', 'remove-profile', { id: p.id });
@@ -207,11 +287,12 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
 
   async function toggleConnect(connect: boolean) {
     if (!current) return;
+    pollEpoch.current++;
     setBusy(true); setError(''); setNotice('');
     try {
-      const res = await opsRequest<{ profiles: ProtocolProfile[]; frames?: FrameEntry[] }>('protocol-lab', connect ? 'connect' : 'disconnect', { id: current.id });
+      const res = await opsRequest<{ profiles: ProtocolProfile[]; frames?: FrameHeader[] }>('protocol-lab', connect ? 'connect' : 'disconnect', { id: current.id, summary: true });
       setProfiles(res.profiles);
-      if (res.frames) setCapture({ id: current.id, frames: res.frames });
+      if (res.frames) receive(current.id, { frames: res.frames });
       setNotice(connect ? `「${current.name}」已建立连接。` : `「${current.name}」已断开。`);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
@@ -219,16 +300,18 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
 
   async function sendPayload() {
     if (!current || !canSend) return;
+    pollEpoch.current++;
     setBusy(true); setError('');
     try {
-      const res = await opsRequest<{ frames: FrameEntry[] }>('protocol-lab', 'send', { id: current.id, mode: sendMode, data: payloadText });
-      setCapture({ id: current.id, frames: res.frames });
+      const res = await opsRequest<FramePage>('protocol-lab', 'send', { id: current.id, mode: sendMode, data: payloadText, summary: true, cursor: frames[0]?.id });
+      receive(current.id, res);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
 
   async function removeSpec(spec: FrameSpec) {
     if (!await confirm({ title: `删除帧模板「${spec.name}」？`, detail: '使用它的端点将显示原始报文。', confirm: '删除模板', cancel: '取消' })) return;
+    pollEpoch.current++;
     setBusy(true);
     try {
       const data = await opsRequest<{ specs: FrameSpec[]; profiles: ProtocolProfile[] }>('protocol-lab', 'remove-spec', { id: spec.id });
@@ -239,6 +322,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
 
   async function saveSpec() {
     if (!editingSpec) return;
+    pollEpoch.current++;
     setBusy(true); setError('');
     try {
       const fields = JSON.parse(editingSpec.json);
@@ -347,31 +431,13 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
                   options={[{ value: 'text', label: '文本视图' }, { value: 'hex', label: 'HEX 字节流' }]}
                   onChange={(v) => setViewMode(v as 'text' | 'hex')} />
                 {canConnect && frames.length > 0 && (
-                  <button className="text-button" onClick={() => void opsRequest<{ frames: FrameEntry[] }>('protocol-lab', 'clear-frames', { id: current.id }).then((r) => setCapture({ id: current.id, frames: r.frames }))}>清空记录</button>
+                  <button className="text-button" disabled={busy} onClick={() => void clearFrames(current.id)}>清空记录</button>
                 )}
               </div>
 
               {frames.length ? (
                 <div className="ops-list" style={{ maxHeight: 420 }}>
-                  {frames.map((f) => (
-                    <details key={f.id} className="ops-list-item">
-                      <summary>
-                        <span>
-                          <span className="ops-badge" data-tone={f.dir === 'tx' ? 'accent' : 'ok'}>{f.dir === 'tx' ? '发送 TX' : '接收 RX'}</span>{' '}
-                          <small>{new Date(f.at).toLocaleTimeString('zh-CN', { hour12: false })} · {f.bytes} B · {f.peer}{f.truncated && (viewMode === 'hex' || f.bytes > 4096) && ' · 预览已截断'}</small>
-                        </span>
-                      </summary>
-                      {viewMode === 'hex' || f.bytes > 4096 ? <pre className="ops-pre" style={{ marginTop: 6 }}>{viewMode === 'hex' ? f.hex : f.text}</pre>
-                        : <JsonValuePreview text={f.text}><pre className="ops-pre">{f.text}</pre></JsonValuePreview>}
-                      {f.decoded.length > 0 && (
-                        <div className="ops-row-actions" style={{ flexWrap: 'wrap', marginTop: 6 }}>
-                          {f.decoded.map((d, i) => (
-                            <span key={i} className="ops-badge">{d.name}: <strong>{d.value}</strong></span>
-                          ))}
-                        </div>
-                      )}
-                    </details>
-                  ))}
+                  {frames.map(f => <FrameRow key={f.id} header={f} endpoint={current.id} viewMode={viewMode} />)}
                 </div>
               ) : <div className="ops-empty">暂无收发帧。建立连接后发送数据或等待对端推送即可实时展示。</div>}
             </>

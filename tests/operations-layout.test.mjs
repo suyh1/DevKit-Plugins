@@ -16,12 +16,28 @@ test('cron run history scopes records, follows permission changes and restores b
     id: 'record' + job.id, jobId: job.id, jobName: job.name, output: job.id + ' output', status: 'success',
     startedAt: '2026-01-01T00:00:00Z', durationMs: 11,
   }));
-  const { container, window, render } = await mountWorkspace(t, 'cron-jobs', {}, bindings(async () => ({ jobs, history })));
+  const reads = [];
+  const { container, window, render } = await mountWorkspace(t, 'cron-jobs', {}, bindings(async (_, action, input) => {
+    assert.equal(action, 'get');
+    if (input?.outputId) {
+      reads.push(input.outputId);
+      return { output: history.find(record => record.id === input.outputId)?.output ?? null };
+    }
+    return { jobs, history: history.map(({ output, ...metadata }) => metadata) };
+  }));
   for (const i of [0, 100]) {
     const row = container.querySelectorAll('.cron-open')[i];
     await click(row);
     const back = find(container, '返回调度任务');
     assert.equal(window.document.activeElement === back, true);
+    assert.equal(container.querySelectorAll('.ops-list-item pre').length, 0);
+    const record = container.querySelector('.ops-list-item');
+    assert.equal(reads.includes(history[i].id), false);
+    await act(async () => {
+      record.open = true;
+      record.dispatchEvent(new window.Event('toggle'));
+    });
+    assert.equal(reads.at(-1), history[i].id);
     const details = container.querySelectorAll('.ops-list-item pre');
     assert.equal(details.length, 1);
     assert.equal(details[0].textContent, history[i].output);

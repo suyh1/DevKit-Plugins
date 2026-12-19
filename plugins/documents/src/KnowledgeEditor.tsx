@@ -51,6 +51,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
   const sourceTop = useRef(initial.position?.top ?? 0);
   function changeMode(next: typeof mode) {
     if (mode !== 'preview' && view.current) sourceTop.current = view.current.scrollDOM.scrollTop;
+    if (next === 'split') setSplitBody(live.current.form.body);
     setMode(next);
   }
   useLayoutEffect(() => {
@@ -72,7 +73,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
       value = live.current;
     if (editor) {
       const { anchor, head } = editor.state.selection.main;
-      if (editor.dom.getClientRects().length) sourceTop.current = editor.scrollDOM.scrollTop;
+      if (!editor.dom.closest('[hidden]')) sourceTop.current = editor.scrollDOM.scrollTop;
       value.position = { anchor, head, top: sourceTop.current };
     }
     try {
@@ -82,18 +83,26 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
       return false;
     }
   }, [storageKey]);
-  useLayoutEffect(() => {
+  const store = useCallback(() => {
     const ok = persist();
     setDiskError(ok ? '' : '设备存储空间不足，草稿尚未写入本机。请保存文档。');
-    if (ok) setStored(draft.time);
-  }, [draft, persist]);
+    if (ok) setStored(live.current.time);
+  }, [persist]);
   useEffect(() => {
-    const flush = () => {
-      persist();
-    };
+    if (!active || !draft.changed) { store(); return; }
+    const timer = window.setTimeout(store, 200);
+    return () => window.clearTimeout(timer);
+  }, [active, draft, store]);
+  useEffect(() => {
+    const flush = () => { persist(); };
+    const visibility = () => { if (document.hidden) flush(); };
     window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', visibility);
     return () => {
       window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', visibility);
       if (!live.current.changed && !location.hash.endsWith(live.current.token)) {
         discarded.current = true;
         localStorage.removeItem(storageKey);
@@ -186,7 +195,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
       if (status === 404) setConflict(null);
       if (status === 409) {
         try {
-          const pages = await request<KnowledgePage[]>('list');
+          const pages = await request<KnowledgePage[]>('list', { documentId: original.documentId });
           setConflict(pages.find((p) => p.id === original.documentId) ?? null);
         } catch (failure) {
           setError((failure as Error).message);
@@ -227,10 +236,14 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
     setPicker(false);
     requestAnimationFrame(() => editor.focus());
   }
-  const rendered = useMemo(
-    () => (mode === 'write' ? '' : renderArticle(draft.form.body)),
-    [mode, draft.form.body],
-  );
+  const [splitBody, setSplitBody] = useState(initial.form.body);
+  useEffect(() => {
+    if (!active || mode !== 'split') return;
+    const timer = window.setTimeout(() => setSplitBody(draft.form.body), 120);
+    return () => window.clearTimeout(timer);
+  }, [active, mode, draft.form.body]);
+  const previewBody = mode === 'split' ? splitBody : mode === 'preview' ? draft.form.body : '';
+  const rendered = useMemo(() => previewBody && renderArticle(previewBody), [previewBody]);
   const preview = useRef<HTMLDivElement>(null);
   useCodeBlockColors(preview, rendered);
   return (
@@ -246,7 +259,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
             : diskError
               ? '草稿未保存'
               : draft.changed
-                ? '本机草稿 · ' + new Date(stored).toLocaleTimeString()
+                ? stored === draft.time ? '本机草稿 · ' + new Date(stored).toLocaleTimeString() : '正在保存本机草稿…'
                 : '已保存 · v' + draft.revision}
         </span>
         <button

@@ -1,3 +1,4 @@
+import { VncWrites } from './vnc-writes';
 import { remoteRequest, remoteResponse } from 'devkit:v1/remote';
 import { lanRequest as send, type ConnectionSummary } from 'devkit:v1/connections';
 
@@ -20,8 +21,11 @@ export class VncChannel {
   onclose = (_event: { code: number; reason: string; wasClean: boolean }) => {};
   onerror = () => {};
   private id = '';
-  private queued = 0;
-  private writes = Promise.resolve();
+  private writes = new VncWrites(bytes => this.portal
+    ? remoteRequest('lan-hosts', 'vnc-input', { id: this.id, data: bytesToBase64(bytes) }, this.controller.signal)
+    : lanRequest('vnc-write', { id: this.id, data: bytes.slice().buffer }), error => this.fail(error));
+  get bufferedAmount() { return this.writes.bufferedAmount; }
+  get queueDelayMs() { return this.writes.queueDelayMs; }
   private controller = new AbortController();
   constructor(private hostId: string, private report: (message: string) => void, private portal = false) {}
 
@@ -74,17 +78,7 @@ export class VncChannel {
 
   send(bytes: Uint8Array) {
     if (this.readyState !== 'open') return;
-    if (this.queued + bytes.length > 44 * 1024 * 1024) { this.fail(new Error('VNC 输入积压，请重新连接。')); return; }
-    // noVNC reuses its 10 KiB send buffer as soon as send returns.
-    const data = bytes.slice().buffer, size = bytes.byteLength;
-    this.queued += size;
-    this.writes = this.writes.then(async () => {
-      if (this.readyState !== 'open') return;
-      if (this.portal) {
-        const encoded = bytesToBase64(new Uint8Array(data));
-        await remoteRequest('lan-hosts', 'vnc-input', { id: this.id, data: encoded }, this.controller.signal);
-      } else await lanRequest('vnc-write', { id: this.id, data });
-    }).catch(error => this.fail(error)).finally(() => { this.queued -= size; });
+    this.writes.send(bytes);
   }
 
   private fail(error: unknown) {
@@ -96,6 +90,7 @@ export class VncChannel {
   close() {
     if (this.readyState === 'closed') return;
     this.readyState = 'closed';
+    this.writes.close();
     this.controller.abort();
     if (this.id) {
       const close = this.portal ? remoteRequest('lan-hosts', 'rdp-close', { id: this.id }, undefined, {keepalive:true}) : lanRequest('vnc-close', { id: this.id });

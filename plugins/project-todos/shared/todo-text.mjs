@@ -52,9 +52,62 @@ export function readTodoLine(line) {
   return { kind: 'section', indent: section[1], depth: indentWidth(section[1]), name: section[2].trim() };
 }
 
+function waitingFor(tags) {
+  const waiting = tags.find(tag => tag.name === 'wait');
+  const review = valueOf(tags, 'review') || '';
+  return waiting || review ? { person: waiting?.value.trim() || '', review } : undefined;
+}
+
+// A non-structural edit keeps line numbers stable. Sharing the line-to-index
+// map avoids copying tens of thousands of map entries per keystroke.
+class TaskLookup {
+  constructor(tasks, indices = new Map()) {
+    this.tasks = tasks;
+    this.indices = indices;
+  }
+  get(line) { return this.tasks[this.indices.get(line)]; }
+  has(line) { return this.indices.has(line); }
+}
+
+// Apply a single line edit to an immutable parser snapshot. Changes affecting
+// hierarchy, task identity or cross references require a new full parse.
+export function updateTodoLine(model, number, text) {
+  const before = model.lines[number - 1];
+  if (before === undefined || text.includes('\n')) return;
+  if (before === text) return model;
+  const info = readTodoLine(text);
+  const previous = model.tasksByLine.get(number);
+  const check = model.checks.get(number);
+  let task;
+  const next = { ...model, lines: model.lines.slice() };
+  next.lines[number - 1] = text;
+  if (previous && info?.kind === 'task' && previous.depth === info.depth) {
+    if (previous.status !== info.status || valueOf(previous.tags, 'id') !== valueOf(info.tags, 'id')) return;
+    const after = tags => tags.filter(tag => tag.name === 'after').map(tag => tag.value);
+    const oldIds = after(previous.tags), ids = after(info.tags);
+    if (ids.length !== oldIds.length || ids.some((id, i) => id !== oldIds[i])) return;
+    task = { ...previous, ...info, waiting: waitingFor(info.tags) };
+  } else if (check && info?.kind === 'check' && check.depth === info.depth) {
+    const updated = { ...check, ...info };
+    const owner = model.tasksByLine.get(check.taskLine);
+    task = { ...owner, checks: owner.checks.map(item => item === check ? updated : item) };
+    next.checks = new Map(model.checks);
+    next.checks.set(number, updated);
+  } else if (!info && !readTodoLine(before) && before.trim() && text.trim()
+      && /^[ \t]*/.exec(before)[0] === /^[ \t]*/.exec(text)[0]) {
+    return next;
+  } else return;
+
+  next.tasks = model.tasks.slice();
+  const indices = model.tasksByLine.indices;
+  next.tasks[indices.get(task.line)] = task;
+  next.tasksByLine = new TaskLookup(next.tasks, indices);
+  return next;
+}
+
 export function parseTodo(body) {
   const lines = body.split('\n'), sections = [], tasks = [], views = new Map(), stack = [], blocks = [];
-  const checks = new Map(), tasksByLine = new Map(), sectionsByLine = new Map(), resumesByLine = new Map();
+  const checks = new Map(), tasksByLine = new TaskLookup(tasks), sectionsByLine = new Map(), resumesByLine = new Map();
   const byId = new Map();
   let previous = 0;
   for (const [index, line] of lines.entries()) {
@@ -78,16 +131,15 @@ export function parseTodo(body) {
       sectionsByLine.set(number, section);
     } else if (info?.kind === 'task') {
       while (stack.length && stack.at(-1).depth > info.depth) stack.pop();
-      const assigned = stack.at(-1), waiting = info.tags.find(tag => tag.name === 'wait');
-      const review = valueOf(info.tags, 'review') || '';
+      const assigned = stack.at(-1);
       const task = {
         ...info, line: number, endLine: number, level: (parent?.level ?? -1) + 1,
         section: assigned?.line, path: assigned?.path ?? '',
         archived: assigned?.archived === true, checks: [], dependencies: [],
-        waiting: waiting || review ? { person: waiting?.value.trim() || '', review } : undefined,
+        waiting: waitingFor(info.tags),
       };
       tasks.push(task);
-      tasksByLine.set(number, task);
+      tasksByLine.indices.set(number, tasks.length - 1);
       blocks.push(task);
       const id = valueOf(info.tags, 'id')?.toLowerCase();
       if (id) {
@@ -148,9 +200,19 @@ export function todoChildIndent(model, block) {
   return indent;
 }
 
+function lastBefore(items, line) {
+  let lo = 0, hi = items.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (items[mid].line <= line) lo = mid + 1;
+    else hi = mid;
+  }
+  return items[lo - 1];
+}
+
 export function todoGroupAt(model, line, depth) {
-  const task = model.tasks.findLast(item => item.line <= line);
-  const recent = model.sections.findLast(item => item.line <= line);
+  const task = lastBefore(model.tasks, line);
+  const recent = lastBefore(model.sections, line);
   if (recent?.line === line) return recent;
   let section = recent && recent.line > (task?.line ?? 0) ? recent : model.sectionsByLine.get(task?.section);
   if (depth !== undefined) {
@@ -182,8 +244,13 @@ function appendTag(text, tag) {
 export function replaceTodoTags(text, names, tags) {
   return tags.reduce(appendTag, removeTags(text, name => names.includes(name)));
 }
+const titles = new WeakMap();
 export function todoTaskTitle(task) {
-  return removeTags(task.text, () => true).trim();
+  const cached = titles.get(task);
+  if (cached?.text === task.text) return cached.title;
+  const title = removeTags(task.text, () => true).trim();
+  titles.set(task, { text: task.text, title });
+  return title;
 }
 export function changeTodoLine(line, action, timestamp) {
   const parsed = readTodoLine(line);
@@ -329,7 +396,7 @@ export function archiveTodo(body) {
         if (retained.length && retained.at(-1).trim()) retained.push('');
         retained.push('Archive:');
       }
-      retained.push(...blocks.flat());
+      for (const block of blocks) for (const line of block) retained.push(line);
     }
     if (index < lines.length && !removed.has(index)) retained.push(lines[index]);
   }

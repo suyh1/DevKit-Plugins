@@ -38,6 +38,7 @@ test('the OCR client keeps import and paste available on desktops without screen
     ...bindings,
     'devkit:platform-keys': { isApplePlatform: () => true, modShortcut: key => '⌘ ' + key },
   });
+  assert.equal(tools['screenshot-ocr'].timeoutMs, 90000);
   const html = render(tools['screenshot-ocr'].Workbench, { task: { id: 'sample', options: {} } });
   assert.doesNotMatch(html, /aria-label="截图识别"/);
   assert.match(html, /⌃ ⇧ ⌘ 4 框选/);

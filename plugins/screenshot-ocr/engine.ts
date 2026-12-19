@@ -15,6 +15,25 @@ async function load(name: string) {
   }
 }
 
+// One worker runs one job at a time. On low-memory devices, release detection
+// before loading the reader. The client terminates idle workers after 20s.
+const retain = ((globalThis.navigator as Navigator & { deviceMemory?: number })?.deviceMemory ?? 4) >= 4;
+let detectorSession: InferenceSession | undefined;
+let readerSession: { model: string; session: InferenceSession } | undefined;
+
+async function infer<T>(session: InferenceSession, input: Tensor, read: (output: Tensor) => T) {
+  try {
+    const outputs = await session.run({ x: input });
+    try {
+      return read(outputs[session.outputNames[0]]);
+    } finally {
+      for (const value of Object.values(outputs)) value.dispose();
+    }
+  } finally {
+    input.dispose();
+  }
+}
+
 // Both PP-OCRv5 models use BGR planes. Only detection uses ImageNet mean/std.
 function pixels(
   canvas: OffscreenCanvas,
@@ -50,26 +69,27 @@ async function detect(canvas: OffscreenCanvas) {
     height = Math.ceil(full.h * scale);
   const stride = Math.ceil(width / 32) * 32,
     rows = Math.ceil(height / 32) * 32;
-  const detector = await load('det');
+  const detector = detectorSession ?? await load('det');
+  if (retain) detectorSession = detector;
   try {
     const input = pixels(canvas, full, width, height, stride, rows, true);
-    const result = await detector.run({ x: input });
-    const map = result[detector.outputNames[0]].data as Float32Array;
-    const boxes = textBoxes(map, stride, rows, scale, full);
+    const boxes = await infer(detector, input, output =>
+      textBoxes(output.data as Float32Array, stride, rows, scale, full));
     if (!boxes.length && full.w >= full.h && full.h <= 120) return [[full]];
     return readingOrder(boxes);
   } finally {
-    await detector.release();
+    if (!retain) await detector.release();
   }
 }
 
-export async function recognizeText(canvas: OffscreenCanvas, language: string) {
+export async function recognizeText(canvas: OffscreenCanvas, language: string, progress?: (message: string) => void) {
   env.wasm.numThreads = 1;
   env.wasm.proxy = false;
   env.wasm.wasmPaths = {
     mjs: new URL('ort.mjs', import.meta.url).href,
     wasm: new URL('ort.wasm', import.meta.url).href,
   };
+  progress?.('正在定位文字区域…');
   const rows = await detect(canvas);
   const lines: string[] = [];
   const low: (Box & { label: string; confidence: number })[] = [];
@@ -77,15 +97,23 @@ export async function recognizeText(canvas: OffscreenCanvas, language: string) {
     count = 0;
   const model = language === 'eng' ? 'en' : 'ch';
   if (!rows.length) return { text: '', confidence: 0, low };
-  const reader = await load(model);
+  progress?.('正在载入文字识别模型…');
+  if (readerSession && readerSession.model !== model) {
+    await readerSession.session.release();
+    readerSession = undefined;
+  }
+  const reader = readerSession?.session ?? await load(model);
+  if (retain) readerSession = { model, session: reader };
   try {
-    for (const row of rows) {
+    const interval = Math.ceil(rows.length / 10);
+    for (const [i, row] of rows.entries()) {
+      if (i % interval === 0) progress?.('正在识别第 ' + (i + 1) + ' 行，共 ' + rows.length + ' 行…');
       const parts: string[] = [];
       for (const box of row) {
         const w = Math.min(2048, Math.ceil((48 * box.w) / box.h));
         const input = pixels(canvas, box, w, 48, Math.max(320, w), 48, false);
-        const output = (await reader.run({ x: input }))[reader.outputNames[0]];
-        const line = decode(output.data as Float32Array, output.dims[2], OCR_DICTIONARIES[model]);
+        const line = await infer(reader, input, output =>
+          decode(output.data as Float32Array, output.dims[2], OCR_DICTIONARIES[model]));
         if (!line.text || line.sum / line.count < 0.5) continue;
         parts.push(line.text);
         sum += line.sum;
@@ -96,7 +124,7 @@ export async function recognizeText(canvas: OffscreenCanvas, language: string) {
       if (parts.length) lines.push(parts.join(' '));
     }
   } finally {
-    await reader.release();
+    if (!retain) await reader.release();
   }
   return { text: lines.join('\n'), confidence: count ? Math.round((100 * sum) / count) : 0, low };
 }

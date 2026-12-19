@@ -20,13 +20,23 @@ async function loadCatalog(phrases: string[][], assets: string) {
       return await response.json() as Record<string, string>;
     }),
   ]);
-  // A newer host may add phrases without requiring a new model package.
-  for (const phrase of new Set(phrases.flat())) {
-    if (Object.hasOwn(stored, phrase)) continue;
-    const result = await encode(phrase, { pooling: 'cls', normalize: true });
-    const bytes = new Uint8Array((result.data as Float32Array).buffer, (result.data as Float32Array).byteOffset, (result.data as Float32Array).byteLength);
-    stored[phrase] = btoa(String.fromCharCode(...bytes));
-    result.dispose();
+  // A newer host or an extra provider may add phrases. Batch only misses,
+  // keeping padding and temporary tensors small on low-memory devices.
+  const missing = [...new Set(phrases.flat())].filter(phrase => !Object.hasOwn(stored, phrase));
+  Object.setPrototypeOf(stored, null);
+  for (let offset = 0; offset < missing.length; offset += 8) {
+    const batch = missing.slice(offset, offset + 8);
+    const result = await encode(batch, { pooling: 'cls', normalize: true });
+    try {
+      const data = result.data as Float32Array;
+      if (data.length !== batch.length * 512) throw Error('搜索模型维度不匹配');
+      for (let i = 0; i < batch.length; i++) {
+        const bytes = new Uint8Array(data.buffer, data.byteOffset + i * 2048, 2048);
+        stored[batch[i]] = btoa(String.fromCharCode(...bytes));
+      }
+    } finally {
+      result.dispose();
+    }
   }
   return { encode, vectors: decodeActionVectors(phrases, stored) };
 }
@@ -46,10 +56,13 @@ self.onmessage = ({ data }: MessageEvent<SemanticRequest>) => {
     try {
       const { encode, vectors } = (await catalog)!;
       const result = await encode(data.query, { pooling: 'cls', normalize: true });
-      const scores = scoreActionVectors(result.data as Float32Array, vectors);
-      if (select) response.selected = select(data.query, scores);
-      else response.scores = scores;
-      result.dispose();
+      try {
+        const scores = scoreActionVectors(result.data as Float32Array, vectors);
+        if (select) response.selected = select(data.query, scores);
+        else response.scores = scores;
+      } finally {
+        result.dispose();
+      }
     } catch {
       // The synchronous task and catalog search stays available during a load failure.
     }

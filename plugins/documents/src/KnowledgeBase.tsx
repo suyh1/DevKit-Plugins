@@ -26,7 +26,7 @@ import { KnowledgeEditor, outlines } from './KnowledgeEditor';
 import { KnowledgeReader } from './KnowledgeReader';
 import { Versions } from './KnowledgeVersions';
 import { loadResources, type ResourceChoice } from './KnowledgeResourcePicker';
-import { bodyMatch, referenceText, refersTo, resourceNames } from './knowledge-markdown';
+import { type bodyMatch, referenceText, resourceNames } from './knowledge-markdown';
 import { openWorkspaceLink, ResourceLink, useWorkspaceResource } from 'devkit:v1/navigation';
 import { useCardLight } from 'devkit:v1/card';
 import Skeleton from 'devkit:v1/Skeleton';
@@ -35,12 +35,18 @@ import './knowledge.css';
 type LibraryProps = { active: boolean; portal?: boolean; canEdit?: boolean; visitor?: string;
   features?: Record<string,string>; revisions?:Record<string,string>; managePlugin?:(id:string)=>void };
 
-function matchesFolder(page: KnowledgePage, folder: string | null) {
+type Summary = Omit<KnowledgePage, 'body'> & { body?: string };
+type Hit = NonNullable<ReturnType<typeof bodyMatch>>;
+function hasBody(page: Summary): page is KnowledgePage {
+  return typeof page.body === 'string';
+}
+
+function matchesFolder(page: Summary, folder: string | null) {
   return folder === null || page.folder === folder || (!!folder && page.folder.startsWith(folder + '/'));
 }
 
-function matchesSearch(page: KnowledgePage, term: string) {
-  return !term || [page.title, page.folder, page.project, ...page.tags, page.body]
+function matchesSearch(page: Summary, term: string, hits: Map<string, Hit>) {
+  return !term || hits.has(page.id) || [page.title, page.folder, page.project, ...page.tags]
     .some((value) => value.toLowerCase().includes(term));
 }
 
@@ -50,7 +56,7 @@ export default function KnowledgeBase({
 }: LibraryProps & { section?: DocumentSection }) {
   return (
     <DocumentSectionContext.Provider value={section}>
-      <DocumentLibrary {...props} />
+      <DocumentLibrary key={draftPrefix(!!props.portal, props.visitor ?? '', section)} {...props} />
     </DocumentSectionContext.Provider>
   );
 }
@@ -111,7 +117,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
   }>();
   const referenceCache=useRef<SessionIndex>(new Map());
   const [browsing,setBrowsing] = useState(false);
-  const [pages, setPages] = useState<KnowledgePage[]>(),
+  const [pages, setPages] = useState<Summary[]>(),
     [directories, setDirectories] = useState<string[]>([]);
   const [manual, setManual] = useState<{ ids: string[]; error?: string; hidden?: number }>();
   const [folder, setFolder] = useState<string | null>(null),
@@ -128,10 +134,10 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     grid = useRef<HTMLDivElement>(null),
     selectedHere = useRef<string>(''),
     confirm = useConfirmation();
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (check = false) => {
     const tick = ++seq.current;
     try {
-      const lib = await request<{ pages: KnowledgePage[]; folders: string[]; manual?: typeof manual }>('library');
+      const lib = await request<{ pages: Summary[]; folders: string[]; manual?: typeof manual }>('library', check ? { check: true } : { summary: true });
       if (tick === seq.current) {
         setPages(lib.pages);
         setDirectories(lib.folders);
@@ -154,7 +160,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
   },[section,active,visitor,error]);
   const checkPages=useMemo(()=>{
     const excluded=new Set(manual?.ids);
-    return (pages??[]).filter(p=>!excluded.has(p.id));
+    return (pages??[]).filter((p): p is KnowledgePage => !excluded.has(p.id) && hasBody(p));
   },[pages,manual]);
   const folders = useMemo(() => {
     const all = new Set<string>();
@@ -169,11 +175,36 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
   }, [directories, pages]);
   const projects = useMemo(() => [...new Set(pages?.map((p) => p.project).filter(Boolean))].sort(), [pages]);
   const tags = useMemo(() => [...new Set(pages?.flatMap((p) => p.tags))].sort(), [pages]);
+  const readFailure = useCallback((e: unknown) => {
+    setError((e as Error).message);
+    if (portal) setPages(undefined);
+  }, [portal]);
   const term = query.trim().toLowerCase();
-  const hits = useMemo(
-    () => new Map((pages ?? []).map((p) => [p.id, bodyMatch(p.body, term, developer)])),
-    [pages, term, developer],
-  );
+  const libraryKey = useMemo(() => ({}), [pages]);
+  const [search, setSearch] = useState<{ libraryKey: object; term: string; hits: Map<string, Hit> }>();
+  useEffect(() => {
+    if (!active || !pages || !term || initial) return;
+    let live = true;
+    const timer = window.setTimeout(() => {
+      void request<{ hits: [string, Hit][] }>('library', { search: term }).then(result => {
+        if (live) setSearch({ libraryKey, term, hits: new Map(result.hits) });
+      }).catch(e => { if (live) readFailure(e); });
+    }, 140);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [active, request, pages, libraryKey, term, initial, readFailure]);
+  const hits = useMemo(() => {
+    if (term && search?.term === term && search.libraryKey === libraryKey) return search.hits;
+    return new Map<string, Hit>();
+  }, [libraryKey, search, term]);
+  const [scope, setScope] = useState<{ libraryKey: object; source: typeof related; ids: Set<string> }>();
+  useEffect(() => {
+    if (!active || !related || !pages || initial) return;
+    let live = true;
+    void request<{ ids: string[] }>('library', { references: related }).then(result => {
+      if (live) setScope({ libraryKey, source: related, ids: new Set(result.ids) });
+    }).catch(e => { if (live) readFailure(e); });
+    return () => { live = false; };
+  }, [active, request, related, initial, pages, libraryKey, readFailure]);
   const visible = useMemo(
     () =>
       (pages ?? [])
@@ -182,39 +213,70 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
             matchesFolder(p, folder) &&
             (!project || p.project === project) &&
             (!tag || p.tags.includes(tag)) &&
-            (!related || refersTo(p.body, related.page, related.id)) &&
-            matchesSearch(p, term),
+            (!related || (scope?.libraryKey === libraryKey && scope.source === related && scope.ids.has(p.id))) &&
+            matchesSearch(p, term, hits),
         )
         .sort(
           (a, b) =>
             Number(!!hits.get(b.id)?.heading) - Number(!!hits.get(a.id)?.heading) ||
             b.updated.localeCompare(a.updated),
         ),
-    [pages, folder, project, tag, related, term, hits],
+    [pages, folder, project, tag, related, scope, libraryKey, term, hits],
   );
+  const [id, anchor] = (seedQuery !== undefined || seedFolder !== undefined ? '' : (resource ?? '')).split('~');
+  const missing =
+    !!id && !related && !token && !!pages && !pages.some((p) => p.id === id);
+  const selected = missing ? undefined : (visible.find(p => p.id === id) ?? visible[0]);
+  const [detail, setDetail] = useState<{ selected: Summary; page: KnowledgePage }>();
+  const page = selected && hasBody(selected) ? selected : detail?.selected === selected ? detail?.page : undefined;
+  const reading = active && !initial && (!checking || checking.reading) && (!narrow || (!!id && !browsing));
+  useEffect(() => {
+    if (!selected || hasBody(selected)) { setDetail(undefined); return; }
+    if (!reading) return;
+    let live = true;
+    void request<KnowledgePage[]>('list', { documentId: selected.id }).then(rows => {
+      if (!live) return;
+      const value = rows.find(row => row.id === selected.id);
+      if (!value || value.revision !== selected.revision) { void refresh(); return; }
+      setDetail({ selected, page: value });
+    }).catch(e => { if (live) readFailure(e); });
+    return () => { live = false; };
+  }, [reading, selected, request, readFailure, refresh]);
+  const [cardLimit, setCardLimit] = useState(100);
+  useEffect(() => { setCardLimit(100); }, [folder, project, tag, related, term]);
+  const cards = useMemo(() => {
+    const first = visible.slice(0, cardLimit);
+    if (selected && !first.includes(selected)) first.push(selected);
+    return first;
+  }, [visible, cardLimit, selected]);
   const byFolder = useMemo(() => {
-    const groups = new Map<string, KnowledgePage[]>();
+    const groups = new Map<string, Summary[]>();
     if (developer && !term)
-      for (const item of visible) {
+      for (const item of cards) {
         const group = groups.get(item.folder);
         if (group) group.push(item);
         else groups.set(item.folder, [item]);
       }
     return groups;
-  }, [developer, term, visible]);
-  const [id, anchor] = (seedQuery !== undefined || seedFolder !== undefined ? '' : (resource ?? '')).split('~');
-  const missing =
-    !!id && !related && !token && !!pages && !pages.some((p) => p.id === id);
-  const page = missing ? undefined : (visible.find((p) => p.id === id) ?? visible[0]);
+  }, [developer, term, cards]);
   const reference = page && manual?.ids.includes(page.id);
   const seededJump = useMemo(() => {
     const hit = page && seedQuery === query ? hits.get(page.id) : undefined;
     return page && hit ? { id: page.id, line: hit.line } : undefined;
   }, [page, seedQuery, query, hits]);
-  const backlinks = useMemo(
-    () => (page ? (pages ?? []).filter((p) => p.id !== page.id && refersTo(p.body, section, page.id)) : []),
-    [pages, page, section],
-  );
+  const [incoming, setIncoming] = useState<{ libraryKey: object; id: string; ids: Set<string> }>();
+  const pageId = page?.id;
+  useEffect(() => {
+    if (!reading || !pageId || !pages) return;
+    let live = true;
+    void request<{ ids: string[] }>('library', { references: { page: section, id: pageId } }).then(result => {
+      if (live) setIncoming({ libraryKey, id: pageId, ids: new Set(result.ids) });
+    }).catch(e => { if (live) readFailure(e); });
+    return () => { live = false; };
+  }, [reading, request, pages, libraryKey, pageId, section, readFailure]);
+  const backlinks = useMemo(() => incoming?.libraryKey === libraryKey && incoming.id === pageId
+    ? (pages ?? []).filter(p => p.id !== pageId && incoming.ids.has(p.id)) : [],
+    [pages, libraryKey, incoming, pageId]);
   useCardLight(grid, active && !!pages && !initial, '[data-resource-card]');
   useLayoutEffect(() => {
     setBrowsing(false);
@@ -232,7 +294,16 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     }
     selectedHere.current = '';
   }, [id, token, seedQuery, seedFolder]);
-  const drafts = canEdit && !initial && active ? savedDrafts(prefix) : [];
+  const [draftVersion, setDraftVersion] = useState(0);
+  useEffect(() => {
+    const changed = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith(prefix)) setDraftVersion(n => n + 1);
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, [prefix]);
+  const drafts = useMemo(() => canEdit && !initial && active ? savedDrafts(prefix) : [],
+    [canEdit, initial, active, prefix, draftVersion]);
   function navigate(id?: string) {
     openWorkspaceLink(section, id);
   }
@@ -263,11 +334,11 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     setPages((old) => [...(old ?? []).filter((item) => item.id !== p.id), p]);
     revealDocument(p);
   }
-  function revealDocument(p: KnowledgePage) {
+  function revealDocument(p: Summary) {
     if (!matchesFolder(p, folder)) setFolder(null);
     if (project && p.project !== project) setProject('');
     if (tag && !p.tags.includes(tag)) setTag('');
-    if (!matchesSearch(p, term)) setQuery('');
+    if (!matchesSearch(p, term, hits) && !p.body?.toLowerCase().includes(term)) setQuery('');
     setJump(undefined);
   }
   async function action(work: () => Promise<void>) {
@@ -281,14 +352,14 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       setBusy(false);
     }
   }
-  function documentCard(row: KnowledgePage) {
+  function documentCard(row: Summary) {
     const hit = hits.get(row.id);
     return (
       <button
         key={row.id}
         data-resource-card
         className="kb-card"
-        aria-current={page?.id === row.id ? 'page' : undefined}
+        aria-current={selected?.id === row.id ? 'page' : undefined}
         onClick={() => {
           setBrowsing(false);
           selectedHere.current = row.id;
@@ -337,8 +408,8 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     );
   }
   if(active && checking && !checking.reading && !error && pages) return <ReferenceCheck pages={checkPages} section={section} state={checking}
-    cache={referenceCache} setState={setChecking} close={()=>{setChecking(undefined);referenceCache.current.clear()}}
-    refresh={()=>void refresh()} open={(p,line)=>{
+    cache={referenceCache} setState={setChecking} close={()=>{setChecking(undefined);referenceCache.current.clear();void refresh()}}
+    refresh={()=>void refresh(true)} open={(p,line)=>{
       if(canEdit){
         const existing=savedDrafts(prefix).find(d=>d.documentId===p.id);
         const draft=existing??createDraft(articleFields(p),p);
@@ -380,7 +451,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
           )}
           <button className="secondary-button" disabled={!pages||!!error} onClick={()=>{
             setChecking(checking?.reading ? {...checking,reading:false} : {folder:folder||'',source:'',kind:'',limit:50,top:0});
-            void refresh();
+            void refresh(true);
           }}>{checking?.reading?'返回引用检查':'检查引用'}</button>
           <button className="icon-button" aria-label="刷新文档" onClick={() => void refresh()}>
             <RefreshCw size={16} />
@@ -443,7 +514,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
       {!pages && !error && <Skeleton kind="list" label={developer ? "正在读取开发文档" : "正在读取知识库"} />}
       {pages && (
         <div className="kb-layout" data-compact={narrow} data-focus={!narrow&&readingOnly&&!!page}>
-          {narrow && id && page && <button className="secondary-button kb-reader-switch" aria-expanded={browsing} onClick={() => {
+          {narrow && id && selected && <button className="secondary-button kb-reader-switch" aria-expanded={browsing} onClick={() => {
             setBrowsing(!browsing);
             requestAnimationFrame(() => { if (browsing) readerHeading.current?.focus(); else {
               const selected = grid.current?.querySelector<HTMLButtonElement>('[aria-current="page"]');
@@ -451,7 +522,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
               (selected ?? grid.current?.closest('aside')?.querySelector('input'))?.focus();
             } });
           }}>{browsing ? '返回正文' : '文档目录'}</button>}
-          <aside className="kb-library" hidden={narrow ? !!id&&!!page&&!browsing : readingOnly&&!!page}>
+          <aside className="kb-library" hidden={narrow ? !!id&&!!selected&&!browsing : readingOnly&&!!page}>
             <label className="kb-search">
               <Search size={16} />
               <TextInput
@@ -598,10 +669,13 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
                       {rows.map(documentCard)}
                     </details>
                   ))
-                : visible.map(documentCard)}
+                : cards.map(documentCard)}
+              {cards.length < visible.length && <button className="text-button" onClick={() => setCardLimit(n => n + 100)}>
+                显示更多文档（还有 {visible.length - cards.length} 篇）
+              </button>}
             </div>
           </aside>
-          <article className="kb-reader" hidden={narrow && !!page && (browsing || !id)}>
+          <article className="kb-reader" hidden={narrow && !!selected && (browsing || !id)}>
             {page ? (
               <>
                 {!narrow&&<button className="text-button" aria-pressed={readingOnly} onClick={()=>focusReading(!readingOnly)}>{readingOnly?'显示文档目录':'专注阅读'}</button>}
@@ -683,6 +757,8 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
                   </aside>
                 )}
               </>
+            ) : selected || (term && (search?.term !== term || search.libraryKey !== libraryKey)) ? (
+              <Skeleton kind="list" label={selected ? '正在读取正文' : '正在搜索文档'} />
             ) : (
               <p className="kb-empty">
                 {missing

@@ -4,7 +4,7 @@ import { OptionalPanel } from 'devkit:v1/forms';
 import FloatingDetails from 'devkit:v1/FloatingDetails';
 import { TextInput } from 'devkit:v1/TextControl';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
-import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { collab, useLive, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
 import { drawMark, prepareScreenshot, type Board, type BoardInfo, type Brush, type Point } from './board-canvas';
 import { openWorkspaceLink, useWorkspaceResource } from 'devkit:v1/navigation';
@@ -231,6 +231,15 @@ export function ScreenshotBoard({ active, edit }: PageProps) {
     </div>
   );
 }
+function brushBounds(brush: Brush): [number, number, number, number] {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const [x, y] of brush.points) {
+    left = Math.min(left, x); top = Math.min(top, y);
+    right = Math.max(right, x); bottom = Math.max(bottom, y);
+  }
+  const pad = brush.width + 2 + (brush.tool === 'arrow' ? Math.max(12, brush.width * 4) : 0);
+  return [left - pad, top - pad, right - left + pad * 2, bottom - top + pad * 2];
+}
 function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: string; name?:string; refreshList: () => Promise<void> }) {
   const cache = useRef<Board | undefined>(undefined);
   const load = useCallback(async () => {
@@ -250,11 +259,42 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     [history, setHistory] = useState<string[]>([]),
     [zoom, setZoom] = useState(false);
   const [recordsOpen,setRecordsOpen]=useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const frame = useRef<number | null>(null);
+  const committed = useRef<HTMLCanvasElement | null>(null);
+  const previousBounds = useRef<[number, number, number, number] | null>(null);
+  const repaint = useRef<() => void>(() => {});
+  function cancelFrame() {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    comparison.current = null;
+  }
+  function schedulePreview() {
+    if (frame.current === null) frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      if (comparison.current !== null) {
+        setSplit(comparison.current);
+        comparison.current = null;
+      } else repaint.current();
+    });
+  }
+  useLayoutEffect(() => {
+    if (!edit || !active) {
+      stroke.current = null;
+      setPreview(undefined);
+    }
+    return cancelFrame;
+  }, [active, edit]);
   const recordButton=useRef<HTMLButtonElement>(null),records=useRef<HTMLDivElement>(null);
   const [selectedMark, setSelectedMark] = useState('');
   const [compare, setCompare] = useState(false), [split, setSplit] = useState(50);
   const [decodeAttempt, setDecodeAttempt] = useState(0);
   const comparePointer = useRef<number | null>(null);
+  const comparison = useRef<number | null>(null);
+  function queueSplit(value: number) {
+    comparison.current = value;
+    schedulePreview();
+  }
   const [rename, setRename] = useState<string>();
   const textField = useRef<HTMLInputElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -288,33 +328,68 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     for (const mark of board.marks) drawMark(ctx, mark);
   }
   useLayoutEffect(() => {
-    // Keep antialiasing stable across comparison, pixel reads and export.
-    const ctx = canvas.current?.getContext('2d', {willReadFrequently:true});
-    if (!ctx || !board) return;
-    drawBoard(ctx, board, image);
-    // A live update may arrive before the sidebar refresh completes. Paint each stroke once.
-    if (preview && !board.marks.some(mark => mark.id === preview.committedId)) drawMark(ctx, preview);
-    if (compare && image) {
-      const edge = Math.round(board.width * split / 100);
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, edge, board.height); ctx.clip();
-      ctx.fillStyle = 'white'; ctx.fillRect(0,0,edge,board.height); ctx.drawImage(image,0,0); ctx.restore();
-      ctx.fillStyle = '#147d64'; ctx.fillRect(edge,0,2,board.height);
+    committed.current = null;
+    repaint.current = () => {};
+    previousBounds.current = null;
+    if (!active || !board) return;
+    const ctx = canvas.current?.getContext('2d', { willReadFrequently: true });
+    if (ctx) drawBoard(ctx, board, image);
+  }, [active, board, image]);
+  useLayoutEffect(() => {
+    if (!active || !board || !canvas.current) return;
+    const surface = canvas.current;
+    const ctx = surface.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    // Keep the committed pixels only while a temporary overlay is visible.
+    // The visible canvas remains the authoritative composite for pixel reads.
+    if (!preview && !compare && !selectedMark) {
+      if (committed.current) ctx.drawImage(committed.current, 0, 0);
+      committed.current = null;
+      previousBounds.current = null;
+      repaint.current = () => {};
+      return;
     }
+    if (!committed.current) {
+      const copy = document.createElement('canvas');
+      copy.width = board.width;
+      copy.height = board.height;
+      const context = copy.getContext('2d', { willReadFrequently: true });
+      if (!context) return;
+      context.drawImage(surface, 0, 0);
+      committed.current = copy;
+    }
+    const base = committed.current;
     const selected = board.marks.find(mark => mark.id === selectedMark);
-    if (selected?.points.length) {
-      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-      for (const [x, y] of selected.points) {
-        left = Math.min(left, x); top = Math.min(top, y);
-        right = Math.max(right, x); bottom = Math.max(bottom, y);
+    const pending = preview && !board.marks.some(mark => mark.id === preview.committedId) ? preview : undefined;
+    repaint.current = () => {
+      const bounds = previousBounds.current;
+      if (bounds) ctx.drawImage(base, ...bounds, ...bounds);
+      const brush = stroke.current?.brush ?? pending;
+      previousBounds.current = compare || selected || brush?.tool === 'text'
+        ? [0, 0, board.width, board.height] : brush ? brushBounds(brush) : null;
+      if (brush) drawMark(ctx, brush);
+      if (compare && image) {
+        const edge = Math.round(board.width * split / 100);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, edge, board.height); ctx.clip();
+        ctx.fillStyle = 'white'; ctx.fillRect(0,0,edge,board.height); ctx.drawImage(image,0,0); ctx.restore();
+        ctx.fillStyle = '#147d64'; ctx.fillRect(edge,0,2,board.height);
       }
-      ctx.save();
-      ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
-      const frame = [left - 5, top - 5, Math.max(10, right - left + 10), Math.max(10, bottom - top + 10)] as const;
-      ctx.strokeRect(...frame);
-      ctx.lineWidth = 2; ctx.strokeStyle = '#132639'; ctx.setLineDash([5, 4]); ctx.strokeRect(...frame);
-      ctx.restore();
-    }
-  }, [board, image, preview, compare, split, selectedMark]);
+      if (selected?.points.length) {
+        let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+        for (const [x, y] of selected.points) {
+          left = Math.min(left, x); top = Math.min(top, y);
+          right = Math.max(right, x); bottom = Math.max(bottom, y);
+        }
+        ctx.save();
+        ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
+        const frame = [left - 5, top - 5, Math.max(10, right - left + 10), Math.max(10, bottom - top + 10)] as const;
+        ctx.strokeRect(...frame);
+        ctx.lineWidth = 2; ctx.strokeStyle = '#132639'; ctx.setLineDash([5, 4]); ctx.strokeRect(...frame);
+        ctx.restore();
+      }
+    };
+    repaint.current();
+  }, [active, board, image, preview, compare, split, selectedMark]);
   function point(e: PointerEvent<HTMLCanvasElement>): Point {
     const r = e.currentTarget.getBoundingClientRect();
     return [
@@ -338,26 +413,37 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = point(e);
     const brush = { tool, color, width, text, points: tool === 'pen' || tool === 'text' ? [p] : [p, p] };
-    stroke.current = { pointer: e.pointerId, brush };
+    stroke.current = { pointer: e.pointerId, brush: { ...brush, points: [...brush.points] } };
     setPreview(brush);
   }
   function move(e: PointerEvent<HTMLCanvasElement>) {
-    if (comparePointer.current === e.pointerId && board) { setSplit(point(e)[0] / board.width * 100); return; }
+    if (comparePointer.current === e.pointerId && board) { queueSplit(point(e)[0] / board.width * 100); return; }
     const current = stroke.current;
     if (current?.pointer !== e.pointerId) return;
     const brush = current.brush,
       p = point(e);
     if (brush.tool === 'text') return;
-    const points = brush.tool === 'pen' ? [...brush.points, p] : [brush.points[0], p];
-    current.brush = { ...brush, points: points.length > 1024 ? points.filter((_, i) => i % 2 === 0) : points };
-    setPreview(current.brush);
+    if (brush.tool === 'pen') {
+      const last = brush.points.at(-1)!;
+      if (last[0] === p[0] && last[1] === p[1]) return;
+      brush.points.push(p);
+      if (brush.points.length > 1024) brush.points = brush.points.filter((_, i) => i % 2 === 0);
+    } else brush.points[1] = p;
+    schedulePreview();
   }
   function finish(e: PointerEvent<HTMLCanvasElement>) {
-    if (comparePointer.current === e.pointerId) { comparePointer.current = null; return; }
+    if (comparePointer.current === e.pointerId) {
+      cancelFrame();
+      comparePointer.current = null;
+      if (board) setSplit(point(e)[0] / board.width * 100);
+      return;
+    }
     if (stroke.current?.pointer !== e.pointerId) return;
     move(e);
     const mark = stroke.current.brush;
+    cancelFrame();
     stroke.current = null;
+    setPreview(mark);
     void op.run(async () => {
       try {
         const result = await collab<{ markId: string }>('whiteboard', 'mark', { id, mark });
@@ -383,7 +469,10 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     viewport.scrollTop=y*surface.clientHeight/surface.height-viewport.clientHeight/2;
   },[selectedMark,zoom,board?.id]);
   function closeRecords(){setRecordsOpen(false);recordButton.current?.focus()}
-  const undo = history.filter((markId) => board?.marks.some((m) => m.id === markId)).at(-1);
+  const undo = useMemo(() => {
+    const ids = new Set(board?.marks.map(m => m.id));
+    for (let i = history.length - 1; i >= 0; i--) if (ids.has(history[i])) return history[i];
+  }, [history, board]);
   const ready = board && (!board.image || image);
   return (
     <section className="collab-detail board-editor">
@@ -431,7 +520,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
         {live.error && <button className="secondary-button" onClick={() => void live.refresh()}>重新读取画板内容</button>}
       </p>}
 
-      {compare && <label className="board-comparison">原图 / 标注<input type="range" min={0} max={100} aria-label="原图对照分界" value={split} onChange={e => setSplit(Number(e.target.value))} /><output>{Math.round(split)}%</output></label>}
+      {compare && <label className="board-comparison">原图 / 标注<input type="range" min={0} max={100} aria-label="原图对照分界" value={split} onChange={e => queueSplit(Number(e.target.value))} /><output>{Math.round(split)}%</output></label>}
       {imageError && <button onClick={() => { setImageError(''); setDecodeAttempt(n => n + 1); }}>重试读取截图</button>}
       {edit && tool === 'text' && (
         <label className="brush-options">标注文字
@@ -504,6 +593,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
               onPointerMove={move}
               onPointerUp={finish}
               onPointerCancel={() => {
+                cancelFrame();
                 comparePointer.current = null; stroke.current = null;
                 setPreview(undefined);
               }}
@@ -526,9 +616,9 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
         </div>
       )}
       {board && (
-        <FloatingDetails>
+        <FloatingDetails onToggle={e => setLogOpen(e.currentTarget.open)}>
           <summary>标注记录（{board.marks.length}）</summary>
-          {[...board.marks].reverse().map((mark) => (
+          {logOpen && [...board.marks].reverse().map((mark) => (
             <div className="collab-log" key={mark.id}>
               <span>{mark.author}</span>
               <strong>{tools[mark.tool]}</strong>

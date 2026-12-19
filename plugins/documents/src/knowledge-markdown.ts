@@ -83,17 +83,28 @@ export function articleReferences(body:string) {
   }
   return {links,anchors:new Set(headings.map(h=>h.key))};
 }
-export function bodyMatch(body: string, query: string, preferHeading = false) {
+export function searchIndex(body: string, preferHeading: boolean) {
+  const lower = body.toLowerCase();
+  const headings = new Map<string, number>();
+  if (preferHeading) {
+    for (const m of lower.matchAll(/^#{1,6} (.+)$/gm)) {
+      const title = m[1].trim();
+      if (!headings.has(title)) headings.set(title, m.index!);
+    }
+  }
+  return { lower, headings };
+}
+export function bodyMatch(body: string, query: string, preferHeading = false, index?: ReturnType<typeof searchIndex>) {
   const term = query.trim().toLowerCase();
   if (!term) return;
-  const lower = body.toLowerCase();
-  const heading = preferHeading ? [...lower.matchAll(/^#{1,6} (.+)$/gm)].find(m => m[1].trim() === term) : undefined;
-  const offset = heading?.index ?? lower.indexOf(term);
+  const { lower, headings } = index ?? searchIndex(body, preferHeading);
+  const heading = headings.get(term);
+  const offset = heading ?? lower.indexOf(term);
   if (offset < 0) return;
   const start = body.lastIndexOf('\n', offset - 1) + 1,
     end = body.indexOf('\n', offset);
   return {
-    ...(heading && { heading: true }),
+    ...(heading !== undefined && { heading: true }),
     line: body.slice(0, start).split('\n').length - 1,
     snippet: body.slice(
       Math.max(start, offset - 32),
@@ -101,15 +112,22 @@ export function bodyMatch(body: string, query: string, preferHeading = false) {
     ),
   };
 }
-export function refersTo(body: string, page: ResourceKind, id: string) {
-  if (!body.includes('#' + page + '/') && !body.includes('&')) return false;
-  return md.parse(body, {}).some((block) =>
-    block.children?.some((token) => {
-      if (token.type !== 'link_open') return false;
+export function resourceKeys(body: string) {
+  const keys = new Set<string>();
+  if (!body.includes('#') && !body.includes('&')) return keys;
+  for (const block of md.parse(body, {})) {
+    for (const token of block.children ?? []) {
+      if (token.type !== 'link_open') continue;
       const target = resourceTarget(token.attrGet('href') ?? '');
-      return target?.page === page && ((page === 'knowledge' || page === 'dev-docs') ? target.id.split('~')[0] : target.id) === id;
-    }),
-  );
+      if (!target) continue;
+      const id = target.page === 'knowledge' || target.page === 'dev-docs' ? target.id.split('~')[0] : target.id;
+      keys.add(target.page + '/' + id);
+    }
+  }
+  return keys;
+}
+export function refersTo(body: string, page: ResourceKind, id: string) {
+  return resourceKeys(body).has(page + '/' + id);
 }
 export function referenceText(page: ResourceKind, id: string, label: string) {
   const clean = label.replace(/[\r\n]+/g, ' ').replace(/[\\[\]]/g, '\\$&');

@@ -187,7 +187,7 @@ export default function ProjectArchive({
     if (state) recovery.dirty = !!(dirty || newName);
     if (state) recovery.draft = dirty || newName ? { rule, presetId, presetName, password, newName, seed: lastSeed.current } : undefined;
   }, [state, recovery, dirty, rule, presetId, presetName, password, newName]);
-  const hasJobs = state?.jobs.some((j) => !j.finished);
+  const runningIds = JSON.stringify(state?.jobs.filter(j => !j.finished).map(j => j.id) ?? []);
   useEffect(() => {
     if (!active) return;
     let disposed = false;
@@ -208,12 +208,36 @@ export default function ProjectArchive({
       }
     };
     void load();
-    const timer = hasJobs ? window.setInterval(() => void load(), 1000) : undefined;
-    return () => {
-      disposed = true;
-      clearInterval(timer);
+    return () => { disposed = true; };
+  }, [active, stateAttempt]);
+  useEffect(() => {
+    const jobIds: string[] = JSON.parse(runningIds);
+    if (!active || !jobIds.length) return;
+    let disposed = false;
+    let timer: number;
+    const poll = async () => {
+      const version = stateRead.current;
+      try {
+        if (document.hidden) return;
+        const { jobs } = await request<Pick<ArchiveState, 'jobs'>>('get', { jobIds });
+        if (disposed || version !== stateRead.current) return;
+        const updates = new Map(jobs.map(j => [j.id, j]));
+        const requested = new Set(jobIds);
+        setLoadError('');
+        setState(current => current && ({
+          ...current,
+          // Omit jobs that expired or are no longer accessible.
+          jobs: current.jobs.flatMap(j => requested.has(j.id) ? updates.get(j.id) ?? [] : j),
+        }));
+      } catch (e) {
+        if (!disposed && version === stateRead.current) setLoadError((e as Error).message);
+      } finally {
+        if (!disposed) timer = window.setTimeout(() => void poll(), 1000);
+      }
     };
-  }, [active, hasJobs, stateAttempt]);
+    timer = window.setTimeout(() => void poll(), 1000);
+    return () => { disposed = true; window.clearTimeout(timer); };
+  }, [active, runningIds]);
   useEffect(() => {
     if (!active || !state || !seed || lastSeed.current === seed) return;
     lastSeed.current = seed;

@@ -7,13 +7,13 @@ import {
   ResourceLink, useWorkspaceResource, workspaceModules, tools,
 } from './todo-plugin-api';
 import type { FileShareState, TodoDocument } from './planning-share-api';
-import type { TodoEditorHandle } from './TodoTextEditor';
+import type { TodoEditorHandle, TodoLineEdit } from './TodoTextEditor';
 import TodoOutline, { needsTodoFollowUp } from './TodoOutline';
 import TodoSyntaxActions from './TodoSyntaxActions';
 type ToolId = string;
 import { available, type Providers } from '../../../sdk/contributions';
-import { parseTodo, todoDateKey, todoReferences, todoStorageLimit, todoTaskTitle } from '../shared/todo-text.mjs';
-import type { TodoReference } from '../shared/todo-text.mjs';
+import { parseTodo, updateTodoLine, todoDateKey, todoReferences, todoStorageLimit, todoTaskTitle } from '../shared/todo-text.mjs';
+import type { TodoModel, TodoReference } from '../shared/todo-text.mjs';
 import './todo-lists.css';
 
 const TodoTextEditor = lazy(() => import('./TodoTextEditor'));
@@ -51,7 +51,8 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
   const text = draft?.body ?? sheet?.body ?? '';
   const dirty = !!(draft && draft.body !== draft.base.body);
   const outdated = dirty && saved?.revision !== draft.base.revision;
-  const model = useMemo(() => parseTodo(text), [text]);
+  const [snapshot, setSnapshot] = useState<{ body: string; model: TodoModel }>();
+  const model = useMemo(() => snapshot?.body === text ? snapshot.model : parseTodo(text), [text, snapshot]);
   useBeforeUnload(dirty);
   useEffect(() => {
     if (recovery) {
@@ -145,8 +146,15 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
     if (!draft || !dirty || outdated) return;
     void request('save', { id: draft.base.id, revision: draft.base.revision, body: draft.body }, '已保存');
   }
-  function edit(body: string) {
+  function edit(body: string, change?: TodoLineEdit) {
     if (!sheet || !canEdit) return;
+    setSnapshot(current => {
+      if (!change) return;
+      // Several CodeMirror transactions may precede the next React commit.
+      const previous = current?.body === change.previous ? current.model : text === change.previous ? model : undefined;
+      const next = previous && updateTodoLine(previous, change.number, change.text);
+      return next ? { body, model: next } : undefined;
+    });
     if (selectedId !== sheet.id) setSelected(sheet.id);
     setDraft(current => {
       const base = current?.base ?? sheet;
@@ -226,11 +234,19 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
     }
   }
 
-  const tasks = useMemo(() => model.tasks.filter(task => todoTaskTitle(task)), [model]);
-  const open = tasks.filter(task => task.status === 'open' && !task.archived).length;
-  const done = tasks.filter(task => task.status !== 'open' && !task.archived).length;
-  const archived = tasks.filter(task => task.archived).length;
-  const followUps = tasks.filter(task => needsTodoFollowUp(task, today)).length;
+  const { open, done, archived, followUps } = useMemo(() => {
+    let open = 0, done = 0, archived = 0, followUps = 0;
+    for (const task of model.tasks) {
+      if (!todoTaskTitle(task)) continue;
+      if (task.archived) archived++;
+      else if (task.status !== 'open') done++;
+      else {
+        open++;
+        if (needsTodoFollowUp(task, today)) followUps++;
+      }
+    }
+    return { open, done, archived, followUps };
+  }, [model.tasks, today]);
   const checks = model.tasksByLine.get(model.checks.get(line)?.taskLine ?? line)?.checks ?? [];
   const canAddChild = model.tasksByLine.has(line) || model.resumesByLine.has(line);
   const locked = busy || !canEdit;
@@ -304,7 +320,7 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
             <p><kbd>Alt+S</kbd> 开始　<kbd>Alt+O</kbd> 打开引用　<kbd>Ctrl/⌘+Shift+A</kbd> 归档　<kbd>Ctrl/⌘+S</kbd> 保存</p>
           </div></FloatingDetails>
         </div>
-        {canEdit && <TodoSyntaxActions active={active} key={sheet.id} model={model} editor={editor} line={line} locked={locked} portal={portal} workspaces={workspaces} />}
+        {canEdit && <TodoSyntaxActions editableCount={open + done} taskCount={open + done + archived} active={active} key={sheet.id} model={model} editor={editor} line={line} locked={locked} portal={portal} workspaces={workspaces} />}
         <div ref={editorLayout} onKeyDown={e=>{if(outline&&e.key==='Escape'){e.preventDefault();closeOutline()}}} className="td-editor-layout" data-outline={outline}>
           <Suspense fallback={<Skeleton kind="editor" label="正在加载编辑器…" />}>
             <TodoTextEditor key={sheet.id} editorRef={setEditor} body={text} readOnly={locked} sourceMode={sourceMode} onChange={edit} onSave={save} onLine={setLine}

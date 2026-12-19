@@ -17,7 +17,7 @@
 
 直接命令和示例由目标插件维护。内容识别、问句解析和语义排名由[离线智能搜索](../../plugins/task-search/client)维护。用同一组输入分别检查启用和停用搜索提供方时的行为。即使语义匹配不可用，用户仍能通过目录打开插件。需要交互核对时在主程序仓库执行 `npm run dev:plugins -- --desktop task-search mock-data`，将后一个目录替换为实际目标。
 
-搜索维护者用 `node plugins/task-search/index.mjs --check` 检查向量缓存。仅在更换本地模型等确有需要时执行 `node plugins/task-search/index.mjs --rebuild`。该命令会改写 [action-vectors.json](../../plugins/task-search/assets/action-vectors.json) 中已有短语的向量，新增入口无需逐个重建整个模型。将实际变动纳入发布范围。
+搜索维护者用 `node plugins/task-search/index.mjs --check` 检查向量缓存。用当前开发包运行宿主联调测试时，`tests/task-semantic-host.test.tsx` 会列出桌面目录中尚未预计算的短语。将缺失短语保存为 JSON 字符串数组，用 `node plugins/task-search/index.mjs --extend phrases.json` 仅补算新增项。仅在更换本地模型等确有需要时执行 `node plugins/task-search/index.mjs --rebuild`。该命令会改写 [action-vectors.json](../../plugins/task-search/assets/action-vectors.json) 中已有短语的向量，新增入口无需逐个重建整个模型。将实际变动纳入发布范围。
 
 ## 从文本工具扩展到文件和报告
 

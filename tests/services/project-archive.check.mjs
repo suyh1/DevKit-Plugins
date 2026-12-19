@@ -349,6 +349,11 @@ integration('访客权限、路径边界、重复提交和主机路径', async (
   const requestId = randomUUID(),
     j = await finish(manager, { ...rule, requestId }, ctx);
   assert.equal((await manager.request('start', { ...rule, requestId }, ctx)).id, j.id);
+  const jobIds = [j.id];
+  const progress = await manager.request('get', { jobIds }, ctx);
+  assert.deepEqual(Object.keys(progress), ['jobs']);
+  assert.deepEqual(progress.jobs.map(job => job.id), jobIds);
+  assert.deepEqual(await manager.request('get', { jobIds }, { ...ctx, owner: 'visitor:B' }), { jobs: [] });
   await assert.rejects(
     manager.download({ id: j.id, name: j.products[0].name }, { ...ctx, owner: 'visitor:B' }),
     /权限/,

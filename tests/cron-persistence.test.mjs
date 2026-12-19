@@ -96,6 +96,10 @@ test('history retry writes the one completed result without rerunning the comman
   assert.equal(result.record.status, 'success', result.record.output);
   assert.match(result.historyWarning, /历史尚未保存/);
   assert.deepEqual(result.history, [result.record]);
+  const metadata = await manager.request('get', { summary: true });
+  assert.equal('output' in metadata.history[0], false);
+  assert.deepEqual(await manager.request('get', { outputId: result.record.id }), { output: result.record.output });
+  assert.deepEqual(await manager.request('get', { outputId: 'missing' }), { output: null });
   await assert.rejects(manager.request('retry-history', {}, { control: false }), { status: 403 });
   await assert.rejects(manager.request('retry-history'), /历史尚未保存/);
   await restore();

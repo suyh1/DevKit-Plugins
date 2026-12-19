@@ -65,13 +65,18 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
     [pending, setPending] = useState(null);
   const [mark, highlight] = useState(null);
   const [capturing, setCapturing] = useState(false);
+  const [progress, setProgress] = useState('');
   const busy = task.status === 'running';
   const { file, report } = slot;
   const options = { ...form.defaults, ...task.options };
   const status = task.status;
   useEffect(() => {
     slots.set(task.id, slot);
+    slot.onProgress = setProgress;
     return () => {
+      slot.onProgress = undefined;
+      slot.bitmap?.close();
+      slot.bitmap = undefined;
       slots.delete(task.id);
       slot.sequence++;
     };
@@ -106,7 +111,10 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
       setPending(() => action);
     } else action();
   }
-  function replace(next, sample = false) {
+  function replace(next, sample = false, bitmap = undefined, startedAt = undefined) {
+    slot.startedAt = startedAt;
+    slot.bitmap?.close();
+    slot.bitmap = bitmap;
     ++slot.sequence;
     slot.generation = slot.sequence;
     Object.assign(slot, { file: next, report: null, dirty: false, sample, auto: !!next && !sample });
@@ -138,16 +146,20 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
     if (files.length !== 1) return warn('一次只能识别一张图片，请重新选择。');
     const next = files[0];
     try {
+      const startedAt = performance.timeOrigin + performance.now();
       validateFile(next);
       const bitmap = await createImageBitmap(next).catch(() => {
         throw Error('无法打开这张图片，请检查文件后重试。');
       });
       try {
         validateSize(bitmap);
+        if (seq !== slot.sequence || slots.get(task.id) !== slot) return;
+        // Awaiting confirmation can be indefinite. Keep only the original File then.
+        if (slot.dirty) protect(() => replace(next));
+        else replace(next, false, bitmap, startedAt);
       } finally {
-        bitmap.close();
+        if (slot.bitmap !== bitmap) bitmap.close();
       }
-      if (seq === slot.sequence && slots.get(task.id) === slot) protect(() => replace(next));
     } catch (error) {
       if (seq === slot.sequence) warn(error.message);
     }
@@ -242,7 +254,7 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
   );
   const feedback = problem || (status === 'error' ? task.error : '');
   const message = busy
-    ? '正在本机识别…'
+    ? progress || '正在本机识别…'
     : status === 'cancelled'
       ? '已停止，可重新识别'
       : status === 'success' && report

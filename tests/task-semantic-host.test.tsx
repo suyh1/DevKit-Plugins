@@ -55,3 +55,46 @@ it('coalesces identical requests and releases stalled requests for retry', async
   expect(await invalid).toBeUndefined();
   setSearchWorker('');
 });
+
+it('ships every phrase in the current desktop catalog', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vectors = JSON.parse(await readFile(new URL('../plugins/task-search/assets/action-vectors.json', import.meta.url), 'utf8'));
+  const phrases = new Set(taskActions.flatMap(action => [action.title, ...action.examples]));
+  expect([...phrases].filter(phrase => !Object.hasOwn(vectors, phrase))).toEqual([]);
+});
+
+it('runs one query and only its latest successor, settling stale and cancelled requests', async () => {
+  vi.useFakeTimers();
+  const postMessage = vi.fn();
+  let respond: (data: { id: number; selected: number }) => void;
+  vi.stubGlobal('Worker', class {
+    constructor() { respond = data => this.onmessage({ data }); }
+    postMessage = postMessage;
+    onmessage!: (event: { data: { id: number; selected: number } }) => void;
+    terminate = vi.fn();
+  });
+  vi.stubGlobal('document', {});
+  const { getTaskSemanticScores: lookup, setSearchWorker } = await import('@host/src/task-semantic');
+  setSearchWorker('https://test.invalid/worker.js');
+  try {
+    const first = lookup('图片体积太大');
+    const stale = lookup('图片体积太大怎么');
+    const latest = lookup('图片体积太大怎么办');
+    expect(await stale).toBeUndefined();
+    expect(lookup('图片体积太大怎么办')).toBe(latest);
+    expect(postMessage.mock.calls).toHaveLength(2);
+    respond!({ id: postMessage.mock.calls[1][0].id, selected: 1 });
+    expect(await first).toEqual({ selected: 1 });
+    expect(postMessage.mock.calls[2][0].query).toBe('图片体积太大怎么办');
+    const obsolete = lookup('图片体积太大怎么');
+    expect(await lookup('图片体积太大')).toEqual({ selected: 1 });
+    expect(await obsolete).toBeUndefined();
+    const pending = lookup('查下哪个程序占用了端口');
+    setSearchWorker('');
+    expect(await latest).toBeUndefined();
+    expect(await pending).toBeUndefined();
+    expect(postMessage).toHaveBeenCalledTimes(3);
+  } finally {
+    setSearchWorker('');
+  }
+});

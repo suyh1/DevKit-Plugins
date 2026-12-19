@@ -6,7 +6,11 @@ import { writeOutput, json } from '../../sdk/package.mjs';
 const assets = path.join(import.meta.dirname, 'assets');
 const file = path.join(assets, 'action-vectors.json');
 const existing = JSON.parse(await readFile(file, 'utf8'));
-const phrases = Object.keys(existing);
+const extend = process.argv[2] === '--extend';
+const additions = extend ? JSON.parse(await readFile(process.argv[3], 'utf8')) : [];
+if (!Array.isArray(additions) || additions.some(p => typeof p !== 'string' || !p.trim()))
+  throw Error('Expected a JSON array of search phrases');
+const phrases = extend ? [...new Set(additions)].filter(p => !Object.hasOwn(existing, p)) : Object.keys(existing);
 if (process.argv[2] === '--check') {
   if (!phrases.length) throw new Error('Empty search index');
   for (const [phrase, vector] of Object.entries(existing)) {
@@ -16,13 +20,13 @@ if (process.argv[2] === '--check') {
       throw new Error('Invalid embedding for ' + phrase);
   }
   console.log('Verified', phrases.length, 'cached phrases');
-} else if (process.argv[2] === '--rebuild') {
+} else if (extend || process.argv[2] === '--rebuild') {
   const { pipeline, env } = await import('@huggingface/transformers');
   env.allowRemoteModels = false;
   env.useFSCache = false;
   env.localModelPath = assets;
   const encode = await pipeline('feature-extraction', 'bge-small-zh-v1.5', { dtype: 'q8', local_files_only: true });
-  const vectors = Object.create(null);
+  const vectors = Object.assign(Object.create(null), extend ? existing : {});
   try {
     for (const phrase of phrases) {
       const result = await encode(phrase, { pooling: 'cls', normalize: true });
@@ -31,4 +35,4 @@ if (process.argv[2] === '--check') {
     }
     await writeOutput(file, json(vectors));
   } finally { await encode.dispose(); }
-} else throw new Error('Choose --check or --rebuild');
+} else throw new Error('Choose --check, --rebuild or --extend phrases.json');

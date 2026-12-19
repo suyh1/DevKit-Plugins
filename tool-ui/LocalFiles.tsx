@@ -241,41 +241,83 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
   };
 }
 
-export function fileWorker(meta, { slot, options, signal, assetUrl }) {
+// Opt in only for workers with expensive local models. Never share an active
+// worker or carry a model across asset URLs (including plugin upgrades).
+export function reusableFileWorker(idleMs) {
+  let idle, timer;
+  const active = new Set();
+  function discard() {
+    clearTimeout(timer);
+    idle?.worker.terminate();
+    idle = undefined;
+  }
+  return {
+    take(url, cancel) {
+      if (idle?.url !== url) discard();
+      const worker = idle?.worker ?? new Worker(url, { type: 'module' });
+      clearTimeout(timer);
+      idle = undefined;
+      active.add(cancel);
+      return worker;
+    },
+    finish(url, worker, cancel, success) {
+      active.delete(cancel);
+      if (!success || !idleMs || active.size || idle) return worker.terminate();
+      idle = { worker, url };
+      timer = setTimeout(discard, idleMs);
+    },
+    dispose() {
+      discard();
+      for (const cancel of active) cancel();
+    },
+  };
+}
+
+export function fileWorker(meta, { slot, options, signal, assetUrl, pool = undefined, onProgress = undefined }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(Error('处理取消'));
-    const worker = new Worker(assetUrl('tool.js'), { type: 'module' });
-    const timeout = setTimeout(() => {
-      close();
-      reject(Error('本次处理超过 90 秒，已停止本机任务。请缩小输入后再试。'));
-    }, 90000);
-    const close = () => {
+    const url = assetUrl('tool.js');
+    const close = (success = false) => {
       clearTimeout(timeout);
-      worker.terminate();
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      if (pool) pool.finish(url, worker, cancel, success);
+      else worker.terminate();
       signal.removeEventListener('abort', cancel);
     };
     const cancel = () => {
       close();
       reject(Error('处理取消'));
     };
+    const worker = pool ? pool.take(url, cancel) : new Worker(url, { type: 'module' });
+    const timeout = setTimeout(() => {
+      close();
+      reject(Error('本次处理超过 90 秒，已停止本机任务。请缩小输入后再试。'));
+    }, 90000);
     signal.addEventListener('abort', cancel, { once: true });
     worker.onmessage = ({ data }) => {
-      close();
+      if (onProgress && typeof data.progress === 'string') {
+        onProgress(data.progress);
+        return;
+      }
+      close(!!data.report && !data.error);
       if (data.error) reject(Error(data.error));
       else resolve(data.report);
     };
-    worker.onerror = () => {
+    worker.onmessageerror = worker.onerror = () => {
       close();
       reject(Error('无法加载本地工具资源，请检查插件是否完整。'));
     };
     try {
-      worker.postMessage({
+      const request = {
         id: meta.id,
         input: '',
         file: slot.file,
         right: slot.right,
+        ...(onProgress ? { reportProgress: true } : {}),
         options: { ...options, sample: slot.sample ? 'yes' : 'no' },
-      });
+      };
+      if (slot.bitmap) worker.postMessage({ ...request, bitmap: slot.bitmap }, [slot.bitmap]);
+      else worker.postMessage(request);
     } catch (error) {
       close();
       reject(error);

@@ -119,6 +119,20 @@ export async function createProtocolLab(directory, plugins) {
     return framesByProfile.get(profileId);
   }
 
+  // Frame IDs are unique across clears/reconnects. Missing or evicted cursors
+  // force a full metadata reset. Never allocate buffers for unknown endpoints.
+  function framePage(input) {
+    const rows = framesByProfile.get(input.id) ?? [];
+    if (input.detailId) return { frame: rows.find(row => row.id === input.detailId) ?? null };
+    if (!input.summary) return { frames: rows };
+    const index = input.cursor ? rows.findIndex(row => row.id === input.cursor) : -1;
+    return {
+      reset: index < 0, limit: MAX_FRAMES,
+      frames: (index < 0 ? rows : rows.slice(0, index)).map(({ id, at, dir, peer, bytes, truncated }) =>
+        ({ id, at, dir, peer, bytes, truncated })),
+    };
+  }
+
   function findSpecFields(profile) {
     const spec = state.specs.find((s) => s.id === profile.specId);
     return spec?.fields || [];
@@ -173,15 +187,15 @@ export async function createProtocolLab(directory, plugins) {
     return entry;
   }
 
-  function profileStatus(p) {
+  function profileStatus(p, compact = false) {
     const active = sessions.get(p.id);
     return {
-      ...p,
+      ...(compact === true ? { id: p.id, specId: p.specId, updatedAt: p.updatedAt } : p),
       port: active?.boundPort || p.port,
       status: active?.status || 'disconnected',
       error: active?.error || '',
       peers: active?.peers || 0,
-      frameCount: getFrames(p.id).length,
+      frameCount: framesByProfile.get(p.id)?.length ?? 0,
     };
   }
 
@@ -442,7 +456,7 @@ export async function createProtocolLab(directory, plugins) {
     async request(action, payload = {}, access = { edit: true, connect: true }) {
       if (action === 'get') {
         return {
-          profiles: state.profiles.map(profileStatus),
+          profiles: state.profiles.map(p => profileStatus(p)),
           specs: state.specs,
         };
       }
@@ -500,7 +514,7 @@ export async function createProtocolLab(directory, plugins) {
           if (changed) await disconnectProfile(payload.id);
           return changed;
         });
-        return { profiles: state.profiles.map(profileStatus), specs: state.specs, reconfigured };
+        return { profiles: state.profiles.map(p => profileStatus(p)), specs: state.specs, reconfigured };
       }
 
       if (action === 'remove-profile') {
@@ -514,7 +528,7 @@ export async function createProtocolLab(directory, plugins) {
           await disconnectProfile(payload.id);
           framesByProfile.delete(payload.id);
         });
-        return { profiles: state.profiles.map(profileStatus), specs: state.specs };
+        return { profiles: state.profiles.map(p => profileStatus(p)), specs: state.specs };
       }
 
       if (action === 'save-spec') {
@@ -538,7 +552,7 @@ export async function createProtocolLab(directory, plugins) {
           draft.specs = draft.specs.filter((s) => s.id !== payload.id);
           for (const profile of draft.profiles) if (profile.specId === payload.id) profile.specId = '';
         });
-        return { specs: state.specs, profiles: state.profiles.map(profileStatus) };
+        return { specs: state.specs, profiles: state.profiles.map(p => profileStatus(p)) };
       }
 
       if (['connect', 'disconnect', 'send'].includes(action)) {
@@ -554,13 +568,13 @@ export async function createProtocolLab(directory, plugins) {
         connecting.set(profile.id, opening);
         try { await opening; }
         finally { connecting.delete(profile.id); }
-        return { profiles: state.profiles.map(profileStatus), frames: getFrames(profile.id) };
+        return { profiles: state.profiles.map(p => profileStatus(p)), ...framePage(payload) };
       }
 
       if (action === 'disconnect') {
         if (!access.connect) throw fail('未授予断开连接权限。', 403);
         await disconnectProfile(payload.id);
-        return { profiles: state.profiles.map(profileStatus) };
+        return { profiles: state.profiles.map(p => profileStatus(p)) };
       }
 
       if (action === 'send') {
@@ -570,20 +584,20 @@ export async function createProtocolLab(directory, plugins) {
         const mode = payload.mode === 'hex' ? 'hex' : 'text';
         const buf = mode === 'hex' ? hexToBuffer(payload.data) : Buffer.from(String(payload.data ?? ''), 'utf8');
         await active.send(buf, payload.peer, mode);
-        return { frames: getFrames(payload.id) };
+        return framePage(payload);
       }
 
       if (action === 'frames') {
-        return {
-          profile: state.profiles.find((p) => p.id === payload.id) ? profileStatus(state.profiles.find((p) => p.id === payload.id)) : null,
-          frames: getFrames(payload.id),
-        };
+        const profile = state.profiles.find(p => p.id === payload.id);
+        if (payload.detailId) return framePage(payload);
+        const unchanged = payload.summary && payload.revision && payload.revision === profile?.updatedAt;
+        return { profile: profile ? profileStatus(profile, unchanged) : null, ...framePage(payload) };
       }
 
       if (action === 'clear-frames') {
         if (!access.connect) throw fail('未授予清空报文流权限。', 403);
         access.ensureCurrentSession?.();
-        framesByProfile.set(payload.id, []);
+        framesByProfile.delete(payload.id);
         return { frames: [] };
       }
 

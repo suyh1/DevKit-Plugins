@@ -5,7 +5,7 @@ import { JsonValuePreview } from 'devkit:v1/JsonViewer';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import { Modal } from 'devkit:v1/forms';
-import { Fragment, useLayoutEffect, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useMemo, useLayoutEffect, useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Database, FolderOpen, Play, Plus, RefreshCw, Save, Search, Trash2, Zap } from 'lucide-react';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
 import { MotionButton } from 'devkit:v1/Motion';
@@ -24,7 +24,7 @@ type Connection = {
 };
 type SavedQuery = { id: string; title: string; connectionId: string; sql: string; updatedAt: string };
 type SchemaResult = { engine: string; dbsize?: number; cursor?: string; keys?: { key: string; type: string; ttl: number }[]; tables?: { name: string; type: string; sql?: string; schema?: string; table?: string }[] };
-type QueryResult = { elapsedMs: number; columns: string[]; rows: string[][]; total?: number; truncated?: boolean };
+type QueryResult = { elapsedMs: number; columns: string[]; rows: string[][]; total?: number; truncated?: boolean; limit?: 'rows' | 'bytes' };
 
 const emptyDraft = {
   id: '', name: '', engine: 'sqlite' as Connection['engine'], host: '127.0.0.1', port: 6379,
@@ -51,12 +51,15 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
   const [schema, setSchema] = useState<SchemaResult | null>(null);
   const [tableDetails, setTableDetails] = useState<{ title: string; columns: string[][]; indexes: string[][] } | null>(null);
   const [tableSearch, setTableSearch] = useState('');
-  const [redisItem, setRedisItem] = useState<{ key: string; type: string; ttl: number; value: unknown } | null>(null);
+  const [redisItem, setRedisItem] = useState<{ key: string; type: string; ttl: number; value: unknown; cursor?: string } | null>(null);
 
   const [keyError, setKeyError] = useState<{ key:string; message:string } | null>(null);
   const keyTrigger = useRef<HTMLButtonElement | null>(null);
   const inlineValue = useRef<HTMLTableRowElement>(null);
-  const valueText = redisItem ? typeof redisItem.value === 'string' ? redisItem.value : JSON.stringify(redisItem.value, null, 2) ?? '' : '';
+  const valueText = useMemo(() => {
+    if (!redisItem) return '';
+    return typeof redisItem.value === 'string' ? redisItem.value : JSON.stringify(redisItem.value, null, 2) ?? '';
+  }, [redisItem]);
   const expandedValue = !!redisItem && (typeof redisItem.value === 'object' && redisItem.value !== null || valueText.length > 180 || valueText.split('\n').length > 3);
   useLayoutEffect(() => {
     if (document.activeElement === keyTrigger.current) inlineValue.current?.scrollIntoView({ block:'nearest' });
@@ -75,7 +78,23 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
   const readVersion = useRef(0);
   const listVersion = useRef(0);
   const [reading, setReading] = useState(false);
+  const running = useRef<{ id: string; cancel: string } | null>(null);
+  const releaseQuery = useCallback(() => {
+    const ticket = running.current;
+    running.current = null;
+    if (ticket) void opsRequest('db-workbench', 'query', ticket).catch(() => {});
+  }, []);
+  async function cancelQuery() {
+    const ticket = running.current;
+    if (!ticket) return;
+    try {
+      await opsRequest('db-workbench', 'query', ticket);
+    } catch (error) {
+      if (running.current === ticket) setError((error as Error).message);
+    }
+  }
   const selectConnection = useCallback((connection?: Connection, query?: string) => {
+    releaseQuery();
     readVersion.current++;
     selected.current = connection;
     setSelectedId(connection?.id || '');
@@ -93,7 +112,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
     setSql(incoming ?? (connection?.engine === 'redis' ? 'INFO server' : 'SELECT 1;'));
     if (connection) pendingSql.current = '';
     if (incoming !== undefined) setTab('query');
-  }, []);
+  }, [releaseQuery]);
   const load = useCallback(async () => {
     const version = ++listVersion.current;
     setLoading(true);
@@ -112,7 +131,8 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
   useEffect(() => {
     if (active) void load();
     else { ++readVersion.current; setReading(false); setRedisItem(null); }
-  }, [active, load]);
+    return releaseQuery;
+  }, [active, load, releaseQuery]);
   useInputSeed(active && !loading && !editing, seed, text => {
     if (/^(?:postgres(?:ql)?|mysql|redis|rediss):\/\//i.test(text)) {
       try {
@@ -156,9 +176,14 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
 
   function runQuery(customSql?: string) {
     if (busy || reading) return;
-    return readConnection<QueryResult>('query', { sql: customSql ?? sql }, result => {
+    const ticket = selected.current?.engine === 'sqlite'
+      ? { id: selected.current.id, cancel: Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('') }
+      : null;
+    running.current = ticket;
+    setQueryResult(null);
+    return readConnection<QueryResult>('query', { sql: customSql ?? sql, ticket: ticket?.cancel }, result => {
       setQueryResult(result); setPage(1); setTab('query');
-    });
+    }).finally(() => { if (running.current === ticket) running.current = null; });
   }
 
   async function saveConnection() {
@@ -294,6 +319,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
               <SegmentedControl label="数据库工作台视图" value={tab}
                 options={[{ value: 'browse', label: current.engine === 'redis' ? 'Key 浏览器' : '表结构浏览' }, { value: 'query', label: current.engine === 'redis' ? 'Redis 命令台' : 'SQL 查询台' }]}
                 onChange={v => {
+                  releaseQuery();
                   ++readVersion.current;
                   setReading(false);
                   setRedisItem(null);
@@ -301,6 +327,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                   setTab(v as 'browse' | 'query');
                 }} />
 
+              {reading && running.current && <button className="secondary-button" onClick={() => void cancelQuery()}>取消只读查询</button>}
               {tab === 'browse' ? (
                 <>
                   <div className="ops-toolbar">
@@ -343,9 +370,16 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                     </div>
                   )}
                   {expandedValue && redisItem && <Modal title={'Redis 值 · ' + redisItem.key} active={active} closeLabel="关闭值详情" close={() => {
+                    ++readVersion.current; setReading(false); setKeyError(null);
                     setRedisItem(null); requestAnimationFrame(() => keyTrigger.current?.focus());
                   }} wide>
-                    <button type="button" className="secondary-button" onClick={() => void copyText(valueText)}><Copy size={14}/>复制值</button>
+                    <button type="button" className="secondary-button" onClick={() => void copyText(valueText)}><Copy size={14}/>{redisItem.cursor === undefined ? '复制值' : '复制本批'}</button>
+                    {redisItem.cursor && redisItem.cursor !== '0' && <button type="button" className="secondary-button" disabled={reading} onClick={() => {
+                      setKeyError(null);
+                      void readConnection<NonNullable<typeof redisItem>>('redis-get', { key:redisItem.key, cursor: redisItem.cursor }, setRedisItem,
+                        message => setKeyError({ key:redisItem.key, message }));
+                    }}>读取下一批</button>}
+                    {keyError && <p role="alert">{keyError.message}</p>}
                     <JsonValuePreview text={valueText}><pre className="ops-pre" tabIndex={0}>{valueText}</pre></JsonValuePreview>
                   </Modal>}
                   {schema?.tables && (
@@ -396,7 +430,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                   {queryResult && (
                     <>
                       <div className="ops-pager">
-                        <span>来源：{current.name} · 耗时 {queryResult.elapsedMs} ms · 返回 {queryResult.rows.length} 行{queryResult.truncated ? '（已按 500 行截断）' : ''}</span>
+                        <span>来源：{current.name} · 耗时 {queryResult.elapsedMs} ms · 返回 {queryResult.rows.length} 行{queryResult.truncated ? queryResult.limit === 'bytes' ? '（已达 4 MiB 上限，还有更多。仅导出已返回的完整行）' : '（已达 500 行上限，还有更多。仅导出已返回行）' : ''}</span>
                         <div className="ops-row-actions">
                           <button className="secondary-button" aria-pressed={maximized} onClick={()=>maximize(!maximized)}>{maximized?'返回查询':'放大结果'}</button>
                           <button className="secondary-button" onClick={() => {

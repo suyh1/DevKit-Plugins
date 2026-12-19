@@ -24,15 +24,11 @@ export function createReview(meta, Details?) {
         return undefined;
       }
     }, [task.status, task.output]);
-    const records = useMemo(
-      () =>
-        !q.trim()
-          ? (result?.rows ?? [])
-          : (result?.rows ?? []).filter((r) =>
-              r.some((x) => String(x).toLowerCase().includes(q.trim().toLowerCase())),
-            ),
-      [result, q],
-    );
+    const records = useMemo(() => {
+      const needle = q.trim().toLowerCase();
+      const rows = result?.rows ?? [];
+      return needle ? rows.filter((row) => row.some((x) => String(x).toLowerCase().includes(needle))) : rows;
+    }, [result, q]);
     useEffect(() => {
       setPage(0);
       filter('');
@@ -124,14 +120,14 @@ export function createReview(meta, Details?) {
     }
     async function save(content, name) {
       try {
-        const path = await saveText(content, name, onNotice);
+        const path = await saveText(typeof content === 'function' ? content() : content, name, onNotice);
         if (path) setSaved(path);
       } catch (e) {
         onNotice('另存失败，可重试。' + String(e), 'error');
       }
     }
     const ext = result?.extension ?? 'json',
-      output = result?.export ?? (result ? JSON.stringify(result, null, 2) : '');
+      output = () => result.export ?? JSON.stringify(result, null, 2);
     const max = Math.max(0, Math.ceil(records.length / 30) - 1),
       index = Math.min(page, max);
     return (
@@ -227,7 +223,7 @@ export function createReview(meta, Details?) {
                   className="secondary-button"
                   onClick={async () => {
                     try {
-                      await copyText(output);
+                      await copyText(output());
                       onNotice('已复制', 'success');
                     } catch {
                       onNotice('无法复制，可另存结果', 'error');

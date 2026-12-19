@@ -1,3 +1,4 @@
+import contract from '../scripts/workspace-exports.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
 import * as react from 'react';
@@ -36,8 +37,9 @@ function browser() {
 
 function bindings() {
   const list = { value: [], refresh: noop, error: '' };
+  // Match the React surface of Workspace V1, including in component tests.
   return {
-    react, 'react/jsx-runtime': jsx,
+    react: Object.fromEntries(contract.react.map(key => [key, react[key]])), 'react/jsx-runtime': jsx,
     'devkit:v1/Confirmation': { useBeforeUnload: noop, useConfirmation: () => async () => false },
     'devkit:v1/useInputSeed': { useInputSeed: noop },
     'devkit:v1/useDirectoryDetail': { useDirectoryDetail: () => ({ open: noop, reset: noop, returnToList: noop }) },

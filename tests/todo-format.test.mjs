@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { organizeConfigs } from '../plugins/project-todos/server/config-layout.mjs';
 import { createTodoLists } from '../plugins/project-todos/server/todo-lists.mjs';
-import { archiveTodo, changeTodoLine, isTodoDate, parseTodo, planTodoCommand, todoChildIndent, todoGroupAt, todoGroupDefaults, todoReferences } from '../plugins/project-todos/shared/todo-text.mjs';
+import { archiveTodo, changeTodoLine, isTodoDate, parseTodo, updateTodoLine, planTodoCommand, todoChildIndent, todoGroupAt, todoGroupDefaults, todoReferences } from '../plugins/project-todos/shared/todo-text.mjs';
 async function fixture(work) {
   const temp = await realpath(tmpdir());
   const root = await mkdtemp(path.join(temp, 'devkit-planning-sharing-'));
@@ -178,4 +178,37 @@ test('shorthand and full-width Todo syntax keep acceptance state and resolve the
   assert.equal(changeTodoLine(model.lines[4], 'done', ''), '    ? [x] ZIP 能解压');
   assert.equal(changeTodoLine(model.lines[5], 'done', ''), '    ？ [ ] 文件名正确');
   assert.equal(changeTodoLine('? 这是旧的普通说明', 'done', ''), '? 这是旧的普通说明');
+});
+
+test('incremental line edits match a fresh parse without mutating prior snapshots', () => {
+  const source = '开发:\n  ☐ 监控 @id(a)\n    ? [ ] 验收\n    备注\n  ☐ 发布 @after(a)\n  :: 视图 清单 @state(open)';
+  const original = parseTodo(source);
+  let model = original;
+  for (const [number, line] of [
+    [2, '  ☐ 监控告警 @id(a) @wait(我) @review(2026-12-01)'],
+    [3, '    ? [x] 验收完毕'],
+    [4, '    备注修改'],
+    [5, '  ☐ 发布到正式环境 @after(a)'],
+  ]) {
+    const next = updateTodoLine(model, number, line);
+    const lines = model.lines.slice();
+    lines[number - 1] = line;
+    assert.deepEqual(next, parseTodo(lines.join('\n')));
+    model = next;
+  }
+  for (const [number, line] of [
+    [1, '维护:'], [2, '  ✔ 监控 @id(a)'], [2, '  ☐ 监控 @id(b)'], [2, '☐ 监控 @id(a)'],
+    [3, '  ? [ ] 验收'], [4, ''], [5, '  ☐ 发布 @after(b)'], [5, '  ☐ 发布\n更多'],
+  ]) assert.equal(updateTodoLine(model, number, line), undefined);
+  assert.deepEqual(original, parseTodo(source));
+});
+
+test('archive preserves a block with 150000 notes, sibling order and open descendants', () => {
+  const notes = '  备注\n'.repeat(150000);
+  const source = '✔ 第一项\n' + notes + '  最后备注\n✔ 第二项\n✔ 保留\n  ☐ 子任务';
+  const result = archiveTodo(source);
+  assert.equal(result.archived, 2);
+  assert.ok(result.body.startsWith('✔ 保留\n  ☐ 子任务\n\nArchive:\n  ✔ 第一项\n'));
+  assert.ok(result.body.endsWith('    最后备注\n  ✔ 第二项'));
+  assert.equal(result.body.split('    备注\n').length, 150001);
 });

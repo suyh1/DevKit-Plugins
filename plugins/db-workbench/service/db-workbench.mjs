@@ -6,6 +6,8 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { sqliteQueries } from './sqlite-query.mjs';
+import { createRespReader, redisBudget } from './resp.mjs';
 import { atomicJsonUpdates } from 'devkit:service';
 
 const execFileAsync = promisify(execFile);
@@ -22,40 +24,6 @@ function encodeResp(args) {
   return out;
 }
 
-function parseResp(buf, offset = 0) {
-  if (offset >= buf.length) return null;
-  const prefix = String.fromCharCode(buf[offset]);
-  const crlf = buf.indexOf('\r\n', offset);
-  if (crlf < 0) return null;
-  if (prefix === '+' || prefix === '-' || prefix === ':') {
-    const line = buf.toString('utf8', offset + 1, crlf);
-    if (prefix === '-') return { value: { __redisError: line }, next: crlf + 2 };
-    if (prefix === ':') return { value: Number(line), next: crlf + 2 };
-    return { value: line, next: crlf + 2 };
-  }
-  if (prefix === '$') {
-    const len = Number(buf.toString('utf8', offset + 1, crlf));
-    if (len < 0) return { value: null, next: crlf + 2 };
-    const start = crlf + 2;
-    if (start + len + 2 > buf.length) return null;
-    return { value: buf.toString('utf8', start, start + len), next: start + len + 2 };
-  }
-  if (prefix === '*') {
-    const count = Number(buf.toString('utf8', offset + 1, crlf));
-    if (count < 0) return { value: null, next: crlf + 2 };
-    let pos = crlf + 2;
-    const arr = [];
-    for (let i = 0; i < count; i++) {
-      const item = parseResp(buf, pos);
-      if (!item) return null;
-      arr.push(item.value);
-      pos = item.next;
-    }
-    return { value: arr, next: pos };
-  }
-  throw fail(`无法解析 Redis 响应前缀：${prefix}`);
-}
-
 async function redisExec(profile, commands, timeoutMs = 6000) {
   const host = profile.host || '127.0.0.1';
   const port = Number(profile.port) || 6379;
@@ -68,7 +36,7 @@ async function redisExec(profile, commands, timeoutMs = 6000) {
       socket.destroy();
       reject(fail('Redis 连接或执行超时。', 504));
     }, timeoutMs);
-    let buffer = Buffer.alloc(0);
+    const parse = createRespReader();
     const results = [];
     const queue = [];
     if (profile.password) {
@@ -95,17 +63,8 @@ async function redisExec(profile, commands, timeoutMs = 6000) {
       for (const cmd of queue) socket.write(encodeResp(cmd));
     });
     socket.on('data', (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
       try {
-        while (results.length < queue.length) {
-          const parsed = parseResp(buffer, 0);
-          if (!parsed) break;
-          buffer = buffer.subarray(parsed.next);
-          if (parsed.value && typeof parsed.value === 'object' && '__redisError' in parsed.value) {
-            return finish(fail(`Redis 错误：${parsed.value.__redisError}`));
-          }
-          results.push(parsed.value);
-        }
+        parse(chunk, results, queue.length);
         if (results.length === queue.length) finish(null, results.slice(prefixCount));
       } catch (err) {
         finish(err);
@@ -215,7 +174,7 @@ function parseMysqlRows(text) {
     value.replace(/\\([ntr0\\])/g, (_, char) => escaped[char])));
 }
 
-const redisReadCommands = new Set(['PING', 'INFO', 'DBSIZE', 'SCAN', 'TYPE', 'TTL', 'PTTL', 'GET', 'MGET', 'STRLEN', 'HGETALL', 'HGET', 'HLEN', 'LRANGE', 'LLEN', 'SMEMBERS', 'SCARD', 'ZRANGE', 'ZCARD', 'EXISTS']);
+const redisReadCommands = new Set(['PING', 'INFO', 'DBSIZE', 'SCAN', 'TYPE', 'TTL', 'PTTL', 'GET', 'MGET', 'STRLEN', 'HGETALL', 'HSCAN', 'SSCAN', 'HGET', 'HLEN', 'LRANGE', 'LLEN', 'SMEMBERS', 'SCARD', 'ZRANGE', 'ZCARD', 'EXISTS']);
 
 export async function createDbWorkbench(directory) {
   const folder = path.join(directory, 'db-workbench');
@@ -231,6 +190,7 @@ export async function createDbWorkbench(directory) {
   }
 
   const updates = atomicJsonUpdates(file, state);
+  const sqlite = sqliteQueries();
 
   function publicConnection(c) {
     return {
@@ -433,17 +393,28 @@ export async function createDbWorkbench(directory) {
         const key = String(payload.key || '');
         if (!key) throw fail('请指定 Key 名称。');
         const [type, ttl] = await redisExec(conn, [['TYPE', key], ['TTL', key]]);
-        let value = null;
+        const cursor = /^\d{1,20}$/.test(String(payload.cursor)) ? String(payload.cursor) : '0';
+        let value = null, next;
         if (type === 'string') [value] = await redisExec(conn, [['GET', key]]);
-        else if (type === 'hash') {
-          const [raw] = await redisExec(conn, [['HGETALL', key]]);
-          const obj = {};
-          for (let i = 0; i < (raw?.length || 0); i += 2) obj[raw[i]] = raw[i + 1];
-          value = obj;
-        } else if (type === 'list') [value] = await redisExec(conn, [['LRANGE', key, '0', '199']]);
-        else if (type === 'set') [value] = await redisExec(conn, [['SMEMBERS', key]]);
-        else if (type === 'zset') [value] = await redisExec(conn, [['ZRANGE', key, '0', '199', 'WITHSCORES']]);
-        return { key, type, ttl, value };
+        else if (type === 'hash' || type === 'set') {
+          const [[position, raw]] = await redisExec(conn, [[type === 'hash' ? 'HSCAN' : 'SSCAN', key, cursor, 'COUNT', '200']]);
+          next = String(position);
+          if (type === 'hash') {
+            value = Object.create(null);
+            for (let i = 0; i < raw.length; i += 2) value[raw[i]] = raw[i + 1];
+          } else value = raw;
+        } else if (type === 'list' || type === 'zset') {
+          const start = Number(cursor);
+          if (!Number.isSafeInteger(start + 200)) throw fail('无效的 Redis 分页位置。');
+          const sorted = type === 'zset';
+          const command = sorted ? ['ZRANGE', key, cursor, start + 200, 'WITHSCORES'] : ['LRANGE', key, cursor, start + 200];
+          const [rows] = await redisExec(conn, [command]);
+          const max = sorted ? 400 : 200;
+          next = rows.length > max ? String(start + 200) : '0';
+          value = rows.slice(0, max);
+        }
+        if (Buffer.byteLength(JSON.stringify(value)) > redisBudget) throw fail('Redis 结果超过 4 MiB，请分批读取。', 413);
+        return { key, type, ttl, value, cursor: next };
       }
       if (action === 'query') {
         if (!access.query) throw fail('未授予数据库查询权限。', 403);
@@ -458,28 +429,17 @@ export async function createDbWorkbench(directory) {
           const cmd = tokens[0].toUpperCase();
           if (!canWrite && !redisReadCommands.has(cmd)) throw fail(`当前连接或权限为只读模式，不允许执行 ${cmd}。`, 403);
           const [res] = await redisExec(conn, [tokens]);
-          return { elapsedMs: Date.now() - start, columns: ['结果'], rows: [[typeof res === 'object' ? JSON.stringify(res, null, 2) : String(res ?? '(nil)')]], truncated: false };
+          const value = typeof res === 'object' ? JSON.stringify(res) : String(res ?? '(nil)');
+          if (Buffer.byteLength(JSON.stringify(value)) > redisBudget) throw fail('Redis 结果超过 4 MiB，请分批读取。', 413);
+          return { elapsedMs: Date.now() - start, columns: ['结果'], rows: [[value]], truncated: false };
         }
 
+        if (conn.engine === 'sqlite' && payload.cancel) return sqlite.cancel(conn.id, payload.cancel);
         const sql = String(payload.sql || '').trim();
         if (!sql) throw fail('请输入 SQL 查询语句。');
-        if (!canWrite && !isReadOnlySql(sql)) throw fail('当前连接或访客权限仅允许单条只读 SQL（SELECT / PRAGMA / EXPLAIN / SHOW / WITH）。', 403);
-
-        if (conn.engine === 'sqlite') {
-          const db = new DatabaseSync(conn.filePath, { readOnly: !canWrite });
-          try {
-            if (isReadOnlySql(sql)) {
-              const all = db.prepare(sql).all();
-              const truncated = all.length > 500;
-              const slice = all.slice(0, 500);
-              const columns = slice.length ? Object.keys(slice[0]) : [];
-              const rows = slice.map((r) => columns.map((c) => (r[c] === null || r[c] === undefined ? '' : typeof r[c] === 'object' ? JSON.stringify(r[c]) : String(r[c]))));
-              return { elapsedMs: Date.now() - start, columns, rows, total: all.length, truncated };
-            }
-            const info = db.prepare(sql).run();
-            return { elapsedMs: Date.now() - start, columns: ['影响行数', '最后插入 ID'], rows: [[String(info.changes), String(info.lastInsertRowid)]], total: 1, truncated: false };
-          } finally { db.close(); }
-        }
+        const readOnly = isReadOnlySql(sql);
+        if (!canWrite && !readOnly) throw fail('当前连接或访客权限仅允许单条只读 SQL（SELECT / PRAGMA / EXPLAIN / SHOW / WITH）。', 403);
+        if (conn.engine === 'sqlite') return sqlite.run(conn, sql, readOnly, payload.ticket);
 
         try {
           const postgres = conn.engine === 'postgresql';
@@ -493,6 +453,6 @@ export async function createDbWorkbench(directory) {
       }
       throw fail('未知的数据库工作台操作。', 404);
     },
-    close: updates.flush,
+    async close() { await Promise.all([sqlite.close(), updates.flush()]); },
   };
 }

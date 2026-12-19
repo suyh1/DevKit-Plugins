@@ -18,7 +18,7 @@ export type TodoSection = TodoSectionLine & { line: number; parent?: number; pat
 export type TodoView = { line: number; name: string; filters: TodoTag[] };
 export type TodoModel = {
   lines: string[]; sections: TodoSection[]; tasks: TodoTask[]; views: TodoView[];
-  checks: Map<number, TodoCheck>; tasksByLine: Map<number, TodoTask>; sectionsByLine: Map<number, TodoSection>;
+  checks: Map<number, TodoCheck>; tasksByLine: Pick<ReadonlyMap<number, TodoTask>, 'get' | 'has'>; sectionsByLine: Map<number, TodoSection>;
   resumesByLine: Map<number, TodoResume>;
 };
 export const todoDefault: string;
@@ -29,6 +29,7 @@ export function replaceTodoTags(text: string, names: string[], tags: string[]): 
 export function todoReferences(text: string): TodoReference[];
 export function readTodoLine(line: string): TodoTaskLine | TodoSectionLine | TodoCheckLine | TodoDirective | undefined;
 export function parseTodo(body: string): TodoModel;
+export function updateTodoLine(model: TodoModel, number: number, text: string): TodoModel | undefined;
 export function todoChildIndent(model: TodoModel, block: TodoTask | TodoResume): string;
 export function todoGroupAt(model: TodoModel, line: number, depth?: number): TodoSection | undefined;
 export function todoGroupDefaults(model: TodoModel, section?: TodoSection): string[];

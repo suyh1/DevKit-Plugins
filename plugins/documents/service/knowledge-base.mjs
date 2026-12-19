@@ -1,3 +1,5 @@
+import { bodyMatch, resourceKeys, searchIndex } from '../src/knowledge-markdown.ts';
+import { setImmediate as yieldToIO } from 'node:timers/promises';
 import { configGroup } from 'devkit:service';
 import { randomUUID } from 'node:crypto';
 import { readFile, lstat, rename } from 'node:fs/promises';
@@ -131,6 +133,31 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
     if (Buffer.byteLength(json) > 32 * 1024 * 1024) fail(413, '知识库的 32 MiB 存储空间已满。');
     await atomicFile(file, json, 0o600, { beforeReplace: authorize });
   }
+  // Edits replace the page object, and a new manual revision replaces its
+  // chapters. Weak keys invalidate both indexes without retaining old bodies.
+  const terms = new WeakMap(), links = new WeakMap();
+  async function lookup(all, input, context) {
+    const hits = [], ids = [];
+    const term = typeof input.search === 'string' ? input.search.trim().toLowerCase() : '';
+    const reference = input.references;
+    let deadline = performance.now() + 8;
+    for (const page of all) {
+      if (performance.now() >= deadline) {
+        await yieldToIO();
+        context.authorize?.();
+        deadline = performance.now() + 8;
+      }
+      if (reference) {
+        if (!links.has(page)) links.set(page, resourceKeys(page.body));
+        if (links.get(page).has(reference.page + '/' + reference.id)) ids.push(page.id);
+      } else if (term && term.length <= 120000) {
+        if (!terms.has(page)) terms.set(page, searchIndex(page.body, section === 'dev-docs'));
+        const hit = bodyMatch(page.body, term, section === 'dev-docs', terms.get(page));
+        if (hit) hits.push([page.id, hit]);
+      }
+    }
+    return reference ? { ids } : { hits };
+  }
   return {
     async request(action, input = {}, context = {}) {
       if (action === 'library' || action === 'list') {
@@ -138,7 +165,20 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
         const owned = new Set(pages.map(page => page.id));
         const chapters = manual ? manual.pages.filter(page =>
           !owned.has(page.id) && (!manualIds || manualIds.includes(page.id))) : [];
-        const all = [...pages.map(current), ...chapters];
+        const source = [...pages, ...chapters];
+        if (action === 'list' && typeof input?.documentId === 'string') {
+          const match = source.find(page => page.id === input.documentId);
+          return match ? [current(match)] : [];
+        }
+        if (action === 'library' && (input?.references || typeof input?.search === 'string'))
+          return lookup(source, input, context);
+        const all = source.map(page => {
+          if (input?.summary === true || (input?.check && !owned.has(page.id))) {
+            const { body, history, ...metadata } = page;
+            return metadata;
+          }
+          return current(page);
+        });
         if (action === 'library') return {
           pages: all, folders: [...new Set([...folders, ...chapters.map(page => page.folder)])],
           ...(manual && { manual: { ids: chapters.map(page => page.id), error: manual.error,

@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -25,7 +25,7 @@ async function gitExecutable() {
 export async function git(
   cwd,
   args,
-  { preview = false, difference = false, network = false, bytes = false, input, limit, allowOne = false } = {},
+  { preview = false, difference = false, network = false, bytes = false, input, limit, readStdout, allowOne = false } = {},
 ) {
   const binary = await gitExecutable(),
     env = { ...process.env };
@@ -49,7 +49,7 @@ export async function git(
   // Older Git releases reject the diff option --no-relative. Set its config before the subcommand.
   const diffConfig = args[0] === 'diff' ? ['-c', 'diff.relative=false'] : [];
   return new Promise((resolve, reject) => {
-    const proc = execFile(
+    const proc = (readStdout ? streamGit.bind(null, readStdout) : execFile)(
       binary,
       ['--no-pager', ...literal, '-c', 'color.ui=false', '-c', 'core.quotepath=false', ...diffConfig, ...args],
       {
@@ -98,4 +98,18 @@ export async function git(
     });
     proc.stdin.end(input);
   });
+}
+
+// Keep the normal command environment and timeout while consuming large status
+// outputs incrementally. Never accumulate unbounded stdout or error messages.
+function streamGit(readStdout, binary, args, options, done) {
+  const proc = spawn(binary, args, options);
+  let stderr = '', failure;
+  proc.stderr.setEncoding('utf8').on('data', part => {
+    if (stderr.length < 4096) stderr += part.slice(0, 4096 - stderr.length);
+  });
+  proc.stdout.setEncoding('utf8').on('data', readStdout);
+  proc.on('error', error => { failure = error; });
+  proc.on('close', code => done(failure ?? (code === 0 ? null : { code, killed: proc.killed }), '', stderr));
+  return proc;
 }

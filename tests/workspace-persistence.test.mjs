@@ -78,6 +78,13 @@ test('failed protocol changes preserve the original listener, received frames an
   await manager.request('send', { id: client.id, mode: 'text', data: 'before' });
   const frames = () => manager.request('frames', listener);
   await t.waitFor(async () => assert.equal((await frames()).frames[0]?.text, 'before'));
+  const summary = await manager.request('frames', { id: listener.id, summary: true });
+  assert.equal(summary.frames[0].text, undefined);
+  const cursor = summary.frames[0].id;
+  const delta = () => manager.request('frames', { id: listener.id, summary: true, cursor });
+  const detail = () => manager.request('frames', { id: listener.id, detailId: cursor });
+  assert.deepEqual((await delta()).frames, []);
+  assert.equal((await detail()).frame.text, 'before');
   const unblock = await blockWrite(file, 'create');
   await assert.rejects(manager.request('remove-spec', { id: listener.specId }), { code: 'ENOENT' });
   await assert.rejects(manager.request('save-profile', { ...listener, port: 10001 }), { code: 'ENOENT' });
@@ -92,6 +99,12 @@ test('failed protocol changes preserve the original listener, received frames an
   assert.equal(edit.reconfigured, false);
   await manager.request('send', { id: client.id, mode: 'text', data: 'PING' });
   await t.waitFor(async () => assert.equal((await manager.request('frames', client)).frames[0]?.text, 'OK'));
+  const updates = await delta();
+  assert.equal(updates.reset, false);
+  assert.equal(updates.frames.length, 2);
+  await manager.request('clear-frames', listener);
+  assert.equal((await delta()).reset, true);
+  assert.equal((await detail()).frame, null);
   const removed = await manager.request('remove-profile', listener);
   assert.equal(removed.profiles.some(row => row.id === listener.id), false);
   assert.deepEqual(await frames(), { profile: null, frames: [] });

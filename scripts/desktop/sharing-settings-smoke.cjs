@@ -14,9 +14,11 @@ async function desktopPlugin(action, value = 'project-todos') {
     const { filename } = catalog.plugins.find(plugin => plugin.id === 'project-todos');
     value = path.join(process.env.DEVKIT_TEST_PACKAGES || path.join(harnessDirectory, '..', 'artifacts', 'test-plugins'), filename);
   }
-  await promisify(execFile)(process.execPath, [path.join(staging, 'server', 'desktop-plugin-cli.mjs'), 'plugin', action, value], {
+  // ELECTRON_RUN_AS_NODE still advertises process.versions.electron. That
+  // invokes packaged migration and moves the fixture next to the executable.
+  await promisify(execFile)(process.env.DEVKIT_TEST_NODE || 'node', [path.join(staging, 'server', 'desktop-plugin-cli.mjs'), 'plugin', action, value], {
     cwd: app.getPath('userData'), windowsHide: true,
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DEVKIT_PREVIEW_PROFILE: app.getPath('userData') },
+    env: { ...process.env, DEVKIT_PREVIEW_PROFILE: app.getPath('userData') },
   });
 }
 
@@ -72,7 +74,11 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       'document.querySelector(".global-sharing-button")?.dataset.sharingState==="stopped"',
     );
     await openShortcut(".global-sharing-button");
-    const registered = await js('window.devkitPlugins.request("snapshot").then(s => Object.keys(s.registry.workspaces).sort())');
+    // Desktop-only workspaces have a route but no sharing declaration.
+    const { emptySharingServices, sharingDeclarations } = await hostImport('../shared/sharing.mjs');
+    const registry = await js('window.devkitPlugins.request("snapshot").then(s => s.registry)');
+    const shareable = emptySharingServices(sharingDeclarations(registry));
+    const registered = Object.keys(registry.workspaces).filter(id => Object.hasOwn(shareable, id)).sort();
     const servicesShown = await js('[...document.querySelectorAll(".sharing-service")].map(service => service.dataset.service).sort()');
     assert.deepEqual(servicesShown, registered);
     const documentsEnabled = await js('window.devkitPlugins.request("list").then(list => list.some(item => item.id === "documents" && item.status === "enabled"))');
@@ -359,8 +365,12 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         }
       })()`);
       await click('添加文件', 'dialog[open] button');
+      await wait('!!document.querySelector("dialog[open] .pl-edit-rows code")');
       assert.deepEqual(selected, ['openFile', 'multiSelections']);
-      await js('[...document.querySelectorAll(".planning-check")].find(label => label.textContent.includes("发布到共享工作台")).querySelector("input").click()');
+      const publishFile = '[...document.querySelectorAll("dialog[open] .planning-check")].find(label => label.textContent.includes("发布到共享工作台")).querySelector("input")';
+      await wait(publishFile + '.matches(":enabled")');
+      await js(publishFile + '.click()');
+      await wait(publishFile + '.checked');
       await click('保存共享', 'dialog[open] button');
       await click('打开网页', '.workspace:not([hidden]) .planning-workspace button');
       await wait('document.querySelector(".file-share-list").textContent.includes("运行中")');
@@ -435,8 +445,9 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await wait('document.querySelector(".plugin-draft-notice [role=status]")?.textContent.includes("已保存")');
       assert.equal(await fs.readFile(exportedFile, 'utf8'), originalDraft.join('\n'));
       await desktopPlugin('import');
-      await navigate('待办清单');
+      // The CLI exits before the running host has applied the new registry.
       await wait('!document.querySelector(".plugin-draft-notice")');
+      await navigate('待办清单');
       await wait('document.querySelector(".td-sheet-head")?.textContent.includes("草稿 · 未保存")');
       await js('document.querySelector(".td-toolbar .td-more").open = true');
       if (!await js('document.querySelector(".td-toolbar [title=查看原始语法]")?.getAttribute("aria-pressed") === "true"')) {
@@ -481,7 +492,6 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       assert.equal(afterImport[1].published, false);
       assert.equal(afterImport[1].body, exported);
 
-      const { emptySharingServices, sharingDeclarations } = await hostImport('../shared/sharing.mjs');
       const publishedGrants = sharingDeclarations(await js('window.devkitPlugins.request("snapshot").then(s => s.registry)'));
       const services = emptySharingServices(publishedGrants), viewerServices = emptySharingServices(publishedGrants);
       services['project-todos'] = { enabled: true, edit: true };

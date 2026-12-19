@@ -17,9 +17,9 @@ const actions = [
   ['wait', '等待回访', CalendarDays], ['dependency', '前置任务', GitBranch], ['repeat', '周期任务', Repeat2], ['defaults', '分组默认', Layers],
 ] as const;
 
-type Props = { active: boolean; model: TodoModel; editor: TodoEditorHandle | null; line: number; locked: boolean; portal: boolean; workspaces?: Providers };
+type Props = { editableCount: number; taskCount: number; active: boolean; model: TodoModel; editor: TodoEditorHandle | null; line: number; locked: boolean; portal: boolean; workspaces?: Providers };
 
-export default function TodoSyntaxActions({ active, model, editor, line, locked, portal, workspaces }: Props) {
+export default function TodoSyntaxActions({ editableCount, taskCount, active, model, editor, line, locked, portal, workspaces }: Props) {
   const modules = workspaceModules.filter(item => available(workspaces, item.id));
   const [draft, setDraft] = useState<{ action: TodoSyntaxAction; fields: TodoSyntaxFields; model: TodoModel } | null>(null);
   const plannedFocus = useRef<number | null>(null);
@@ -42,13 +42,22 @@ export default function TodoSyntaxActions({ active, model, editor, line, locked,
       setShares(result.shares);
     } catch (failure) { setError((failure as Error).message); }
   }
-  const tasks = useMemo(() => model.tasks.map(task => ({ task, title: todoTaskTitle(task) })).filter(item => item.title), [model]);
+  const tasks = useMemo(() => draft?.model.tasks.map(task => ({ task, title: todoTaskTitle(task) }))
+    .filter(item => item.title) ?? [], [draft?.model]);
   const editable = useMemo(() => tasks.filter(item => !item.task.archived), [tasks]);
-  const groups = useMemo(() => model.sections.filter(section => !section.archived), [model]);
+  const groups = useMemo(() => model.sections.filter(section => !section.archived), [model.sections]);
 
+  const current = model.tasksByLine.get(line);
+  const enclosing = useMemo(() => {
+    if (current && !current.archived && todoTaskTitle(current)) return current;
+    for (let i = model.tasks.length - 1; i >= 0; i--) {
+      const task = model.tasks[i];
+      if (task.line <= line && task.endLine >= line && !task.archived && todoTaskTitle(task)) return task;
+    }
+  }, [current, line, model.tasks]);
   function begin(action: TodoSyntaxAction) {
     setShares(undefined);
-    const task = editable.filter(item => item.task.line <= line && item.task.endLine >= line).at(-1)?.task ?? editable[0]?.task;
+    const task = enclosing ?? model.tasks.find(item => !item.archived && todoTaskTitle(item));
     const group = todoGroupAt(model, line);
     const target = action === 'defaults' ? (group && !group.archived ? group.line : groups[0]?.line) : task?.line;
     setError('');
@@ -79,13 +88,13 @@ export default function TodoSyntaxActions({ active, model, editor, line, locked,
     <TextInput required={required} maxLength={240} placeholder={placeholder} value={fields.primary} onChange={event => update({ primary: event.target.value })} />
   </label>;
 
-  const inTask = editable.some(({ task }) => task.line <= line && task.endLine >= line);
+  const inTask = !!enclosing;
   const group = todoGroupAt(model, line);
   const primary = inTask ? ['check', 'resume'] : group && !group.archived ? ['defaults'] : ['view'];
   const actionButton = ([name, text, Icon]: typeof actions[number]) => {
     const unavailable = name === 'defaults' && !groups.length ? '先添加分组'
-      : name !== 'defaults' && name !== 'view' && !editable.length ? '先添加任务'
-        : name === 'dependency' && tasks.length < 2 ? '至少需要两项任务' : '';
+      : name !== 'defaults' && name !== 'view' && !editableCount ? '先添加任务'
+        : name === 'dependency' && taskCount < 2 ? '至少需要两项任务' : '';
     return <button key={name} type="button" aria-haspopup="dialog" title={unavailable || text} disabled={locked || !editor || !!unavailable} onClick={() => begin(name)}>
       <Icon size={14} />{text}
     </button>;

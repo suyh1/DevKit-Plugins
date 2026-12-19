@@ -141,7 +141,9 @@ button.td-preview-check:hover { border-color: var(--accent); background: var(--t
   width: 100%; min-width: 0; min-height: 34px; padding: 4px 8px; border: 1px solid var(--td-border); border-radius: 6px;
   background: var(--surface); color: var(--text); font: inherit; font-size: 12px; text-overflow: ellipsis;
 }
-.td-outline ul { padding: 2px; margin: 0; list-style: none; overflow: auto; }
+.td-outline:has(.resume-player) { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.td-outline-scroll { min-height: 0; overflow: auto; overflow-anchor: none; }
+.td-outline ul { padding: 2px; margin: 0; list-style: none; }
 .td-outline li > button {
   display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: start; gap: 6px; width: 100%; padding: 6px 4px;
   border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer;

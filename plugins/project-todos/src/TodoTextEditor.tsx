@@ -13,9 +13,10 @@ export type TodoEditorHandle = {
   jump(line: number): void;
   applySyntax(body: string, edits: [line: number, text: string][]): boolean;
 };
+export type TodoLineEdit = { previous: string; number: number; text: string };
 type Props = {
   body: string; readOnly: boolean; sourceMode: boolean; editorRef: (editor: TodoEditorHandle | null) => void;
-  onChange: (body: string) => void; onSave: () => void; onArchive: (count: number) => void; onLine: (line: number) => void;
+  onChange: (body: string, edit?: TodoLineEdit) => void; onSave: () => void; onArchive: (count: number) => void; onLine: (line: number) => void;
   onOpenReference: (reference: Pick<TodoReference, 'kind' | 'name'>) => void;
   onConfirmCompletion: (pendingChecks: number) => Promise<boolean>;
   onNotice: (text: string) => void;
@@ -70,6 +71,7 @@ export default function TodoTextEditor(props: Props) {
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null);
   const latest = useRef(props), editable = useRef(new Compartment()), presentation = useRef(new Compartment()), receiving = useRef(false);
   const confirming = useRef(false);
+  const synced = useRef(props.body);
   latest.current = props;
   const access = (readOnly: boolean) => [
     EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly),
@@ -191,7 +193,26 @@ export default function TodoTextEditor(props: Props) {
           keymap.of([indentWithTab]),
           EditorView.contentAttributes.of({ 'aria-label': '待办文本', 'aria-multiline': 'true', spellcheck: 'false', tabindex: '0' }),
           EditorView.updateListener.of(update => {
-            if (update.docChanged && !receiving.current) latest.current.onChange(update.state.doc.toString());
+            if (update.docChanged && !receiving.current) {
+              const previous = synced.current;
+              const before = update.startState.doc, after = update.state.doc;
+              let edit: TodoLineEdit | undefined;
+              if (before.lines === after.lines && previous.length === before.length) {
+                let first = after.length, last = 0;
+                update.changes.iterChangedRanges((_a, _b, from, to) => {
+                  first = Math.min(first, from);
+                  last = Math.max(last, to);
+                });
+                const line = after.lineAt(first);
+                if (last <= line.to) {
+                  const old = before.line(line.number);
+                  synced.current = previous.slice(0, old.from) + line.text + previous.slice(old.to);
+                  edit = { previous, number: line.number, text: line.text };
+                }
+              }
+              if (!edit) synced.current = after.toString();
+              latest.current.onChange(synced.current, edit);
+            }
             if (update.docChanged || update.selectionSet) latest.current.onLine(update.state.doc.lineAt(update.state.selection.main.head).number);
           }),
         ],
@@ -202,10 +223,14 @@ export default function TodoTextEditor(props: Props) {
   }, []);
   useEffect(() => {
     const editor = view.current;
-    if (!editor || editor.state.doc.toString() === props.body) return;
+    if (!editor || synced.current === props.body) return;
     receiving.current = true;
-    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: props.body }, annotations: Transaction.addToHistory.of(false) });
-    receiving.current = false;
+    synced.current = props.body;
+    try {
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: props.body }, annotations: Transaction.addToHistory.of(false) });
+    } finally {
+      receiving.current = false;
+    }
   }, [props.body]);
   useEffect(() => { view.current?.dispatch({ effects: editable.current.reconfigure(access(props.readOnly)) }); }, [props.readOnly]);
   useEffect(() => { view.current?.dispatch({ effects: presentation.current.reconfigure(todoSourceMode.of(props.sourceMode)) }); }, [props.sourceMode]);

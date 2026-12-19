@@ -1,5 +1,5 @@
 import { crop, drawSample, validateFile, validateSize } from './image';
-import { register, type Opt } from '../../sdk/tool';
+import { register, type Opt, type ToolRequest } from '../../sdk/tool';
 import { recognizeText } from './engine';
 export function preparePixels(data: Uint8ClampedArray, tone: string) {
   const histogram = new Uint32Array(256);
@@ -39,12 +39,13 @@ async function image(file: File | undefined, o: Opt) {
   validateFile(file);
   return createImageBitmap(file);
 }
-async function recognize(file: File | undefined, o: Opt) {
+async function recognize({ file, options: o, bitmap: decoded, reportProgress }: ToolRequest & { bitmap?: ImageBitmap; reportProgress?: boolean }) {
+  // timeOrigin accounts for a worker starting after validation in the client.
+  const start = Number(o.startedAt) || performance.timeOrigin + performance.now();
   if (!['eng', 'chi_sim', 'chi_sim+eng'].includes(o.language)) throw Error('请指定内置语言。');
-  const bitmap = await image(file, o);
+  const bitmap = decoded ?? await image(file, o);
   const { width, height } = bitmap;
   let canvas: OffscreenCanvas,
-    source: Blob,
     original: ReturnType<typeof crop>,
     region: ReturnType<typeof crop>,
     note = '';
@@ -62,7 +63,6 @@ async function recognize(file: File | undefined, o: Opt) {
     ctx.drawImage(bitmap, x, y, w, h, 0, 0, size.w, size.h);
     original = region;
     region = { ...region, ...size };
-    source = await canvas.convertToBlob({ type: 'image/png' });
     const pixels = ctx.getImageData(0, 0, size.w, size.h);
     const { blank, inverted } = preparePixels(pixels.data, o.tone);
     if (blank)
@@ -73,7 +73,6 @@ async function recognize(file: File | undefined, o: Opt) {
         low: [],
         region,
         original,
-        source,
       };
     if (inverted) ctx.putImageData(pixels, 0, 0);
     note =
@@ -81,9 +80,9 @@ async function recognize(file: File | undefined, o: Opt) {
   } finally {
     bitmap.close();
   }
-  const start = performance.now();
-  const { text, confidence, low } = await recognizeText(canvas, o.language);
-  const elapsed = Math.round(performance.now() - start);
+  const progress = reportProgress ? (message: string) => self.postMessage({ progress: message }) : undefined;
+  const { text, confidence, low } = await recognizeText(canvas, o.language, progress);
+  const elapsed = Math.round(performance.timeOrigin + performance.now() - start);
   return {
     summary: text
       ? note + '识别耗时 ' + elapsed + ' ms · 平均置信度 ' + confidence + ' · 待核对 ' + low.length + ' 处'
@@ -93,7 +92,6 @@ async function recognize(file: File | undefined, o: Opt) {
     low,
     region,
     original,
-    source,
   };
 }
-register(['screenshot-ocr'], ({ file, options }) => recognize(file, options));
+register(['screenshot-ocr'], recognize);

@@ -149,19 +149,27 @@ module.exports = async function collaborationSmoke(window, output) {
       } finally { dialog.showSaveDialog = originalDialog; await fs.rm(file,{force:true}); }
       await fill(desktop,main + 'input[aria-label="访问设备的 IPv4 地址"]','192.0.2.42');
       const desktopBounds = window.getBounds();
+      const [contentWidth] = window.getContentSize();
+      const minimum = window.getMinimumSize();
+      window.setMinimumSize(360,600);
       const prefixes = Array.from({length:4096},(_,i) => '10.' + (i >> 8) + '.' + (i & 255) + '.0/24').join('\n');
-      for (const width of [desktopBounds.width,390]) {
+      for (const width of [contentWidth,390]) {
         window.setContentSize(width,740);
+        await wait(desktop, 'innerWidth===' + width + ' && innerHeight===740');
         for (const targets of ['198.51.100.0/24',prefixes]) {
+          await desktop('document.querySelector(".gateway-workspace textarea").focus()');
           await fill(desktop, main + '.gateway-workspace textarea',targets);
-          assert.ok(await desktop(`(() => {
+          await wait(desktop, '!!document.querySelector(".gateway-workspace section > button.primary-button:enabled")');
+          await desktop('document.querySelector(".gateway-workspace section > button.primary-button").focus()');
+          await wait(desktop, `(() => {
             const area=document.querySelector('.gateway-workspace textarea'), button=document.querySelector('.gateway-workspace section > button.primary-button');
-            button.focus(); return document.activeElement===button && (button.compareDocumentPosition(area)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+            return document.activeElement===button && (button.compareDocumentPosition(area)&Node.DOCUMENT_POSITION_FOLLOWING) &&
               area.offsetHeight<=innerHeight/3 && button.getBoundingClientRect().bottom<=innerHeight+1;
-          })()`));
+          })()`);
         }
       }
       window.setBounds(desktopBounds);
+      window.setMinimumSize(...minimum);
       const bounds = browser.getBounds();
       for (const width of [390,320]) {
         browser.setContentSize(width,740);
@@ -379,7 +387,11 @@ module.exports = async function collaborationSmoke(window, output) {
         window.fetch = async (...args) => {
           const response = await fetch(...args);
           if (String(args[0]).endsWith('/transfer/part')) {
-            window.resumeOffsets.push(JSON.parse(args[1].body).offset);
+            const headers = new Headers(args[1].headers);
+            const offset = headers.get('X-DevKit-Offset');
+            if (headers.get('Content-Type') !== 'application/octet-stream' || offset == null)
+              throw new Error('Expected a negotiated binary transfer');
+            window.resumeOffsets.push(Number(offset));
             if (window.resumeOffsets.length === 1) throw new Error('测试连接中断');
           }
           return response;

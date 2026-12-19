@@ -16,7 +16,7 @@ type CronJob = {
   id: string; name: string; schedule: string; timezone: string; command: string; cwd: string;
   project: string; timeoutSec: number; enabled: boolean; pausePending?: boolean; running: boolean; nextRunAt: string; lastRunAt: string; lastStatus: string;
 };
-type RunRecord = { id: string; jobId: string; jobName: string; trigger: string; startedAt: string; status: string; exitCode: number | null; durationMs: number; output: string };
+type RunRecord = { id: string; jobId: string; jobName: string; trigger: string; startedAt: string; status: string; exitCode: number | null; durationMs: number; output?: string };
 
 type CronSnapshot = { jobs: CronJob[]; history: RunRecord[]; pauseWarning?: string; historyWarning?: string };
 
@@ -54,7 +54,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
     const epoch = ++readEpoch.current;
     setLoading(true);
     try {
-      const data = await opsRequest<CronSnapshot>('cron-jobs', 'get');
+      const data = await opsRequest<CronSnapshot>('cron-jobs', 'get', { summary: true });
       if (epoch === readEpoch.current) { apply(data); setError(''); }
     } catch (e) {
       if (epoch === readEpoch.current) { setError((e as Error).message); setLoading(false); }
@@ -72,8 +72,10 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
     async function poll() {
       const epoch = readEpoch.current;
       try {
-        const next = await opsRequest<CronSnapshot>('cron-jobs', 'get');
-        if (!stopped && epoch === readEpoch.current) apply(next);
+        if (!document.hidden) {
+          const next = await opsRequest<CronSnapshot>('cron-jobs', 'get', { summary: true });
+          if (!stopped && epoch === readEpoch.current) apply(next);
+        }
       } catch (failure) {
         if (!stopped) setError((failure as Error).message);
       }
@@ -94,7 +96,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
     if (!editing) return;
     setNotice(''); setError('');
     try {
-      apply(await opsRequest<CronSnapshot>('cron-jobs', 'upsert', editing));
+      apply(await opsRequest<CronSnapshot>('cron-jobs', 'upsert', { ...editing, summary: true }));
       setEditing(null); setPreviewRuns([]);
       setNotice('定时任务已保存。');
     } catch (failure) {
@@ -112,7 +114,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
   async function toggleJob(job: CronJob) {
     setBusy(true); setError(''); setNotice('');
     try {
-      apply(await opsRequest<CronSnapshot>('cron-jobs', 'toggle', { id: job.id, targetEnabled: !job.enabled }));
+      apply(await opsRequest<CronSnapshot>('cron-jobs', 'toggle', { id: job.id, targetEnabled: !job.enabled, summary: true }));
     } catch (e) {
       await load();
       setError((e as Error).message);
@@ -121,7 +123,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
 
   async function retryHistory() {
     setBusy(true); setError(''); setNotice('');
-    try { apply(await opsRequest<CronSnapshot>('cron-jobs', 'retry-history')); }
+    try { apply(await opsRequest<CronSnapshot>('cron-jobs', 'retry-history', { summary: true })); }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -129,7 +131,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
   async function runNow(id: string) {
     setBusy(true); setError(''); setNotice('');
     try {
-      const res = await opsRequest<CronSnapshot & { record: RunRecord }>('cron-jobs', 'run-now', { id, background: true });
+      const res = await opsRequest<CronSnapshot & { record: RunRecord }>('cron-jobs', 'run-now', { id, background: true, summary: true });
       apply(res);
       setNotice(`已开始执行「${res.record.jobName}」。`);
     } catch (e) { setError((e as Error).message); }
@@ -149,7 +151,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
   async function removeItem(item: CronJob) {
     if (!await confirm({ title: "移除定时任务「" + item.name + "」？", detail: "将移除这项调度，后续不再自动触发。已有运行历史会保留。", confirm: "移除定时任务", cancel: "取消" })) return;
     try {
-      const r = await opsRequest<CronSnapshot>('cron-jobs', 'remove', { id: item.id });
+      const r = await opsRequest<CronSnapshot>('cron-jobs', 'remove', { id: item.id, summary: true });
       apply(r);
     } catch (e) { setError((e as Error).message); }
   }
@@ -236,16 +238,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
                 if (historyOrder === 'status') return a.status.localeCompare(b.status) || newest;
                 return newest;
               }).map((rec) => (
-                <details key={rec.id} className="ops-list-item">
-                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span><strong>{rec.jobName}</strong> · <small>{new Date(rec.startedAt).toLocaleString('zh-CN', { hour12: false })}</small></span>
-                    <span className="ops-row-actions">
-                      <span className="ops-badge">{rec.trigger === 'manual' ? '手动' : '定时'}</span>
-                      <span className="ops-badge" data-tone={rec.status === 'success' ? 'ok' : rec.status === 'running' ? 'accent' : 'danger'}>{runStates[rec.status] || rec.status} · {rec.durationMs} ms · 退出码 {rec.exitCode ?? '待返回'}</span>
-                    </span>
-                  </summary>
-                  <pre className="ops-pre" style={{ marginTop: 8 }}>{rec.output || '(无输出)'}</pre>
-                </details>
+                <RunDetails key={rec.id} rec={rec} />
               ))}
             </div>
           ) : <div className="ops-empty">暂无执行历史记录。</div>}
@@ -287,5 +280,33 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
         </Modal>
       )}
     </section>
+  );
+}
+
+function RunDetails({ rec }: { rec: RunRecord }) {
+  const [open, setOpen] = useState(false);
+  const [output, setOutput] = useState('');
+  useEffect(() => {
+    if (!open) { setOutput(''); return; }
+    if (rec.status === 'running') { setOutput('执行中…'); return; }
+    if (rec.output !== undefined) { setOutput(rec.output || '(无输出)'); return; }
+    let live = true;
+    setOutput('加载中…');
+    void opsRequest<{ output: string | null }>('cron-jobs', 'get', { outputId: rec.id }).then(result => {
+      if (live) setOutput(result.output === null ? '记录已过期' : result.output || '(无输出)');
+    }).catch(error => { if (live) setOutput((error as Error).message); });
+    return () => { live = false; };
+  }, [rec.id, rec.status, rec.output, open]);
+  return (
+    <details onToggle={e => setOpen(e.currentTarget.open)} className="ops-list-item">
+      <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span><strong>{rec.jobName}</strong> · <small>{new Date(rec.startedAt).toLocaleString('zh-CN', { hour12: false })}</small></span>
+        <span className="ops-row-actions">
+          <span className="ops-badge">{rec.trigger === 'manual' ? '手动' : '定时'}</span>
+          <span className="ops-badge" data-tone={rec.status === 'success' ? 'ok' : rec.status === 'running' ? 'accent' : 'danger'}>{runStates[rec.status] || rec.status} · {rec.durationMs} ms · 退出码 {rec.exitCode ?? '待返回'}</span>
+        </span>
+      </summary>
+      {open && <pre className="ops-pre" style={{ marginTop: 8 }}>{output}</pre>}
+    </details>
   );
 }
