@@ -4,7 +4,7 @@
   "nameEn": "Source project archives",
   "apiVersion": 4,
   "service": {},
-  "version": "1.5.0",
+  "version": "1.5.1",
   "category": "task.transform",
   "logicalId": "project-archive",
   "taxonomyVersion": "1.0",

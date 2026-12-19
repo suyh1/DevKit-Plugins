@@ -1,7 +1,7 @@
 {
   "id": "ui-accent-card",
   "logicalId": "ui-accent-card",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "强调色卡片",
   "nameEn": "Accented cards",
   "description": "工具卡片起始侧以主题强调色标出，列表和卡片均保留独立键盘焦点。",

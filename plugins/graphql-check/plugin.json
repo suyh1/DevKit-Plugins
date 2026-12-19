@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "tools": ["graphql-check"],
   "description": "本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。",
   "descriptionEn": "Check GraphQL syntax and validate operations against optional local SDL without sending requests.",

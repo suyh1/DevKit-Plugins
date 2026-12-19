@@ -1,7 +1,7 @@
 {
   "id": "ui-recent-widget",
   "logicalId": "ui-recent-widget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "最近使用",
   "nameEn": "Recent tools",
   "description": "授权后显示最近打开或从工作区恢复的四个可用工具，不显示输入内容。",

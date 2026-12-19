@@ -15,7 +15,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "维护脚本和运行参数，按主机授权执行并查看审计结果。",
   "descriptionEn": "Edit scripts and parameters and review authorized runs and audit history.",
   "entry": "运维脚本库",

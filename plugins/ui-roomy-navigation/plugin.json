@@ -1,7 +1,7 @@
 {
   "id": "ui-roomy-navigation",
   "logicalId": "ui-roomy-navigation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "宽松导航",
   "nameEn": "Spacious navigation",
   "description": "桌面导航与工具分类使用较高的触控行，窄屏仍用抽屉。",

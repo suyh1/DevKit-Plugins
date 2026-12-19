@@ -1,7 +1,7 @@
 {
   "id": "ui-stack-overview",
   "logicalId": "ui-stack-overview",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "纵向总览",
   "nameEn": "Stacked overview",
   "description": "将多栏总览改为纵向，常用工具在前，共享栏目在后。单栏窗口不变。",

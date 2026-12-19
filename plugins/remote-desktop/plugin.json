@@ -16,7 +16,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.4.1",
+  "version": "1.5.0",
   "contributes": {
     "workspaces": [],
     "protocols": [

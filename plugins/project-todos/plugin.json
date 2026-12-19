@@ -5,7 +5,7 @@
   "service": {
     "resources": true
   },
-  "version": "1.4.1",
+  "version": "1.4.2",
   "apiVersion": 4,
   "category": "task.manage",
   "logicalId": "project-todos",

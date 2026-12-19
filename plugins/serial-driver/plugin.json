@@ -14,7 +14,7 @@
   "kind": "driver",
   "capability": "serial-driver-v1",
   "apiVersion": 4,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "contributes": {
     "protocols": [
       "serial"

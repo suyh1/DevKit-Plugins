@@ -1,7 +1,7 @@
 {
   "id": "ui-tab-counter",
   "logicalId": "ui-tab-counter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "标签计数",
   "nameEn": "Tab count",
   "description": "在状态栏查看已打开的工具任务与共享栏目标签总数，可跳转至标签栏。",

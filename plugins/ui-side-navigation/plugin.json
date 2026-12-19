@@ -1,7 +1,7 @@
 {
   "id": "ui-side-navigation",
   "logicalId": "ui-side-navigation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "左侧导航",
   "nameEn": "Side navigation",
   "description": "收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。",

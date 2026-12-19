@@ -3,7 +3,7 @@
   "logicalId": "git-remote-batch",
   "name": "Git 远端仓库统一修改",
   "nameEn": "Batch Git remote editor",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "taxonomyVersion": "1.0",
   "category": "task.manage",
   "domains": ["code", "collaboration"],

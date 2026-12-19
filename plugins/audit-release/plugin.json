@@ -16,7 +16,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "按版本提交发布单，由另一人独立核准或退回，保留修订、发布与回退记录。",
   "descriptionEn": "Submit a versioned release request for independent approval or return and keep a record of revisions, releases and rollbacks.",
   "entry": "发布单",

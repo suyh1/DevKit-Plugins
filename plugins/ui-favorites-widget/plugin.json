@@ -1,7 +1,7 @@
 {
   "id": "ui-favorites-widget",
   "logicalId": "ui-favorites-widget",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "收藏快捷入口",
   "nameEn": "Favorite shortcuts",
   "description": "授权后显示最多六个可用收藏。停用工具只会暂时隐藏入口，移除组件可撤销授权。",
