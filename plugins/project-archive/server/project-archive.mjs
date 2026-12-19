@@ -611,13 +611,23 @@ export async function createProjectArchive(directory, lan, bindings) {
       try {
         if (action === 'browse') {
           const dirs = [];
-          for (const name of await source.list(rule.folder)) {
-            if (isArchiveOutput(name) || (rule.hidden && name.startsWith('.'))) continue;
-            if ((await source.inspect([...rule.folder, name])).kind !== 'directory') continue;
-            try { dirs.push(checkName(name)); } catch { /* The directory cannot be used for cross-platform archives. */ }
-            if (dirs.length > 5000) throw new Error('目录超过 5000 项，请选择更具体的根目录。');
-          }
-          return dirs;
+          const names = (await source.list(rule.folder)).filter(name =>
+              !isArchiveOutput(name) && !(rule.hidden && name.startsWith('.')));
+            for (let start = 0; start < names.length; start += 8) {
+              signal.throwIfAborted();
+              validateSession(ctx);
+              const batch = names.slice(start, start + 8);
+              const results = await Promise.allSettled(batch.map(name => source.inspect([...rule.folder, name])));
+              signal.throwIfAborted();
+              validateSession(ctx);
+              for (const [i, result] of results.entries()) {
+                if (result.status === 'rejected') throw result.reason;
+                if (result.value.kind !== 'directory') continue;
+                try { dirs.push(checkName(batch[i])); } catch { /* Not portable. */ }
+                if (dirs.length > 5000) throw new Error('目录超过 5000 项，请选择更具体的根目录。');
+              }
+            }
+            return dirs;
         }
         const { entries, ...info } = await scanArchive(source, root, rule, () => {
           signal.throwIfAborted();

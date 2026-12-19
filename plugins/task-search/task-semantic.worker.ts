@@ -13,11 +13,17 @@ async function loadCatalog(phrases: string[][], assets: string) {
   wasm.numThreads = 1;
   wasm.proxy = false;
   wasm.wasmPaths = { mjs: new URL("ort.mjs", assets).href, wasm: new URL("ort.wasm", assets).href };
+  const started = performance.now();
   const [encode, stored] = await Promise.all([
-    pipeline('feature-extraction', 'bge-small-zh-v1.5', { dtype: 'q8', device: 'wasm', local_files_only: true }),
+    pipeline('feature-extraction', 'bge-small-zh-v1.5', { dtype: 'q8', device: 'wasm', local_files_only: true }).then(model => {
+      performance.measure('task-search.model', { start: started });
+      return model;
+    }),
     fetch(new URL('action-vectors.json', assets)).then(async response => {
       if (!response.ok) throw new Error('无法载入搜索动作索引');
-      return await response.json() as Record<string, string>;
+      const vectors = await response.json() as Record<string, string>;
+      performance.measure('task-search.index', { start: started });
+      return vectors;
     }),
   ]);
   // A newer host or an extra provider may add phrases. Batch only misses,
@@ -44,19 +50,33 @@ async function loadCatalog(phrases: string[][], assets: string) {
 let select: ReturnType<typeof createSelector> | undefined;
 let catalog: Promise<Awaited<ReturnType<typeof loadCatalog>>> | undefined;
 let previous = Promise.resolve();
+let generation = 0, measured = false;
 self.onmessage = ({ data }: MessageEvent<SemanticRequest>) => {
   if (data.type === 'catalog') {
+    generation++;
+    measured = false;
+    const prior = catalog;
+    void previous.then(async () => { if (prior) await (await prior).encode.dispose(); }).catch(() => {});
     select = data.actions && createSelector(data.actions, data.phrases);
     catalog = loadCatalog(data.phrases, data.assets);
     void catalog.catch(() => {}); // Each queued query receives a failed response if initialization fails.
     return;
   }
+  const version = generation;
   previous = previous.then(async () => {
     const response: SemanticResponse = { id: data.id };
     try {
-      const { encode, vectors } = (await catalog)!;
+      if (version !== generation || !catalog) return;
+      const { encode, vectors } = await catalog;
+      if (version !== generation) return;
+      const start = performance.now();
       const result = await encode(data.query, { pooling: 'cls', normalize: true });
       try {
+        if (version !== generation) return;
+        if (!measured) {
+          performance.measure('task-search.first-inference', { start });
+          measured = true;
+        }
         const scores = scoreActionVectors(result.data as Float32Array, vectors);
         if (select) response.selected = select(data.query, scores);
         else response.scores = scores;
@@ -65,7 +85,8 @@ self.onmessage = ({ data }: MessageEvent<SemanticRequest>) => {
       }
     } catch {
       // The synchronous task and catalog search stays available during a load failure.
+    } finally {
+      self.postMessage(version === generation ? response : { id: data.id });
     }
-    self.postMessage(response);
   });
 };

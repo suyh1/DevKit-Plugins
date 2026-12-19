@@ -13,3 +13,8 @@ it('blocks single-case-only changes and overlong component names without touchin
   expect(preview('a.txt', {find:'a',replace:'LPT²'}).rows[0][2]).toContain('保留名');
   expect(() => preview('file.txt\n'.repeat(2001), {start:'1'})).toThrow('2000');
 });
+it('isolates overlong replacements without losing the rest of the preview',()=>{
+ const r=preview('aaa.txt\nb.txt',{find:'a',replace:'z'.repeat(200),start:'1'});
+ expect(r.rows[0][2]).toContain('过长');
+ expect(r.rows[1][1]).toBe('b-002.txt');
+});

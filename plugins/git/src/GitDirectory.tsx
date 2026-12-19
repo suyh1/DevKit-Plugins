@@ -39,7 +39,7 @@ export function GitDirectory({
   const [all, scan] = useState(false),
     [running, setRunning] = useState(false);
   const [now, setNow] = useState(Date.now);
-  const controller = useRef<AbortController | null>(null),
+  const stop = useRef<(() => void) | null>(null),
     returnTo = useRef<HTMLButtonElement | null>(null);
   // Local calls may still be running after cancellation. Count them until they settle.
   const inFlight = useRef(new Set<Promise<void>>());
@@ -47,9 +47,10 @@ export function GitDirectory({
     () => repos.filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase())),
     [query, repos],
   );
+  const byId = useMemo(() => new Map(named.map(item => [item.id, item])), [named]);
   const ranked = filter === 'recent' ? recent : filter === 'pinned' ? pins : null;
   const result = ranked
-    ? ranked.map((id) => named.find((x) => x.id === id)).filter((x): x is Repository => !!x)
+    ? ranked.map((id) => byId.get(id)).filter((x): x is Repository => !!x)
     : named.filter((r) => {
         const row = cache[r.id]?.data;
         return filter === 'all' || (filter === 'conflict' ? !!row?.conflicts : !!row?.changed);
@@ -82,7 +83,18 @@ export function GitDirectory({
         force || all || retry || !cache[id] || (!!cache[id].data && Date.now() - cache[id].data!.checked > 60000),
     );
     const abort = new AbortController();
-    controller.current = abort;
+    let staged: Record<string, Entry> = {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function flush() {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      const batch = staged;
+      staged = {};
+      update(old => ({ ...old, ...batch }));
+      setNow(Date.now());
+    }
+    stop.current = () => { flush(); abort.abort(); };
     async function read(id: string) {
       let row: Entry;
       try {
@@ -91,8 +103,8 @@ export function GitDirectory({
         row = { error: (e as Error).message };
       }
       if (!abort.signal.aborted) {
-        update((old) => ({ ...old, [id]: row }));
-        setNow(Date.now());
+        staged[id] = row;
+        timer ??= setTimeout(flush, 50);
       }
     }
     async function worker() {
@@ -114,13 +126,14 @@ export function GitDirectory({
     setRunning(!!pending.length);
     void Promise.all(Array.from({ length: 3 }, worker)).then(() => {
       if (!abort.signal.aborted) {
+        flush();
         skip.current = !!retry;
         setRunning(false);
         scan(false);
         requestRetry('');
       }
     });
-    return () => abort.abort();
+    return () => { clearTimeout(timer); abort.abort(); stop.current = null; };
   }, [active, generation, ids, all, portal, retry]);
   return (
     <section className="git-panel git-directory" hidden={!active}>
@@ -160,7 +173,7 @@ export function GitDirectory({
             className="secondary-button"
             onClick={() => {
               if (running) {
-                controller.current?.abort();
+                stop.current?.();
                 skip.current = all || !!retry;
                 setRunning(false);
                 scan(false);

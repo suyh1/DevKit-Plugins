@@ -4,7 +4,7 @@ import {
   validate,
   validateSchema,
   Kind,
-  Source,
+  Source, Lexer, TokenKind,
   visit,
   GraphQLError,
   type DocumentNode,
@@ -22,7 +22,17 @@ export function check(doc: string, sdl = '', operation = '') {
   }
   function read(text: string, label: string) {
     if (text.length > 300000) throw Error('每份文档最多 30 万字符。');
-    const content = parse(new Source(text, label), { maxTokens: 16000 });
+    const source=new Source(text,label);
+    // Bound nesting before the recursive parser. Lexer skips comments and quoted braces.
+    const lexer=new Lexer(source);
+    let nesting=0,tokens=0;
+    for(let token=lexer.advance();token.kind!==TokenKind.EOF;token=lexer.advance()){
+      if(++tokens>16000)throw Error('文档最多 16000 个令牌。');
+      if(token.kind==='{'||token.kind==='('||token.kind==='['){
+        if(++nesting>96)throw Error('嵌套或片段过多。');
+      } else if(token.kind==='}'||token.kind===')'||token.kind===']')nesting--;
+    }
+    const content = parse(source, { maxTokens: 16000 });
     let depth = 0,
       count = 0;
     visit(content, {
@@ -44,6 +54,12 @@ export function check(doc: string, sdl = '', operation = '') {
     if (ops.length !== 1) throw Error('找不到唯一的已选操作。');
     const wanted = new Set<string>();
     const fragments = document.definitions.filter((d) => d.kind === Kind.FRAGMENT_DEFINITION);
+    const byName = new Map<string,typeof fragments>();
+    for(const f of fragments){
+      const group=byName.get(f.name.value)??[];
+      group.push(f);
+      byName.set(f.name.value,group);
+    }
     const pending = ops.slice();
     while (pending.length) {
       visit(pending.pop()!, {
@@ -51,7 +67,7 @@ export function check(doc: string, sdl = '', operation = '') {
           const name = node.name.value;
           if (!wanted.has(name)) {
             wanted.add(name);
-            pending.push(...fragments.filter((f) => f.name.value === name));
+            pending.push(...(byName.get(name)??[]));
           }
         },
       });

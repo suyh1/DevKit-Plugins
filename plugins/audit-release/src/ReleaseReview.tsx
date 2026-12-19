@@ -71,6 +71,7 @@ export function ReviewPanel({ ticket, access, busy, send }: {
   send: (action: Action, ticket: ReleaseTicket, input: Input) => Promise<void>;
 }) {
   const [open, setOpen] = useState<Action | null>(null);
+  const [historyOpen, showHistory] = useState(false);
   const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [comment, setComment] = useState('');
@@ -110,8 +111,8 @@ export function ReviewPanel({ ticket, access, busy, send }: {
       <summary>{rounds.length > 1 ? '与上次提交的差异' : '首次提交的内容'}</summary>
       <Compare before={rounds.at(-2)?.snapshot} after={last.snapshot} />
     </details>}
-    {rounds.length > 0 && <details><summary>复核历史（{rounds.length}）</summary>
-      <div className="ar-scroll">{rounds.map((round, i) => <details key={i}>
+    {rounds.length > 0 && <details onToggle={event => showHistory(event.currentTarget.open)}><summary>复核历史（{rounds.length}）</summary>
+      <div className="ar-scroll">{historyOpen && rounds.map((round, i) => <details key={i}>
         <summary>第 {i + 1} 次提交 · 修订 {round.revision} · {round.decision ? round.decision.result === 'approve' ? '已核准' : '已退回' : '未核准'}</summary>
         <RoundDetails round={round} />
       </details>).reverse()}</div>

@@ -39,6 +39,7 @@ type CaptureEntry = CaptureRow & {
   reqBody: string; resBody: string; error: string;
 };
 export type ProxyState = {
+  captureVersion?: string;
   proxyId: string; proxies: ProxyProfile[];
   running: boolean; listenHost: string; port: number; addresses: string[];
   config: ProxyConfig; rules: ChaosRule[]; captures: CaptureRow[]; markedCaptures: CaptureRow[];
@@ -131,6 +132,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
   const [state, setState] = useState<ProxyState | null>(null);
   const [managing, setManaging] = useState(false);
   const proxyId = useRef('');
+  const snapshot = useRef<ProxyState | null>(null);
   const revision = useRef(0);
   const [selectedId, setSelectedId] = useState('');
   const [filter, setFilter] = useState('');
@@ -159,6 +161,12 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
       setNotice('');
       resetDirectory();
     }
+    const prior = snapshot.current;
+    if (!next.captures && prior && prior.proxyId === next.proxyId && prior.captureVersion === next.captureVersion) {
+      next.captures = prior.captures;
+      next.markedCaptures = prior.markedCaptures;
+    }
+    snapshot.current = next;
     proxyId.current = next.proxyId;
     setState(next);
   }, [resetDirectory]);
@@ -167,7 +175,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
     const version = ++revision.current;
     if (!background) { setLoading(true); setError(''); }
     try {
-      const next = await opsRequest<ProxyState>('traffic-proxy', 'get', { proxyId: id, view: 'list' });
+      const next = await opsRequest<ProxyState>('traffic-proxy', 'get', { proxyId: id, view: 'list', ...(background && {captureVersion: snapshot.current?.captureVersion}) });
       if (version === revision.current) applyState(next);
     } catch (e) { if (version === revision.current) setError((e as Error).message); }
     finally { if (!background) setLoading(false); }
@@ -183,18 +191,18 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
     let cancelled = false;
     let timer = window.setTimeout(poll, 2500);
     async function poll() {
-      await load(proxyId.current, true);
+      if (!document.hidden && tab !== 'rules') await load(proxyId.current, true);
       if (!cancelled) timer = window.setTimeout(poll, 2500);
     }
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [active,paused,reviewing, state?.proxyId, state?.running, loading, busy, managing, editingRule, load]);
+  }, [active,paused,reviewing, tab, state?.proxyId, state?.running, loading, busy, managing, editingRule, load]);
 
   const currentProxyId = state?.proxyId;
   const captures = state?.captures ?? [];
   const markedCaptures = state?.markedCaptures ?? [];
   const rules = state?.rules ?? [];
   const captureList = tab === 'marked' ? markedCaptures : captures;
-  const visibleCaptures = filterCaptures(captureList, filter, statusGroup);
+  const visibleCaptures = useMemo(() => filterCaptures(captureList, filter, statusGroup), [captureList, filter, statusGroup]);
   const selectedRow = selectedId ? visibleCaptures.find(c => c.id === selectedId) : undefined;
   const firstCapture = visibleCaptures[0]?.id;
   useEffect(() => {
@@ -216,6 +224,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
 
   function changeTab(next: ProxyTab) {
     if (tab === next) return;
+    if (tab === 'rules' && !paused) void load(proxyId.current, true);
     setTab(next);
     setSelectedId('');
     resetDirectory();
@@ -286,12 +295,28 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
 
   async function saveToMock(cap: CaptureEntry) {
     if (!canSaveMock) return;
+    if (!await confirm({title:'将响应转存到接口模拟服务？',detail:'创建 ' + cap.method + ' ' + cap.path.split('?')[0] + '，仅保留路径，不按查询参数区分。请确认响应可共享并检查同路径场景。',confirm:'创建模拟接口'})) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const saved = await opsRequest<{ name: string }>('traffic-proxy', 'save-to-mock', { proxyId: state?.proxyId, id: cap.id });
       setNotice(`已在接口模拟服务中创建「${saved.name}」。`);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
+  }
+
+  async function copyCurl(cap: CaptureEntry, redact: boolean) {
+    const sensitive = (key: string) => /cookie|authorization|token|api[-_]?key|secret/i.test(key);
+    const keys = Object.keys(cap.reqHeaders || {}).filter(sensitive);
+    if (!redact && (keys.length || cap.targetUrl.includes('?') || cap.reqBytes) &&
+      !await confirm({ title: '复制完整请求？', detail: '会复制原始地址和正文。' + (keys.length ? '包含请求头 ' + keys.join('、') + '。' : '') + '请勿分享凭据。', confirm:'复制原文' })) return;
+    try {
+      const url = new URL(cap.targetUrl);
+      url.search = ''; url.username = ''; url.password = '';
+      const filtered = redact ? {...cap, targetUrl: url.href, reqBody:'', reqBodyBase64:'',
+        reqHeaders:Object.fromEntries(Object.entries(cap.reqHeaders || {}).filter(([k])=>!sensitive(k)))} : cap;
+      await copyText(toCurl(filtered));
+      setNotice(redact ? '已复制 cURL，移除了常见凭据头、查询串和正文。分享前请检查路径及其他请求头。' : 'cURL 已复制。');
+    } catch (e) { setError((e as Error).message); }
   }
 
   function toCurl(cap: CaptureEntry) {
@@ -363,7 +388,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
               </select>
               {tab === 'captures' && captures.length > 0 && <div className="ops-row-actions">
                 {state.running&&<button className="secondary-button" onClick={()=>pause(!paused)}>{paused?'恢复自动刷新':'暂停自动刷新'}</button>}
-                <button className="secondary-button" disabled={busy} onClick={() => void exportHar()} title="导出全部实时流量"><Download size={13} />HAR</button>
+                <button className="secondary-button" disabled={busy} onClick={() => void exportHar()} title="导出全部实时流量"><Download size={13} />全部 HAR（{captures.length}）</button>
                 {canControl && <button className="text-button" disabled={busy} onClick={() => void clearCaptures()}>清空实时</button>}
               </div>}
               {(filter.trim() || statusGroup) && <small className="traffic-list-count">{visibleCaptures.length} / {captureList.length} 条</small>}
@@ -409,7 +434,8 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
                       <Star size={14} fill={selectedRow.mark ? 'currentColor' : 'none'} />{selectedRow.mark ? '取消标记' : '标记请求'}
                     </button>}
                     <button className="secondary-button" onClick={() => void copyText(selectedRow.id).then(() => setNotice('抓包 ID 已复制。'))}><Copy size={13} />复制抓包 ID</button>
-                    {selected && <button className="secondary-button" disabled={selected.reqBodyIncomplete} title={selected.reqBodyIncomplete ? '请求正文超出采集范围' : undefined} onClick={() => void copyText(toCurl(selected)).then(() => setNotice('cURL 已复制。'))}><Copy size={13} />复制 cURL</button>}
+                    {selected && <button className="secondary-button" disabled={selected.reqBodyIncomplete} title={selected.reqBodyIncomplete ? '请求正文超出采集范围' : undefined} onClick={() => void copyCurl(selected,false)}><Copy size={13} />复制 cURL</button>}
+                    {selected && <button className="secondary-button" title="去掉常见凭据头、查询串和正文" onClick={() => void copyCurl(selected,true)}>复制精简 cURL</button>}
                     <button className="secondary-button" disabled={busy} onClick={() => void exportHar(selectedRow.id)}><Download size={13} />导出 HAR</button>
                     {canSaveMock && selected && <button className="run-button" disabled={busy || !!selected.resBodyNote} title={selected.resBodyNote} onClick={() => void saveToMock(selected)}><Workflow size={13} />一键转存 Mock</button>}
                   </div>

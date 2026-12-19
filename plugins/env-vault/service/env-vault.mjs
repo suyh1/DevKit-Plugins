@@ -121,7 +121,7 @@ export async function createOpsHub(directory) {
 
       const sets = !next ? envSets.filter(s => s !== existing)
         : existing ? envSets.map(s => s === existing ? next : s) : [next, ...envSets];
-      await atomicFile(envFile, JSON.stringify({ sets }, null, 2));
+      await atomicFile(envFile, JSON.stringify({ sets }));
       envSets = sets;
       await recordAudit(actor, 'env-vault', action, detail);
       return { sets: sets.map(s => sanitizeEnvSet(s, false)) };
@@ -148,7 +148,7 @@ export async function createOpsHub(directory) {
             await recordAudit(actor, 'env-vault', 'reveal', payload.setId || 'all');
             access.authorize?.();
           }
-          return { sets: envSets.map((s) => sanitizeEnvSet(s, reveal && (!payload.setId || payload.setId === s.id), payload.key, payload.entryId)), canReveal: access.reveal === true };
+          return { sets: (payload.setId && payload.view === 'single' ? envSets.filter(set => set.id === payload.setId) : envSets).map((s) => sanitizeEnvSet(s, reveal && (!payload.setId || payload.setId === s.id), payload.key, payload.entryId)), canReveal: access.reveal === true };
         }
         if (['upsert', 'remove', 'restore-revision'].includes(action))
           return updateEnv(action, payload, access, actor, recordAudit);

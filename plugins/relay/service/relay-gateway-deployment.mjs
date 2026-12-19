@@ -13,7 +13,7 @@ import { directClient, gatewayOperation, tunnelAddress } from './relay-gateway-o
 const labels = { forward:'启用接口转发', route:'配置访问路由', files:'准备 WireGuard 组件', tunnel:'启用隧道', nat:'配置回程地址转换', firewall:'放行隧道端口', handshake:'验证隧道握手' };
 const device = role => role === 'A' ? 'A' : '访问设备';
 const brief = row => row ? {
-  id:row.id, a:row.a, phase:row.phase, message:row.message, mode:row.mode,
+  remaining:row.pending?.length, id:row.id, a:row.a, phase:row.phase, message:row.message, mode:row.mode,
   client: row.devices?.B?.address || row.client, networks: row.networks,
 } : { phase:'idle', message:'' };
 

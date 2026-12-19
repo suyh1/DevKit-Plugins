@@ -24,5 +24,7 @@
   "control-radius": "12px",
   "work-panel-radius": "16px",
   "finish": "translucent",
-  "heading": "system"
+  "heading": "system",
+  "syntax-type": "#b6c7dc",
+  "syntax-key": "#96c7f5"
 }

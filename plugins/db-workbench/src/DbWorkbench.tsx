@@ -26,6 +26,11 @@ type SavedQuery = { id: string; title: string; connectionId: string; sql: string
 type SchemaResult = { engine: string; dbsize?: number; cursor?: string; keys?: { key: string; type: string; ttl: number }[]; tables?: { name: string; type: string; sql?: string; schema?: string; table?: string }[] };
 type QueryResult = { elapsedMs: number; columns: string[]; rows: string[][]; total?: number; truncated?: boolean; limit?: 'rows' | 'bytes' };
 
+function LongCell({text}:{text:string}) {
+  const [expanded, setExpanded] = useState(false);
+  return <button type="button" className="text-button" aria-expanded={expanded} style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',textAlign:'left'}} onClick={()=>setExpanded(v=>!v)}>{expanded ? text : text.slice(0,128) + '… 展开（' + text.length + ' 字符）'}</button>;
+}
+
 const emptyDraft = {
   id: '', name: '', engine: 'sqlite' as Connection['engine'], host: '127.0.0.1', port: 6379,
   username: '', password: '', clearPassword: false, database: '', filePath: '', db: 0, tls: false, project: '', readOnly: true,
@@ -50,6 +55,8 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
   const [pattern, setPattern] = useState('*');
   const [schema, setSchema] = useState<SchemaResult | null>(null);
   const [tableDetails, setTableDetails] = useState<{ title: string; columns: string[][]; indexes: string[][] } | null>(null);
+  const [tableLimit, moreTables] = useState(100);
+  const [columnOffset, scrollColumns] = useState(0);
   const [tableSearch, setTableSearch] = useState('');
   const [redisItem, setRedisItem] = useState<{ key: string; type: string; ttl: number; value: unknown; cursor?: string } | null>(null);
 
@@ -151,7 +158,14 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
     }
   });
 
-  const current = connections.find((c) => c.id === selectedId);
+  const byId = useMemo(() => new Map(connections.map(c => [c.id, c])), [connections]);
+  const current = byId.get(selectedId);
+  const tables = useMemo(() => {
+    const needle = tableSearch.trim().toLowerCase();
+    return schema?.tables?.filter(table => table.name.toLowerCase().includes(needle)) ?? [];
+  }, [schema,tableSearch]);
+  useEffect(() => moreTables(100), [schema,tableSearch]);
+  useEffect(() => scrollColumns(0), [queryResult]);
   const visibleConnections = connections.filter((c) => `${c.name} ${c.engine} ${c.host} ${c.project}`.toLowerCase().includes(filter.trim().toLowerCase()));
 
   async function readConnection<T>(action: string, payload: Record<string, unknown>, apply: (data: T) => void, fail: (message: string) => void = setError) {
@@ -284,14 +298,14 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                     <div className="ops-list-item-head">
                       <button type="button" className="text-button" disabled={busy || !(q.connectionId ? connections.some(c => c.id === q.connectionId) : current)} onClick={(e) => {
                         directory.open(e.currentTarget);
-                        selectConnection(connections.find(c => c.id === (q.connectionId || selectedId)), q.sql);
+                        selectConnection(byId.get(q.connectionId || selectedId), q.sql);
                       }}>{q.title}</button>
                       {canEdit && <button type="button" className="icon-button" aria-label="删除收藏" onClick={(e) => {
                         e.stopPropagation();
                         void opsRequest<{ savedQueries: SavedQuery[] }>('db-workbench', 'remove-query', { id: q.id }).then((r) => setSavedQueries(r.savedQueries)).catch(e => setError(String(e)));
                       }}><Trash2 size={13} /></button>}
                     </div>
-                    <small>{q.connectionId ? connections.find((c) => c.id === q.connectionId)?.name || '原连接已移除' : '未绑定连接 · ' + (current?.name || '请先选择连接')} · {q.sql.slice(0, 60)}</small>
+                    <small>{q.connectionId ? byId.get(q.connectionId)?.name || '原连接已移除' : '未绑定连接 · ' + (current?.name || '请先选择连接')} · {q.sql.slice(0, 60)}</small>
                   </div>
                 ))}
               </div>
@@ -389,7 +403,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                       <table className="ops-table">
                         <thead><tr><th>对象名称</th><th>类型</th><th>操作</th></tr></thead>
                         <tbody>
-                          {schema.tables.filter(table => table.name.toLowerCase().includes(tableSearch.trim().toLowerCase())).map((t) => (
+                          {tables.slice(0,tableLimit).map((t) => (
                             <tr key={t.name}>
                               <td><code>{t.name}</code></td>
                               <td>{t.type}</td>
@@ -409,6 +423,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                         </tbody>
                       </table>
                     </div>
+                      {tables.length > tableLimit && <button className="secondary-button" onClick={() => moreTables(n => n+100)}>再显示 100 项（共 {tables.length} 项）</button>}
                     </section>
                   )}
                 </>
@@ -445,9 +460,14 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                       </div>
                       <div className="ops-table-wrap">
                         <table className="ops-table">
-                          <thead><tr>{queryResult.columns.map((c, i) => <th key={i}>{c}</th>)}</tr></thead>
+                          {queryResult.columns.length > 40 && <caption>
+                            <button className="text-button" disabled={!columnOffset} onClick={() => scrollColumns(c => c-40)}>前 40 列</button>
+                            {columnOffset+1}–{Math.min(columnOffset+40,queryResult.columns.length)} / {queryResult.columns.length} 列
+                            <button className="text-button" disabled={columnOffset+40 >= queryResult.columns.length} onClick={() => scrollColumns(c => c+40)}>后 40 列</button>
+                          </caption>}
+                          <thead><tr>{queryResult.columns.slice(columnOffset,columnOffset+40).map((c, i) => <th key={i}>{c}</th>)}</tr></thead>
                           <tbody>
-                            {pageRows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => <td key={ci}><code>{cell}</code></td>)}</tr>)}
+                            {pageRows.map((row, ri) => <tr key={ri}>{row.slice(columnOffset,columnOffset+40).map((cell, ci) => <td key={columnOffset+ci}><code>{cell?.length > 256 ? <LongCell text={cell} /> : cell}</code></td>)}</tr>)}
                           </tbody>
                         </table>
                       </div>

@@ -37,3 +37,13 @@ it('reads a folded manifest without opening nested libraries and counts duplicat
   expect(report.rows).toMatch(/dir\/a\.txt,3,\d+,[\da-f]{8},资源,2/);
   await expect(inspectJar(new File(['bad'], 'bad.jar'))).rejects.toThrow();
 });
+it('reports invalid pauses and missing dependency ancestry',()=>{
+ expect(gc('Pause Young 2ms\nPause Young invalid\nPause Old 5..1ms')).toContain('2 行');
+ expect(maven('[INFO] |  +- example:core:jar:1.0',{})).toContain('上级未提供');
+});
+it('does not put a giant manifest in the summary',async()=>{
+ const archive=new JSZip();archive.file('META-INF/MANIFEST.MF','Class-Path: '+'jar '.repeat(5000));
+ const report=await inspectJar(new File([await archive.generateAsync({type:'uint8array'})],'large.jar'));
+ expect(report.summary).toContain('4096');
+ expect(report.summary.length).toBeLessThan(4500);
+});

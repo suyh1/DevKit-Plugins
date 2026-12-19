@@ -25,9 +25,11 @@ export default function MapPreview({source}: {source:string}) {
   const [zoom, setZoom] = useState(100);
   const [view, show] = useState('map');
   const [limit, more] = useState(50);
+  const [draft,typeNumber] = useState<string | null>(null);
   const index = Math.min(selected, features.length - 1);
   const feature = features[index];
-  let minX = Infinity,
+  const projected = useMemo(() => {
+    let minX = Infinity,
     maxX = -Infinity,
     minY = Infinity,
     maxY = -Infinity;
@@ -44,6 +46,16 @@ export default function MapPreview({source}: {source:string}) {
     300 + (x - (maxX + minX) / 2) * scale,
     125 - (y - (maxY + minY) / 2) * scale,
   ];
+  return features.map(({type,paths,name},id)=>({
+    id,type,name,point:type==='Point' && paths.length ? pt(paths[0][0]) : null,
+    d:type==='Point'?'':paths.map(path=>'M'+path.map(p=>pt(p).join(',')).join(' L')+(type==='Polygon'?' Z':'')).join(' '),
+  }));
+  },[features]);
+  const batch = 250, first = Math.max(0, Math.floor(index / batch)*batch);
+  const page = useMemo(()=>projected.slice(first,first+batch),[projected,first]);
+  // Keep the complete spatial context, but only give the active page interactive SVG nodes.
+  const backdrop = useMemo(()=>projected.length<=batch ? '' : projected.map(item=>
+    item.point ? 'M'+item.point.join(',')+'h0.1' : item.d).join(' '),[projected]);
   return (
     <section className="geography-preview">
     <nav aria-label="地图展示方式">
@@ -51,28 +63,34 @@ export default function MapPreview({source}: {source:string}) {
       <button type="button" className="secondary-button" aria-pressed={view==='list'} onClick={()=>show('list')}>要素 · {features.length}</button>
       <label>缩放 · {zoom}%<input type="range" min="100" max="400" step="25" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
     </nav>
-    <div hidden={view!=='list'} className="geography-list">
+    {view==='list'&&<div className="geography-list">
       {features.slice(0,limit).map((item,i)=><button type="button" className="secondary-button" key={i} aria-pressed={i===index}
         onClick={()=>{setSelected(i);show('map')}}>{i+1}. {item.name} · {item.type} · {item.paths.reduce((n,path)=>n+path.length,0)} 个点</button>)}
       {limit<features.length&&<button type="button" className="text-button" onClick={()=>more(limit+50)}>再显示 50 条</button>}
-    </div>
-    <div hidden={view!=='map'}>
+    </div>}
+    {view==='map'&&<div>
+    {features.length>batch&&<label>按序号定位（共 {features.length} 个要素）
+      <input type="number" min={1} max={features.length} value={draft??index+1} style={{maxWidth:'100%'}}
+        onBlur={()=>typeNumber(null)}
+        onChange={e=>{
+          const n=e.target.valueAsNumber;
+          typeNumber(e.target.value);
+          if(Number.isInteger(n)&&n>=1&&n<=features.length)setSelected(n-1);
+        }}/>
+      可点选第 {first+1}–{first+page.length} 项，灰色显示全图。
+    </label>}
     {feature && <label className="analysis-cursor">地图要素<select value={index} onChange={e => setSelected(Number(e.target.value))}>
-      {features.map((item, i) => <option key={i} value={i}>{i + 1}. {item.name} · {item.type}</option>)}
+      {page.map(({id:i,...item}) => <option key={i} value={i}>{i + 1}. {item.name} · {item.type}</option>)}
     </select><output>{feature.paths.reduce((count, path) => count + path.length, 0)} 个点 · 首点经纬度 {feature.paths[0]?.[0]?.join(', ') || '无有效坐标'}</output></label>}
     <div className="geography-scene" tabIndex={0}><svg style={{width:zoom+'%',maxWidth:'none'}} viewBox="0 0 600 250" role="img" aria-label="经纬坐标平面预览">
-      {features.map(({ type, paths, name }, i) =>
-        type === 'Point' && paths.length ? (
-          <circle key={i} onClick={() => setSelected(i)} cx={pt(paths[0][0])[0]} cy={pt(paths[0][0])[1]} r={index === i ? 6 : 4} fill={index === i ? "var(--text)" : "var(--accent)"} />
+      {backdrop&&<path d={backdrop} fill="none" stroke="var(--muted)" opacity={0.55} strokeWidth={2} strokeLinecap="round"/>}
+      {page.map(({ point, type, name, id:i, d }) =>
+        point ? (
+          <circle key={i} onClick={() => setSelected(i)} cx={point[0]} cy={point[1]} r={index === i ? 6 : 4} fill={index === i ? "var(--text)" : "var(--accent)"} />
         ) : (
           <path
             key={i} onClick={() => setSelected(i)}
-            d={paths
-              .map(
-                (path) =>
-                  'M' + path.map((p) => pt(p).join(',')).join(' L') + (type === 'Polygon' ? ' Z' : ''),
-              )
-              .join(' ')}
+            d={d}
             fill={type === 'Polygon' ? 'var(--soft)' : 'none'}
             fillRule="evenodd"
             stroke="var(--accent)"
@@ -84,6 +102,6 @@ export default function MapPreview({source}: {source:string}) {
           </path>
         ),
       )}
-    </svg></div></div></section>
+    </svg></div></div>}</section>
   );
 }

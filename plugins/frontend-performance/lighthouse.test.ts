@@ -32,3 +32,8 @@ it('不兼容条件、主版本及单位阻止退化判断',()=>{
  expect(x).not.toContain('退化超限');
  expect(lighthouse(sample(10),{target:sample(30,'12.3.0','a','byte')})).toContain('单位不符');
 });
+it('explains differences in hidden URL parts without disclosing values',()=>{
+ const report=lighthouse(sample(100),{target:sample(101).replace('secret','secret2')});
+ expect(report).toContain('隐藏网址字段不同');
+ expect(report).not.toContain('secret');
+});

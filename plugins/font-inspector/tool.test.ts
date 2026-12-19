@@ -114,3 +114,9 @@ function buildMinimalTtf(): ArrayBuffer {
     expect(report.rows).toContain('26 / 95');
     expect(report.rows).toContain('10 / 20,992');
   });
+it('counts all Latin extension code points against the actual inclusive range',async()=>{
+ const data=new ArrayBuffer(68), b=new DataView(data);
+ for(const [i,n] of [[0,65536],[12,0x636d6170],[20,28],[24,40],[36,12],[44,28],[52,1],[56,0x00a0],[60,0x024f],[64,1]])b.setUint32(i,n);
+ for(const [i,n] of [[4,1],[6,16],[30,1],[32,3],[34,10],[40,12]])b.setUint16(i,n);
+ expect((await inspectFont(data,'sample.ttf')).rows).toContain('432 / 432 (100.0%)');
+});

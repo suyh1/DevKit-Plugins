@@ -9,3 +9,7 @@ it('round trips ordered content and namespaced attributes, refuses illegal trees
   expect(() => convert('{"1bad":""}', 'json', 'simple')).toThrow();
   expect(() => convert('{"x":1}', 'json', 'simple')).toThrow();
 });
+it('bounds simple JSON expansion before building all XML',()=>{
+ const input=JSON.stringify({r:{a:Array(30001).fill('')}});
+ expect(()=>convert(input,'json','simple')).toThrow('3 万节点');
+});

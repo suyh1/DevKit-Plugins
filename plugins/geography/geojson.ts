@@ -9,18 +9,19 @@ type Geometry = {
 };
 export function shapes(input: string) {
   const result: { type: string; paths: number[][][]; name: string }[] = [];
-  function visit(g: Geometry, name: string) {
+  function visit(g: Geometry, name: string, depth=0) {
+    if (depth > 64) throw Error('要素嵌套超过 64 层，请简化集合');
     if (!g) return;
     if (g.type === 'FeatureCollection') {
-      g.features?.forEach((f, i) => visit(f, String(i + 1)));
+      g.features?.forEach((f, i) => visit(f, String(i + 1), depth+1));
       return;
     }
     if (g.type === 'Feature') {
-      if (g.geometry) visit(g.geometry, name);
+      if (g.geometry) visit(g.geometry, name, depth+1);
       return;
     }
     if (g.type === 'GeometryCollection') {
-      g.geometries?.forEach((f, i) => visit(f, name + '.' + (i + 1)));
+      g.geometries?.forEach((f, i) => visit(f, name + '.' + (i + 1), depth+1));
       return;
     }
     const c = g.coordinates as number[][][];
@@ -29,7 +30,7 @@ export function shapes(input: string) {
       case 'MultiLineString':
       case 'MultiPolygon':
         for (const [i, v] of c.entries())
-          visit({ type: g.type.slice(5), coordinates: v }, name + '.' + (i + 1));
+          visit({ type: g.type.slice(5), coordinates: v }, name + '.' + (i + 1),depth+1);
         return;
       case 'Point':
         result.push({ type: g.type, paths: [[c as unknown as number[]]], name });
@@ -70,8 +71,9 @@ export async function geojson(input: string) {
           issues.add('经纬度越界，请核对顺序');
           return;
         }
-        calc.AddPoint(p[1], p[0]);
+        if (!issues.size) calc.AddPoint(p[1], p[0]);
       }
+      if (issues.size) return;
       const stats = calc.Compute(false, true);
       length += stats.perimeter;
       area += (i ? -1 : 1) * Math.abs(stats.area ?? 0);

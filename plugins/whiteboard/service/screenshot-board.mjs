@@ -3,6 +3,8 @@ import path from 'node:path';
 import { atomicFile } from 'devkit:service';
 import { newRecord, checkRevision, requireRecord, shortText, fail } from 'devkit:service';
 
+// Only the latest committed edit is needed. Older clients and missed revisions get the complete board.
+const changes = new WeakMap();
 const summary = ({ marks, ...board }) => ({ ...board, count: marks.length });
 const validSize = (value) => Number.isInteger(value) && value >= 1 && value <= 4096;
 function annotation(value, board) {
@@ -75,7 +77,11 @@ export async function boardRequest({ rows, commit, action, input, access, folder
   }
   const board = requireRecord(rows, input.id);
   if (action === 'image') return board.image ? (await readFile(imageFile(board.id))).toString('base64') : '';
-  if (action === 'read') return input.revision === board.revision ? null : board;
+  if (action === 'read') {
+    if (input.revision === board.revision) return null;
+    const change = changes.get(board);
+    return input.delta && change && change.base === input.revision ? change : board;
+  }
   if (action === 'remove') {
     checkRevision(board, input.revision);
     await commit(rows.filter((row) => row !== board));
@@ -95,5 +101,10 @@ export async function boardRequest({ rows, commit, action, input, access, folder
     next.name = shortText(input.name, 100, '白板名称');
   } else fail(404, '白板操作不存在。');
   await commit(rows.map((row) => (row === board ? next : row)));
+  changes.set(next, {
+    base: board.revision, revision: next.revision, name: next.name,
+    ...(action === 'mark' ? { append: next.marks.at(-1) } : {}),
+    ...(action === 'erase' ? { erase: input.markId } : {}),
+  });
   return { revision: next.revision, markId: action === 'mark' ? next.marks.at(-1).id : undefined };
 }

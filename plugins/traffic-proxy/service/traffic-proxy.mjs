@@ -162,9 +162,9 @@ export async function createTrafficProxy(directory, { collab, plugins } = {}) {
   }
   initialProfiles.forEach(register);
 
-  function summary(proxy, view) {
+  function summary(proxy, view, previous) {
     return {
-      ...(proxy ? proxy.status(view) : { running: false, addresses: [], config: defaultConfig, rules: [], captures: [], markedCaptures: [], port: 0 }),
+      ...(proxy ? proxy.status(view, previous) : { running: false, addresses: [], config: defaultConfig, rules: [], captures: [], markedCaptures: [], port: 0 }),
       proxyId: proxy?.profile.id ?? '',
       proxies: Array.from(proxies.values(), item => ({
         id: item.profile.id, name: item.profile.name, config: item.profile.config, ...item.endpoint(),
@@ -176,7 +176,7 @@ export async function createTrafficProxy(directory, { collab, plugins } = {}) {
     access.ensureCurrentSession?.();
     const first = proxies.values().next().value;
     const proxy = payload.proxyId === undefined ? first : proxies.get(payload.proxyId);
-    if (action === 'get') return summary(proxy ?? first, payload.view);
+    if (action === 'get') return summary(proxy ?? first, payload.view, payload.captureVersion);
     if (action === 'create-proxy') {
       if (!access.edit) throw fail('未授予代理配置编辑权限。', 403);
       const profile = { id: randomUUID(), name: proxyName(payload.name), config: proxyConfig(payload), rules: [] };
@@ -222,11 +222,13 @@ function createListener(state, collab, update, plugins, previews) {
   const sockets = new Set();
   let disposed = false;
   const captures = [];
+  let captureVersion = randomUUID();
   const marked = new Map();
 
   function recordCapture(entry) {
     if (disposed) return;
     const traceIds = correlationHeaders.flatMap(name => [entry.reqHeaders[name], entry.resHeaders[name]]);
+    captureVersion = captures.length ? entry.id : randomUUID();
     captures.unshift({ ...entry, traceIds: [...new Set(traceIds.flat().filter(Boolean))] });
     if (captures.length > MAX_CAPTURES) {
       const expired = captures.pop();
@@ -248,11 +250,14 @@ function createListener(state, collab, update, plugins, previews) {
     };
   }
 
-  function statusSummary(view) {
+  function statusSummary(view, previous) {
+    if (view === 'list' && previous === captureVersion)
+      return { ...endpoint(), config: state.config, rules: state.rules, captureVersion };
     return {
       ...endpoint(),
       config: state.config,
       rules: state.rules,
+      captureVersion,
       captures: view === 'list' ? captures.map(capture => captureRow(capture, marked.get(capture.id)?.mark)) : [...captures],
       markedCaptures: Array.from(marked.values(), ({ capture, mark }) => captureRow(capture, mark)).reverse(),
     };
@@ -297,7 +302,7 @@ function createListener(state, collab, update, plugins, previews) {
     }
 
     const matchedRule = state.rules.find((r) => matchFaultRule(r, method, rawUrl));
-    const faultLabel = matchedRule ? `${matchedRule.name} (${matchedRule.kind})` : '';
+    let faultLabel = matchedRule ? `${matchedRule.name} (${matchedRule.kind})` : '';
 
     const controller = new AbortController();
     res.once('close', () => { if (!res.writableFinished) controller.abort(); });
@@ -369,6 +374,14 @@ function createListener(state, collab, update, plugins, previews) {
       let patchable = matchedRule?.kind === 'patch-json' && matchedRule.jsonPatch &&
         !headers['content-encoding'] && /[/+]json(?:\s*;|$)/i.test(String(headers['content-type'] || ''));
       const patchLimit = 1024 * 1024;
+      let patchResult = '';
+      if (matchedRule?.kind === 'patch-json') {
+        if (!patchable) patchResult = '跳过修改（非 JSON 或内容已编码）';
+        else if (Number(headers['content-length']) > patchLimit) {
+          patchResult = '跳过修改（超过 1 MiB）';
+          patchable = false;
+        }
+      }
       const responseStarted = Date.now();
       const throttle = matchedRule?.kind === 'throttle' ? Math.max(1, Math.min(10_000, Number(matchedRule.throttleKbps) || 16)) * 1024 : 0;
       let sent = 0;
@@ -398,6 +411,7 @@ function createListener(state, collab, update, plugins, previews) {
         }
         if (patchable) {
           patchable = false;
+          patchResult = '跳过修改（超过 1 MiB）';
           for (const buffered of pending) { captureResponse(buffered); await forward(buffered); }
           pending = [];
         }
@@ -406,6 +420,7 @@ function createListener(state, collab, update, plugins, previews) {
       }
       if (patchable) {
         let body = Buffer.concat(pending);
+        patchResult = '未修改（无法解析为对象）';
         try {
           const charset = /charset\s*=\s*["']?([^;\s"']+)/i.exec(String(headers['content-type'] || ''))?.[1] || 'utf-8';
           const original = JSON.parse(new TextDecoder(charset, { fatal: true }).decode(body));
@@ -415,11 +430,13 @@ function createListener(state, collab, update, plugins, previews) {
             headers['content-type'] = 'application/json; charset=utf-8';
             headers['content-length'] = String(body.length);
             headers['x-devkit-chaos'] = encodeURIComponent(matchedRule.name);
+            patchResult = '已修改 JSON';
           }
         } catch { /* Forward the original response if it cannot be patched. */ }
         captureResponse(body);
         await forward(body);
       }
+      if (patchResult) faultLabel += ' · ' + patchResult;
       const preview = await captureBody(Buffer.concat(responsePreview), headers, bytes);
       recordCapture({
         id: randomUUID(), startedAt, method, path: rawUrl, targetUrl: targetUrl.href,
@@ -512,7 +529,7 @@ function createListener(state, collab, update, plugins, previews) {
             if (captures.includes(row)) previews.mark(row, false);
             else previews.remove(row);
           }
-          marked.delete(id);
+          if (marked.delete(id)) captureVersion = randomUUID();
           return;
         }
         if (marked.has(id)) return;
@@ -520,6 +537,7 @@ function createListener(state, collab, update, plugins, previews) {
         if (!capture) throw fail('这条请求已移出实时流量，无法标记。', 404);
         if (marked.size >= MAX_MARKED_CAPTURES) throw fail(`每个代理最多标记 ${MAX_MARKED_CAPTURES} 条请求，请先取消部分标记。`, 409);
         previews.mark(capture, true);
+        captureVersion = randomUUID();
         marked.set(id, { capture, mark: { by: actor, at: new Date().toISOString() } });
         return;
       }
@@ -581,12 +599,14 @@ function createListener(state, collab, update, plugins, previews) {
         if (!access.control) throw fail('未授予清空流量记录权限。', 403);
         for (const row of captures) if (!marked.has(row.id)) previews.remove(row);
         captures.length = 0;
+        captureVersion = randomUUID();
         return;
       }
 
       if (action === 'export-har') {
         const capture = payload.id ? findCapture(payload.id) : undefined;
-        const subset = payload.id ? (capture ? [capture] : []) : captures;
+        if (payload.id && !capture) throw fail('记录已移出列表，未导出文件。请刷新后选择其他记录。', 404);
+        const subset = capture ? [capture] : captures;
         return { text: JSON.stringify(buildHar(subset), null, 2), count: subset.length };
       }
 

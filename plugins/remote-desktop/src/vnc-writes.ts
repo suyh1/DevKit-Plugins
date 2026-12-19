@@ -4,12 +4,13 @@ const maxChunk = 65536;
 export class VncWrites {
   private pending: { buffer: Uint8Array; length: number; since: number }[] = [];
   private writing = false;
+  private inFlightSince?: number;
   private closed = false;
   private queued = 0;
   get bufferedAmount() { return this.queued; }
   get queueDelayMs() {
-    const first = this.pending[0];
-    return first ? Math.round(performance.now() - first.since) : 0;
+    const since = this.inFlightSince ?? this.pending[0]?.since;
+    return since === undefined ? 0 : Math.round(performance.now() - since);
   }
   constructor(private write: (data: Uint8Array) => Promise<unknown>, private fail: (error: unknown) => void) {}
 
@@ -48,8 +49,10 @@ export class VncWrites {
   private async drain() {
     try {
       while (this.pending.length) {
-        const { buffer, length } = this.pending.shift()!;
+        const { buffer, length, since } = this.pending.shift()!;
+        this.inFlightSince = since;
         await this.write(buffer.subarray(0, length));
+        this.inFlightSince = undefined;
         if (!this.closed) this.queued -= length;
       }
     } catch (error) {
@@ -60,6 +63,7 @@ export class VncWrites {
 
   close() {
     this.closed = true;
+    this.inFlightSince = undefined;
     this.pending.length = 0;
     this.queued = 0;
   }

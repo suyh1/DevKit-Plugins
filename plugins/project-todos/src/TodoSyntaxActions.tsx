@@ -55,7 +55,9 @@ export default function TodoSyntaxActions({ editableCount, taskCount, active, mo
       if (task.line <= line && task.endLine >= line && !task.archived && todoTaskTitle(task)) return task;
     }
   }, [current, line, model.tasks]);
+  const [query, setQuery] = useState('');
   function begin(action: TodoSyntaxAction) {
+    setQuery('');
     setShares(undefined);
     const task = enclosing ?? model.tasks.find(item => !item.archived && todoTaskTitle(item));
     const group = todoGroupAt(model, line);
@@ -83,6 +85,15 @@ export default function TodoSyntaxActions({ editableCount, taskCount, active, mo
 
   const action = draft?.action;
   const fields = draft?.fields;
+  const targets = useMemo(() => action === 'defaults'
+    ? groups.map(group => ({ line: group.line, title: group.path }))
+    : editable.map(({ task, title }) => ({ line: task.line, title })), [groups, editable, action]);
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return targets;
+    return targets.filter(item => item.line === Number(fields?.target) ||
+      item.title.toLowerCase().includes(term) || String(item.line).includes(term));
+  }, [targets, query, fields?.target]);
   const label = actions.find(([name]) => name === action)?.[1];
   const input = (name: string, placeholder: string, required = true) => fields && <label className="pc-field">{name}
     <TextInput required={required} maxLength={240} placeholder={placeholder} value={fields.primary} onChange={event => update({ primary: event.target.value })} />
@@ -109,13 +120,15 @@ export default function TodoSyntaxActions({ editableCount, taskCount, active, mo
     </div>
     {draft && fields && <Modal active={active} title={label!} closeLabel="关闭待办扩展操作" close={() => setDraft(null)} draft={fields} className="td-settings-dialog">
       <ModalForm footer={<footer className="pc-form-footer"><ModalCancel /><button className="run-button" disabled={locked}>写入清单</button></footer>} className="td-settings td-syntax-form" onSubmit={event => { event.preventDefault(); submit(); }}>
+        {action !== 'view' && targets.length > 50 && <label className="pc-field">筛选目标（保留当前选项）
+          <TextInput value={query} placeholder="按名称或行号查找" onChange={event => setQuery(event.target.value)} />
+        </label>}
         {action !== 'view' && <label className="pc-field">{action === 'defaults' ? '分组' : '应用到任务'}
           <select value={fields.target} required onChange={event => {
             setDraft({ ...draft, fields: todoSyntaxFields(draft.action, draft.model, Number(event.target.value), portal) });
             setError('');
           }}>
-            {action === 'defaults' ? groups.map(group => <option key={group.line} value={group.line}>{group.path}</option>)
-              : editable.map(({ task, title }) => <option key={task.line} value={task.line}>{title} · 第 {task.line} 行</option>)}
+            {filtered.map(({ line, title }) => <option key={line} value={line}>{title} · 第 {line} 行</option>)}
           </select>
         </label>}
         {action === 'check' && input('验收内容', '例如 ZIP 解压后目录完整')}

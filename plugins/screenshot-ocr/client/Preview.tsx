@@ -6,9 +6,11 @@ import { originalBox } from '../image';
 
 export function Preview({ report, slot, busy, onNotice, mark, highlight }) {
   const [text, set] = useState('');
+  const [open,expand]=useState(false),[limit,show]=useState(40);
   const [notice, notify] = useState('');
   useEffect(() => {
     set(report?.text || '');
+    show(40);
     notify('');
     highlight(null);
   }, [report]);
@@ -74,10 +76,10 @@ export function Preview({ report, slot, busy, onNotice, mark, highlight }) {
         />
       )}
       {!!words.length && !busy && (
-        <details className="ocr-low">
+        <details className="ocr-low" onToggle={e=>expand(e.currentTarget.open)}>
           <summary>待核对 {words.length} 处，点击片段定位原图</summary>
           <div>
-            {words.map((word, i) => (
+            {open&&words.slice(0,limit).map((word, i) => (
               <button
                 key={i}
                 className="secondary-button"
@@ -93,6 +95,7 @@ export function Preview({ report, slot, busy, onNotice, mark, highlight }) {
                 {word.label} · {word.confidence}%
               </button>
             ))}
+            {open&&words.length>limit&&<button type="button" className="text-button" onClick={()=>show(limit+40)}>再显示 40 处</button>}
           </div>
         </details>
       )}

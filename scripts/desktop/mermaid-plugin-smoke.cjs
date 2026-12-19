@@ -29,8 +29,18 @@ module.exports = async function checkDiagramRecovery(window) {
     await js(manager + '?.querySelector(\'[aria-label="返回上一页"]\')?.click()');
     await waitFor('!' + manager);
     await waitFor('document.querySelector(".overview-workspace:not([hidden])")');
+    await window.webContents.executeJavaScript(`{
+          const field = document.querySelector('.home-catalog .library-search input');
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, 'Mermaid');
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+        }`);
     await waitFor(action === 'disable' ? '!' + tab + ' && !' + card : tab + ' && ' + card);
   }
+  await window.webContents.executeJavaScript(`{
+          const field = document.querySelector('.home-catalog .library-search input');
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, '');
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+        }`);
   await js(tab + '.click()');
   await waitFor(runButton + '?.textContent.includes("绘制图表") && ' + sourceEditor);
   assert.equal(await js(sourceEditor + '.textContent'), originalInput);

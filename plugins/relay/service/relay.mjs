@@ -219,7 +219,12 @@ export function createRelay(source, changed, plugins) {
         const side = value => value?.ip ? { ip:value.ip } : {};
         return { role:found.role, ab:side(found.ab), ac:side(found.ac) };
       }
-      if (action === 'list') return Promise.all(rows.map(async row => {
+      if (action === 'list') {
+        const visible = input?.view === 'services' ? rows.filter(row => row.kind !== 'routing')
+          : input?.view === 'routing' ? rows.filter(row => row.kind === 'routing') : rows;
+        const selected = visible.find(row => row.id === input?.selected) ?? visible[0];
+        return Promise.all(visible.map(async row => {
+        if (input?.view === 'routing' && row !== selected && !row.pending) return { id:row.id, name:row.name, kind:row.kind, pending:row.pending };
         if (row.kind === 'routing') {
           if (row.pending) return row;
           const owned = (await readReceipt(folder, row.id))?.operations?.length || 0;
@@ -229,7 +234,8 @@ export function createRelay(source, changed, plugins) {
         }
         const run = runs.get(row.id);
         return { ...row, mode: run?.mode, connected: !!run?.connected, error: lastError.get(row.id) || '' };
-      }));
+        }));
+      }
       if (action === 'save') {
         const before = input.id ? requireRecord(rows, input.id) : null;
         if (before) checkRevision(before, input.revision);

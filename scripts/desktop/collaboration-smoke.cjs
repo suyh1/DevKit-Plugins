@@ -155,7 +155,8 @@ module.exports = async function collaborationSmoke(window, output) {
       const prefixes = Array.from({length:4096},(_,i) => '10.' + (i >> 8) + '.' + (i & 255) + '.0/24').join('\n');
       for (const width of [contentWidth,390]) {
         window.setContentSize(width,740);
-        await wait(desktop, 'innerWidth===' + width + ' && innerHeight===740');
+        // Fractional desktop scaling can round content and CSS dimensions by one pixel.
+        await wait(desktop, 'Math.abs(innerWidth-' + width + ')<=1 && Math.abs(innerHeight-740)<=1');
         for (const targets of ['198.51.100.0/24',prefixes]) {
           await desktop('document.querySelector(".gateway-workspace textarea").focus()');
           await fill(desktop, main + '.gateway-workspace textarea',targets);

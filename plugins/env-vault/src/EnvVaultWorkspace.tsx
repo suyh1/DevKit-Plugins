@@ -2,7 +2,7 @@ import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Download, Eye, EyeOff, GitCompareArrows, History, KeySquare, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
 import { MotionButton } from 'devkit:v1/Motion';
 import { Modal } from 'devkit:v1/forms';
@@ -112,7 +112,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
     if (shown?.row === row) return;
     if (!row.masked) { setShown({ id: selectedId, row, value: row.value }); return; }
     try {
-      const data = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'get', { reveal: true, setId: selectedId, key: row.key, entryId: row.id });
+      const data = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'get', { reveal: true, view: 'single', setId: selectedId, key: row.key, entryId: row.id });
       const set = data.sets.find(item => item.id === selectedId);
       if (request !== revealRequest.current) return;
       if (set?.version !== draft?.version) throw new Error('配置集已变更，请刷新后重新查看。');
@@ -133,13 +133,14 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
     const imported = Object.entries(parseEnvSide(dotenv.text, '.env'));
     if (!imported.length) throw new Error('请粘贴至少一个 .env 变量。');
     const merged = new Map(draft.entries.filter(entry => entry.key.trim()).map(entry => [entry.key.trim(), entry]));
+    const replaced = imported.filter(([key]) => merged.has(key)).length;
     for (const [key, value] of imported) {
       const existing = merged.get(key);
       merged.set(key, { id: existing?.id, key, value, secret: existing?.secret || /(?:secret|token|password|credential|key)/i.test(key), note: existing?.note || '' });
     }
     setDraft({ ...draft, entries: [...merged.values()] });
     setDotenv(null);
-    setNotice(`已将 ${imported.length} 项变量加入草稿，请检查后保存。`);
+    setNotice(`已将 ${imported.length} 项变量加入草稿，其中替换 ${replaced} 项。请检查后保存。`);
   }
 
   function accept(sets: EnvSet[]) {
@@ -165,6 +166,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
 
   async function exportSet(format: 'env' | 'json', includeSecrets: boolean) {
     if (!current) return;
+    if (dirty && !await confirm({title:'导出已保存的配置？', detail:'当前草稿尚未保存，导出文件只包含主机已保存的版本。',confirm:'导出已保存版本',cancel:'返回编辑'})) return;
     setBusy(true); setError('');
     try {
       const res = await opsRequest<{ text: string }>('env-vault', 'export', { id: current.id, version: current.version, format, includeSecrets });
@@ -174,7 +176,8 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
   }
 
   const compareTarget = sets.find((s) => s.id === compareId);
-  const diffRows = current && compareTarget ? (() => {
+  const diffRows = useMemo(() => {
+    if (!current || !compareTarget) return [];
     const left = new Map(current.entries.map((e) => [e.key, e]));
     const right = new Map(compareTarget.entries.map((e) => [e.key, e]));
     return [...new Set([...left.keys(), ...right.keys()])].sort().map((key) => {
@@ -182,7 +185,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
       const status = !a ? '仅对比集' : !b ? '仅当前集' : a.masked || b.masked ? '已掩码' : a.value === b.value ? '一致' : '不同';
       return { key, a: a?.value ?? '-', b: b?.value ?? '-', status };
     });
-  })() : [];
+  },[current,compareTarget]);
 
   async function openHistory() {
     if (!current) return;

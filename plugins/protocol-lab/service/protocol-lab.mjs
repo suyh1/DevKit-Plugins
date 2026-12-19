@@ -137,6 +137,7 @@ export async function createProtocolLab(directory, plugins) {
     const index = input.cursor ? rows.findIndex(row => row.header.id === input.cursor) : -1;
     return {
       reset: index < 0, limit: rows.length,
+      evictions: history.evictions(input.id), skipped: sessions.get(input.id)?.skipped ?? 0,
       frames: (index < 0 ? rows : rows.slice(0, index)).map(row => row.header),
     };
   }
@@ -175,7 +176,13 @@ export async function createProtocolLab(directory, plugins) {
             : (text ??= buf.subarray(0, 4096).toString('utf8')).includes(value));
           if (!matched) continue;
           const wait = Math.max(0, Math.min(10_000, Number(rule.delayMs) || 0));
-          setTimeout(() => {
+          const timers = active.replies ??= new Set();
+          if (timers.size >= 256) {
+            active.skipped = (active.skipped ?? 0) + 1;
+            break;
+          }
+          const timer = setTimeout(() => {
+            timers.delete(timer);
             const cur = sessions.get(profile.id);
             if (cur !== active || cur.status !== 'connected') return;
             try {
@@ -183,6 +190,7 @@ export async function createProtocolLab(directory, plugins) {
               void Promise.resolve(cur.send(replyBuf, peer, rule.replyMode)).catch(() => {});
             } catch { /* ignore invalid reply rule */ }
           }, wait);
+          timers.add(timer);
           break;
         }
       }
@@ -203,9 +211,16 @@ export async function createProtocolLab(directory, plugins) {
   }
 
   const connecting = new Map();
+  function cancelReplies(id) {
+    const pending = sessions.get(id)?.replies;
+    if (!pending) return;
+    for (const timer of pending) clearTimeout(timer);
+    pending.clear();
+  }
   async function closeProfile(id) {
     const active = sessions.get(id);
     if (!active) return;
+    cancelReplies(id);
     sessions.delete(id);
     try { await active.close(); } catch { /* ignore */ }
     await active.release?.();
@@ -479,7 +494,8 @@ export async function createProtocolLab(directory, plugins) {
             throw fail('请填写端点名称并选择协议类型。');
           }
           const existing = payload.id ? draft.profiles.find((p) => p.id === payload.id) : null;
-          const autoReplies = (Array.isArray(payload.autoReplies) ? payload.autoReplies : []).slice(0, 20).map((r) => ({
+          if (Array.isArray(payload.autoReplies) && payload.autoReplies.length > 20) throw fail('每个端点最多 20 条自动回复规则。');
+          const autoReplies = (Array.isArray(payload.autoReplies) ? payload.autoReplies : []).map((r) => ({
             id: r.id || randomUUID(),
             enabled: r.enabled !== false,
             matchMode: r.matchMode === 'hex' ? 'hex' : 'text',
@@ -512,9 +528,10 @@ export async function createProtocolLab(directory, plugins) {
           if (reconfigured && !access.connect) throw fail('修改已连接端点的连接参数需要断开权限。', 403);
           if (existing) Object.assign(existing, item);
           else draft.profiles.unshift(item);
-          return !!reconfigured;
-        }, async changed => {
+          return { changed: !!reconfigured, previous: state.profiles.find(row => row.id === payload.id)?.autoReplies };
+        }, async ({ changed, previous }) => {
           if (changed) await disconnectProfile(payload.id);
+          else if (JSON.stringify(previous) !== JSON.stringify(state.profiles.find(row => row.id === payload.id)?.autoReplies)) cancelReplies(payload.id);
           return changed;
         });
         return { profiles: state.profiles.map(p => profileStatus(p)), specs: state.specs, reconfigured };
@@ -541,7 +558,8 @@ export async function createProtocolLab(directory, plugins) {
           const name = String(payload.name || '').trim().slice(0, 80);
           if (!name || !Array.isArray(payload.fields) || !payload.fields.length) throw fail('请填写帧模板名称与字段数组。');
           const existing = payload.id ? draft.specs.find((s) => s.id === payload.id) : null;
-          const spec = { id: existing?.id || randomUUID(), name, fields: payload.fields.slice(0, 64) };
+          if (payload.fields.length > 64) throw fail('帧模板最多支持 64 个字段，当前为 ' + payload.fields.length + ' 个。请调整后再保存。');
+          const spec = { id: existing?.id || randomUUID(), name, fields: payload.fields };
           if (existing) Object.assign(existing, spec);
           else draft.specs.unshift(spec);
         });

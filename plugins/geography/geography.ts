@@ -123,8 +123,11 @@ export function extractCoordinates(input: string, options: Options): { points: G
   if (input.length > 300_000) throw new Error('文本提取最多支持 300,000 字符。');
   const text = normal(input);
   const pattern = new RegExp(`(?<![0-9A-Za-z.+-])${angleToken}`, 'gi');
-  const tokens = [...text.matchAll(pattern)];
-  if (tokens.length > 10_000) throw new Error('坐标候选过多，最多处理 10,000 个角度 / 5,000 对。');
+  const tokens:RegExpMatchArray[]=[];
+  for(const token of text.matchAll(pattern)){
+    if(tokens.length===10_000)throw new Error('坐标候选过多，最多处理 10,000 个角度 / 5,000 对。');
+    tokens.push(token);
+  }
   const lines = [0]; for (let i = 0; i < input.length; i++) if (input[i] === '\n') lines.push(i + 1);
   const lineAt = (index: number) => { let lo = 0, hi = lines.length; while (lo < hi) { const mid = (lo + hi) >>> 1; if (lines[mid] <= index) lo = mid + 1; else hi = mid; } return lo; };
   const points: GeoPoint[] = [], issues: GeoIssue[] = [], seen = new Set<string>(); let removed = 0;

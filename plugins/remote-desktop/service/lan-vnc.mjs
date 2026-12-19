@@ -99,7 +99,8 @@ export function createVncSockets(find, store, plugins) {
         const chunk = await entry.reader.next();
         if (chunk.done) { await close(id); return null; }
         const bytes = chunk.value;
-        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        return bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+          ? bytes.buffer : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       } finally { entry.reading = false; }
     }
     if (action === 'vnc-write') {

@@ -26,6 +26,8 @@ export default function GeoWorkbench({ task, onEdit, onRun, onCancel, onNotice }
   const file = useRef<HTMLInputElement>(null);
   const cache = useMemo(() => readGeoCache(task.output), [task.output]);
   const result = cache[mode];
+  const [issuePage,setIssuePage]=useState(0);
+  useEffect(()=>setIssuePage(0),[result]);
   const IssueDetails = (result?.issues.length ?? 0) > 4 ? FloatingDetails : 'details';
   const current = !!result && task.elapsed !== null && result.signature === geoSignature(task.input, o) && !['running', 'error', 'cancelled'].includes(task.status);
   const ready = current && !!result?.points.length;
@@ -114,12 +116,16 @@ export default function GeoWorkbench({ task, onEdit, onRun, onCancel, onNotice }
       {!!result?.issues.length && <IssueDetails className="geo-issues">
         <summary>待核对 {result.issues.length} 项（不进入复制结果）</summary>
         <div className={IssueDetails === 'details' ? 'geo-issue-list disclosure-scroll' : 'geo-issue-list'}>
-          {result.issues.slice(0, 200).map((issue, i) => <div className="geo-issue" key={i}>
+          {result.issues.slice(issuePage*100, issuePage*100+100).map((issue, i) => <div className="geo-issue" key={i}>
             <strong>行 {issue.line} · {issue.reason}</strong>
             <code>{issue.source}</code>
           </div>)}
         </div>
-        {result.issues.length > 200 && <p>仅展示前 200 项，请缩小输入以逐项核对。</p>}
+        {result.issues.length>100&&<div>
+          <button type="button" className="text-button" disabled={!issuePage} onClick={()=>setIssuePage(issuePage-1)}>上一页问题</button>
+          {issuePage+1} / {Math.ceil(result.issues.length/100)}
+          <button type="button" className="text-button" disabled={issuePage*100+100>=result.issues.length} onClick={()=>setIssuePage(issuePage+1)}>下一页问题</button>
+        </div>}
       </IssueDetails>}
     </section>
     <UpgradePanel id="geo-coordinates" current={task.options.mode === 'extract' ? task.input : [task.options.lon, task.options.lat].every(value => value?.trim()) ? `${task.options.lon},${task.options.lat}` : undefined}/>

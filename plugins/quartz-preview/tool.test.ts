@@ -26,3 +26,7 @@ it('matches the declared six- or seven-field form and explains the local weekday
   expect(result.rows[0][3]).toContain('第 2 个周一');
   expect(result.fields[6]).toEqual(['年','2024']);
 });
+it('skips excluded years without losing leap days at the eight-year boundary',()=>{
+ expect(run('0 0 0 29 FEB ? 2032','2024-03-01')).toBe('2032-02-29 00:00:00');
+ expect(run('0 0 0 1 JAN ? 2199')).toBeUndefined();
+});

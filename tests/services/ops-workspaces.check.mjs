@@ -196,20 +196,20 @@ serviceTest('ops-hub covers env-vault masking/reveal, runbooks execution, audit-
         { name: 'port', label: '端口', defaultValue: '80' },
       ],
     });
-    await assert.rejects(() => hub.request('runbooks', 'run', { id: rb.items[0].id, values: {} }), /缺少必填参数/);
-    const rbRun = await hub.request('runbooks', 'run', { id: rb.items[0].id, values: { who: '1', port: '80' } });
+    await assert.rejects(() => hub.request('runbooks', 'run', { id: rb.items[0].id, revision: rb.items[0].revision, values: {} }), /缺少必填参数/);
+    const rbRun = await hub.request('runbooks', 'run', { id: rb.items[0].id, revision: rb.items[0].revision, values: { who: '1', port: '80' } });
     assert.equal(rbRun.exitCode, 0);
     assert.match(rbRun.output, /检查服务 1 端口 80/);
     assert.equal(rbRun.output.includes('\uFFFD'), false);
     const argument = "中国 路径 & #1; $name '";
-    const literalRun = await hub.request('runbooks', 'run', { id: rb.items[0].id, values: { who: argument, port: '80' } }, { access: { run: true } });
+    const literalRun = await hub.request('runbooks', 'run', { id: rb.items[0].id, revision: rb.items[0].revision, values: { who: argument, port: '80' } }, { access: { run: true } });
     assert.equal(literalRun.exitCode, 0);
     assert.equal(literalRun.output, '检查服务 ' + argument + ' 端口 80');
     const waiting = await hub.request('runbooks', 'upsert', {
       name: '停止测试', template: process.platform === 'win32' ? 'Start-Sleep -Seconds 8' : 'sleep 8',
     });
     const runId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-    const running = hub.request('runbooks', 'run', { id: waiting.items[0].id, runId }, { session: 'first' });
+    const running = hub.request('runbooks', 'run', { id: waiting.items[0].id, revision: waiting.items[0].revision, runId }, { session: 'first' });
     await assert.rejects(() => hub.request('runbooks', 'cancel-run', { runId }, { session: 'other' }), /找不到当前会话/);
     await hub.request('runbooks', 'cancel-run', { runId }, { session: 'first' });
     assert.equal((await running).cancelled, true);

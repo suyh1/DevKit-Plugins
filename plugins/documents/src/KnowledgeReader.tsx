@@ -1,5 +1,5 @@
 import FloatingDetails from 'devkit:v1/FloatingDetails';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDocumentLibrary, type KnowledgePage } from './knowledge-api';
 import { useCodeBlockColors } from './knowledge-code-blocks';
 import { articleLayout, resourceTarget } from './knowledge-markdown';
@@ -16,6 +16,8 @@ export function KnowledgeReader({
   jump?: { id: string; line: number };
 }) {
   const { section } = useDocumentLibrary();
+  const [limit, setLimit] = useState(60);
+  useEffect(() => setLimit(60),[page.id]);
   const content = useMemo(() => articleLayout(page.body), [page.body]);
   const ContentsDetails = content.headings.length > 6 ? FloatingDetails : 'details';
   const root = useRef<HTMLDivElement>(null),
@@ -47,7 +49,7 @@ export function KnowledgeReader({
         <ContentsDetails className="kb-toc">
           <summary>本文目录 · {content.headings.length}</summary>
           <nav aria-label="本文目录" className={ContentsDetails === 'details' ? 'disclosure-scroll' : undefined}>
-            {content.headings.map((h) => (
+            {content.headings.slice(0,limit).map((h) => (
               <div key={h.key} style={{ paddingInlineStart: Math.max(0, h.level - 2) * 10 }}>
                 <button
                   className="text-button"
@@ -68,6 +70,7 @@ export function KnowledgeReader({
                 <ResourceLink page={section} id={page.id + '~' + h.key} compact />
               </div>
             ))}
+            {content.headings.length > limit && <button className="text-button" onClick={() => setLimit(n => n+60)}>再显示 60 个标题</button>}
           </nav>
         </ContentsDetails>
       )}

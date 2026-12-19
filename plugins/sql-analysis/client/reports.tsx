@@ -1,3 +1,4 @@
+import { threadKey } from '../pairs';
 import {copyText} from 'devkit:motion-primitives';
 import {useMemo, useRef, useState} from 'devkit:react';
 import {MotionDetails} from 'devkit:Motion';
@@ -7,11 +8,20 @@ export function PlanTree({ text }: { text: string }) {
     [hidden, setHidden] = useState<string[]>([]),
     [nodeId, setNodeId] = useState('');
   const [limit,more]=useState(400);
-  const childParents = new Set(rows.map((r) => r[0].split('.').slice(0, -1).join('.')));
-  const tree = rows.filter((r) => !hidden.some((k) => r[0].startsWith(k + '.')));
+  const childParents = useMemo(()=>new Set(rows.map(r=>r[0].split('.').slice(0,-1).join('.'))),[rows]);
+  const tree = useMemo(()=>{
+    if(!hidden.length)return rows;
+    const collapsed=new Set(hidden);
+    let skip='';
+    return rows.filter(row=>{
+      if(skip&&row[0].startsWith(skip))return false;
+      skip=collapsed.has(row[0])?row[0]+'.':'';
+      return true;
+    });
+  },[rows,hidden]);
   const current = tree.find(row => row[0] === nodeId) ?? tree[0];
   const plan=useRef<HTMLDivElement>(null);
-  const peaks = useMemo(()=>rows.filter(row=>row[3] && row[0] !== '1').sort((a,b)=>+b[3]-+a[3]).slice(0,5),[rows]);
+  const peaks = useMemo(()=>rows.filter(row=>row[3] && row[0].includes('.')).sort((a,b)=>+b[3]-+a[3]).slice(0,5),[rows]);
   function locate(node:string) {
     setHidden(keys=>keys.filter(key=>!node.startsWith(key+'.')));
     more(Math.max(limit,rows.findIndex(row=>row[0]===node)+1));
@@ -32,7 +42,7 @@ export function PlanTree({ text }: { text: string }) {
       {current && <div className="analysis-node-readout" role="status"><strong>{current[1].trim()}</strong> · {current[2]} · {current[3] ? current[3] + ' ms' : '估计成本 ' + current[4]} · 实际 {current[6] || '—'} 行 · 估计 {current[5] || '—'} 行 · 行数倍率 {current[7] || '—'} · 循环 {current[10] || '—'} 次
         <nav aria-label="计划路径" style={{display:'flex',flexWrap:'wrap',gap:6}}>{current[0].split('.').map((_,i,p)=>{
           const path=p.slice(0,i+1).join('.');
-          return <button key={path} className="text-button" onClick={()=>setNodeId(path)}>{path}</button>
+          return <button key={path} className="text-button" onClick={()=>locate(path)}>{path}</button>
         })}</nav>
         {current[8]&&<details><summary>条件与估算依据</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{current[8]}</pre></details>}
       </div>}
@@ -75,14 +85,19 @@ export function PlanTree({ text }: { text: string }) {
 }
 import {mysqlSource} from './mysql-source';
 export function MysqlTree({text,source}:{text:string;source?:string}){
- const input=useMemo(()=>{try{return source?JSON.parse(source):null}catch{return null}},[source]);
+ const readInput=useMemo(()=>{
+   let input:unknown;
+   return ()=>{try{return source?(input??=JSON.parse(source)):null}catch{return null}};
+ },[source]);
  const [active,focusNode]=useState('');
- const raw=useMemo(()=>input&&active?mysqlSource(input,active):'',[input,active]);
+ const raw=useMemo(()=>active?mysqlSource(readInput(),active):'',[readInput,active]);
  const rows=useMemo(()=>parseCsv(text,',',true,Number.MAX_SAFE_INTEGER).slice(1),[text]);
  const [query,search]=useState(''),[limit,more]=useState(100);
- const filtered=rows.filter(r=>[r[0],r[1],r[2],r[4]].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const searchKeys=useMemo(()=>rows.map(r=>[r[0],r[1],r[2],r[4]].join(' ').toLowerCase()),[rows]);
+ const needle=query.toLowerCase();
+ const filtered=useMemo(()=>needle?rows.filter((_,i)=>searchKeys[i].includes(needle)):rows,[rows,searchKeys,needle]);
  return <MotionDetails className="workbench-disclosure" open>
-   <summary>MySQL 8 · 访问计划（{rows.length} 个节点）</summary>
+   <summary>MySQL 8 · 访问计划（{filtered.length} / {rows.length} 个节点）</summary>
    <label>筛选表、索引或路径 <input value={query} onChange={e=>{search(e.target.value);more(100)}} /></label>
    <p>每次估读行数和通过率来自优化器估值。展开节点查看估算依据，按路径核对输入中的原文。</p>
    <div style={{maxHeight:'45dvh',overflow:'auto',overflowWrap:'anywhere'}}>
@@ -91,7 +106,7 @@ export function MysqlTree({text,source}:{text:string;source?:string}){
      <code>{r[0]}</code>
      {r[2]&&<p>索引 {r[4]} · 每次估读 {r[5]} 行 · 通过率 {r[6]==='未知'?'未知':r[6]+'%'}</p>}
      <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{r[8]}</pre>
-     {input&&<button type="button" className="secondary-button" aria-expanded={active===r[0]} onClick={()=>focusNode(active===r[0]?'':r[0])}>{active===r[0]?'收起原文':'查看原文节点'}</button>}
+     {source&&<button type="button" className="secondary-button" aria-expanded={active===r[0]} onClick={()=>focusNode(active===r[0]?'':r[0])}>{active===r[0]?'收起原文':'查看原文节点'}</button>}
      {active===r[0]&&<pre style={{maxHeight:'30dvh',overflow:'auto',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{raw||'输入已变化，请重新解析后再核对。'}</pre>}
    </details>)}
    {!filtered.length&&<p>没有匹配的节点。</p>}
@@ -115,7 +130,7 @@ export function StatementPairs({source,text}:{source:string;text:string}) {
     for(const line of source.split(/\r?\n/)){
       const m=/^(.*?)(?:==>\s*)?(Preparing|Parameters):\s*(.*)$/.exec(line);
       if(!m)continue;
-      const thread=Array.from(m[1].matchAll(/\[([^\]]+)\]/g)).at(-1)?.[1]??'';
+      const thread=threadKey(m[1]);
       if(m[2]==='Preparing'){
         if(pending.has(thread))groups.push('');
         pending.add(thread);
@@ -138,7 +153,7 @@ export function StatementPairs({source,text}:{source:string;text:string}) {
 
 export function DialectReview({source,text}:{source:string;text:string}) {
   const [showSource,toggle]=useState(false);
-  const notices=text.split('\n').filter(line=>line.startsWith('-- [检查] '));
+  const notices=useMemo(()=>text.split('\n\n',1)[0].split('\n').filter(line=>line.startsWith('-- [检查] ')),[text]);
   return <section className="sql-review">
     <button className="secondary-button" type="button" aria-pressed={showSource} onClick={()=>toggle(!showSource)}>{showSource?'查看转换结果':'核对原始 SQL'}</button>
     {notices.length>0&&<details open><summary>需要人工核对 · {notices.length} 项</summary>

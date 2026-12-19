@@ -12,7 +12,8 @@ export async function openTelnet(host, size) {
   socket.setTimeout(0); socket.setNoDelay(true);
   let state = 'data', verb = 0, sub = [], cr = false;
   const local = new Set(), remote = new Set();
-  function resize(next) {
+  function resize(next, initial = false) {
+    if (!initial && size.cols === next.cols && size.rows === next.rows) return;
     size = next;
     if (!local.has(31)) return;
     const bytes = Buffer.alloc(4);
@@ -26,19 +27,21 @@ export async function openTelnet(host, size) {
     if (options.has(option) === enable) return;
     if (enable) options.add(option); else options.delete(option);
     socket.write(Buffer.from([IAC, us ? (enable ? WILL : WONT) : (enable ? DO : DONT), option]));
-    if (us && enable && option === 31) resize(size);
+    if (us && enable && option === 31) resize(size,true);
   }
   const stream = new Transform({ transform(chunk, _encoding, done) {
-    const output = [];
+    if (state === 'data' && !cr && !chunk.includes(IAC) && !chunk.includes(13)) return done(null,chunk);
+    const output = Buffer.allocUnsafe(chunk.length);
+    let used = 0;
     for (const byte of chunk) {
       if (state === 'data') {
         if (byte === IAC) { state = 'iac'; continue; }
-        if (!(cr && byte === 0)) output.push(byte);
+        if (!(cr && byte === 0)) output[used++] = byte;
         cr = byte === 13;
       } else if (state === 'iac') {
         if (byte === SB) { sub = []; state = 'sub'; }
         else if ([DO,DONT,WILL,WONT].includes(byte)) { verb = byte; state = 'option'; }
-        else { if (byte === IAC) output.push(byte); state = 'data'; }
+        else { if (byte === IAC) output[used++] = byte; state = 'data'; }
       } else if (state === 'option') { negotiate(byte); state = 'data'; }
       else if (state === 'sub') { if (byte === IAC) state = 'sub-iac'; else if (sub.length < 3) sub.push(byte); }
       else if (byte === SE) {
@@ -48,7 +51,7 @@ export async function openTelnet(host, size) {
         state = 'data';
       } else { if (sub.length < 3) sub.push(byte); state = 'sub'; }
     }
-    done(null, Buffer.from(output));
+    done(null, output.subarray(0, used));
   } });
   socket.on('error', error => stream.destroy(error));
   socket.pipe(stream);

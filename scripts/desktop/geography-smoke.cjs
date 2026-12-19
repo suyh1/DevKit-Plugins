@@ -171,6 +171,12 @@ module.exports.standalone = async (window, output, waitFor) => {
   window.setMinimumSize(360, 600); window.setSize(1440, 1000);
   await window.webContents.executeJavaScript('document.querySelector(".overview-library-entry").click()');
   await waitFor('!document.querySelector(".home-catalog").inert');
+  await window.webContents.executeJavaScript(`{
+          const field = document.querySelector('.home-catalog .library-search input');
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, '经纬度工具');
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+        }`);
+  await waitFor('!!document.querySelector(".home-catalog .tool-card[data-motion-key=geo-coordinates]")');
   await window.webContents.executeJavaScript('document.querySelector(\'button[aria-label="新建经纬度工具任务"]\').click()');
   await waitFor('!!document.querySelector(".geo-workbench .editor-footer button")');
   await window.webContents.executeJavaScript('[...document.querySelectorAll(".geo-workbench .editor-footer button")].find(b=>b.textContent.includes("示例")).click()');

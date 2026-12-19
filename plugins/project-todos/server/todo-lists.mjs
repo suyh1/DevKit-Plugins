@@ -19,7 +19,7 @@ function bodyOf(value) {
   return value.replace(/\r\n?/g, '\n');
 }
 function write(filename, documents, authorize) {
-  const data = JSON.stringify({ version: 1, documents }, null, 2);
+  const data = JSON.stringify({ version: 1, documents });
   if (Buffer.byteLength(data) > todoStorageLimit) fail(413, '待办清单的 16 MB 存储空间已满。');
   return atomicFile(filename, data, 0o600, { beforeReplace: authorize });
 }
@@ -102,6 +102,15 @@ export async function createTodoLists(directory) {
   let documents = await load(path.dirname(filename), filename);
   let queue = Promise.resolve();
   const view = portal => documents.filter(item => !portal || item.published);
+  const generation = randomUUID();
+  function result(portal, input) {
+    const shown = view(portal);
+    if (!input?.known) return { documents: shown };
+    // Reopening or restoring an old file can reuse revision numbers.
+    const known = input.generation === generation ? input.known : {};
+    return { generation, documents: shown.map(doc => known[doc.id] === doc.revision
+      ? { id: doc.id, revision: doc.revision } : doc) };
+  }
   async function mutate(action, input, { portal, authorize }) {
     authorize?.();
     const shown = view(portal);
@@ -126,16 +135,16 @@ export async function createTodoLists(directory) {
     const next = action === 'create' ? [...documents, document] : documents.flatMap(item => item !== current ? [item] : document ? [document] : []);
     await write(filename, next, authorize);
     documents = next;
-    return { documents: view(portal), selectedId: document?.id };
+    return { ...result(portal, input), selectedId: document?.id };
   }
   return {
     async request(action, input, { portal = false, edit = false, authorize } = {}) {
       if (!actions.has(action)) fail(404, '待办清单操作不存在。');
-      if (action === 'get') return { documents: view(portal) };
+      if (action === 'get') return result(portal, input);
       if (portal && !edit) fail(403, '待办清单为只读模式。');
-      const result = queue.then(() => mutate(action, input, { portal, authorize }));
-      queue = result.catch(() => {});
-      return result;
+      const operation = queue.then(() => mutate(action, input, { portal, authorize }));
+      queue = operation.catch(() => {});
+      return operation;
     },
     close: () => queue,
   };

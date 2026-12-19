@@ -16,7 +16,9 @@ export default function Preview({text,options,onCopy}) {
   const [json,show]=useState(false);
   const [query,filter]=useState(''),[page,move]=useState(0);
   const [limit,more]=useState(40);
-  const visible=useMemo(()=>records.map((_,i)=>i).filter(i=>!query||JSON.stringify(records[i]).toLowerCase().includes(query.toLowerCase())),[query,records]);
+  const indexed=useMemo(()=>records.map((row,i)=>({i,key:JSON.stringify(row).toLowerCase()})),[records]);
+  const needle=query.toLowerCase();
+  const visible=useMemo(()=>indexed.filter(x=>!needle||x.key.includes(needle)).map(x=>x.i),[needle,indexed]);
   const start=Math.min(page,Math.max(0,Math.floor((visible.length-1)/25)*25));
   const pageRows=visible.slice(start,start+25);
   const cursor=Math.min(index,records.length-1);

@@ -35,16 +35,18 @@ export async function createOpsHub(directory) {
     const files = [sharingAuditFile + '.previous', sharingAuditFile, opsAuditFile + '.previous', opsAuditFile];
     const chunks = await Promise.all(files.map((f) => readFile(f, 'utf8').catch(() => '')));
     const entries = [];
+    const q = String(query || '').trim().toLowerCase();
     for (const chunk of chunks) {
       for (const line of chunk.split('\n')) {
         if (!line.trim()) continue;
-        try { entries.push(JSON.parse(line)); } catch { /* ignore incomplete audit lines */ }
+        try {
+          const row = JSON.parse(line);
+          if (!q || [row.visitor,row.action,row.detail,row.outcome].join(' ').toLowerCase().includes(q)) entries.push(row);
+        } catch { /* ignore incomplete audit lines */ }
       }
     }
     entries.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-    const q = String(query || '').trim().toLowerCase();
-    const filtered = q ? entries.filter((e) => `${e.visitor || ''} ${e.action || ''} ${e.detail || ''} ${e.outcome || ''}`.toLowerCase().includes(q)) : entries;
-    return filtered.slice(0, 250);
+    return entries.slice(0, 250);
   }
 
   async function perform(action, payload, context) {
@@ -55,6 +57,11 @@ export async function createOpsHub(directory) {
       if (!permission) throw fail('未知的发布审计操作。', 404);
       if (access[permission] !== true || (action === 'manage-member' && !desktop))
         throw fail(permission === 'review-release' ? '未授予发布单复核权限。' : '未授予此项操作权限。', 403);
+    }
+    if (action === 'get' && payload.view === 'audit') {
+      const rows = await readCombinedAudit(payload.query);
+      access.authorize?.();
+      return { audit: rows };
     }
     const [legacy, reviews, accounts] = await Promise.all([
       load(legacyFile, { items: [] }), load(releaseFile, { format: 1, items: [] }), load(memberFile, { format: 1, members: [] }),

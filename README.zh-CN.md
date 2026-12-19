@@ -198,21 +198,21 @@
 #### 界面与布局
 
 - **强调色卡片** · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)<br>
-  在工具卡片的一侧显示主题强调色。
+  工具卡片起始侧以主题强调色标出，列表和卡片均保留独立键盘焦点。
 - **收藏快捷入口** · [ui-favorites-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-favorites-widget-1.0.0.devkit-plugin)<br>
-  授权后在总览显示最多六个可用的收藏工具。
+  授权后显示最多六个可用收藏。停用工具只会暂时隐藏入口，移除组件可撤销授权。
 - **最近使用** · [ui-recent-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-recent-widget-1.0.0.devkit-plugin)<br>
-  授权后在总览显示最近使用的四个可用工具。
+  授权后显示最近打开或从工作区恢复的四个可用工具，不显示输入内容。
 - **右侧工作台** · [ui-right-frame-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-right-frame-1.0.0.devkit-plugin)<br>
-  将导航移到右侧，窄屏保留抽屉。
+  桌面导航移至右侧，可用键盘跳到主内容。窄屏仍使用抽屉。
 - **宽松导航** · [ui-roomy-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-roomy-navigation-1.0.0.devkit-plugin)<br>
-  增大导航行间距，方便触控操作。
+  桌面导航与工具分类使用较高的触控行，窄屏仍用抽屉。
 - **左侧导航** · [ui-side-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-side-navigation-1.0.0.devkit-plugin)<br>
-  以紧凑间距显示可折叠的工具导航。
+  收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。
 - **纵向总览** · [ui-stack-overview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-stack-overview-1.0.0.devkit-plugin)<br>
-  将常用工具和共享栏目依次排列在搜索下方。
+  将多栏总览改为纵向，常用工具在前，共享栏目在后。单栏窗口不变。
 - **标签计数** · [ui-tab-counter-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-tab-counter-1.0.0.devkit-plugin)<br>
-  在状态栏菜单中查看已打开的标签数量。
+  在状态栏查看已打开的工具任务与共享栏目标签总数，可跳转至标签栏。
 
 <a name="category-experience.interaction"></a>
 
@@ -238,11 +238,11 @@
 - **串口驱动（macOS Apple Silicon）** · [serial-driver-darwin-arm64-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/serial-driver-darwin-arm64-1.4.0.devkit-plugin)<br>
   为终端和协议调试提供本机串口支持，按运行主机的平台安装。
 - **远程托管运行时（Windows x64）** · [ssh-node-win32-x64-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/ssh-node-win32-x64-1.4.0.devkit-plugin)<br>
-  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。支持 Windows x64、Linux x64 和 Linux ARM64。macOS 目标机需自备 Node.js。目标机已有兼容版本时可省略。
+  首次托管优先复用目标机已部署的便携版本或现有 Node.js 24+，仅缺少时部署匹配的 Windows x64、Linux x64 或 Linux ARM64 运行时。macOS 目标机需自备 Node.js 24+。
 - **远程托管运行时（Linux x64）** · [ssh-node-linux-x64-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/ssh-node-linux-x64-1.4.0.devkit-plugin)<br>
-  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。支持 Windows x64、Linux x64 和 Linux ARM64。macOS 目标机需自备 Node.js。目标机已有兼容版本时可省略。
+  首次托管优先复用目标机已部署的便携版本或现有 Node.js 24+，仅缺少时部署匹配的 Windows x64、Linux x64 或 Linux ARM64 运行时。macOS 目标机需自备 Node.js 24+。
 - **远程托管运行时（Linux ARM64）** · [ssh-node-linux-arm64-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261217-f067d3ad98c5/ssh-node-linux-arm64-1.4.0.devkit-plugin)<br>
-  当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。支持 Windows x64、Linux x64 和 Linux ARM64。macOS 目标机需自备 Node.js。目标机已有兼容版本时可省略。
+  首次托管优先复用目标机已部署的便携版本或现有 Node.js 24+，仅缺少时部署匹配的 Windows x64、Linux x64 或 Linux ARM64 运行时。macOS 目标机需自备 Node.js 24+。
 <!-- end downloads -->
 
 ## 构建官方插件

@@ -33,7 +33,8 @@ test('Readable status, terminal and focus tokens distinguish disabled from secon
   for (const spec of themes) for (const mode of ['dark','light']) {
     const colors = palette(spec, mode);
     for (const [fg,bg,ratio] of [['terminal-text','terminal-bg',7],['disabled','surface',3],['warning','surface',4.5],
-      ['error','surface',4.5],['focus','surface',3],['subtle','surface',4.5]]) {
+      ['error','surface',4.5],['focus','surface',3],['subtle','surface',4.5],['subtle','soft',4.5],
+      ['accent','tint',4.5],['syntax-type','surface',4.5],['syntax-key','surface',4.5]]) {
       assert.ok(contrast(colors[fg],colors[bg])>=ratio, spec.id + ' ' + mode + ' ' + fg);
     }
     assert.notEqual(colors.disabled, colors.muted);

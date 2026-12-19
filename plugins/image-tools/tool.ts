@@ -2,7 +2,7 @@ import { cleanJpeg } from './jpeg-privacy';
 import pixelmatch from 'pixelmatch';
 import JSZip from 'jszip';
 import { register, type Opt } from '../../sdk/tool';
-import {faviconSizes} from './sizes';
+import {faviconSizes,icoSizes,manifestSizes,touchSize} from './sizes';
 export {faviconSizes};
 export type ImageReport = { selected?: number; summary: string; files: { name: string; blob: Blob }[]; text?: string };
 function processingCanvas(w: number, h: number) {
@@ -21,6 +21,37 @@ async function load(file: File) {
     img.close();
   }
 }
+type Raster = Pick<OffscreenCanvasRenderingContext2D,'getImageData'>;
+type Heatmap = Pick<OffscreenCanvasRenderingContext2D,'putImageData'|'createImageData'>;
+export function compareBands(left: Raster, right: Raster, dest: Heatmap, w:number, h:number,
+  threshold:number, includeAA:boolean, band=Math.max(4,Math.floor(512_000/w))) {
+  let count=0;
+  // Pixelmatch inspects a 3x3 neighbourhood and its neighbours for antialiasing.
+  const halo=includeAA ? 0 : 2;
+  function compare(top:number,bottom:number,whole=false):number | null {
+    const start=Math.max(0,top-halo), end=Math.min(h,bottom+halo), rows=end-start;
+    const a=left.getImageData(0,start,w,rows), b=right.getImageData(0,start,w,rows);
+    // Transparent colour deltas use a hash of the global pixel index. Never shift it.
+    if (!whole && start) {
+      for(let i=3;i<a.data.length;i+=4) if(a.data[i]!==255 || b.data[i]!==255)return null;
+    }
+    const diff=dest.createImageData(w,rows);
+    const ignoreMask=rows===bottom-top ? undefined : new Uint8Array(w*rows);
+    if(ignoreMask){
+      ignoreMask.fill(1,0,(top-start)*w);
+      ignoreMask.fill(1,(bottom-start)*w);
+    }
+    const n=pixelmatch(a.data,b.data,diff.data,w,rows,{threshold,includeAA,ignoreMask});
+    dest.putImageData(diff,0,start,0,top-start,w,bottom-top);
+    return n;
+  }
+  for(let y=0;y<h;y+=band) {
+    const n=compare(y,Math.min(y+band,h));
+    if(n===null)return compare(0,h,true)!;
+    count+=n;
+  }
+  return count;
+}
 export async function imageReport(id: string, file: File, o: Opt, right?: File): Promise<ImageReport> {
   if(id==='jpeg-privacy')return cleanJpeg(file,Number(o.quality??90));
   const source = await load(file),
@@ -31,16 +62,9 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
     const other = await load(right);
     if (w !== other.width || h !== other.height)
       throw Error('图片尺寸不同：' + w + '×' + h + ' 与 ' + other.width + '×' + other.height);
-    const a = source.getContext('2d')!.getImageData(0, 0, w, h),
-      b = other.getContext('2d')!.getImageData(0, 0, w, h),
-      result = processingCanvas(w, h),
-      ctx = result.getContext('2d')!,
-      diff = ctx.createImageData(w, h);
-    const count = pixelmatch(a.data, b.data, diff.data, w, h, {
-      threshold: Number(o.tolerance ?? 0.1),
-      includeAA: o.aa === 'on',
-    });
-    ctx.putImageData(diff, 0, 0);
+    const result = processingCanvas(w,h);
+    const count = compareBands(source.getContext('2d')!,other.getContext('2d')!,result.getContext('2d')!,
+      w,h,Number(o.tolerance ?? 0.1),o.aa==='on');
     return {
       summary: count.toLocaleString() + ' 个不同像素 · ' + ((count / (w * h)) * 100).toFixed(4) + '%',
       files: [{ name: 'diff.png', blob: await encode(result) }],
@@ -59,12 +83,14 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
       ctx.fillRect(0, 0, w, h);
     }
     const levels = [...new Set([Math.max(1, chosen - 20), chosen, Math.min(100, chosen + 10)])];
-    const files = await Promise.all(levels.map(async q => {
+    // Keep high-resolution encoders from allocating three scratch buffers at once.
+    const files = [];
+    for(const q of levels){
       const blob = await encode(source, type, q / 100);
       if (blob.type !== type) throw Error('当前平台不支持导出 ' + ext.toUpperCase() + '，请选择其他格式。');
-      return { name: 'quality-' + q + '.' + ext, blob };
-    }));
-    return { summary: w + ' × ' + h + ' · 原图 ' + file.size.toLocaleString() + ' 字节', files, selected: levels.indexOf(chosen) };
+      files.push({ name: 'quality-' + q + '.' + ext, blob });
+    }
+    return { summary: w + ' × ' + h + ' · 原图 ' + file.size.toLocaleString() + ' 字节'+(ext==='jpeg'?' · 透明区域已填充白色':' · WebP 保留透明度'), files, selected: levels.indexOf(chosen) };
   }
   const zip = new JSZip(),
     images = new Map<number, Uint8Array<ArrayBuffer>>();
@@ -78,7 +104,7 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
     images.set(size, data);
     zip.file('icon-' + size + '.png', data);
   }
-  const sizes = [16, 32, 48],
+  const sizes = icoSizes,
     head = new Uint8Array(6 + 16 * sizes.length),
     view = new DataView(head.buffer);
   view.setUint16(2, 1, true);
@@ -109,17 +135,17 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
     JSON.stringify(
       {
         name: o.name || '应用',
-        icons: [192, 512].map((n) => ({ src: 'icon-' + n + '.png', sizes: n + 'x' + n, type: 'image/png' })),
+        icons: manifestSizes.map((n) => ({ src: 'icon-' + n + '.png', sizes: n + 'x' + n, type: 'image/png' })),
       },
       null,
       2,
     ),
   );
   const text =
-    '<link rel="icon" href="favicon.ico">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="manifest" href="site.webmanifest">';
+    '<link rel="icon" href="favicon.ico">\n<link rel="apple-touch-icon" href="icon-'+touchSize+'.png">\n<link rel="manifest" href="site.webmanifest">';
   zip.file('links.html', text);
   return {
-    summary: faviconSizes.length + ' 种 PNG 尺寸 · 3 尺寸 ICO · Web Manifest',
+    summary: faviconSizes.length + ' 种 PNG 尺寸 · '+sizes.length+' 尺寸 ICO · Web Manifest',
     files: [{ name: 'site-icons.zip', blob: await zip.generateAsync({ type: 'blob' }) }],
     text,
   };

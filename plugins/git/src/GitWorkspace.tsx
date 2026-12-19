@@ -119,21 +119,19 @@ function Changes({
   const rememberReview = useCallback((path: string, staged: boolean, token: string) => {
     reviewed.current.set((staged ? 'index:' : 'work:') + path, token);
   }, []);
-  const groups = useMemo(
-    () =>
-      [false, true].map((staged) => {
-        const all = state.files.filter((file) =>
-          staged ? file.index !== '.' && !file.conflict : file.work !== '.' || file.conflict,
-        );
-        return {
-          staged,
-          all,
-          visible: all.filter((file) => file.path.toLowerCase().includes(query.toLowerCase())),
-        };
-      }),
-    [state.files, query],
-  );
-  const items = groups.flatMap((group) => group.visible.map((file) => ({ file, staged: group.staged })));
+  const index = useMemo(() => {
+    const paths = new Map(state.files.map(file => [file, file.path.toLowerCase()]));
+    return [false, true].map(staged => ({
+      staged, paths,
+      all: state.files.filter(file => staged ? file.index !== '.' && !file.conflict : file.work !== '.' || file.conflict),
+    }));
+  }, [state.files]);
+  const term = query.toLowerCase();
+  const groups = useMemo(() => index.map(({ staged, paths, all }) => ({
+    staged, all, visible: term ? all.filter(file => paths.get(file)!.includes(term)) : all,
+  })), [index, term]);
+  const items = useMemo(() => groups.flatMap(group =>
+    group.visible.map(file => ({ file, staged: group.staged }))), [groups]);
   const current =
     items.find((i) => i.staged === selection.staged && i.file.path === selection.path) ??
     items.find((i) => i.file.path === selection.path);

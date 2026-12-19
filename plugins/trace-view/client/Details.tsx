@@ -1,4 +1,4 @@
-import { useRef, useState } from 'devkit:react';
+import { useRef, useState, useMemo } from 'devkit:react';
 export function Details({ result }) {
   const [i, index] = useState(0),
     [scale, zoom] = useState(1),
@@ -26,10 +26,14 @@ export function Details({ result }) {
     panel.current.scrollLeft = position.left;
   }
   const t = result.timelines[i] || result.timelines[0];
+  const services=useMemo(()=>[...new Set(t.spans.map(s=>s.service))],[t]);
+  const {visible,counts} = useMemo(()=>{
   const visible = t.spans.filter((s) => !service || s.service === service);
   const counts = new Map();
   for (const s of visible) counts.set(s.service,(counts.get(s.service)??0)+1);
   if (order==='service') visible.sort((a,b)=>a.service.localeCompare(b.service)||a.offset-b.offset);
+  return {visible,counts};
+  },[t,service,order]);
   const slice = visible.slice(page * 50, page * 50 + 50);
   // The bars pan together while service names, span text and actions stay readable.
   const anchored = { position: 'sticky', left: 0, width: 100 / scale + '%', overflowWrap: 'anywhere' };
@@ -65,7 +69,7 @@ export function Details({ result }) {
           }}
         >
           <option value="">全部服务</option>
-          {[...new Set(t.spans.map((s) => s.service))].map((k) => (
+          {services.map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>

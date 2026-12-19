@@ -1,3 +1,4 @@
+import { threadKey } from './pairs';
 import { csv, register } from '../../sdk/tool';
 import { ddlImpact } from './ddl';
 import { sqlDialect } from './dialect';
@@ -22,7 +23,7 @@ export function mybatis(input: string) {
     const m = /^(.*?)(?:==>\s*)?(Preparing|Parameters):\s*(.*)$/.exec(line);
     if (!m) continue;
     const [, prefix, kind, body] = m;
-    const thread = Array.from(prefix.matchAll(/\[([^\]]+)\]/g)).at(-1)?.[1] ?? '';
+    const thread = threadKey(prefix);
     if (kind === 'Preparing') {
       if (pending.has(thread)) result.push('-- 缺少 Parameters\n' + pending.get(thread));
       pending.set(thread, body);
@@ -52,12 +53,13 @@ export function mybatis(input: string) {
   return result.join('\n\n');
 }
 export function pgPlan(input: string) {
-  const root = JSON.parse(input),
-    plan = (Array.isArray(root) ? root[0] : root)?.Plan;
-  if (!plan?.['Node Type']) throw Error('请输入 EXPLAIN (FORMAT JSON) 的完整计划');
+  const root = JSON.parse(input);
+  const plans = (Array.isArray(root) ? root : [root]).map(x=>x?.Plan);
+  if (!plans.length || plans.some(plan=>!plan?.['Node Type'])) throw Error('请输入 EXPLAIN (FORMAT JSON) 的完整计划');
   type Plan = Record<string, unknown> & { Plans?: Plan[] };
   const rows: unknown[][] = [];
   function visit(n: Plan, path: string, depth: number) {
+    if(depth>64 || rows.length>=5000)throw Error('执行计划超过 64 层或 5000 个节点，请缩小范围。');
     const actual = n['Actual Rows']==null?NaN:Number(n['Actual Rows']),
       estimate = Number(n['Plan Rows']),
       loops = n['Actual Loops']==null?NaN:Number(n['Actual Loops']);
@@ -76,8 +78,12 @@ export function pgPlan(input: string) {
     ]);
     n.Plans?.forEach((p, i) => visit(p, path + '.' + (i + 1), depth + 1));
   }
-  visit(plan, '1', 0);
-  const peak = Number(rows[0]?.[3]) || 0;
+  const roots = new Map<string,number>();
+  plans.forEach((plan,index)=>{
+    const first=rows.length, path=String(index+1);
+    visit(plan,path,0);
+    roots.set(path,Number(rows[first][3])||0);
+  });
   return csv([
     [
       '节点',
@@ -92,7 +98,10 @@ export function pgPlan(input: string) {
       '耗时占根节点',
       '实际循环数',
     ],
-    ...rows.map((r) => [...r.slice(0,9), peak > 0 && r[3] !== '' ? ((100 * Number(r[3])) / peak).toFixed(1) + '%' : '',r[9]]),
+    ...rows.map((r) => {
+      const peak=roots.get(String(r[0]).split('.')[0])!;
+      return [...r.slice(0,9),peak>0 && r[3]!=='' ? (100*Number(r[3])/peak).toFixed(1)+'%' : '',r[9]];
+    }),
   ]);
 }
 

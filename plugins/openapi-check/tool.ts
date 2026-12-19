@@ -52,12 +52,20 @@ export function inspect(source: string, team = true) {
   const v31 = root.openapi.startsWith('3.1.');
   const diagnostics: Issue[] = [];
   const ids = new Set<string>();
-  let checks = 0;
+  let checks = 0, omitted=0, diagnosticSize=0;
   function emit(ruleId: string, pointer: string, reason: string, fixHint: string, severity = '规范错误') {
-    if (diagnostics.length >= 2000) throw Error('诊断超过 2000 条，请分段核对。');
+    const size=pointer.length+reason.length+fixHint.length+ruleId.length;
+    if(omitted || diagnostics.length>=2000 || diagnosticSize+size>600000){omitted++;return;}
+    diagnosticSize+=size;
     diagnostics.push({ ruleId, severity, pointer, line: positions.get(pointer) ?? 1, reason, fixHint });
   }
-  function deref(v: unknown): unknown {
+  const refs=new Map<string,unknown>();
+  function deref(v:unknown):unknown{
+    if(typeof v!=='string'||!v.startsWith('#'))return;
+    if(!refs.has(v))refs.set(v,readPointer(v));
+    return refs.get(v);
+  }
+  function readPointer(v: unknown): unknown {
     if (typeof v !== 'string' || !v.startsWith('#')) return;
     let s: string;
     try {
@@ -183,11 +191,11 @@ export function inspect(source: string, team = true) {
     .join(' · ');
   return {
     summary: root.openapi + ' · ' + counts,
-    message,
+    message: omitted ? message+' 已保留前 '+diagnostics.length+' 条，另有 '+omitted+' 条未展示或导出，请分段核对。' : message,
     columns: ['严重度', '规则', '行号', '路径', '原因', '修改建议'],
     lineColumn: 2,
     rows: diagnostics.map((d) => [d.severity, d.ruleId, d.line, d.pointer, d.reason, d.fixHint]),
-    export: JSON.stringify({ openapi: root.openapi, ruleVersion: '1.0', team, diagnostics }, null, 2),
+    export: JSON.stringify({ openapi: root.openapi, ruleVersion: '1.0', team, ...(omitted?{omitted}:{}), diagnostics }, null, 2),
   };
 }
 register(['openapi-check'], ({ input, options }) => JSON.stringify(inspect(input, options.rules !== 'spec')));

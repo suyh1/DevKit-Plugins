@@ -678,81 +678,81 @@ Apply the Sunset palette in light and dark modes.
 
 #### Accented cards · v1.0.0
 
-Mark tool cards with the active accent color.
+Highlight the leading edge of tool cards while keeping keyboard focus visible in both views.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Accented cards on this device.
-- **Result** Mark tool cards with the active accent color.
+- **Result** Highlight the leading edge of tool cards while keeping keyboard focus visible in both views.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-accent-card` · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)
 
 #### Favorite shortcuts · v1.0.0
 
-Show up to six available favorites with your permission.
+Show up to six available favorites with permission. Disabled tools stay saved. Remove the widget to revoke access.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Favorite shortcuts on this device.
-- **Result** Show up to six available favorites with your permission.
+- **Result** Show up to six available favorites with permission. Disabled tools stay saved. Remove the widget to revoke access.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-favorites-widget` · [ui-favorites-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-favorites-widget-1.0.0.devkit-plugin)
 
 #### Recent tools · v1.0.0
 
-Show up to four available recent tools with your permission.
+Show four recently opened or restored tools with permission, without exposing input text.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Recent tools on this device.
-- **Result** Show up to four available recent tools with your permission.
+- **Result** Show four recently opened or restored tools with permission, without exposing input text.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-recent-widget` · [ui-recent-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-recent-widget-1.0.0.devkit-plugin)
 
 #### Right-hand workspace · v1.0.0
 
-Move navigation to the right with a drawer on narrow screens.
+Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Right-hand workspace on this device.
-- **Result** Move navigation to the right with a drawer on narrow screens.
+- **Result** Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-right-frame` · [ui-right-frame-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-right-frame-1.0.0.devkit-plugin)
 
 #### Spacious navigation · v1.0.0
 
-Increase navigation spacing for touch.
+Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Spacious navigation on this device.
-- **Result** Increase navigation spacing for touch.
+- **Result** Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-roomy-navigation` · [ui-roomy-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-roomy-navigation-1.0.0.devkit-plugin)
 
 #### Side navigation · v1.0.0
 
-Use compact, collapsible navigation.
+Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Side navigation on this device.
-- **Result** Use compact, collapsible navigation.
+- **Result** Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-side-navigation` · [ui-side-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-side-navigation-1.0.0.devkit-plugin)
 
 #### Stacked overview · v1.0.0
 
-Stack tools and shared sections below search.
+Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Stacked overview on this device.
-- **Result** Stack tools and shared sections below search.
+- **Result** Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-stack-overview` · [ui-stack-overview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-stack-overview-1.0.0.devkit-plugin)
 
 #### Tab count · v1.0.0
 
-Show the open tab count in the status menu.
+Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Tab count on this device.
-- **Result** Show the open tab count in the status menu.
+- **Result** Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-tab-counter` · [ui-tab-counter-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-tab-counter-1.0.0.devkit-plugin)
 

@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": "左侧导航",
   "nameEn": "Side navigation",
-  "description": "以紧凑间距显示可折叠的工具导航。",
-  "descriptionEn": "Use compact, collapsible navigation.",
+  "description": "收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。",
+  "descriptionEn": "Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/side-navigation",
-  "outcome": "以紧凑间距显示可折叠的工具导航。",
+  "outcome": "收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。",
   "contributes": {
     "ui": [
       {
@@ -36,6 +36,6 @@
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「左侧导航」。",
   "inputEn": "Install and select Side navigation on this device.",
-  "output": "以紧凑间距显示可折叠的工具导航。",
-  "outputEn": "Use compact, collapsible navigation."
+  "output": "收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。",
+  "outputEn": "Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer."
 }

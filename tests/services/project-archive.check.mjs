@@ -1,5 +1,6 @@
 import { fromHost } from './host.mjs';
-const {fixtureOptions,testPackage}=await fromHost("scripts/test-plugins.mjs");
+const { buildPlugins } = await fromHost('scripts/dev-plugins.mjs');
+const { prepareDevPlugins } = await fromHost('scripts/dev-plugin-fixture.mjs');
 import { fixtureSharing, fixture as serviceFixture, serviceTest, guestFixtures } from './service-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,15 +23,23 @@ const { createProjectArchive } = await serviceFixture('project-archive');
 const { configureOfficialPlugins }=await fromHost("server/official-plugins.mjs");
 
 const integration = process.env.DEVKIT_TEST_PLUGINS === '1' ? serviceTest : test.skip;
-let plugins;
+let sessionDir;
 test.before(async () => {
   if (process.env.DEVKIT_TEST_PLUGINS !== '1') return;
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'devkit-archive-plugins-'));
-  plugins = configureOfficialPlugins(directory,await fixtureOptions(directory));
-  await plugins.importFile(await testPackage('project-archive'));
+  // The service adapter is built from this checkout and loads the archive
+  // engine from a signed package. Build both from the same revision.
+  sessionDir = await mkdtemp(path.join(os.tmpdir(), 'devkit-archive-plugins-'));
+  const buildDir = path.join(sessionDir, 'build');
+  const ids = ['project-archive'];
+  await buildPlugins(path.resolve(import.meta.dirname, '../..'), buildDir, ids);
+  const { catalogFile, publicKey, packagesDir, plugins } = await prepareDevPlugins({ buildDir, sessionDir, ids });
+  const store = configureOfficialPlugins(path.join(sessionDir, 'installation'), {
+    catalogFile, publicKey, devPackages: packagesDir,
+  });
+  await store.importFile(path.join(packagesDir, plugins.find(item => item.id === 'project-archive').filename));
 });
 test.after(async () => {
-  if (plugins) await rm(plugins.directory, { recursive: true, force: true });
+  if (sessionDir) await rm(sessionDir, { recursive: true, force: true, maxRetries: 3 });
 });
 
 serviceTest('an unavailable archive provider cannot create a root or read products', async () => {
@@ -352,6 +361,7 @@ integration('访客权限、路径边界、重复提交和主机路径', async (
   const jobIds = [j.id];
   const progress = await manager.request('get', { jobIds }, ctx);
   assert.deepEqual(Object.keys(progress), ['jobs']);
+  assert.deepEqual(await manager.request('get', { jobIds: [] }, ctx), { jobs: [] });
   assert.deepEqual(progress.jobs.map(job => job.id), jobIds);
   assert.deepEqual(await manager.request('get', { jobIds }, { ...ctx, owner: 'visitor:B' }), { jobs: [] });
   await assert.rejects(

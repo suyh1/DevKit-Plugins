@@ -1,5 +1,5 @@
 import { TextInput } from 'devkit:v1/TextControl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from 'devkit:v1/forms';
 import { workspaceRestriction } from 'devkit:v1/related';
 import { useDocumentLibrary } from './knowledge-api';
@@ -55,7 +55,11 @@ export function KnowledgeResourcePicker({
         if (mounted.current) setRows((old) => [...old, ...batch]);
       })
         .catch((e) => {
-          if (mounted.current) setErrors((old) => [...old, resourceNames[kind] + ' · ' + e.message]);
+          loaded.current.delete(kind);
+          if (mounted.current) {
+            setRows(old => old.filter(row => row.page !== kind));
+            setErrors((old) => [...old, resourceNames[kind] + ' · ' + e.message]);
+          }
         })
         .finally(() => {
           if (mounted.current) setPending((n) => n - 1);
@@ -63,12 +67,13 @@ export function KnowledgeResourcePicker({
     }
   }, [filters]);
   const term = query.trim().toLowerCase();
-  const visible = rows.filter(
+  const visible = useMemo(() => rows.filter(
     (row) =>
       filters.includes(row.page) &&
       !(row.page === section && row.id === documentId) &&
       [row.label, row.detail, row.host].join(' ').toLowerCase().includes(term),
-  );
+  ),[rows,filters,section,documentId,term]);
+  const selectedKeys = useMemo(() => new Set(selected.map(key)),[selected]);
   function toggle(row: ResourceChoice) {
     setSelected((old) =>
       old.some((item) => key(item) === key(row))
@@ -122,7 +127,7 @@ export function KnowledgeResourcePicker({
           <label key={key(row)}>
             <input
               className="form-check" type="checkbox"
-              checked={selected.some((s) => key(s) === key(row))}
+              checked={selectedKeys.has(key(row))}
               onChange={() => toggle(row)}
             />
             <span>
@@ -135,6 +140,7 @@ export function KnowledgeResourcePicker({
         ))}
         {pending > 0 && <p role="status">正在读取资源…</p>}
         {!pending && !visible.length && <p>没有匹配的资源。</p>}
+        {!!errors.length && !pending && <button className="text-button" onClick={() => {setErrors([]);setFilters(old=>[...old]);}}>重试未加载的栏目</button>}
         {errors.map((e) => (
           <p key={e} role="alert">
             {e}

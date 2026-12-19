@@ -73,13 +73,29 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
     return () => window.removeEventListener('devkit-plugin-before-remove', protect);
   }, [dirty, settings, busy]);
 
+  const previous = useRef<{ generation?: string; portal: boolean; documents: TodoDocument[] } | null>(null);
+  const changes = useCallback(async (action: string, value?: unknown) => {
+    const prior = previous.current?.portal === portal ? previous.current : null;
+    const cached = new Map(prior?.documents.map(item => [item.id, item]));
+    const known = Object.fromEntries([...cached].map(([id, item]) => [id, item.revision]));
+    const result = await todoRequest(portal, action, { ...(value as object), known, generation: prior?.generation });
+    const documents = result.documents.map(item => {
+      if ('body' in item) return item;
+      const old = cached.get(item.id);
+      if (!old || item.revision !== old.revision) throw new Error('清单版本已变化，请刷新。');
+      return old;
+    });
+    return { ...result, portal, documents };
+  }, [portal]);
   const refresh = useCallback(() => {
     setError('');
     const request = ++sequence.current;
-    void todoRequest(portal, 'get').then(result => {
-      if (request === sequence.current) setDocuments(result.documents);
+    void changes('get').then(result => {
+      if (request !== sequence.current) return;
+      previous.current = result;
+      setDocuments(result.documents);
     }, failure => { if (request === sequence.current) setError(failure.message); });
-  }, [portal]);
+  }, [changes]);
   useEffect(() => { if (active) refresh(); }, [active, refresh]);
   useEffect(() => {
     if (!active) return;
@@ -127,7 +143,8 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
     ++sequence.current;
     setBusy(true); setMessage(''); setError(''); setFormError('');
     try {
-      const result = await todoRequest(portal, action, value);
+      const result = await changes(action, value);
+      previous.current = result;
       ++sequence.current;
       setDocuments(result.documents);
       const updated = result.documents.find(item => item.id === result.selectedId);
@@ -179,6 +196,9 @@ export default function TodoLists({ active, portal = false, canEdit = !portal, o
     setBusy(true);
     try {
       const { text } = await readText(file, { maxBytes: todoStorageLimit, maxCharacters: todoStorageLimit });
+      if (text.includes('\0')) throw new Error('请导入纯文本清单。');
+      const size = new TextEncoder().encode(JSON.stringify(text.replace(/\r\n?/g, '\n'))).byteLength;
+      if (size > todoStorageLimit) throw new Error('导入内容超过 16 MB 的存储上限。');
       if (!await discard('导入其他清单？')) return;
       setError('');
       setFormError('');

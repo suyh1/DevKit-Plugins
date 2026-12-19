@@ -9,7 +9,7 @@ function frontendLanguage(name: string) {
 }
 
 export const tools={'code-format':{
-  formatSettings:true, Result:Changes,
+  formatSettings:true, Result:Changes, inputLimit:200_000,
   fileOptions(fileName:string) {
     const language=frontendLanguage(fileName.match(/\.([a-z]+)$/i)?.[1]??'');
     if(language) return {language};
@@ -17,7 +17,7 @@ export const tools={'code-format':{
   receive({source,language,options}:{source:string;language:string;options:Opt}) {
     if (language === 'html' || source === 'html' && options.mode === 'decode') return { language: 'html' };
     if (language === 'css') return { language: options.language === 'scss' ? 'scss' : 'css' };
-    return { language: language === 'typescript' ? 'typescript' : 'babel' };
+    return { language: frontendLanguage(language) ?? frontendLanguage(options.language) ?? 'babel' };
   },
   presentation(options:Opt) {
     const language = options.language === 'babel' ? 'javascript' : options.language === 'typescript' ? 'typescript' : ['css', 'scss'].includes(options.language) ? 'css' : options.language === 'html' ? 'html' : 'text';

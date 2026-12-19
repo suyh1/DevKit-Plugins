@@ -48,6 +48,8 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   const [readAttempt, setReadAttempt] = useState(0);
   const [readError, setReadError] = useState('');
   const [output, setOutput] = useState('');
+  const [limit,setLimit] = useState(100);
+  const [command,setCommand] = useState('');
   const [logText, setLogText] = useState('');
   const logRevision=useRef(0);
   const logOpener=useRef<HTMLButtonElement|null>(null),logBack=useRef<HTMLButtonElement|null>(null);
@@ -83,6 +85,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   useInputSeed(active && canEdit, seed, text => { setTab('compose'); setIncomingCompose(text); });
 
   useEffect(() => {
+    if (!active || tab !== 'compose') return;
     setReadError(''); setBackupPath(''); setDiskText(''); setOutput(''); setComposePath('');
     if (!selectedId) return;
     let current = true;
@@ -90,7 +93,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
       .then(res => { if (current) { setComposePath(res.path); setDiskText(res.content); setBackupPath(res.backupPath); } })
       .catch(e => { if (current) setReadError((e as Error).message); });
     return () => { current = false; };
-  }, [selectedId, readAttempt]);
+  }, [selectedId, readAttempt, active, tab]);
 
   async function saveCompose(restore = false) {
     if (!selectedId || !composePath) return;
@@ -116,12 +119,13 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
     if (action && !await confirm({ title: `${action}？`, detail: `目标项目为「${currentProject?.name}」。${dirty ? '本次操作使用磁盘上已保存的编排文件。' : ''}`, confirm: action, cancel: '取消' })) return;
     setBusy(true); setError(''); setNotice('');
     try {
+      setCommand(op === 'pull' ? '正在拉取镜像，请等待容器引擎返回结果。' : '正在执行编排操作，请等待容器引擎返回结果。');
       const res = await opsRequest<{ output: string }>('containers', 'compose-action', { id: selectedId, op });
       setOutput(res.output);
       setNotice(`Compose ${op} 执行完成。`);
       await load();
     } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    finally { setCommand(''); setBusy(false); }
   }
 
   async function runContainer(containerId: string, name: string, op: string) {
@@ -196,6 +200,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
           <span className="ops-badge" data-tone={runtime.available ? 'ok' : 'warn'}>{containers.length} 个容器 · {projects.length} 个编排</span>
         </div>
       )}
+      {command && <p role="status">{command}</p>}
       {error && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
       {notice && <div className="ops-banner-note" role="status">{notice}</div>}
 
@@ -277,7 +282,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
               <table className="ops-table">
                 <thead><tr><th>容器名</th><th>镜像</th><th>状态</th><th>端口</th><th>操作</th></tr></thead>
                 <tbody>
-                  {containers.map((c) => (
+                  {containers.slice(0,limit).map((c) => (
                     <tr key={c.id}>
                       <td><strong>{c.name}</strong><div><small style={{ color: 'var(--muted)' }}>{c.id.slice(0, 12)}</small></div></td>
                       <td data-label="镜像"><code>{c.image}</code></td>
@@ -295,6 +300,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
                   ))}
                 </tbody>
               </table>
+                {containers.length > limit && <button className="secondary-button" onClick={() => setLimit(n => n + 100)}>再显示 100 个容器（共 {containers.length} 个）</button>}
             </div>
           ) : <div className="ops-empty">当前没有可显示的容器实例。</div>}
           {logTarget && (

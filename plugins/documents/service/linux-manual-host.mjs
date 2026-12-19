@@ -18,13 +18,14 @@ export function splitLegacyManual(data) {
 }
 
 export function createManualReader(plugins) {
-  let cached;
+  let cached, pending;
   return async function readManual() {
     try {
       const plugin = plugins?.current(id);
       if (!plugin) return;
       if (cached?.revision === plugin.sha256) return cached;
-      return await plugins.withPlugin(id, async () => {
+      if (pending?.revision === plugin.sha256) return await pending.promise;
+      const promise = plugins.withPlugin(id, async () => {
         const revision = plugins.current(id).sha256;
         const manual = JSON.parse(await readFile(plugins.file(id, 'manual.json'), 'utf8'));
         const ids = new Set();
@@ -35,8 +36,12 @@ export function createManualReader(plugins) {
           ids.add(id);
           return { id, folder, title, body, project: '', tags: ['Linux'], actor: 'DevKit', revision: 1, updated: manual.updated };
         });
+        if (plugins.current(id)?.sha256 !== revision) return;
         return cached = { pages, revision };
       });
+      pending = {revision:plugin.sha256,promise};
+      try { return await promise; }
+      finally { if (pending?.promise === promise) pending = undefined; }
     } catch {
       return { pages: [], error: '暂时无法读取 Linux 命令手册，请刷新或重新安装插件。自建文档仍可使用。' };
     }

@@ -29,3 +29,14 @@ it('coalesces pending input without dropping releases or reusing mutable noVNC m
   await Promise.resolve();
   expect(output).toHaveLength(3);
 });
+
+it('keeps the oldest in-flight write visible until it settles', async () => {
+  const gate = Promise.withResolvers<void>();
+  const queue = new VncWrites(() => gate.promise, error => {throw error;});
+  queue.send(Uint8Array.of(1));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  expect(queue.queueDelayMs).toBeGreaterThan(0);
+  gate.resolve();
+  await gate.promise;
+  expect(queue.queueDelayMs).toBe(0);
+});

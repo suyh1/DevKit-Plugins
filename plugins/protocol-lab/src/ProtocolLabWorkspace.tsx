@@ -30,7 +30,8 @@ type FrameEntry = {
 };
 
 type FrameHeader = Pick<FrameEntry, 'id' | 'at' | 'dir' | 'peer' | 'bytes' | 'truncated'>;
-type FramePage = { frames: FrameHeader[]; reset?: boolean; limit?: number };
+type Retention = { evictions?: {rows:number;bytes:number}; skipped?: number };
+type FramePage = Retention & { frames: FrameHeader[]; reset?: boolean; limit?: number };
 
 const frameTime = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 function FrameRow({ header: f, endpoint, viewMode }: { header: FrameHeader; endpoint: string; viewMode: 'text' | 'hex' }) {
@@ -102,13 +103,14 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   // disappeared and a person must explicitly choose the next recipient.
   const [selectedId, setSelectedId] = useState<string | null>(restored ? restored.selectedId : '');
   const [outboxes, setOutboxes] = useState<Record<string, Outbox>>(canConnect && restored?.outboxes || {});
-  const [capture, setCapture] = useState<{ id: string; frames: FrameHeader[] }>();
+  const [capture, setCapture] = useState<Retention & { id: string; frames: FrameHeader[] }>();
+  const [offline, setOffline] = useState('');
   const captureRef = useRef(capture);
   function receive(id: string, data: FramePage) {
     const previous = captureRef.current?.id === id ? captureRef.current.frames : [];
-    if (!data.frames.length && (!previous.length || (data.reset === false && previous.length <= (data.limit ?? Infinity)))) return;
+    if (!data.frames.length && (data.skipped || 0) === (captureRef.current?.skipped || 0) && (!previous.length || (data.reset === false && previous.length <= (data.limit ?? Infinity)))) return;
     const frames = data.reset === false ? data.frames.concat(previous).slice(0, data.limit) : data.frames;
-    captureRef.current = { id, frames };
+    captureRef.current = { id, frames, evictions: data.evictions, skipped: data.skipped };
     setCapture(captureRef.current);
   }
   const [viewMode, setViewMode] = useState<'text' | 'hex'>('text');
@@ -151,7 +153,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     return () => { readEpoch.current++; };
   }, [active, load]);
 
-  const visible = serial ? profiles : profiles.filter(p => p.protocol !== 'serial');
+  const visible = useMemo(() => serial ? profiles : profiles.filter(p => p.protocol !== 'serial'), [serial,profiles]);
   const current = visible.find(p => p.id === selectedId);
   useEffect(() => {
     if (!loading && selectedId && !current) setSelectedId(null);
@@ -173,7 +175,10 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   const revision = current?.updatedAt;
   const frames = capture?.id === currentId ? capture?.frames ?? [] : [];
   const [listQuery, setListQuery] = useState('');
-  const filtered = visible.filter(p => (`${p.name} ${p.url} ${p.host} ${p.serialPath}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
+  const filtered = useMemo(() => {
+    const term = listQuery.trim().toLowerCase();
+    return term ? visible.filter(p => [p.name, p.url, p.host, p.serialPath].join(' ').toLowerCase().includes(term)) : visible;
+  }, [visible,listQuery]);
   useInputSeed(active && !editing && !mqtt && (canEdit || canConnect), seed, text => {
     try {
       const connection = mqttSeed(text);
@@ -195,8 +200,11 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     if (busy || loading) return;
     let live = true;
     let timer: number;
-    let interval = 1500;
+    let interval = 1500, reading = false, lastRead = 0;
+    setOffline('');
     const poll = async () => {
+      if (reading || !live) return;
+      reading = true;
       try {
         if (document.hidden) return;
         const epoch = pollEpoch.current;
@@ -205,6 +213,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
           { id: currentId, summary: true, cursor, revision });
         if (!live || epoch !== pollEpoch.current) return;
         receive(currentId, res);
+        lastRead = Date.now(); setOffline('');
         const profile = res.profile;
         interval = profile?.status === 'connected' || profile?.status === 'connecting' ? 1500 : 10_000;
         if (profile) setProfiles(old => {
@@ -215,11 +224,15 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
           return old.map(p => p.id === currentId ? { ...p, ...profile } : p);
         });
         else setProfiles(old => old.filter(p => p.id !== currentId));
-      } catch { interval = 5000; }
-      finally { if (live) timer = window.setTimeout(poll, interval); }
+      } catch {
+        if (live) setOffline('同步失败，稍后重试。' + (lastRead ? '上次更新 ' + new Date(lastRead).toLocaleTimeString() : ''));
+        interval = 5000;
+      } finally { reading = false; if (live) timer = window.setTimeout(poll, interval); }
     };
+    function wake() { if (!document.hidden) { window.clearTimeout(timer); void poll(); } }
+    document.addEventListener('visibilitychange', wake);
     void poll();
-    return () => { live = false; window.clearTimeout(timer); };
+    return () => { live = false; document.removeEventListener('visibilitychange', wake); window.clearTimeout(timer); };
   }, [active, currentId, revision, busy, loading]);
 
   async function clearFrames(id: string) {
@@ -329,6 +342,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
     setBusy(true); setError('');
     try {
       const fields = JSON.parse(editingSpec.json);
+      if (Array.isArray(fields) && fields.length > 64) throw Error('帧模板最多支持 64 个字段，当前为 ' + fields.length + ' 个。');
       const res = await opsRequest<{ specs: FrameSpec[] }>('protocol-lab', 'save-spec', { id: editingSpec.id, name: editingSpec.name, fields });
       setSpecs(res.specs);
       setEditingSpec(null);
@@ -438,6 +452,9 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
                 )}
               </div>
 
+              {offline && <small role="status">{offline}</small>}
+              {capture?.id === current.id && capture.evictions && <small>保留 {frames.length} 帧 · 数量上限移出 {capture.evictions.rows} 帧，容量上限移出 {capture.evictions.bytes} 帧</small>}
+              {capture?.id === current.id && !!capture.skipped && <small role="status">待发队列已满，跳过 {capture.skipped} 次自动回复。</small>}
               {frames.length ? (
                 <div className="ops-list" style={{ maxHeight: 420 }}>
                   {frames.map(f => <FrameRow key={f.id} header={f} endpoint={current.id} viewMode={viewMode} />)}

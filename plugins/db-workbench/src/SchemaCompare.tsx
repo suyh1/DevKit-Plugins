@@ -48,12 +48,15 @@ function Capture({label,connections,value,apply,canExport}:{label:string;connect
       <button className="run-button" disabled={busy||!selected.length||selected.length>64} onClick={()=>void run(async token=>{
         apply(undefined);
         const captured:TableInfo[]=[];
+    let bytes=0;
         for(const i of selected){
           const table=tables[i];
           note('正在读取 '+(captured.length+1)+' / '+selected.length);
           const data=await opsRequest<Pick<TableInfo,'columns'|'indexes'>>('db-workbench','table-details',{id,table:table.table||table.name,schema:table.schema});
           if(token!==seq.current)return;
           captured.push({name:table.table||table.name,schema:table.schema||'',columns:data.columns,indexes:data.indexes});
+      bytes += new Blob([JSON.stringify(captured.at(-1))]).size;
+      if(bytes>4_000_000) throw Error('结构超过 4 MB，已停止读取后续表。请减少表数。');
         }
         const doc=snapshot({version:1,state:'complete',captured:new Date().toISOString(),tables:captured,database:current.engine==='sqlite'?'':current.database,engine:current.engine});
         if(new Blob([JSON.stringify(doc)]).size>4_000_000)throw Error('结构超过 4 MB，请减少表数。');
@@ -90,7 +93,7 @@ export function SchemaCompare({connections,close,canExport}:{connections:Connect
    return Array.from(counts);
  },[result,filter]);
  function selectObject(table:string,type:string){chooseTable(table);chooseKind(type);more(50);note('')}
- const rows=result?.rows?.filter(x=>(!target||target===x.table)&&(!kind||x.item.split(' ')[0]===kind)&&(x.table+' '+x.item+' '+x.field).includes(filter));
+ const rows=useMemo(()=>result?.rows?.filter(x=>(!target||target===x.table)&&(!kind||x.item.split(' ')[0]===kind)&&(x.table+' '+x.item+' '+x.field).includes(filter)),[result,target,kind,filter]);
  const exportable=isOpsDesktop()||canExport;
  const reset=()=>{note('');confirmMap(false);chooseTable('');chooseKind('');search('');more(50)};
  return <Modal title="结构快照对比" closeLabel="关闭对比" wide close={close}>

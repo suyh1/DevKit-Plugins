@@ -2,7 +2,10 @@ import { useMemo, useState } from 'devkit:react';
 import { parseCsv } from 'devkit:practical';
 
 export function PointChanges({ text }: { text:string }) {
-  const [fields,...points] = useMemo(()=>text.startsWith('{') ? [[]] : parseCsv(text, ',', true, Number.MAX_SAFE_INTEGER),[text]);
+  const {fields,points} = useMemo(()=>{
+    const rows=text.startsWith('{')?[[]]:parseCsv(text,',',true,Number.MAX_SAFE_INTEGER);
+    return {fields:rows[0],points:rows.slice(1)};
+  },[text]);
   const [cursor, setCursor] = useState(0);
   const index = Math.min(cursor, points.length - 1);
   const current = points[index];

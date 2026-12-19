@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": "右侧工作台",
   "nameEn": "Right-hand workspace",
-  "description": "将导航移到右侧，窄屏保留抽屉。",
-  "descriptionEn": "Move navigation to the right with a drawer on narrow screens.",
+  "description": "桌面导航移至右侧，可用键盘跳到主内容。窄屏仍使用抽屉。",
+  "descriptionEn": "Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/right-frame",
-  "outcome": "将导航移到右侧，窄屏保留抽屉。",
+  "outcome": "桌面导航移至右侧，可用键盘跳到主内容。窄屏仍使用抽屉。",
   "contributes": {
     "ui": [
       {
@@ -36,6 +36,6 @@
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「右侧工作台」。",
   "inputEn": "Install and select Right-hand workspace on this device.",
-  "output": "将导航移到右侧，窄屏保留抽屉。",
-  "outputEn": "Move navigation to the right with a drawer on narrow screens."
+  "output": "桌面导航移至右侧，可用键盘跳到主内容。窄屏仍使用抽屉。",
+  "outputEn": "Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer."
 }

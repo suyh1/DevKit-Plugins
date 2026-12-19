@@ -3,7 +3,8 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import { readdir, readFile, stat, statfs } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { readdir, stat, statfs } from 'node:fs/promises';
 
 const execFileAsync = promisify(execFile);
 
@@ -25,13 +26,23 @@ async function hashDirectoryManifest(dirPath) {
     const entries = await readdir(clean, { withFileTypes: true });
     let count = 0;
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      if (!entry.isFile() || count >= 50) continue;
+      if (count >= 50) break;
+      if (!entry.isFile()) continue;
       const full = path.join(clean, entry.name);
       const info = await stat(full).catch(() => null);
       if (!info || info.size > 16 * 1024 * 1024) continue;
-      const bytes = await readFile(full);
-      result[entry.name] = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
-      count++;
+      const hash = createHash('sha256');
+      let size = 0;
+      try {
+        for await (const chunk of createReadStream(full)) {
+          size += chunk.length;
+          if (size > info.size) break;
+          hash.update(chunk);
+        }
+        if (size !== info.size) continue;
+        result[entry.name] = hash.digest('hex').slice(0,12);
+        count++;
+      } catch { /* Skip a vanished file, not the remainder of the manifest. */ }
     }
   } catch { /* directory inaccessible */ }
   return result;

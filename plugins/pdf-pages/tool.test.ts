@@ -18,3 +18,8 @@ it('reopens three interleaved static pages in order and rejects duplicates, form
   src.getForm().createCheckBox('active');
   await expect(arrange(new File([await src.save()], 'form.pdf'), undefined, '')).rejects.toThrow(/表单/);
 });
+it('rejects syntax and duplicate pages before either PDF is read',async()=>{
+ const invalid=new File(['bad'],'bad.pdf');
+ await expect(arrange(invalid,invalid,'B:3,B:3')).rejects.toThrow('重复');
+ await expect(arrange(invalid,invalid,'A:abc')).rejects.toThrow('格式');
+});

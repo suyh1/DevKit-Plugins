@@ -101,3 +101,73 @@ test('visual clients expose zoom, image comparison and alternate views', async (
   assert.match(render(geo['coord-convert'].Report,{text:'序号,来源,纬度,目标,纬度,偏移\n1,116,39,117,40,42'}),/偏移 · 42 米/);
   assert.match(render(geo['geojson-map'].Preview,{source:'{"type":"Point","coordinates":[116,39]}'}),/地图展示方式/);
 });
+test('bounded previews keep large source and option lists out of the initial markup',async()=>{
+  const format=(await client('code-format'))['code-format'];
+  const code=render(format.Result,{source:'header\n'+'a'.repeat(190000)+'\nlast',text:'header\nnew\nlast'});
+  assert.match(code,/展开整行/);
+  assert.ok(code.length<6000);
+  assert.deepEqual(format.receive({source:'sample',language:'tsx',options:{}}),{language:'typescript'});
+  const proto=(await client('protobuf'))['proto-diff'];
+  const messages='消息,字段号,旧,新,变化\n'+Array.from({length:250},(_,i)=>'m.'+i+',1,int32,string,变化').join('\n');
+  const preview=render(proto.Report,{text:messages});
+  assert.equal(preview.match(/<option /g)?.length,100);
+  assert.match(preview,/下一批消息/);
+  const source=JSON.stringify({type:'MultiPoint',coordinates:Array.from({length:1000},(_,i)=>[i%120,i%80])});
+  const map=render((await client('geography'))['geojson-map'].Preview,{source});
+  assert.equal(map.match(/<circle /g)?.length,250);
+  assert.equal(map.match(/<option /g)?.length,250);
+  assert.match(map,/1000 个要素/);
+  const sentinel='hidden-source-marker';
+  const svg=render((await client('svg-optimizer'))['svg-optimize'].Report,{source:sentinel,text:'<svg/>'});
+  assert.doesNotMatch(svg,/hidden-source-marker/);
+  const mermaid=(await client('mermaid'))['mermaid-diagram'];
+  assert.doesNotMatch(render(mermaid.Report,{source:sentinel}),/hidden-source-marker/);
+  const aborted=new AbortController();aborted.abort();
+  await assert.rejects(mermaid.runClient({input:'flowchart TD',signal:aborted.signal}),/abort/i);
+});
+
+test('XML and XSD imports commit separately and preserve last-choice precedence',async t=>{
+  const {Window}=await import('happy-dom');
+  const window=new Window({url:'https://localhost/'});
+  const env={window,document:window.document,HTMLElement:window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true};
+  const old=Object.getOwnPropertyDescriptors(globalThis);
+  Object.assign(globalThis,env);
+  t.after(()=>{
+    window.close();
+    for(const key of Object.keys(env)) {
+      if(old[key])Object.defineProperty(globalThis,key,old[key]);else delete globalThis[key];
+    }
+  });
+  const {createRoot}=await import('react-dom/client');
+  const files=new Map();
+  const bundle=await buildClient('xsd-check');
+  const mod=await import('data:text/javascript;base64,'+Buffer.from(bundle).toString('base64'));
+  const tool=mod.register({...bindings,
+    'devkit:Motion':{MotionButton:'button'},
+    'devkit:files':{readText:file=>new Promise(resolve=>files.set(file.name,resolve))},
+  }).tools['xsd-check'];
+  const node=window.document.createElement('main');window.document.body.append(node);
+  const root=createRoot(node);
+  function Scenario(){
+    const [task,edit]=react.useState({id:'x',input:'old',options:{target:'old schema'},status:'idle'});
+    return h(tool.Workbench,{task,onEdit:v=>edit(prev=>({...prev,...v})),onNotice:assert.fail});
+  }
+  const act=react.act;
+  try{
+    await act(async()=>root.render(h(Scenario)));
+    const inputs=node.querySelectorAll('input[type=file]');
+    const pick=async(side,name)=>act(async()=>{
+      Object.defineProperty(inputs[side],'files',{configurable:true,value:[{name}]});
+      inputs[side].dispatchEvent(new window.Event('change',{bubbles:true}));
+    });
+    await pick(0,'old.xml');
+    await pick(0,'new.xml');
+    await pick(1,'new.xsd');
+    await act(async()=>files.get('new.xsd')({text:'new schema'}));
+    assert.equal(node.querySelector('.run-button').disabled,true);
+    await act(async()=>files.get('new.xml')({text:'new content'}));
+    await act(async()=>files.get('old.xml')({text:'ignored'}));
+    assert.equal(node.querySelector('.run-button').disabled,false);
+    assert.deepEqual(Array.from(node.querySelectorAll('textarea'),x=>x.value),['new content','new schema']);
+  }finally{await act(async()=>root.unmount())}
+});

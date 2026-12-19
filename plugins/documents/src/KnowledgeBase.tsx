@@ -191,6 +191,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     setError((e as Error).message);
     if (portal) setPages(undefined);
   }, [portal]);
+  const [searchOwner] = useState(() => Array.from(crypto.getRandomValues(new Uint8Array(18)), byte => byte.toString(16).padStart(2,'0')).join(''));
   const term = query.trim().toLowerCase();
   const libraryKey = useMemo(() => ({}), [pages]);
   const [search, setSearch] = useState<{ libraryKey: object; term: string; hits: Map<string, Hit> }>();
@@ -198,7 +199,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
     if (!active || !pages || !term || initial) return;
     let live = true;
     const timer = window.setTimeout(() => {
-      void request<{ hits: [string, Hit][] }>('library', { search: term }).then(result => {
+      void request<{ hits: [string, Hit][] }>('library', { search: term, searchOwner }).then(result => {
         if (live) setSearch({ libraryKey, term, hits: new Map(result.hits) });
       }).catch(e => { if (live) readFailure(e); });
     }, 140);
@@ -405,7 +406,8 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
           </span>
         )}
         <strong title={row.title}>{row.title}</strong>
-        {hit && <small>{hit.snippet}</small>}
+        {manual?.ids.includes(row.id) && <small>Linux 手册 · 只读</small>}
+        {hit && <small>第 {hit.line + 1} 行 · {hit.snippet}</small>}
       </button>
     );
   }
@@ -682,6 +684,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
                 </button>
               </div>
             )}
+            {selected && !visible.slice(0,cardLimit).includes(selected) && <small>另保留正在阅读的文档「{selected.title}」。</small>}
             <div className="kb-cards" data-section={section} ref={grid} aria-label="文档目录">
               {developer && !term
                 ? [...byFolder].map(([path, rows]) => (
@@ -727,6 +730,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
                     </button>
                   )}
                   <ResourceLink page={section} id={page.id} compact />
+                  {reference && <small>只读手册，不参与自建文档引用检查。复制前请核对命令参数。</small>}
                   {!reference && <button className="text-button" onClick={() => setVersions(page)}>
                     版本历史
                   </button>}

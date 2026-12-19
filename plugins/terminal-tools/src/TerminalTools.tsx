@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { SessionToolGroup } from 'devkit:v1/SessionDock';
 import { saveText } from 'devkit:v1/files';
 import { TextInput } from 'devkit:v1/TextControl';
-import { findLines, stepLine } from './search';
+import { cachedSearch, cellRange, stepLine } from './search';
 import './search.css';
 
 interface TerminalView {
@@ -15,11 +15,14 @@ export default function TerminalTools({ view, notify }: { view: TerminalView; no
   const [open, setOpen] = useState(true);
   const [count, setCount] = useState('');
   const cursor = useRef(-1);
+  const [saving,setSaving] = useState(false);
+  const search = useRef(cachedSearch());
   const lastFocus = useRef<HTMLElement | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLDivElement>(null);
   function find(step: -1 | 1) {
-    const hits = findLines(view.lines(), query);
+    const lines = view.lines();
+    const hits = search.current(lines, query);
     const index = stepLine(hits, cursor.current, step);
     const target = hits[index];
     setCount(target ? `${index + 1} / ${hits.length} 行` : '0 行');
@@ -29,11 +32,13 @@ export default function TerminalTools({ view, notify }: { view: TerminalView; no
       return;
     }
     cursor.current = target.row;
-    view.reveal(target.row, target.column, target.length);
+    const cells = cellRange(lines[target.row],target);
+    view.reveal(target.row, cells.column, cells.length);
     notify('已定位到第 ' + (target.row + 1) + ' 行');
   }
   function close() {
     cursor.current = -1;
+    search.current = cachedSearch();
     setOpen(false);
     setQuery('');
     setCount('');
@@ -70,8 +75,11 @@ export default function TerminalTools({ view, notify }: { view: TerminalView; no
         requestAnimationFrame(() => form.current?.querySelector('input')?.focus());
       }}>查找终端输出</button>}
     </div>
-    <button type="button" className="text-button" title="另存当前终端缓冲区为 terminal.txt，文件可能包含敏感信息" onClick={() => {
-      void saveText(view.lines().join('\n'), 'terminal.txt').then(notify, error => notify(error.message));
+    <button type="button" disabled={saving} className="text-button" title="另存当前终端缓冲区为 terminal.txt，文件可能包含敏感信息" onClick={() => {
+      setSaving(true);
+      const lines = view.lines();
+      notify('正在保存当前缓冲区的 ' + lines.length + ' 行，文件可能包含敏感信息。');
+      void saveText(lines.join('\n'), 'terminal.txt').then(notify, error => notify(error.message)).finally(() => setSaving(false));
     }}>另存终端输出为 TXT</button>
   </SessionToolGroup>;
 }

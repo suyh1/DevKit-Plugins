@@ -181,3 +181,16 @@ it('checks GeoJSON geometry and the WGS84 inverse', async () => {
   expect(await inverseDistance('0,0', {target:'1,0'})).toContain('111319.491,111.319491,90.000000');
   await expect(geographyTransform('116°0′0″E,39°0′0″N', geoDefaults)).rejects.toThrow('请输入');
 });
+it('rejects deeply nested collections and keeps complete issue diagnostics',async()=>{
+ let node:any={type:'Point',coordinates:[0,0]};
+ for(let i=0;i<66;i++) node={type:'GeometryCollection',geometries:[node]};
+ await expect(geojson(JSON.stringify(node))).rejects.toThrow('64');
+ const invalid=await geojson(JSON.stringify({type:'Polygon',coordinates:[[[181,0],[1,0],[1,1]]]}));
+ expect(invalid).toContain('环未闭合');
+ expect(invalid).toContain('越界');
+});
+it('preserves original coordinate line numbers and checks WKT bounds', async()=>{
+ const {coordConvert}=await import('./coordinates');
+ expect(()=>coordConvert('1,1\n\n181,0',{})).toThrow('第 3 行');
+ expect(()=>coordConvert('POINT (0 91)',{})).toThrow('超出范围');
+});

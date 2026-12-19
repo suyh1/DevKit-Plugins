@@ -44,3 +44,39 @@ it('ddl-impact assesses locking/truncation risk and generates rollback SQL draft
   expect(rollback).toContain('ALTER TABLE orders DROP COLUMN tag');
   expect(rollback).toContain('VARCHAR(120)');
 });
+it('isolates same-named tables and keeps field definitions intact', () => {
+  const target = "CREATE TABLE a.t(c VARCHAR(100),n DECIMAL(10,2),x TEXT DEFAULT 'a,b'); CREATE TABLE b.t(c VARCHAR(5));";
+  const options={target,dialect:'mysql',outputMode:'rollback'};
+  const input='ALTER TABLE a.t MODIFY COLUMN c VARCHAR(20);';
+  expect(ddlImpact(input,options)).toContain('MODIFY COLUMN c VARCHAR(100);');
+  expect(ddlImpact(input,{...options,outputMode:'report'})).toContain('数据截断');
+  expect(ddlImpact('ALTER TABLE a.t DROP COLUMN n',options)).toContain('ADD COLUMN n DECIMAL(10,2);');
+  expect(ddlImpact('ALTER TABLE t DROP COLUMN c',options)).toContain('同名旧表');
+  expect(ddlImpact('DROP SCHEMA stale;',{})).toContain('高危');
+  expect(ddlImpact('ALTER TABLE t RENAME COLUMN x TO y',options)).toContain('人工核对');
+});
+it('keeps concurrent log statements isolated even when level trails thread', () => {
+  const input='[t1][DEBUG] ==> Preparing: SELECT * FROM a WHERE id=?\n[t2][DEBUG] ==> Preparing: SELECT * FROM b WHERE id=?\n[t1][DEBUG] ==> Parameters: 11(Integer)\n[t2][DEBUG] ==> Parameters: 22(Integer)';
+  expect(mybatis(input)).toBe('SELECT * FROM a WHERE id=11\n\nSELECT * FROM b WHERE id=22');
+});
+it('preserves same-dialect SQL and excludes generated notes from input',()=>{
+ const sql="CREATE TABLE a(id SERIAL); SELECT 'x';";
+ expect(sqlDialect(sql,{source:'mysql',targetDialect:'mysql'})).toContain(sql);
+ const sample = "SELECT '\u00010\u0003', 'AUTO_INCREMENT', '\u00011\u00031\u0002';";
+ expect(sqlDialect(sample,{targetDialect:'oracle'})).toContain(sample);
+});
+it('keeps multiple plans with individual baselines and rejects pathological nesting',()=>{
+ const root={'Node Type':'parent','Actual Total Time':2,'Actual Loops':1};
+ const other={'Node Type':'top','Actual Total Time':4,'Actual Loops':1,Plans:[root]};
+ expect(pgPlan(JSON.stringify([{Plan:root},{Plan:other}]))).toMatch(/2\.1,.*50\.0%/);
+ let node:any=root;
+ for(let i=0;i<66;i++)node={...root,Plans:[node]};
+ expect(()=>pgPlan(JSON.stringify([{Plan:node}]))).toThrow('64');
+});
+it('keeps table options, partitions and quoted delimiters out of a column rollback',()=>{
+ const target="CREATE TABLE t(a INT,b VARCHAR(30) DEFAULT 'ab),d') ENGINE=InnoDB PARTITION BY HASH(a);";
+ const report=ddlImpact('ALTER TABLE t DROP COLUMN b',{target,outputMode:'rollback'});
+ expect(report.split('\n').at(-1)).toBe("ALTER TABLE t ADD COLUMN b VARCHAR(30) DEFAULT 'ab),d';");
+ const malformed='CREATE TABLE t(a INT, b VARCHAR(30)';
+ expect(ddlImpact('ALTER TABLE t DROP COLUMN b',{target:malformed,outputMode:'rollback'})).toContain('人工补全');
+});

@@ -69,13 +69,18 @@ export function sqlDialect(input: string, o: Opt): string {
   const source = (o.source || 'mysql') as Dialect;
   const target = (o.targetDialect || 'dm8') as Dialect;
   if (!input.trim()) throw Error('请输入待转换的 SQL 语句');
+  if(source===target)return '-- 方言转换：'+source.toUpperCase()+' → '+target.toUpperCase()+
+    '\n-- [检查] 源方言与目标方言相同，保留原始 SQL\n\n'+input;
   let sql = input;
   const notes: string[] = [];
 
   // Normalize identifier quotes without touching string literals or array subscripts
   const protectedSql: string[] = [];
-  let marker = '\u0001';
-  while (sql.includes(marker)) marker += '\u0001';
+  // Choose a control sequence absent from this input in one pass.
+  const used = new Set(Array.from(input.matchAll(/\u0001(\d+)\u0003/g),m=>m[1]));
+  let code=0;
+  while(used.has(String(code)))code++;
+  const marker='\u0001'+code+'\u0003';
   const remember = (value: string) => marker + protectedSql.push(value) + '\u0002';
   // Mask values and comments before running substitutions over SQL keywords.
   sql = sql.replace(/\$([A-Za-z_][A-Za-z0-9_]*|)\$[\s\S]*?\$\1\$|'(?:''|\\.|[^'\\])*(?:'|$)|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, remember);
@@ -238,7 +243,6 @@ export function sqlDialect(input: string, o: Opt): string {
   if (target === 'oracle') notes.push('注意：Oracle 中空字符串 \'\' 等价于 NULL，且标识符未加引号时默认大写');
   if (target === 'dm8') notes.push('注意：达梦 DM8 默认页大小与大小写敏感参数（CASE_SENSITIVE）会影响未加引号的对象名');
   if (target === 'kingbase') notes.push('注意：人大金仓 KingbaseES 区分 PG 兼容模式与 Oracle 兼容模式，请确认实例初始化模式');
-  if (source === target) notes.push('源方言与目标方言相同，仅执行规范化检查');
 
   const header = `-- 方言转换：${source.toUpperCase()} → ${target.toUpperCase()}\n` +
     (notes.length ? notes.map((n) => `-- [检查] ${n}`).join('\n') + '\n\n' : '\n');

@@ -58,6 +58,7 @@ type Route = {
 };
 type Summary = Route & { id: string; scenario: string };
 type Log = {
+  cursor?: string;
   at: number;
   scenario: string;
   method: string;
@@ -146,15 +147,23 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
   const op = useOperation(),
     confirm = useConfirmation();
   const selected = resource || list.value?.[0]?.id;
-  const load = useCallback(
-    () =>
-      selected
-        ? collab<Route & { history: Log[] }>('mock', 'read', { id: selected })
-        : Promise.resolve(undefined),
-    [selected],
-  );
-  const detail = useLive(active && !!selected, load);
-  const saved = detail.value?.id === selected ? detail.value : undefined;
+  type Detail = { route: Route; history?: Log[]; version: string };
+  const cache = useRef<Detail | undefined>(undefined);
+  const request = useRef(0);
+  const load = useCallback(async () => {
+    if (!selected) return;
+    const fetchId = ++request.current;
+    const prior = cache.current?.route.id === selected ? cache.current : undefined;
+    const result = await collab<Detail | { version: string }>('mock', 'read', {
+      id: selected, sync: true, calls: panel === 'calls', version: prior?.version,
+    });
+    const current = 'route' in result ? result : prior;
+    if (fetchId === request.current) cache.current = current;
+    return current;
+  }, [selected, panel]);
+  const detail = useLive(active && !!selected && !coverage, load);
+  const current = detail.value?.route?.id === selected ? detail.value : undefined;
+  const saved = current?.route;
   const row = dirty ? draft : saved;
   const index = Math.min(tab, (row?.scenarios.length || 1) - 1),
     scenario = row?.scenarios[index];
@@ -658,7 +667,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
                               }))
                             )
                               return;
-                            await collab('mock', 'remove', saved);
+                            await collab('mock', 'remove', { id: saved.id, revision: saved.revision });
                             openWorkspaceLink('mock');
                             await list.refresh();
                           })
@@ -719,7 +728,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
                                 }))
                               )
                                 return;
-                              await collab('mock', 'rotate', saved);
+                              await collab('mock', 'rotate', { id: saved.id, revision: saved.revision });
                               await detail.refresh();
                             })
                           }
@@ -737,9 +746,10 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
                   <History size={17} />
                   最近调用
                 </h3>
-                {!saved.history.length && <p>等待首次调用。</p>}
-                {saved.history.map((entry, i) => (
-                  <FloatingDetails className="mock-call" key={entry.at + ':' + i}>
+                <p>只保留最近 30 次调用，敏感字段和过长内容会省略。</p>
+                {!current?.history ? <p>正在读取调用…</p> : !current.history.length && <p>等待首次调用。</p>}
+                {current?.history?.map((entry, i) => (
+                  <FloatingDetails className="mock-call" key={entry.cursor ?? entry.at + ':' + i}>
                     <summary>
                       <time>{new Date(entry.at).toLocaleTimeString()}</time>
                       <b>{entry.status}</b>

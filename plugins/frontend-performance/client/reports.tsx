@@ -2,20 +2,24 @@ import {useMemo, useState} from 'devkit:react';
 import {MotionDetails} from 'devkit:Motion';
 import {parseCsv} from 'devkit:practical';
 export function Samples({ text:source }: { text: string }) {
-  const [head, ...rows] = useMemo(() => parseCsv(source, ',', true, Number.MAX_SAFE_INTEGER), [source]);
+  const {head,rows} = useMemo(() => {
+    const all = parseCsv(source, ',', true, Number.MAX_SAFE_INTEGER);
+    return {head:all[0],rows:all.slice(1)};
+  }, [source]);
   const [cursor, setCursor] = useState(0);
   const timeline = head[0] === '起点 ms',
     stackIdx = timeline ? 2 : 3;
   const [offset,move]=useState(0);
   const start=Math.max(0,Math.min(offset,Math.floor((rows.length-1)/180)*180));
   const origin=timeline?Number(rows[start]?.[0]??0):0;
-  const bars = rows.slice(start, start+180).map((r) => ({
+  const bars = useMemo(() => rows.slice(start, start+180).map((r) => ({
     label: r[stackIdx],
+    frames: r[stackIdx].split(" → ",35),
     start: timeline ? +r[0]-origin : 0,
     cumulative:r[5],
     parts: [+r[1]],
     duration: +r[1],
-  }));
+  })),[rows,start,stackIdx,timeline,origin]);
   const total = bars.reduce((n, r) => Math.max(n, r.start + r.duration), 1),
     palette = ['#71899c', '#816cb1', '#4390ae', '#c38b49', '#4d9273', '#577ac2'];
   const selected = Math.min(cursor, bars.length - 1);
@@ -35,13 +39,12 @@ export function Samples({ text:source }: { text: string }) {
   if (timeline) {
     const depth = Math.min(
       35,
-      bars.reduce((n, b) => Math.max(n, b.label.split(' → ').length), 0),
+      bars.reduce((n, b) => Math.max(n, b.frames.length), 0),
     );
     return (
       <section>{readout}<svg viewBox={'0 0 1000 ' + Math.max(1, depth * 20)} role="img" aria-label="调用栈火焰图">
         {bars.flatMap((bar, i) =>
-          bar.label
-            .split(' → ')
+          bar.frames
             .slice(0, depth)
             .map((name, j) => (
               <rect
@@ -90,7 +93,7 @@ export function Samples({ text:source }: { text: string }) {
 export function Frames({text}:{text:string}) {
  const rows=useMemo(()=>parseCsv(text,',',true,Number.MAX_SAFE_INTEGER).slice(1),[text]);
  const [status,setStatus]=useState(''),[limit,show]=useState(50);
- const filtered=rows.filter(r=>!status||r[1]===status);
+ const filtered=useMemo(()=>status?rows.filter(r=>r[1]===status):rows,[rows,status]);
  return <MotionDetails className="workbench-disclosure" open>
   <summary>堆栈定位与源码</summary>
   <label>映射状态 <select value={status} onChange={e=>{setStatus(e.target.value);show(50)}}>
@@ -111,8 +114,10 @@ export function Frames({text}:{text:string}) {
 export function BundleChanges({text}:{text:string}) {
   const rows=useMemo(()=>parseCsv(text,',',true,Number.MAX_SAFE_INTEGER).slice(1),[text]);
   const [kind,setKind]=useState('growth'),[query,setQuery]=useState(''),[limit,setLimit]=useState(40);
-  const visible=rows.filter(r=>(kind==='all'||(kind==='growth'?+r[3]>0:+r[3]<0))&&r[0].toLowerCase().includes(query.toLowerCase()));
-  const total=rows.reduce((sum,r)=>sum+Number(r[3]),0);
+  const names=useMemo(()=>rows.map(row=>row[0].toLowerCase()),[rows]);
+  const needle=query.toLowerCase();
+  const visible=useMemo(()=>rows.filter((r,i)=>(kind==='all'||(kind==='growth'?+r[3]>0:+r[3]<0))&&names[i].includes(needle)),[rows,names,kind,needle]);
+  const total=useMemo(()=>rows.reduce((sum,r)=>sum+Number(r[3]),0),[rows]);
   return <section className="bundle-changes">
     <header>
       <strong>本次与基准相差 {total>0?'+':''}{total.toLocaleString()} 字节</strong>

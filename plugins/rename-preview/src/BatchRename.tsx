@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {CheckCircle2, FolderOpen, ArrowRight, RotateCcw, Download, RefreshCw, AlertTriangle} from 'lucide-react';
 import {isOpsDesktop,opsRequest} from 'devkit:v1/operations';
 import {useBeforeUnload,useConfirmation} from 'devkit:v1/Confirmation';
@@ -51,26 +51,34 @@ function LocalFiles(){
   const locked=!!busy;
   const editing=!preview&&!receipt;
   const rows=preview?.rows??receipt?.rows??dir?.rows??[];
-  const filtered=rows.filter(row=>
+  const term=filter.query.toLowerCase();
+  const filtered=useMemo(()=>rows.filter(row=>
     (filter.scope==='all'||filter.scope===row.status||filter.scope==='selected'&&selected.has(row.id)) &&
-    (!filter.query||[row.from,row.to].some(name=>name?.toLowerCase().includes(filter.query.toLowerCase()))));
+    (!term||row.from.toLowerCase().includes(term)||row.to?.toLowerCase().includes(term))),[term,rows,selected,filter.scope]);
   const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
   const page=Math.min(pages-1,filter.page);
   const visible=filtered.slice(page*pageSize,(page+1)*pageSize);
-  const count=(status:Status)=>rows.filter(row=>row.status===status).length;
+  const totals=useMemo(()=>{
+    const counts={ready:0,blocked:0,pending:0,done:0,skipped:0,uncertain:0};
+    for (const row of rows) counts[row.status]++;
+    return counts;
+  },[rows]);
+  const count=(status:Status)=>totals[status];
   const blocked=count('blocked');
   const undo=preview?.mode==='undo';
   const action=undo?'撤回':'改名';
-  const ids=[...selected];
+  const ids=useMemo(()=>[...selected],[selected]);
   const current=record||dir?.history[0]?.id;
   useBeforeUnload(running);
   useEffect(()=>{list.current?.scrollTo(0,0);},[page,filter.query,filter.scope,rows]);
   useEffect(()=>{
     if (!running || !dir) return;
-    let live=true;
+    let live=true, reading=false;
     const timer=setInterval(()=>{
+      if (reading || document.hidden) return;
+      reading=true;
       void opsRequest<Progress|null>('batch-rename','progress',{grant:dir.grant})
-      .then(value=>{if (live && value) setProgress(value);}).catch(()=>{});
+      .then(value=>{if (live && value) setProgress(value);}).catch(()=>{}).finally(()=>{reading=false;});
     },400);
     return ()=>{live=false;clearInterval(timer);};
   },[running,dir]);

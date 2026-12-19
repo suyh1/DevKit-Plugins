@@ -39,19 +39,25 @@ async function assertRoot(grant) {
   if (!s.isDirectory() || !s.ino || directoryId(s)!==grant.directory || await fs.realpath(grant.root)!==grant.root)
     throw Error('授权目录已变化，请重新选择。');
 }
-async function entries(grant) {
+// Mutations still re-enumerate the live directory. Only keep the two relevant equivalence classes.
+async function entries(grant, candidate) {
   await assertRoot(grant);
   const folder = await fs.opendir(grant.root);
   const names=[];
+  const relevant=candidate && new Set([key(candidate.from), key(candidate.to)]);
+  let seen=0;
   for await (const entry of folder) {
-    if (names.length === 2000) throw Error('当前目录超过 2,000 项，请按较小目录处理。');
-    names.push(entry.name);
+    if (++seen > 2000) throw Error('当前目录超过 2,000 项，请按较小目录处理。');
+    if (!relevant || relevant.has(key(entry.name))) names.push(entry.name);
   }
   return names;
 }
 function counts(names) {
   const map = new Map();
-  for (const name of names) map.set(key(name),(map.get(key(name))??0)+1);
+  for (const name of names) {
+    const normalized=key(name);
+    map.set(normalized,(map.get(normalized)??0)+1);
+  }
   return map;
 }
 function selected(rows,ids) {
@@ -61,18 +67,24 @@ function selected(rows,ids) {
   if (wanted.size!==ids.length) throw Error('选择中存在重复项。');
   return rows.filter((_,i)=>wanted.has(i));
 }
+async function inspectBatch(items, inspect) {
+  const results=[];
+  for (let start=0; start<items.length; start+=8) {
+    results.push(...await Promise.all(items.slice(start,start+8).map(inspect)));
+  }
+  return results;
+}
 async function snapshot(grant) {
   const names = (await entries(grant)).sort();
   const existing = counts(names);
-  const rows=[];
-  for (const from of names) {
+  const rows=await inspectBatch(names,async from=>{
     let reason='';
     if (from.includes('\uFFFD') || !validPath(grant.root,from)) reason='名称或完整路径不符合限制';
     else if (existing.get(key(from))!==1) reason='大小写或 Unicode 形式冲突';
     const s = !reason && await stat(path.join(grant.root,from)).catch(()=>null);
     if (!reason && !usable(s)) reason='跳过目录、链接、不可读或身份不明确的文件';
-    rows.push({from,reason,status:reason?'blocked':'ready',...(!reason && identity(s))});
-  }
+    return {from,reason,status:reason?'blocked':'ready',...(!reason && identity(s))};
+  });
   await assertRoot(grant);
   return rows;
 }
@@ -141,12 +153,12 @@ export function createRename(store) {
       if (undo) rows=rows.reverse().map(r=>({...r,from:r.to,to:r.from}));
     }
     const existing = counts(await entries(grant)), dest = counts(rows.map(r=>r.to)), src = counts(rows.map(r=>r.from));
-    for (const row of rows) {
+    await inspectBatch(rows,async row=>{
       const reason = dest.get(key(row.to))!==1 || src.get(key(row.from))!==1
         ? '本批存在重名或等价名称' : await checkCandidate(grant,row,existing);
       row.reason=reason;
       row.status=reason?'blocked':'ready';
-    }
+    });
     verify(input,ctx);
     plan={id:randomUUID(),mode,rows,expires:Date.now()+10*60*1000};
     return {plan:plan.id,mode,rows:rows.map(view)};
@@ -172,7 +184,7 @@ export function createRename(store) {
       for (const [id,row] of rows.entries()) {
         if (job.stopped || closed) break;
         verify(input,ctx);
-        const reason=await checkCandidate(grant,row,counts(await entries(grant)));
+        const reason=await checkCandidate(grant,row,counts(await entries(grant,row)));
         if (reason) {
           await receipt.append({id,status:'skipped',reason});
           job.done++;continue;

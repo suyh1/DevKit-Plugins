@@ -71,15 +71,22 @@ export async function generateMock(input: string, options: Opt): Promise<string>
   if (example === undefined) throw new Error('示例数组至少需要一个元素。');
   const data: unknown[] = []; let size = 0;
   for (let index = 0; index < count; index++) {
-    const row = build(example, '', index); size += JSON.stringify(row).length;
+    const row = build(example, '', index);
+    // Example-based structure is fixed, while schema arrays may have zero elements in one row.
+    if(index===0 && options.source!=='schema'){
+      const missing=Object.keys(rules).filter(key=>!used.has(key));
+      if(missing.length)throw new Error('字段规则未匹配：'+missing.join('、'));
+    }
+    size += JSON.stringify(row).length;
     if (size > 3_000_000) throw new Error('Mock 结果超过安全大小，请缩小记录数量。');
     data.push(row);
   }
   const unused = Object.keys(rules).filter(key => !used.has(key));
   if (unused.length) throw new Error(`字段规则未匹配：${unused.join('、')}`);
+  if(options.format==='csv')return recordsCsv(data);
   const result = JSON.stringify(data, null, 2);
   if (result.length > 4_000_000) throw new Error('Mock 结果超过 4,000,000 字符。');
-  return options.format === 'csv' ? recordsCsv(data) : result;
+  return result;
 }
 
 register(['mock-data'], ({ input, options }) => generateMock(input, options));

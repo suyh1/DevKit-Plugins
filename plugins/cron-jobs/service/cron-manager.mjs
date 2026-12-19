@@ -232,19 +232,19 @@ export async function createCronManager(directory, plugins = officialPlugins) {
   const historyWarning = '执行历史尚未保存，重启后可能丢失。请检查配置目录并重试保存，无需重新执行任务。';
   function snapshot({ summary, outputId } = {}) {
     const active = [...running.values()].flatMap(run => run.record?.status === 'running' ? [run.record] : []);
-    const records = [...active, ...unsavedRuns.values(), ...state.history].sort(byTime).slice(0, 100);
+    const records = [...active, ...unsavedRuns.values(), ...state.history].sort(byTime);
     if (outputId) return { output: records.find(row => row.id === outputId)?.output ?? null };
     return {
       jobs: state.jobs.map(job => ({ ...job, nextRunAt: nextTime(job), running: running.has(job.id), pausePending: pendingPauses.has(job.id),
         ...(scheduleErrors.has(job.id) && { scheduleError: scheduleErrors.get(job.id), nextRunAt: '' }) })),
-      history: records.map(({ output, ...metadata }) => summary ? metadata : { ...metadata, output }),
+      history: (summary ? records : records.slice(0, 100)).map(({ output, ...metadata }) => summary ? metadata : { ...metadata, output }),
       pauseWarning: pendingPauses.size ? pauseWarning : '',
       historyWarning: unsavedRuns.size ? historyWarning : '',
     };
   }
   async function persist(candidate, resetId) {
     const jobs = candidate.jobs.map(job => job.id === resetId ? job : { ...job, nextRunAt: nextTime(job) });
-    await atomicFile(file, JSON.stringify({ ...candidate, jobs }, null, 2));
+    await atomicFile(file, JSON.stringify({ ...candidate, jobs }));
     state = candidate;
     if (resetId) { nextTimes.delete(resetId); scheduleErrors.delete(resetId); }
   }
@@ -395,11 +395,16 @@ export async function createCronManager(directory, plugins = officialPlugins) {
   }
 
   // Lightweight background scheduler
+  let indexedJobs, scheduled = [];
   const ticker = setInterval(() => {
     if (!enabled) return;
     const now = Date.now();
-    for (const job of state.jobs) {
-      if (!job.enabled || scheduleErrors.has(job.id) || pendingPauses.has(job.id) || running.has(job.id)) continue;
+    if (indexedJobs !== state.jobs) {
+      indexedJobs = state.jobs;
+      scheduled = state.jobs.filter(job => job.enabled);
+    }
+    for (const job of scheduled) {
+      if (scheduleErrors.has(job.id) || pendingPauses.has(job.id) || running.has(job.id)) continue;
       try {
         const nextTs = Date.parse(nextTime(job));
         if (nextTs && nextTs <= now) {

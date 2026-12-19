@@ -198,21 +198,21 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 #### Interface and layout
 
 - **Accented cards** · [ui-accent-card-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-accent-card-1.0.0.devkit-plugin)<br>
-  Mark tool cards with the active accent color.
+  Highlight the leading edge of tool cards while keeping keyboard focus visible in both views.
 - **Favorite shortcuts** · [ui-favorites-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-favorites-widget-1.0.0.devkit-plugin)<br>
-  Show up to six available favorites with your permission.
+  Show up to six available favorites with permission. Disabled tools stay saved. Remove the widget to revoke access.
 - **Recent tools** · [ui-recent-widget-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-recent-widget-1.0.0.devkit-plugin)<br>
-  Show up to four available recent tools with your permission.
+  Show four recently opened or restored tools with permission, without exposing input text.
 - **Right-hand workspace** · [ui-right-frame-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-right-frame-1.0.0.devkit-plugin)<br>
-  Move navigation to the right with a drawer on narrow screens.
+  Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer.
 - **Spacious navigation** · [ui-roomy-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-roomy-navigation-1.0.0.devkit-plugin)<br>
-  Increase navigation spacing for touch.
+  Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer.
 - **Side navigation** · [ui-side-navigation-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-side-navigation-1.0.0.devkit-plugin)<br>
-  Use compact, collapsible navigation.
+  Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.
 - **Stacked overview** · [ui-stack-overview-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-stack-overview-1.0.0.devkit-plugin)<br>
-  Stack tools and shared sections below search.
+  Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout.
 - **Tab count** · [ui-tab-counter-1.0.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261214-fe45fe62bf6e/ui-tab-counter-1.0.0.devkit-plugin)<br>
-  Show the open tab count in the status menu.
+  Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip.
 
 <a name="category-experience.interaction"></a>
 

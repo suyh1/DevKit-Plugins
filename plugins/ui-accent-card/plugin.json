@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": "强调色卡片",
   "nameEn": "Accented cards",
-  "description": "在工具卡片的一侧显示主题强调色。",
-  "descriptionEn": "Mark tool cards with the active accent color.",
+  "description": "工具卡片起始侧以主题强调色标出，列表和卡片均保留独立键盘焦点。",
+  "descriptionEn": "Highlight the leading edge of tool cards while keeping keyboard focus visible in both views.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/accent-card",
-  "outcome": "在工具卡片的一侧显示主题强调色。",
+  "outcome": "工具卡片起始侧以主题强调色标出，列表和卡片均保留独立键盘焦点。",
   "contributes": {
     "ui": [
       {
@@ -36,6 +36,6 @@
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「强调色卡片」。",
   "inputEn": "Install and select Accented cards on this device.",
-  "output": "在工具卡片的一侧显示主题强调色。",
-  "outputEn": "Mark tool cards with the active accent color."
+  "output": "工具卡片起始侧以主题强调色标出，列表和卡片均保留独立键盘焦点。",
+  "outputEn": "Highlight the leading edge of tool cards while keeping keyboard focus visible in both views."
 }

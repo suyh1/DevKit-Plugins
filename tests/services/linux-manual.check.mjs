@@ -48,6 +48,8 @@ serviceTest('manual is read-only, reloads by revision and never replaces persona
   revision = '';
   assert.deepEqual((await upgraded.request('list')).map(p => p.body), ['自己的用法', '草稿']);
   assert.equal((await upgraded.request('history', edited))[0].body, 'example-two');
+  assert.equal((await upgraded.request('history', { id: edited.id, historyRevision: 1 }))[0].body, 'example-two');
+  assert.deepEqual(await upgraded.request('history', { id: edited.id, historyRevision: 2 }), []);
   await upgraded.request('create-folder', { folder: '归档' });
   await upgraded.close();
   revision = 'c';
@@ -59,5 +61,11 @@ serviceTest('manual is read-only, reloads by revision and never replaces persona
   const restored = await createKnowledgeBase(root, 'dev-docs', plugins);
   assert.deepEqual((await restored.request('library')).manual.ids, ['linux-one','linux-three']);
   assert.equal((await restored.request('history', edited))[0].body, 'example-two');
+  const changed = await restored.request('save', { ...edited, body: '新版笔记' });
+  const summary = await restored.request('history', { id: edited.id, summary: true });
+  assert.equal(summary[0].body, '自己的用法');
+  assert.ok(!('body' in summary[1]));
+  assert.equal((await restored.request('history', changed))[1].body, 'example-two');
+  assert.equal((await restored.request('history', { id: edited.id, historyRevision: summary[1].revision }))[0].body, 'example-two');
   await restored.close();
 });

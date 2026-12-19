@@ -11,7 +11,7 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
   await book.xlsx.load(bytes);
   const sheet = book.getWorksheet(o.sheet) || book.worksheets[0];
   if (!sheet) throw Error('工作簿中没有工作表');
-  const data: unknown[][] = [],
+  const data: string[] = [],
     rows: unknown[][] = [['单元格', '公式', '缓存结果']],
     value = (v: unknown): unknown =>
       v instanceof Date
@@ -29,16 +29,18 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
   const height = sheet.rowCount, width = sheet.columnCount;
   if (height * Math.max(width, 1) > 1_000_000)
     throw Error('工作表超过 1,000,000 个单元格');
+  const blank = ','.repeat(Math.max(0,width-1));
   for (let i = 1; i <= height; i++) {
-    const row = sheet.findRow(i),
-      cells: unknown[] = [];
+    const row = sheet.findRow(i);
+    if (!row) { data.push(blank); continue; }
+    const cells: unknown[] = [];
     for (let j = 1; j <= width; j++) {
       const cell = row?.findCell(j);
       if (!cell) { cells.push(''); continue; }
       cells.push(value(cell.formula ? cell.result : cell.value));
       if (cell.formula) rows.push([cell.address, cell.formula, cell.result==null?'未保存结果':value(cell.result)]);
     }
-    data.push(cells);
+    data.push(csv([cells]));
   }
   return {
     summary:
@@ -47,7 +49,7 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
       (sheet.model.merges.join(', ') || '无'),
     choices: book.worksheets.map((s) => s.name),
     rows: csv(rows),
-    data: csv(data),
+    data: data.join('\r\n'),
     ext: 'csv',
   };
 }

@@ -26,14 +26,21 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
     await remoteRequest('lan-hosts', 'rdp-clipboard', { id: sessionId, text }, controller.signal);
   }
   let drivePermitted = false, drive = false;
+  let uploadTail = Promise.resolve();
   async function sendFiles(files: File[], usable = () => !disposed) {
+    const over = files.find(file => file.size > transferLimit);
+    if (over) throw new Error(over.name + ' 超过 128 MiB，本批文件均未发送。');
+    const transfer = uploadTail.then(() => upload(files, usable));
+    uploadTail = transfer.then(() => {}, () => {});
+    return transfer;
+  }
+  async function upload(files: File[], usable: () => boolean) {
     if (!drive) throw new Error(resizeDesktop ? '需要管理员开启 RDP 中转盘和文件传输权限。' : '网页 VNC 支持文本剪贴板，文件请通过 SFTP 或 FTP 传输。');
     if (!files.length) throw new Error('浏览器未提供文件，请使用「发送文件」。');
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
       if (disposed || localInput || !usable()) return false;
-      if (file.size > transferLimit) throw new Error('单个文件最多 128 MiB。');
       const filename = file.type === 'image/png' && ['image.png', '截图.png'].includes(file.name) ? '截图-' + Date.now() + '.png' : file.name;
-      onNotice('正在上传 ' + filename);
+      onNotice('正在上传 ' + (index + 1) + '/' + files.length + ' · ' + filename);
       const query = new URLSearchParams({ id: sessionId, name: filename });
       await remoteResponse('/api/lan-hosts/rdp-file-upload?' + query, {
         method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/octet-stream' }, body: file,
@@ -53,8 +60,12 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
     },
     sendText: paste, key: (symbol, _code, down) => client.sendKeyEvent(Number(down), symbol), notice: onNotice,
   });
+  let fitFrame = 0, lastScale = 0;
+  function scheduleFit() {
+    if (!disposed && !fitFrame) fitFrame = requestAnimationFrame(() => { fitFrame = 0; fit(); });
+  }
   function resizeViewport() {
-    fit();
+    scheduleFit();
     if (originalSize || !resizeDesktop || !connected || !viewport.clientWidth || !viewport.clientHeight) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
@@ -67,12 +78,13 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   }
   const resize = new ResizeObserver(resizeViewport);
   resize.observe(viewport);
-  display.onresize = fit;
+  display.onresize = scheduleFit;
 
   function fit() {
     const width = display.getWidth(), height = display.getHeight();
     if (!width || !height || !viewport.clientWidth || !viewport.clientHeight) return;
-    display.scale(originalSize ? 1 : Math.min(viewport.clientWidth / width, viewport.clientHeight / height));
+    const scale = originalSize ? 1 : Math.min(viewport.clientWidth / width, viewport.clientHeight / height);
+    if (scale !== lastScale) { display.scale(scale); lastScale = scale; }
   }
 
   // Input is sent in order on one request at a time. Batching keeps mouse motion responsive.
@@ -98,6 +110,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
     controller.abort();
     clearTimeout(timer);
     clearTimeout(resizeTimer);
+    if (fitFrame) cancelAnimationFrame(fitFrame);
     resize.disconnect();
     display.onresize = null;
     viewport.replaceChildren();
@@ -144,6 +157,13 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   tunnel.disconnect = close;
   tunnel.sendMessage = (...elements) => {
     if (disposed || !sessionId || elements[0] === 'disconnect') return;
+    // Merge only pure hover moves. Never cross a mouse button, key or acknowledgement boundary.
+    const last = messages.at(-1);
+    if (elements[0] === 'mouse' && String(elements[3]) === '0' && last?.[0] === 'mouse' && last[3] === '0') {
+      messages[messages.length - 1] = elements.map(String);
+      return;
+    }
+    if (messages.length === 768) onNotice('远程桌面输入积压，请稍候。');
     if (messages.length >= 1024) { fail('远程桌面输入积压，请重新连接。'); return; }
     messages.push(elements.map(String));
     if (!pendingInput && !timer) timer = setTimeout(() => void send(), elements[0] === 'ack' ? 0 : 16);

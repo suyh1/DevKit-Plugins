@@ -1,6 +1,6 @@
 import './workspace.css';
-import { useEffect, useState } from 'react';
-import { isCollabDesktop, collab, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
+import { useCallback, useEffect, useState } from 'react';
+import { isCollabDesktop, collab, useLive, useOperation, type PageProps } from 'devkit:v1/collaboration';
 import { Modal, ModalForm, ModalCancel } from 'devkit:v1/forms';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
@@ -85,9 +85,9 @@ export function RelayWorkspace(props: PageProps & { resource?: string }) {
 
 function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: string }) {
   const control = isCollabDesktop() ? true : !!remoteAccess()?.services?.relay.control;
-  const list = useCollabList<Rule>('relay', active), op = useOperation(), confirm = useConfirmation();
+  const list = useLive(active, useCallback(() => collab<Rule[]>('relay','list',{view:'services'}), [])), op = useOperation(), confirm = useConfirmation();
   const [editor, setEditor] = useState<Rule | null>(null);
-  const [report, setReport] = useState<{ id: string; revision: number; results: Result[] }>();
+  const [report, setReport] = useState<{ id: string; revision: number; at: string; results: Result[] }>();
   const rules = list.value?.filter(rule => rule.kind !== 'routing');
   const selected = rules?.find(rule => rule.id === resource) || rules?.[0];
   useEffect(() => {
@@ -98,7 +98,7 @@ function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: s
   async function check(rule: Pick<Rule, 'id' | 'revision'>) {
     setReport(undefined);
     const results = await collab<Result[]>('relay', 'detect', { id: rule.id, revision: rule.revision });
-    setReport({ id: rule.id, revision: rule.revision, results });
+    setReport({ id: rule.id, revision: rule.revision, at: new Date().toLocaleTimeString(), results });
   }
   const results = selected && report?.id === selected.id && report.revision === selected.revision ? report.results : [];
   return <div className="relay-workspace">
@@ -111,7 +111,7 @@ function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: s
       <div className="relay-scope"><strong>{selected.mode?'服务正在转发':'当前服务范围'}</strong>
         <span>本机角色 · {selected.role}</span>
         <code>{selected.bind}:{selected.listenPort} → {selected.target}:{selected.targetPort}</code>
-        <small>{results.length?'已完成 '+results.length+' 项能力检测':control?'可检查当前规则':'仅查看配置'}</small>
+        <small>{results.length?report?.at + ' · 已完成 '+results.length+' 项能力检测':control?'可检查当前规则':'仅查看配置'}</small>
       </div>
       <div className="devkit-bento relay-panels"><section><h3><OverflowName name={selected.name} /></h3>
         <dl className="relay-endpoints">
@@ -123,7 +123,7 @@ function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: s
         {selected.source && <p>允许来源 {selected.source}</p>}{selected.passive && <p>FTP 被动端口 {selected.passive}</p>}
         <strong>{selected.mode ? modes[selected.mode] + (selected.connected ? ' · 已接通过客户端' : ' · 已监听，等待客户端验证') : '已停止'}</strong>
         {selected.error && <p role="alert">{selected.error}</p>}
-        <div className="collab-actions">{control && (selected.mode ? <button className="primary-button" disabled={op.busy} onClick={() => void op.run(async () => { await collab('relay','stop',selected); await list.refresh(); })}>停止转发</button>
+        <div className="collab-actions">{control && (selected.mode ? <button className="primary-button" disabled={op.busy} onClick={() => void op.run(async () => { setReport(undefined); await collab('relay','stop',selected); await list.refresh(); })}>停止转发</button>
           : <button className={results.some(result => result.ok) ? undefined : 'primary-button'} disabled={op.busy} onClick={() => void op.run(() => check(selected))}>{op.busy ? '处理中…' : results.length ? '重新检测' : '检测可用能力'}</button>)}
           {edit && !selected.mode && <><button disabled={op.busy} onClick={() => setEditor({ ...empty, ...selected })}>编辑</button><button disabled={op.busy} onClick={() => void op.run(async () => {
             if (await confirm({ title: '移除服务规则', detail: selected.name, confirm: '移除' })) { await collab('relay','remove',selected); await list.refresh(); openWorkspaceLink('relay','services'); }
@@ -132,7 +132,7 @@ function ServiceWorkspace({ active, edit, resource }: PageProps & { resource?: s
       </section><section><h3>能力检测与配置</h3>
         {!results.length && <p>{selected.mode ? '转发已启动，可在访问端验证实际服务。' : '检测会尝试连接指定目标。SSH 使用已确认指纹的 A 档案，反向检测会短暂申请并释放 A 的指定端口。'}</p>}
         {results.map(result => <div key={result.mode} className="relay-result"><strong>{modes[result.mode]}<span className="relay-verdict" data-ok={result.ok}> · {result.ok ? '可用' : '未通过'}</span></strong><p>{result.message}</p>
-          {control && result.ok && !selected.mode && <button className="primary-button" aria-label={'启动转发（' + modes[result.mode] + '）'} disabled={op.busy} onClick={() => void op.run(async () => { await collab('relay','start',{ id: selected.id, revision: selected.revision, mode: result.mode }); await list.refresh(); })}>启动转发</button>}
+          {control && result.ok && !selected.mode && <button className="primary-button" aria-label={'启动转发（' + modes[result.mode] + '）'} disabled={op.busy} onClick={() => void op.run(async () => { setReport(undefined); await collab('relay','start',{ id: selected.id, revision: selected.revision, mode: result.mode }); await list.refresh(); })}>启动转发</button>}
           <Guidance rule={selected} mode={result.mode}/></div>)}
         {results.length > 0 && results.every(r => !r.ok) && <details open><summary>现场没有可用通道</summary>
           <p>若能管理 A 或其网关，可在 A 上将 B 可达的 A 地址和入口端口映射到 C 的服务，并允许 B 的来源通过防火墙。C 允许来自映射路径的连接；从 B 使用原客户端测试映射入口。</p>

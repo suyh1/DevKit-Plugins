@@ -17,8 +17,8 @@ export function Fields({options:o,option,text,choices:sheetNames}) {
     <div>
       <button className="secondary-button" type="button" disabled={!offset} onClick={()=>jump(offset-size)}>上一批</button>
       <span>从第 {offset+1} 行开始</span>
-      <button className="secondary-button" type="button" onClick={()=>jump(offset+size)}>下一批</button>
+      <button className="secondary-button" type="button" disabled={offset+size>=50000} onClick={()=>jump(offset+size)}>下一批</button>
     </div>
-    <small>换表或更新关键词后从首行开始。调整范围后再次读取，翻批保留筛选条件。</small>
+    <small>换表或更新关键词后从首行开始。调整范围后再次读取，最多扫描前 5 万行。CSV 仅保存当前批，NULL 为空，BLOB 仅保留前 24 字节预览。</small>
   </div>;
 }

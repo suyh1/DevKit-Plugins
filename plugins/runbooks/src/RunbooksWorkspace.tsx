@@ -2,7 +2,7 @@ import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Play, Plus, RefreshCw, Search, TerminalSquare, Trash2 } from 'lucide-react';
 import { MotionButton } from 'devkit:v1/Motion';
 import { OpsEditor, EditorInput, EditorTextArea } from 'devkit:v1/OpsEditor';
@@ -11,7 +11,7 @@ import { copyText } from 'devkit:v1/clipboard';
 import { opsRequest } from 'devkit:v1/operations';
 
 type RunbookParam = { name: string; label: string; defaultValue: string; required: boolean };
-type Runbook = { id: string; name: string; category: string; risk: 'low' | 'medium' | 'high'; description: string; template: string; params: RunbookParam[]; updatedAt: string };
+type Runbook = { revision?: string; paramCount?: number; id: string; name: string; category: string; risk: 'low' | 'medium' | 'high'; description: string; template: string; params: RunbookParam[]; updatedAt: string };
 
 function extractTemplateParams(tpl: string): string[] {
   const names = new Set<string>();
@@ -40,41 +40,64 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  const selection = useRef('');
+  selection.current = selectedId;
+  const [slots, setSlots] = useState('');
+  const request = useRef(0);
   const load = useCallback(async () => {
+    const token = ++request.current;
     setLoading(true);
     try {
-      const res = await opsRequest<{ items: Runbook[] }>('runbooks', 'get');
+      const res = await opsRequest<{ items: Runbook[]; activeRuns?: number; limit?: number }>('runbooks', 'get', { view: 'list', selected: selection.current });
+      if (request.current !== token) return;
+      setSlots(res.limit ? '刷新时运行中 ' + res.activeRuns + ' / ' + res.limit : '');
       setItems(res.items);
       setSelectedId((prev) => (prev && res.items.some((i) => i.id === prev) ? prev : res.items[0]?.id || ''));
       setError('');
-    } catch (e) { setError((e as Error).message); }
-    finally { setLoading(false); }
+    } catch (e) { if (request.current === token) setError((e as Error).message); }
+    finally { if (request.current === token) setLoading(false); }
   }, []);
 
   useEffect(() => { if (active) void load(); }, [active, load]);
 
-  const current = items.find((i) => i.id === selectedId);
+  const current = items.find(i => i.id === selectedId && i.template !== undefined);
+  useEffect(() => {
+    if (!active || loading || !selectedId || current) return;
+    let live = true;
+    void opsRequest<{ item: Runbook }>('runbooks', 'get', {view: 'detail', selected: selectedId})
+      .then(({item}) => {
+        if (!live) return;
+        setItems(old => old.map(row => row.id === item.id ? item : row));
+        setError('');
+      }).catch(error => { if (live) setError(error.message); });
+    return () => { live = false; };
+  }, [selectedId, current, active, loading]);
   useEffect(() => {
     showStep('parameters');
     if (!current) { setValues({}); setExecResult(null); return; }
     setValues(Object.fromEntries(current.params.map((p) => [p.name, p.defaultValue])));
     setExecResult(null);
-  }, [current?.id,current?.updatedAt]);
+  }, [current?.id,current?.updatedAt,current?.revision]);
 
   const missing = current?.params.filter(p => p.required && !values[p.name]?.trim()) ?? [];
-  const visible = items.filter((i) => `${i.name} ${i.category} ${i.description}`.toLowerCase().includes(filter.trim().toLowerCase()));
+  const visible = useMemo(() => {
+    const term = filter.trim().toLowerCase();
+    return term ? items.filter(i => [i.name, i.category, i.description].join(' ').toLowerCase().includes(term)) : items;
+  }, [items,filter]);
+  const placeholders = useMemo(() => extractTemplateParams(editing?.template || ''), [editing?.template]);
+  const removed = editing?.params.filter(p => !placeholders.includes(p.name)) || [];
 
   async function saveRunbook() {
     if (!editing) return;
-    const detected = extractTemplateParams(editing.template);
+    const detected = placeholders;
     const params = detected.map((name) => {
       const existing = editing.params.find((p) => p.name === name);
       return existing || { name, label: name, defaultValue: '', required: true };
     });
-    const res = await opsRequest<{ items: Runbook[] }>('runbooks', 'upsert', { ...editing, params });
+    const res = await opsRequest<{ items: Runbook[] }>('runbooks', 'upsert', { ...editing, params, view: 'list' });
     setItems(res.items);
     setEditing(null);
-    if (!selectedId && res.items[0]) setSelectedId(res.items[0].id);
+    if (res.items[0]) setSelectedId(editing.id || res.items[0].id);
     setNotice('运维手册模板已保存。');
   }
 
@@ -93,7 +116,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
     const runId = crypto.randomUUID();
     setExecResult(null);showStep('result');setRunId(runId); setBusy(true); setError(''); setNotice('');
     try {
-      const res = await opsRequest<{ exitCode: number; durationMs: number; output: string; cancelled?: boolean }>('runbooks', 'run', { id: current.id, values, runId });
+      const res = await opsRequest<{ exitCode: number; durationMs: number; output: string; cancelled?: boolean }>('runbooks', 'run', { id: current.id, values, runId, revision: current.revision });
       setExecResult(res);
       setNotice(res.cancelled ? '执行已停止。' : `执行结束（退出码 ${res.exitCode}，耗时 ${res.durationMs} ms）`);
     } catch (e) { setError((e as Error).message); }
@@ -111,7 +134,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
   async function removeItem(item: Runbook) {
     if (!await confirm({ title: "移除手册模板「" + item.name + "」？", detail: "将从手册库移除模板及其参数定义。", confirm: "移除手册模板", cancel: "取消" })) return;
     try {
-      const r = await opsRequest<{ items: Runbook[] }>('runbooks', 'remove', { id: item.id });
+      const r = await opsRequest<{ items: Runbook[] }>('runbooks', 'remove', { id: item.id, revision: item.revision, view: 'list' });
       setItems(r.items);
       setSelectedId(prev => r.items.some(entry => entry.id === prev) ? prev : r.items[0]?.id || '');
     } catch (e) { setError((e as Error).message); }
@@ -123,7 +146,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
         <div className="ops-title-group">
           <span className="tool-icon"><TerminalSquare size={20} /></span>
           <div>
-            <h1>运维脚本库与参数化手册</h1>
+            <h1>运维脚本库与参数化手册</h1>{slots && <small>{slots}</small>}
           </div>
         </div>
         <div className="ops-header-actions">
@@ -152,7 +175,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
                       <strong>{item.name}</strong>
                       <span className="ops-badge" data-tone={badge.tone}>{badge.label}</span>
                     </div>
-                    <small>{item.category} · {item.params.length} 个参数</small>
+                    <small>{item.category} · {item.paramCount ?? item.params.length} 个参数</small>
                   </button>
                 );
               })}
@@ -166,7 +189,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
               {step!=='parameters'&&!busy&&<button className="secondary-button" onClick={()=>showStep('parameters')}>返回填写</button>}
               {runId&&canRun&&<button className="run-button" disabled={stopping} onClick={()=>void stopRun()}>{stopping?'正在停止…':'停止执行'}</button>}
             </div>}
-          {!current ? <div className="ops-empty">{canEdit ? '新建手册模板后，可填写参数并预览命令。' : '主机添加手册后，可在这里查看模板与命令预览。'}</div> : (
+          {!current && selectedId ? (error ? <button className="secondary-button" onClick={() => void load()}>重新加载手册</button> : <Skeleton kind="list" label="加载手册内容" />) : !current ? <div className="ops-empty">{canEdit ? '新建手册模板后，可填写参数并预览命令。' : '主机添加手册后，可在这里查看模板与命令预览。'}</div> : (
             <>
               <div className="ops-toolbar">
                 <div>
@@ -236,13 +259,19 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
             </label>
             <label className="ops-field">用途说明<input value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
             <EditorTextArea label="命令/脚本模板（使用 {{变量名}} 自动生成参数输入框）" full name="template" required data-required="请填写命令或脚本模板。" style={{ minHeight: 160 }} value={editing.template} onChange={(e) => setEditing({ ...editing, template: e.target.value })} />
-            {extractTemplateParams(editing.template).map(name => {
+            {removed.length > 0 && <small className="ops-field full">保存将移除参数 {removed.map(p => p.name).join('、')}。如果只是改名，可在新参数上沿用原设置。</small>}
+            {placeholders.map(name => {
               const parameter = editing.params.find(item => item.name === name) ?? { name, label: name, defaultValue: '', required: true };
               const patch = (change: Partial<RunbookParam>) => setEditing({ ...editing, params: [
                 ...editing.params.filter(item => item.name !== name), { ...parameter, ...change },
               ] });
               return <fieldset key={name} className="ops-field full">
                 <legend>{name}</legend>
+                {!editing.params.some(p => p.name === name) && removed.length > 0 &&
+                  <label>沿用参数设置<select value="" onChange={event => {
+                    const prior = removed.find(p => p.name === event.target.value);
+                    if (prior) patch({ ...prior, name });
+                  }}><option value="">使用新参数</option>{removed.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}</select></label>}
                 <label>显示名称<input value={parameter.label} onChange={event => patch({ label: event.target.value })} /></label>
                 <label>默认值<input value={parameter.defaultValue} onChange={event => patch({ defaultValue: event.target.value })} /></label>
                 <label><input type="checkbox" checked={parameter.required} onChange={event => patch({ required: event.target.checked })} />必填</label>

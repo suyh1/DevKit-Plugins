@@ -12,16 +12,30 @@ export default function Changes({text,options}) {
     }
     return groups;
   },[text,options.mode]);
+  const [query,search]=useState('');
+  const keys=useMemo(()=>Array.from(groups.keys()),[groups]);
+  const needle=query.trim().toLowerCase();
+  const visible=useMemo(()=>needle?keys.filter(k=>k.toLowerCase().includes(needle)):keys,[keys,needle]);
+  const [from,shift]=useState(0);
+  const offset=Math.min(from,Math.max(0,Math.floor((visible.length-1)/100)*100));
+  const batch=visible.slice(offset,offset+100);
   if(options.mode==='encode'||options.mode==='decode')return null;
-  const selected=groups.has(name)?name:[...groups.keys()][0];
-  if(!selected)return <p role="status">未发现需要核对的消息变化。</p>;
-  const rows=groups.get(selected)!;
+  const selected=batch.includes(name)?name:batch[0];
+  if(!groups.size)return <p role="status">未发现需要核对的消息变化。</p>;
+  const rows=groups.get(selected)??[];
   const start=Math.min(page,Math.max(0,Math.floor((rows.length-1)/40)*40));
   return <section className="workbench-disclosure" style={{overflowWrap:'anywhere',minWidth:0}}>
+    {groups.size>100&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+      <input type="search" aria-label="筛选消息全名" placeholder="筛选消息全名" value={query} onChange={e=>{search(e.target.value);shift(0);move(0)}}/>
+      <button className="text-button" disabled={!offset} onClick={()=>{shift(offset-100);move(0)}}>上一批消息</button>
+      <span>{visible.length?offset+1:0}–{offset+batch.length} / {visible.length}</span>
+      <button className="text-button" disabled={offset+100>=visible.length} onClick={()=>{shift(offset+100);move(0)}}>下一批消息</button>
+    </div>}
+    {!selected?<p role="status">没有匹配的消息</p>:<>
     <label>有变化的消息 · {groups.size}
       <select aria-label="按消息查看字段变化" style={{maxWidth:'100%',minWidth:0,textOverflow:'ellipsis',whiteSpace:'nowrap'}} value={selected}
         onChange={e=>{select(e.target.value);move(0)}}>
-        {[...groups].map(([key,items])=><option key={key} value={key}>{key} · {items.length} 项</option>)}
+        {batch.map(key=><option key={key} value={key}>{key} · {groups.get(key)!.length} 项</option>)}
       </select>
     </label>
     <div style={{maxHeight:'44dvh',overflow:'auto'}} key={selected+start}>
@@ -36,5 +50,6 @@ export default function Changes({text,options}) {
     {rows.length>40&&<><button className="text-button" disabled={!start} onClick={()=>move(start-40)}>上一页</button>
       {start+1}–{Math.min(start+40,rows.length)} / {rows.length}
       <button className="text-button" disabled={start+40>=rows.length} onClick={()=>move(start+40)}>下一页</button></>}
+    </>}
   </section>;
 }

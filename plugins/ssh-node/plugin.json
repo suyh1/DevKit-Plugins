@@ -20,7 +20,7 @@
   "icon": "server",
   "nameEn": "Remote Node.js runtime",
   "capability": "ssh-node-v1",
-  "description": "当 SSH 目标机缺少可用的 Node.js 时，提供远程服务所需的便携运行时。支持 Windows x64、Linux x64 和 Linux ARM64。macOS 目标机需自备 Node.js。目标机已有兼容版本时可省略。",
+  "description": "首次托管优先复用目标机已部署的便携版本或现有 Node.js 24+，仅缺少时部署匹配的 Windows x64、Linux x64 或 Linux ARM64 运行时。macOS 目标机需自备 Node.js 24+。",
   "descriptionEn": "Supply a portable runtime when the SSH target lacks compatible Node.js. Windows x64, Linux x64 and Linux ARM64 are supported. macOS targets need an existing Node.js installation.",
   "entry": "远程主机 → 远程托管",
   "entryEn": "Remote hosts → Remote hosting",

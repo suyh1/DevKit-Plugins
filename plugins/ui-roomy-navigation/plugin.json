@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": "宽松导航",
   "nameEn": "Spacious navigation",
-  "description": "增大导航行间距，方便触控操作。",
-  "descriptionEn": "Increase navigation spacing for touch.",
+  "description": "桌面导航与工具分类使用较高的触控行，窄屏仍用抽屉。",
+  "descriptionEn": "Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/roomy-navigation",
-  "outcome": "增大导航行间距，方便触控操作。",
+  "outcome": "桌面导航与工具分类使用较高的触控行，窄屏仍用抽屉。",
   "contributes": {
     "ui": [
       {
@@ -36,6 +36,6 @@
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「宽松导航」。",
   "inputEn": "Install and select Spacious navigation on this device.",
-  "output": "增大导航行间距，方便触控操作。",
-  "outputEn": "Increase navigation spacing for touch."
+  "output": "桌面导航与工具分类使用较高的触控行，窄屏仍用抽屉。",
+  "outputEn": "Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer."
 }

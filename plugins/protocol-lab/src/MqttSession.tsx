@@ -14,7 +14,7 @@ type Packet = {
 };
 type View = {
   status: 'idle' | 'connecting' | 'connected' | 'closed'; waiting?: number; error?: string; revision?: number;
-  subscription?: string; granted?: number; messages: Packet[]; dropped?: number; cacheBytes?: number;
+  subscription?: string; granted?: number; messages: Packet[]; delta?: Packet[]; start?: number; dropped?: number; cacheBytes?: number;
 };
 const idle: View = { status: 'idle', messages: [] };
 const local = { host: '127.0.0.1', port: '8883' };
@@ -65,7 +65,7 @@ function Messages({ view }: { view: View }) {
   </section>;
 }
 
-function Session({ initial, report }: { initial: Settings; report: (state: string) => void }) {
+function Session({ initial, report, active }: { active: boolean; initial: Settings; report: (state: string) => void }) {
   const [view, show] = useState(idle), [busy, lock] = useState(false), [error, note] = useState('');
   const [host, setHost] = useState(initial.host), [port, setPort] = useState(initial.port);
   const [username, setUser] = useState(''), [password, setPass] = useState(''), [ca, setCa] = useState('');
@@ -94,14 +94,19 @@ function Session({ initial, report }: { initial: Settings; report: (state: strin
     revision.current = undefined;
   }
   function accept(next: View) {
-    revision.current = next.revision;
+    if (next.revision !== undefined) revision.current = next.revision;
     if (next.status === 'closed') {
       forget();
       const previous = client.current;
       client.current = '';
       if (previous) void request(previous, 'close').catch(() => {});
     }
-    show(before => ({ ...next, messages: next.messages ?? before.messages }));
+    show(before => {
+      if (!next.delta) return { ...next, messages: next.messages ?? before.messages };
+      const rows = new Map(before.messages.filter(m => m.serial >= (next.start ?? 0)).map(m => [m.serial, m]));
+      for (const packet of next.delta) rows.set(packet.serial, packet);
+      return { ...next, messages: Array.from(rows.values()) };
+    });
   }
   async function stop() {
     ++seq.current;
@@ -117,23 +122,34 @@ function Session({ initial, report }: { initial: Settings; report: (state: strin
 
   useEffect(() => {
     if (!running || busy) return;
-    let active = true, timeout: ReturnType<typeof setTimeout>;
+    const foreground = active;
+    let live = true, timeout: ReturnType<typeof setTimeout>;
+    let reading = false;
     const read = async () => {
+      reading = true;
       const n = seq.current;
       try {
-        const next = await request(client.current, 'read', { revision: revision.current });
-        if (!active || n !== seq.current) return;
+        const background = !foreground || document.hidden;
+        const next = await request(client.current, 'read', { revision: revision.current, incremental: true, background });
+        if (!live || n !== seq.current) return;
         accept(next);
         if (next.status === 'closed') return;
-        timeout = setTimeout(read, next.waiting || next.status === 'connecting' ? 320 : 1200);
+        timeout = setTimeout(read, next.waiting || next.status === 'connecting' ? 320 : background ? 30_000 : 1200);
       } catch {
-        if (active && n === seq.current)
+        if (live && n === seq.current)
           accept({ ...idle, status: 'closed', error: '会话已失效，请检查权限和连接状态。' });
-      }
+      } finally { reading = false; }
     };
-    timeout = setTimeout(read, 320);
-    return () => { active = false; clearTimeout(timeout); };
-  }, [running, busy]);
+    function wake() {
+      if (!document.hidden && foreground && !reading) {
+        clearTimeout(timeout);
+        void read();
+      }
+    }
+    document.addEventListener('visibilitychange', wake);
+    timeout = setTimeout(read, foreground ? 320 : 30_000);
+    return () => { live = false; clearTimeout(timeout); document.removeEventListener('visibilitychange', wake); };
+  }, [running, busy, active]);
 
   async function connect() {
     const n = ++seq.current;
@@ -301,7 +317,7 @@ export function MqttSession({ initial = local, close }: { initial?: Settings; cl
     </div>
     {tabs.map(id => <div key={id} role="tabpanel" id={prefix + '-view-' + id}
       aria-labelledby={prefix + '-tab-' + id} hidden={selected !== id}>
-      <Session initial={id === 1 ? initial : local} report={state => setLabels(old => ({ ...old, [id]: state }))}/>
+      <Session active={selected === id} initial={id === 1 ? initial : local} report={state => setLabels(old => ({ ...old, [id]: state }))}/>
     </div>)}
   </Modal>;
 }

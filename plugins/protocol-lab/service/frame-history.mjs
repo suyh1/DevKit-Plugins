@@ -6,11 +6,16 @@ const MAX_DECODE_BYTES = 64 * 1024;
 export function createFrameHistory() {
   const profiles = new Map();
   const oldest = new Map();
+  const evictions = new Map();
   let total = 0;
 
   // Both eviction policies remove the oldest frame of its endpoint.
   function evict(id) {
     const profile = profiles.get(id);
+    const reason = profile.rows.length > MAX_ROWS ? 'rows' : 'bytes';
+    const counts = evictions.get(id) ?? { rows: 0, bytes: 0 };
+    counts[reason]++;
+    evictions.set(id, counts);
     const frame = profile.rows.pop();
     oldest.delete(frame.header.id);
     total -= frame.cost;
@@ -19,6 +24,7 @@ export function createFrameHistory() {
   }
 
   return {
+    evictions(id) { return evictions.get(id); },
     rows(id) { return profiles.get(id)?.rows ?? []; },
     add(id, header, bytes, fields) {
       // Copy the retained prefix, never hold a slice of a large socket buffer.
@@ -36,6 +42,7 @@ export function createFrameHistory() {
       while (total > MAX_TOTAL_BYTES) evict(oldest.values().next().value);
     },
     clear(id) {
+      evictions.delete(id);
       const profile = profiles.get(id);
       if (!profile) return;
       for (const row of profile.rows) oldest.delete(row.header.id);

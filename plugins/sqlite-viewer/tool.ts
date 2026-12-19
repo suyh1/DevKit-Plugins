@@ -34,10 +34,12 @@ export function inspectSqlite(bytes: ArrayBuffer, o: Opt): FileReport {
              CASE WHEN type = 'table' AND rootpage > 0
                   THEN (SELECT count(*) FROM pragma_table_xinfo(s.name)) ELSE '' END,
              coalesce(sql, '')
-      FROM main.sqlite_schema AS s ORDER BY rowid LIMIT 5000`)[0]?.values ?? [];
+      FROM main.sqlite_schema AS s ORDER BY rowid LIMIT 5001`)[0]?.values ?? [];
+    const truncated=objects.length>5000;
+    if(truncated)objects.pop();
     const schema = csv([['类型', '名称', '所属表', '根页', '列数', 'DDL 定义'], ...objects]);
     if (schema.length > outputLimit) throw Error('数据库结构超过 4,000,000 字符，请缩小输入。');
-    const tables = objects.filter(([kind, , , root]) => kind === 'table' && Number(root) > 0).map(row => String(row[1]));
+    const tables = truncated ? (db.exec("SELECT name FROM main.sqlite_schema WHERE type='table' AND rootpage>0 ORDER BY rowid")[0]?.values??[]).map(row=>String(row[0])) : objects.filter(([kind, , , root]) => kind === 'table' && Number(root) > 0).map(row => String(row[1]));
     const name = o.sheet || tables[0];
     if (o.sheet && !tables.includes(o.sheet)) throw Error('未找到选择的数据表，请重新选择。');
     let data: string | undefined;
@@ -48,7 +50,8 @@ export function inspectSqlite(bytes: ArrayBuffer, o: Opt): FileReport {
       const filter = (o.query || '').trim().toLowerCase();
       // Always read logical rows, including generated values, defaults on
       // pre-ALTER records, rowid aliases and reordered WITHOUT ROWID keys.
-      const statement = db.prepare(`SELECT * FROM main."${name.replaceAll('"', '""')}" LIMIT ${scanLimit + 1}`);
+      const scan = filter ? scanLimit : Math.min(scanLimit, offset+limit);
+      const statement = db.prepare(`SELECT * FROM main."${name.replaceAll('"', '""')}" LIMIT ${scan + 1}`);
       const rows: string[][] = [];
       let scanned = 0;
       let matched = 0;
@@ -59,7 +62,7 @@ export function inspectSqlite(bytes: ArrayBuffer, o: Opt): FileReport {
         // @types/sql.js does not yet declare sql.js's documented useBigInt option.
         const read = statement.get.bind(statement) as (params: null, options: {useBigInt: true}) => (SqlValue | bigint)[];
         while (statement.step()) {
-          if (scanned === scanLimit) { limited = true; break; }
+          if (scanned === scan) { limited = true; break; }
           scanned++;
           if (!filter && (scanned <= offset || rows.length === limit)) continue;
           const cells = read(null, { useBigInt: true }).map(formatSqliteValue);
@@ -73,7 +76,7 @@ export function inspectSqlite(bytes: ArrayBuffer, o: Opt): FileReport {
       } finally {
         statement.free();
       }
-      tableSummary = `当前表 ${name}：${limited ? '仅扫描前 ' : '共 '}${scanned} 行${filter ? `（筛选命中 ${matched} 行）` : ''}，${rows.length ? `导出第 ${offset + 1}–${offset + rows.length} 行` : '当前范围无数据'}`;
+      tableSummary = `当前表 ${name}：${limited ? scan===scanLimit?'已达上限，仅扫描前 ':'仍有数据，已读取前 ' : '共 '}${scanned} 行${filter ? `（筛选命中 ${matched} 行）` : ''}，${rows.length ? `导出第 ${offset + 1}–${offset + rows.length} 行` : '当前范围无数据'}`;
     }
 
     const header = new DataView(bytes);
@@ -84,6 +87,7 @@ export function inspectSqlite(bytes: ArrayBuffer, o: Opt): FileReport {
     return {
       summary: [
         `SQLite ${fileVersion} · ${pragma('encoding')} · 页大小 ${pragma('page_size')} B · 共 ${pragma('page_count')} 页（空闲页 ${pragma('freelist_count')}）`,
+        truncated?'结构及索引、视图、触发器统计仅含前 5000 个对象。表名列表仍含全部普通表。':'',
         `表 ${tables.length} 张 · 索引 ${count('index')} 个 · 视图 ${count('view')} 个 · 触发器 ${count('trigger')} 个 · user_version=${pragma('user_version')} · app_id=${pragma('application_id')} · schema=${pragma('schema_version')}`,
         tableSummary,
       ].filter(Boolean).join('\n'),

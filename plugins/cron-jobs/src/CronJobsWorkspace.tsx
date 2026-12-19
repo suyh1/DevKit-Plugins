@@ -37,6 +37,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useDraftEditor<typeof emptyJob>(draftSession, 'cron-jobs-v1', canEdit);
+  const [previewZone, setPreviewZone] = useState('');
   const [previewRuns, setPreviewRuns] = useState<string[]>([]);
   const [snippets, setSnippets] = useState<Record<string, string> | null>(null);
 
@@ -88,6 +89,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
   async function previewCron(schedule: string, timezone: string) {
     try {
       const res = await opsRequest<{ nextRuns: string[] }>('cron-jobs', 'preview', { schedule, timezone });
+      setPreviewZone(timezone.trim());
       setPreviewRuns(res.nextRuns);
     } catch (e) { setPreviewRuns([]); throw e; }
   }
@@ -264,7 +266,8 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
             {canControl && <label className="ops-check-row full"><input type="checkbox" className="form-check" checked={editing.enabled} onChange={(e) => setEditing({ ...editing, enabled: e.target.checked })} /><span>保存后立即启用定时调度</span></label>}
           </div>
           {previewRuns.length > 0 && (
-            <pre className="ops-pre">未来 6 次触发预览{'\n'}{previewRuns.map((t) => new Date(t).toLocaleString('zh-CN', { hour12: false })).join('\n')}</pre>
+            <pre className="ops-pre">未来 6 次触发预览 · 本地时间{previewZone && ' / 计划时区 ' + previewZone}{'\n'}{previewRuns.map(t =>
+              new Date(t).toLocaleString('zh-CN',{hour12:false}) + (previewZone ? ' / ' + new Date(t).toLocaleString('zh-CN',{hour12:false,timeZone:previewZone}) : '')).join('\n')}</pre>
           )}
         </OpsEditor>
       )}
@@ -286,13 +289,16 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
 function RunDetails({ rec }: { rec: RunRecord }) {
   const [open, setOpen] = useState(false);
   const [output, setOutput] = useState('');
+  const cache = useRef<{id:string; text:string} | undefined>(undefined);
   useEffect(() => {
-    if (!open) { setOutput(''); return; }
+    if (!open) return;
     if (rec.status === 'running') { setOutput('执行中…'); return; }
+    if (cache.current?.id === rec.id) { setOutput(cache.current.text); return; }
     if (rec.output !== undefined) { setOutput(rec.output || '(无输出)'); return; }
     let live = true;
     setOutput('加载中…');
     void opsRequest<{ output: string | null }>('cron-jobs', 'get', { outputId: rec.id }).then(result => {
+      if (live && result.output !== null) cache.current = {id:rec.id,text:result.output || '(无输出)'};
       if (live) setOutput(result.output === null ? '记录已过期' : result.output || '(无输出)');
     }).catch(error => { if (live) setOutput((error as Error).message); });
     return () => { live = false; };

@@ -2,7 +2,7 @@ import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft'
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import './review.css';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardCheck, Plus, RefreshCw, Search, ShieldAlert, Trash2 } from 'lucide-react';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
 import { MotionButton } from 'devkit:v1/Motion';
@@ -57,13 +57,14 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
   const saving = useRef(false);
   const latestQuery = useRef('');
   latestQuery.current = auditQuery;
-  const load = useCallback(async (query = '', initial = false) => {
+  const load = useCallback(async (query = '', initial = false, auditOnly = false) => {
     const version = ++requestVersion.current;
     if (initial || !initialized.current) setLoading(true);
     else setSearching(true);
     try {
-      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[]; reviewAccess?: ReviewAccess; members?: Member[] }>('audit-release', 'get', { query });
+      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[]; reviewAccess?: ReviewAccess; members?: Member[] }>('audit-release', 'get', { query, ...(auditOnly && {view:'audit'}) });
       if (version !== requestVersion.current) return;
+      if (auditOnly) { setAudit(data.audit); setError(''); return; }
       initialized.current = true;
       setAccess(data.reviewAccess);
       setMembers(data.members ?? []);
@@ -83,17 +84,19 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
   useEffect(() => {
     if (!active) return;
     const delay = initialized.current ? 180 : 0;
-    const timer = window.setTimeout(() => { void load(auditQuery, !initialized.current); }, delay);
+    const timer = window.setTimeout(() => { void load(auditQuery, !initialized.current, initialized.current); }, delay);
     return () => {
       window.clearTimeout(timer);
       requestVersion.current++;
     };
   }, [active, load, auditQuery]);
 
-  const current = releases.find((r) => r.id === selectedId);
+  useEffect(() => { if (!active) initialized.current = false; }, [active]);
 
-  const visible = releases.filter(r => (!pending || r.status === 'pending') &&
-    [r.title, r.project, r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase()));
+  const visible = useMemo(() => releases.filter(r => (!pending || r.status === 'pending') &&
+    [r.title, r.project, r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase())), [releases, pending, releaseFilter]);
+  const current = visible.find(row => row.id === selectedId) ?? visible[0];
+  const moduleIndex = new Map(modules.flatMap(item => [[item.id,item],[item.name,item]] as const));
   const editable = writable && current && !current.legacy && !['released', 'rolled-back'].includes(current.status);
 
   async function sendReview(action: string, ticket: ReleaseTicket, input: { name: string; password: string; comment: string }) {
@@ -105,7 +108,13 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
       });
       setReleases(result.releases); setAudit(result.audit);
       const updated = result.releases.find(item => item.id === ticket.id);
-      if (updated) setNotice(updated.title + ' · 修订 ' + updated.revision + ' · ' + statusOf(updated).label);
+      if (updated) {
+        const leaveQueue = pending && updated.status !== 'pending';
+        if (leaveQueue) filterQueue(false);
+        setSelectedId(updated.id);
+        setNotice(updated.title + ' · 修订 ' + updated.revision + ' · ' + statusOf(updated).label +
+          (leaveQueue ? '。已切换到全部发布单，方便核对本次结果。' : ''));
+      }
     } finally { saving.current = false; setBusy(false); }
   }
 
@@ -192,7 +201,7 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
             {releases.length ? (
               <div className="ops-list">
                 {visible.map((r) => (
-                  <button key={r.id} className="ops-list-item" aria-current={r.id === selectedId} onClick={(e) => { const root=e.currentTarget.closest('.audit-review'); directory.open(e.currentTarget); setSelectedId(r.id);
+                  <button key={r.id} className="ops-list-item" aria-current={r.id === current?.id} onClick={(e) => { const root=e.currentTarget.closest('.audit-review'); directory.open(e.currentTarget); setSelectedId(r.id);
                     requestAnimationFrame(()=>root?.querySelector<HTMLButtonElement>('.ops-directory-back')?.focus()); }}>
                     <div className="ops-list-item-head">
                       <strong>{r.title}{r.legacy && ' · 旧版未复核'}</strong>
@@ -230,7 +239,7 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
                 <strong>发版核查清单 ({current.checklist.filter((c) => c.done).length}/{current.checklist.length})</strong>
                 <div className="ops-list">
                   {current.checklist.map((item) => {
-                    const module = modules.find(entry => entry.id === item.module || entry.name === item.module);
+                    const module = moduleIndex.get(item.module || '');
                     return <div key={item.id} className="ops-check-row">
                       <label className="ops-check-row">
                       <input type="checkbox" className="form-check" disabled={!editable || current.status !== 'draft' || busy || searching} checked={item.done} onChange={(e) => {

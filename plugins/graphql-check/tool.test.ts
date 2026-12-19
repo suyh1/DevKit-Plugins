@@ -10,3 +10,7 @@ it('separates syntax from schema and follows fragments only for the selected ope
   expect(check('{...f} fragment f on Query {...f}', sdl).rows.length).toBeGreaterThan(0);
   expect(check(q, 'type Query { bad: Unknown }').rows[0][0]).toBe('SDL');
 });
+it('checks nesting before parsing and ignores braces in strings',()=>{
+ expect(JSON.stringify(check('{ a '.repeat(110)+'name'+'}'.repeat(110)))).toContain('嵌套');
+ expect(check('{a(value:"'+'{'.repeat(110)+'")}').rows).toHaveLength(0);
+});

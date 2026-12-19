@@ -5,4 +5,4 @@ export type FileShare = {
 };
 export type FileShareState = { revision: number; shares: FileShare[] };
 export type TodoDocument = { id: string; name: string; body: string; published: boolean; revision: number };
-export type TodoState = { documents: TodoDocument[]; selectedId?: string };
+export type TodoState = { generation?: string; documents: (TodoDocument | Pick<TodoDocument, 'id' | 'revision'>)[]; selectedId?: string };

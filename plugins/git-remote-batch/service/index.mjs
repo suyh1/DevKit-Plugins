@@ -95,9 +95,11 @@ export async function open({ directory }) {
     for (const [key, value] of plans)
       if (value.expires <= Date.now() || value.owner === plan.owner) plans.delete(key);
     if (plans.size >= 64) fail('预览过多，请稍后重试。');
-    plans.set(id, { ...plan, expires: Date.now() + 600000 });
+    const expires = Date.now() + 600000;
+    plans.set(id, { ...plan, expires });
     return {
       id,
+      expires,
       rows: plan.rows.map(publicRow),
       remote: plan.remote,
       root: plan.root,
@@ -381,12 +383,21 @@ export async function open({ directory }) {
         finished: 0,
         stop: false,
       };
-      const history = [batch, ...data.history.slice(0, 29)];
-      const record = () => persist({ ...data, history });
+      const prior = data.history.slice(0, 29);
+      const record = () => persist({
+        ...data, history: [{ ...batch, rows: rows.map(row => ({ ...row })) }, ...prior],
+      });
       // Keep one journal entry per remote, but execute and stop at repository boundaries.
       for (const group of Map.groupBy(rows, (row) => row.relative).values()) {
         if (job.stop) break;
-        authorize();
+        try {
+          authorize();
+        } catch (error) {
+          if (job.finished) await record();
+          throw error;
+        }
+        // The same atomic write confirms the previous repository and records the next intent.
+        // A crash before it is handled by recover() using the previous pending entries.
         for (const row of group) row.state = 'pending';
         await record();
         try {
@@ -400,8 +411,8 @@ export async function open({ directory }) {
           if (e.status === 403) job.stop = true;
         }
         job.finished += group.length;
-        await record();
       }
+      await record();
       return visible(batch);
     } finally {
       job = undefined;

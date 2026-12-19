@@ -148,9 +148,14 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
     try {
       const startedAt = performance.timeOrigin + performance.now();
       validateFile(next);
-      const bitmap = await createImageBitmap(next).catch(() => {
-        throw Error('无法打开这张图片，请检查文件后重试。');
-      });
+      // Never decode several large imports at once. Only the newest waiting choice survives.
+      if(slot.decoding)await slot.decoding.catch(()=>{});
+      if(seq!==slot.sequence || slots.get(task.id)!==slot)return;
+      const decoding=slot.decoding=createImageBitmap(next);
+      let bitmap;
+      try { bitmap=await decoding; }
+      catch { throw Error('无法打开这张图片，请检查文件后重试。'); }
+      finally { if(slot.decoding===decoding)slot.decoding=undefined; }
       try {
         validateSize(bitmap);
         if (seq !== slot.sequence || slots.get(task.id) !== slot) return;

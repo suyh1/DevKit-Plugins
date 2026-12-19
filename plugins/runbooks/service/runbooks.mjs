@@ -3,8 +3,9 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { atomicFile } from 'devkit:service';
+import { atomicJsonUpdates } from 'devkit:service';
 import { buildShellCommand, decodeShellOutput } from 'devkit:service';
+import { outputWindow } from './output-window.mjs';
 import { createAuditLog } from 'devkit:service';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -67,10 +68,31 @@ export async function createOpsHub(directory) {
     catch (err) { if (err.code === 'ENOENT') return fallback; throw err; }
   }
 
-  let runbooks;
+  const state = { items: [] };
+  const writes = atomicJsonUpdates(runbookFile, state);
+  const version = row => row.revision || row.updatedAt || row.id;
+  function checkRevision(row, supplied) {
+    if (!row || supplied !== version(row)) throw fail('手册已变更，请刷新后重新核对模板和参数。', 409);
+  }
+  const view = (payload, id = payload.selected) => {
+    if (payload.view === 'detail') {
+      const row = state.items.find(r => r.id === id);
+      if (!row) throw fail('手册已移除，请刷新列表。', 404);
+      return { item: { ...row, revision: version(row) } };
+    }
+    const selected = state.items.some(r => r.id === id) ? id : state.items[0]?.id;
+    return {
+      items: state.items.map(row => {
+        if (payload.view !== 'list' || row.id === selected) return { ...row, revision: version(row) };
+        const { template, params, ...summary } = row;
+        return { ...summary, revision: version(row), paramCount: params.length };
+      }),
+      activeRuns: runningScripts.size, limit: 8,
+    };
+  };
   const modules = new Map([
     ['runbooks', workspaceLoader('脚本库', runbookFile, async () => {
-      runbooks = (await loadJson(runbookFile, { items: [] })).items || [];
+      state.items = (await loadJson(runbookFile, { items: [] })).items || [];
     })],
   ]);
 
@@ -90,13 +112,12 @@ export async function createOpsHub(directory) {
         audit.record(visitor, `${section}.${method}`, outcome, String(detail || '').slice(0, 200));
 
       if (module === 'runbooks') {
-        if (action === 'get') return { items: runbooks };
+        if (action === 'get') return view(payload);
         if (action === 'upsert') {
           if (!access.edit) throw fail('未授予运维脚本编辑权限。', 403);
           const name = String(payload.name || '').trim().slice(0, 80);
           const template = String(payload.template || '').trim();
           if (!name || !template) throw fail('请填写手册名称和脚本/命令模板。');
-          const existing = payload.id ? runbooks.find((r) => r.id === payload.id) : null;
           const params = (Array.isArray(payload.params) ? payload.params : []).map((p) => ({
             name: String(p.name || '').trim(),
             label: String(p.label || p.name || '').trim().slice(0, 60),
@@ -104,7 +125,7 @@ export async function createOpsHub(directory) {
             required: p.required !== false,
           })).filter((p) => p.name);
           const item = {
-            id: existing?.id || randomUUID(),
+            id: payload.id || randomUUID(), revision: randomUUID(),
             name,
             category: String(payload.category || '常用排障').trim().slice(0, 40),
             risk: ['low', 'medium', 'high'].includes(payload.risk) ? payload.risk : 'low',
@@ -114,20 +135,28 @@ export async function createOpsHub(directory) {
             updatedAt: new Date().toISOString(),
             updatedBy: actor,
           };
-          if (existing) Object.assign(existing, item);
-          else runbooks.unshift(item);
-          await atomicFile(runbookFile, JSON.stringify({ items: runbooks }, null, 2));
+          await writes.update(draft => {
+            access.authorize?.();
+            if (!payload.id) draft.items.unshift(item);
+            else {
+              const index = draft.items.findIndex(row => row.id === payload.id);
+              checkRevision(draft.items[index], payload.revision ?? payload.updatedAt);
+              draft.items[index] = item;
+            }
+          });
           await recordAudit(actor, 'runbooks', 'upsert', name);
-          return { items: runbooks };
+          return view(payload, item.id);
         }
         if (action === 'remove') {
           if (!access.edit) throw fail('未授予运维脚本删除权限。', 403);
-          const removed = runbooks.find(r => r.id === payload.id);
-          if (!removed) throw fail('未找到运维脚本。', 404);
-          runbooks = runbooks.filter(r => r !== removed);
-          await atomicFile(runbookFile, JSON.stringify({ items: runbooks }, null, 2));
+          const removed = await writes.update(draft => {
+            access.authorize?.();
+            const index = draft.items.findIndex(row => row.id === payload.id);
+            checkRevision(draft.items[index], payload.revision);
+            return draft.items.splice(index, 1)[0];
+          });
           await recordAudit(actor, 'runbooks', 'remove', removed.name);
-          return { items: runbooks };
+          return view(payload);
         }
         const owner = context.session || 'local';
         if (action === 'cancel-run') {
@@ -139,23 +168,23 @@ export async function createOpsHub(directory) {
         }
         if (action === 'run') {
           if (!access.run) throw fail('未授予执行运维脚本权限。', 403);
-          const item = runbooks.find((r) => r.id === payload.id);
+          const item = state.items.find((r) => r.id === payload.id);
           if (!item) throw fail('未找到运维脚本。', 404);
+          checkRevision(item, payload.revision);
           const values = payload.values && typeof payload.values === 'object' ? payload.values : {};
           const missing = (item.params || []).filter((p) => p.required !== false && !String(Object.hasOwn(values, p.name) ? values[p.name] ?? '' : '').trim());
           if (missing.length) throw fail(`缺少必填参数：${missing.map((p) => p.label || p.name).join('、')}`);
           const runId = /^[a-f0-9-]{36}$/.test(String(payload.runId || '')) ? payload.runId : randomUUID();
-          if (runningScripts.has(runId) || runningScripts.size >= 8) throw fail('已有脚本正在执行，请稍后重试。', 409);
+          if (runningScripts.has(runId)) throw fail('本次脚本正在执行，请勿重复提交。', 409);
+          if (runningScripts.size >= 8) throw fail('已达到 8 项并发上限，请等待正在运行的手册完成。', 409);
           const shell = runbookCommand(item.template, values);
           const started = Date.now();
           const execution = new Promise((resolve) => {
             const child = spawn(shell.bin, shell.args, { env: shell.env, windowsHide: true, detached: process.platform !== 'win32' });
-            const chunks = [];
-            let bytes = 0;
-            const MAX_BYTES = 96_000;
+            const output = outputWindow(decodeShellOutput);
             let settled = false;
             const formatOutput = (suffix = '') => {
-              const text = decodeShellOutput(chunks).slice(0, 32_000);
+              const text = output.text();
               return (text + suffix).trim();
             };
             let termination = '', forced;
@@ -163,7 +192,7 @@ export async function createOpsHub(directory) {
               if (settled) return;
               settled = true; clearTimeout(timer); clearTimeout(forced);
               runningScripts.delete(runId);
-              resolve({ ...val, cancelled: termination === 'cancelled' });
+              resolve({ ...val, cancelled: termination === 'cancelled', termination });
             };
             const stop = (reason) => {
               if (settled || termination) return;
@@ -171,15 +200,8 @@ export async function createOpsHub(directory) {
               killProcessTree(child);
               forced = setTimeout(() => done({ exitCode: -1, output: formatOutput('\n[终止返回超时]'), durationMs: Date.now() - started }), 5000);
             };
-            const add = (c) => {
-              if (bytes >= MAX_BYTES) return;
-              const buf = Buffer.isBuffer(c) ? c : Buffer.from(c);
-              const slice = bytes + buf.length > MAX_BYTES ? buf.subarray(0, MAX_BYTES - bytes) : buf;
-              chunks.push(slice);
-              bytes += slice.length;
-            };
-            child.stdout?.on('data', add);
-            child.stderr?.on('data', add);
+            child.stdout?.on('data', output.add);
+            child.stderr?.on('data', output.add);
             const timer = setTimeout(() => stop('timeout'), 30_000);
             runningScripts.set(runId, { owner, stop });
             child.once('error', (err) => done({ exitCode: -1, output: err.message, durationMs: Date.now() - started }));
@@ -200,6 +222,7 @@ export async function createOpsHub(directory) {
       throw fail('未知的工作台模块。', 404);
     },
     async close() {
+      await writes.flush();
       for (const run of runningScripts.values()) run.stop('cancelled');
       await Promise.allSettled(scriptResults);
     },

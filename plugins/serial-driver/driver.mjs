@@ -28,12 +28,31 @@ async function start(host) {
       child.send({ host });
     });
     if (!host) { await dispose(); return result.ports; }
+    const pending = new Map();
+    let serial = 0;
+    const rejectPending = () => {
+      for (const request of pending.values()) request.reject(Error('串口已断开，还有数据未确认写入。'));
+      pending.clear();
+    };
+    child.on('message', ({id,error}) => {
+      const wait = pending.get(id);
+      if (!wait) return;
+      pending.delete(id);
+      if (error) wait.reject(Error(error)); else wait.resolve();
+    });
+    child.once('exit', rejectPending);
     const send = bytes => new Promise((resolve, reject) => child.stdin.write(bytes, error => error ? reject(error) : resolve()));
     return {
       client: child, stream: child.stdout, dispose, send,
       input(text) {
-        const ending = { cr: '\r', lf: '\n', crlf: '\r\n' }[host.lineEnding] ?? '\r\n';
-        return send(Buffer.from(text.replace(/\r\n|\r/g, ending)));
+        return new Promise((resolve,reject) => {
+          if (!child.connected) return reject(Error('串口已断开。'));
+          const id = ++serial;
+          pending.set(id,{resolve,reject});
+          child.send({id,text},error => {
+            if (error && pending.delete(id)) reject(Error('无法发送，串口驱动已退出。'));
+          });
+        });
       },
     };
   } catch (error) {
@@ -42,7 +61,8 @@ async function start(host) {
   } finally { clearTimeout(timer); }
 }
 
-export const serialDevices = () => start();
+let scanning;
+export const serialDevices = () => scanning ??= start().finally(() => { scanning = undefined; });
 export const openSerial = ({ address, baudRate, dataBits, stopBits, parity, flowControl, lineEnding }) =>
   start({ address, baudRate, dataBits, stopBits, parity, flowControl, lineEnding });
 

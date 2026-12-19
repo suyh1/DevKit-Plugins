@@ -1,6 +1,6 @@
 // Read marker types only. Never surface coordinates or serial numbers.
-export function jpegInfo(bytes:ArrayBuffer) {
-  const v=new DataView(bytes), n=v.byteLength;
+export function jpegInfo(bytes:ArrayBuffer, n=bytes.byteLength) {
+  const v=new DataView(bytes,0,n);
   if(n<4||v.getUint16(0)!==0xffd8)throw Error('请选择有效的 JPEG 图片。');
   const tags=new Set<string>();
   let orientation=1,width=0,height=0;
@@ -53,19 +53,19 @@ export function jpegInfo(bytes:ArrayBuffer) {
 }
 // Some browser encoders add an sRGB ICC envelope. Strip nonessential APP/COM
 // segments from the newly encoded bytes, never from the user's input.
-function removeEncoderMetadata(bytes:ArrayBuffer) {
-  const v=new DataView(bytes);
-  const keep=[bytes.slice(0,2)];
+export function removeEncoderMetadata(bytes:ArrayBuffer) {
+  const v=new DataView(bytes), data=new Uint8Array(bytes);
+  let kept=2;
   let p=2;
   while(p+4<=bytes.byteLength&&v.getUint8(p)===255){
     const tag=v.getUint8(p+1);
     if(tag===0xda){
-      keep.push(bytes.slice(p));
-      return new Blob(keep,{type:'image/jpeg'});
+      data.copyWithin(kept,p);
+      return kept+data.length-p;
     }
     const end=p+2+v.getUint16(p+2);
     if(end<=p+3||end>bytes.byteLength)break;
-    if((tag<0xe0||tag>0xef)&&tag!==0xfe)keep.push(bytes.slice(p,end));
+    if((tag<0xe0||tag>0xef)&&tag!==0xfe){ data.copyWithin(kept,p,end);kept+=end-p; }
     p=end;
   }
   throw Error('编码结果无效，未导出。');
@@ -83,8 +83,9 @@ export async function cleanJpeg(file:File,quality:number) {
     canvas.getContext('2d')!.drawImage(bitmap,0,0);
   }finally{bitmap.close()}
   const encoded=await canvas.convertToBlob({type:'image/jpeg',quality:quality/100});
-  const blob=removeEncoderMetadata(await encoded.arrayBuffer());
-  const check=jpegInfo(await blob.arrayBuffer());
+  const bytes=await encoded.arrayBuffer(),length=removeEncoderMetadata(bytes);
+  const check=jpegInfo(bytes,length);
+  const blob=new Blob([new Uint8Array(bytes,0,length)],{type:'image/jpeg'});
   if(check.orientation!==1||check.width!==width||check.height!==height||check.tags.length)
     throw Error('复查发现额外标记或尺寸不一致。未导出副本，请更换编码质量后重试。');
   return {

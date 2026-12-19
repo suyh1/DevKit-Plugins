@@ -46,7 +46,7 @@ export default function VncSession({ id, portal = false, onHostsChanged }: { id:
         onHostsChanged(hosts);
         return true;
       }).catch(error => {
-        if (!disposed) setMessage('更新已保存的 VNC 密码失败：' + error.message);
+        if (!disposed && !disconnected) setMessage('更新已保存的 VNC 密码失败：' + error.message);
         return false;
       });
     }
@@ -57,6 +57,7 @@ export default function VncSession({ id, portal = false, onHostsChanged }: { id:
       isModifierDown: code => rfb.isRemoteKeyDown(code),
       async sendFiles(files, usable) {
         if (files.length !== 1 || files[0].type !== 'image/png') throw new Error('VNC 文件剪贴板未标准化，请使用 SFTP 或 FTP 会话传文件。');
+        if (!usable()) return false;
         const dib = await pngToDib(files[0]);
         if (!usable()) return false;
         rfb.clipboardPasteDib(dib, usable);
@@ -79,10 +80,10 @@ export default function VncSession({ id, portal = false, onHostsChanged }: { id:
       if (!disposed) {
         const password=pendingPassword;
         pendingPassword = ''; savedPassword.current = '';
-        if (password) setMessage('正在保存此设备的登录凭据…');
+        ready = true; setConnected(true);
+        if (password) setMessage('VNC 已连接，正在保存此设备的登录凭据…');
         const saved=!password || await persistPassword(password);
         if (disposed || disconnected) return;
-        ready = true; setConnected(true);
         if (saved) setMessage('VNC 已连接');
         requestAnimationFrame(() => {
           if (!disposed && !document.activeElement?.closest('dialog, .lan-session-dock, input, textarea, select')) rfb.focus({ preventScroll: true });

@@ -28,8 +28,10 @@ export function Details({result,locate}) {
   const [needle,search]=useState('');
   const [page,go]=useState(0);
   const list=useRef(null);
-  const rows=useMemo(()=>result.rows.filter(row=>(!change||row[0]===change)&&
-    row[4].toLowerCase().includes(needle.trim().toLowerCase())),[result,change,needle]);
+  const keys=useMemo(()=>result.rows.map(row=>row[4].toLowerCase()),[result]);
+  const term=needle.trim().toLowerCase();
+  const rows=useMemo(()=>!change&&!term?result.rows:result.rows.filter((row,i)=>
+    (!change||row[0]===change)&&(!term||keys[i].includes(term))),[result,keys,change,term]);
   const pages=Math.max(1,Math.ceil(rows.length/30));
   function move(to){
     go(to);

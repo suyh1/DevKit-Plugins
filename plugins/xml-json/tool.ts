@@ -62,10 +62,12 @@ function simple(node: Element): unknown {
 function object(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === 'object' && !Array.isArray(x);
 }
-function expand(name: string, value: unknown, depth = 0): Element {
+function expand(name: string, value: unknown, depth = 0, budget={left:30000}): Element {
+  if(--budget.left<0)throw Error('结构超过 3 万节点。');
   if (depth > 64) throw Error('嵌套过深。');
   const el: Element = { kind: 'element', name, attributes: {}, children: [] };
   if (typeof value === 'string') {
+    if(value && --budget.left<0)throw Error('结构超过 3 万节点。');
     el.children.push({ kind: 'text', value });
     return el;
   }
@@ -74,7 +76,7 @@ function expand(name: string, value: unknown, depth = 0): Element {
     if (k === '@' && object(v)) el.attributes = v as Record<string, string>;
     else if (k === '#text' && typeof v === 'string') el.children.push({ kind: 'text', value: v });
     else if (Array.isArray(v) && !['@', '#text'].includes(k))
-      for (const child of v) el.children.push(expand(k, child, depth + 1));
+      for (const child of v) el.children.push(expand(k, child, depth + 1,budget));
     else throw Error('简化模式下子元素使用数组，属性放在 @ 对象，文本放在 #text。');
   }
   return el;
@@ -117,7 +119,9 @@ export function convert(input: string, direction = 'xml', mode = 'tree') {
   if (direction === 'xml') {
     const doc = parse(input),
       root = doc.find((x): x is Element => x.kind === 'element')!;
-    return JSON.stringify(compact ? { [root.name]: simple(root) } : doc, null, 2);
+    const result=compact ? { [root.name]: simple(root) } : doc;
+    const formatted=JSON.stringify(result,null,2);
+    return formatted.length>3_000_000 ? JSON.stringify(result) : formatted;
   }
   const data: unknown = JSON.parse(input);
   const nodes =
@@ -134,7 +138,7 @@ register(['xml-json'], ({ input, options: o }) => {
   return JSON.stringify({
     summary: '转换完成 · ' + output.length + ' 字符',
     preview: output.slice(0, 8000),
-    message: '预览最多 8000 字符。保留节点语义，不保留字节级空白、引号与 XML 声明。',
+    message: (o.mode==='simple'?'简化模式按元素名分组，混排顺序、注释和 CDATA 类型不会保留。':'')+'预览最多 8000 字符。保留节点语义，不保留字节级空白、引号与 XML 声明。',
     export: output,
     extension: o.direction === 'json' ? 'xml' : 'json',
   });

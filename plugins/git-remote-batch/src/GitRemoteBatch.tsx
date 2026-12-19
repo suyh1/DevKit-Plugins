@@ -78,6 +78,7 @@ type Info = {
   history: Batch[];
 };
 type Result = {
+  expires?: number;
   id?: string;
   root?: string;
   remote?: string;
@@ -252,8 +253,9 @@ export default function GitRemoteBatch({
         : result.undo
           ? '撤销预览'
           : '修改预览';
-  const chosen = selectable ? rows.filter((r) => usable(r) && selected.has(rowKey(r))) : [];
-  const conflict = selectionProblem(chosen);
+  const chosen = useMemo(() => selectable ? rows.filter(r => usable(r) && selected.has(rowKey(r))) : [],
+    [selectable, rows, selected]);
+  const conflict = useMemo(() => selectionProblem(chosen), [chosen]);
   function changeMode(mode: Mode) {
     const names = new Map();
     for (const [key, { relative, remote, nextRemote }] of overrides) {
@@ -261,8 +263,10 @@ export default function GitRemoteBatch({
     }
     setOverrides(names);
     change({ mode, from: undefined, to: '', sshUser: '' });
+    if (overrides.size) setMessage('切换规则后将重新计算地址，仅保留单项设置中的远端名称。');
   }
-  const displayed = rows.filter(
+  const term = filter.toLowerCase();
+  const displayed = useMemo(() => rows.filter(
     (r) =>
       (!filter ||
         r.editedFilter === filter ||
@@ -274,14 +278,14 @@ export default function GitRemoteBatch({
           r.next,
           overrides.get(rowKey(r))?.next,
           overrides.get(rowKey(r))?.nextRemote,
-        ].some((s) => s?.toLowerCase().includes(filter.toLowerCase()))) &&
+        ].some((s) => s?.toLowerCase().includes(term))) &&
       (!status ||
         (status === 'ready'
           ? usable(r) || r.pending
           : status === 'skip'
             ? !!r.reason || r.pending
             : r.state === status)),
-  );
+  ), [rows, status, filter, term, overrides]);
   const pages = Math.max(1, Math.ceil(displayed.length / pageSize));
   const showFooter = locked || ready || pending || pages > 1;
   const slice = displayed.slice(page * pageSize, (page + 1) * pageSize);
@@ -988,6 +992,9 @@ export default function GitRemoteBatch({
                     {resultTitle} · {rows.length} 项
                   </strong>
                   {ready && !selectable && <span>只读 · 无此操作权限</span>}
+                  {ready && result.expires && !running && <span>
+                    预览有效至 {new Date(result.expires).toLocaleTimeString()}，生成新预览会使此前的预览失效。
+                  </span>}
                   {past && historyPosition.current.id === result.id && (
                     <button className={btn} disabled={locked} onClick={() => setHistory(true)}>
                       返回修改历史

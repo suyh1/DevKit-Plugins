@@ -79,8 +79,20 @@ export function preview(input: string, o: Opt) {
     throw Error('起点必须是有效 ISO 时间，次数为 1–100。');
   const end = start.plus({ years: 8 });
   const rows: Array<Array<string | number>> = [];
-  outer: for (let d = start.startOf('day'); d <= end; d = d.plus({ days: 1 })) {
-    if (!year.includes(d.year) || !month.includes(d.month) || !matches(d)) continue;
+  function* candidateDays(): Generator<DateTime> {
+    for(const y of year) {
+      if(y<start.year || y>end.year)continue;
+      for(const m of month) {
+        if((y===start.year && m<start.month) || (y===end.year && m>end.month))continue;
+        const first:DateTime = y===start.year && m===start.month ? start.startOf('day')
+          : DateTime.fromObject({year:y,month:m,day:1},{zone});
+        for(let d:DateTime=first; d.month===m && d<=end; d=d.plus({days:1})) {
+          if(matches(d))yield d;
+        }
+      }
+    }
+  }
+  outer: for (const d of candidateDays()) {
     const rule = f[3] === '?' ? '星期 ' + f[5] : '日期 ' + f[3];
     const hit = ['日','一','二','三','四','五','六'][d.weekday % 7];
     const reason = rule + ' · 周' + hit + ' · ' + (

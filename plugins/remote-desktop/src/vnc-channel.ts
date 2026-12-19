@@ -71,7 +71,8 @@ export class VncChannel {
       while (this.readyState === 'open') {
         const { done, value } = await reader.read();
         if (done) { this.fail(new Error('VNC 显示通道已关闭。')); break; }
-        if (this.readyState === 'open') this.onmessage({ data: value.slice().buffer });
+        if (this.readyState === 'open') this.onmessage({ data: value.byteOffset === 0 && value.byteLength === value.buffer.byteLength
+          && value.buffer instanceof ArrayBuffer ? value.buffer : value.slice().buffer });
       }
     } finally { reader.releaseLock(); }
   }

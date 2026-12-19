@@ -32,41 +32,50 @@ function splitStatements(sql: string, separator = ';'): string[] {
       if (end < 0) break;
       i = end + 1; cur += ' '; continue;
     }
+    // Reading a CREATE TABLE body starts just inside its opening parenthesis.
+    // The first unmatched closing parenthesis ends the body, even when table
+    // options or partition clauses after it contain further parentheses.
+    if (separator === ')' && ch === ')' && depth === 0) return [cur.trim()];
     if (ch === '(') depth++;
     if (ch === ')') depth = Math.max(0, depth - 1);
-    if (ch === separator && !depth) {
+    if (separator !== ')' && ch === separator && !depth) {
       if (cur.trim()) out.push(cur.trim());
       cur = '';
       continue;
     }
     cur += ch;
   }
+  if (separator === ')') return [];
   if (cur.trim()) out.push(cur.trim());
   return out;
 }
 
-function parseOldColumns(ddl: string): Map<string, Map<string, string>> {
-  const tables = new Map<string, Map<string, string>>();
-  const re = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"[]?([\w.]+)[`"\]]?\s*\(([\s\S]*?)\)\s*(?:ENGINE|;|$)/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(ddl))) {
-    const tbl = m[1].toLowerCase().split('.').at(-1)!;
-    const cols = new Map<string, string>();
-    for (const line of m[2].split(/,\s*\n/)) {
-      const clean = line.trim();
-      if (!clean || /^(?:PRIMARY|UNIQUE|KEY|INDEX|CONSTRAINT|FOREIGN|CHECK)\b/i.test(clean)) continue;
-      const cm = /^[`"[]?(\w+)[`"\]]?\s+([A-Za-z0-9_(),\s]+)/.exec(clean);
-      if (cm) cols.set(cm[1].toLowerCase(), cm[2].trim());
+function parseOldColumns(ddl: string) {
+  type Columns = Map<string, string>;
+  const tables = new Map<string, Columns | null>();
+  const shortNames = new Map<string, Columns | null>();
+  for (const stmt of splitStatements(ddl)) {
+    const m = /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"[]?([\w.]+)[`"\]]?\s*\(/i.exec(stmt);
+    if (!m) continue;
+    const tbl = m[1].toLowerCase(), short = tbl.split('.').at(-1)!;
+    const [body]=splitStatements(stmt.slice(m[0].length),')');
+    if(!body)continue;
+    const cols: Columns = new Map();
+    for (const field of splitStatements(body, ',')) {
+      if (/^(?:PRIMARY|UNIQUE|KEY|INDEX|CONSTRAINT|FOREIGN|CHECK)\b/i.test(field)) continue;
+      const col = /^[`"[]?(\w+)[`"\]]?\s+([\s\S]+)$/.exec(field);
+      if (col) cols.set(col[1].toLowerCase(), col[2].trim());
     }
-    tables.set(tbl, cols);
+    tables.set(tbl, tables.has(tbl) ? null : cols);
+    shortNames.set(short, shortNames.has(short) ? null : cols);
   }
-  return tables;
+  return (name: string) => (name.includes('.') ? tables : shortNames).get(name.toLowerCase());
 }
 
 export function ddlImpact(input: string, o: Opt): string {
   if (!input.trim()) throw Error('请输入待评估的 DDL 变更 SQL（如 ALTER TABLE / CREATE INDEX）');
   const dialect = (o.dialect || 'mysql') as Dialect;
-  const oldTables = o.target?.trim() ? parseOldColumns(o.target) : new Map<string, Map<string, string>>();
+  const columnsFor = parseOldColumns(o.target ?? '');
   const stmts = splitStatements(input);
   if (!stmts.length) throw Error('未解析到有效 SQL 语句');
 
@@ -113,7 +122,9 @@ export function ddlImpact(input: string, o: Opt): string {
     if (alter) {
       const tbl = alter[1];
       const body = alter[2];
-      const oldCols = oldTables.get(tbl.toLowerCase().split('.').at(-1)!);
+      const oldCols = columnsFor(tbl);
+      const missing = (col: string) => '-- 第 ' + (idx+1) + ' 条，' + tbl + '.' + col +
+        (oldCols === null ? ' 存在同名旧表，请确认完整表名' : ' 缺少旧定义，请人工补全');
 
       const addCol = /^ADD\s+(?!(?:INDEX|KEY|CONSTRAINT|UNIQUE|PRIMARY|FOREIGN|CHECK|FULLTEXT|SPATIAL)\b)(?:COLUMN\s+)?[`"[]?(\w+)[`"\]]?\s+(.+)$/i.exec(body);
       if (addCol) {
@@ -139,8 +150,9 @@ export function ddlImpact(input: string, o: Opt): string {
       if (dropCol) {
         const col = dropCol[1];
         const oldDef = oldCols?.get(col.toLowerCase());
-        rows.push([idx + 1, `${tbl}.${col}`, 'DROP COLUMN', '高危（数据丢失）', '删除列会破坏仍在运行的旧版本应用代码，并永久丢失该列数据。', `先下线代码读写再删列；结构回滚：ALTER TABLE ${tbl} ADD COLUMN ${col} ${oldDef || '/* 请补全原类型 */'};`]);
-        rollbacks.push(`ALTER TABLE ${tbl} ADD COLUMN ${col} ${oldDef || '/* 请补全原类型 */'};`);
+        const rollback = oldDef ? `ALTER TABLE ${tbl} ADD COLUMN ${col} ${oldDef};` : missing(col);
+        rows.push([idx + 1, `${tbl}.${col}`, 'DROP COLUMN', '高危（数据丢失）', '删除列会破坏仍在运行的旧版本应用代码，并永久丢失该列数据。', '请先下线相关读写。结构回滚草案 ' + rollback]);
+        rollbacks.push(rollback);
         return;
       }
 
@@ -159,8 +171,13 @@ export function ddlImpact(input: string, o: Opt): string {
             : dialect === 'postgresql' || dialect === 'kingbase'
               ? 'PG/金仓更改列类型会加 ACCESS EXCLUSIVE 锁并重写整表与索引。'
               : '达梦/Oracle 修改已有数据的列类型往往要求列为空或需新建过渡列双写迁移。';
-        rows.push([idx + 1, `${tbl}.${col}`, 'MODIFY COLUMN', risk, detail, `回滚：ALTER TABLE ${tbl} MODIFY COLUMN ${col} ${oldDef || '/* 请填入旧列定义 */'};`]);
-        rollbacks.push(`ALTER TABLE ${tbl} ${dialect === 'postgresql' || dialect === 'kingbase' ? `ALTER COLUMN ${col} TYPE ${oldDef || '/* 旧类型 */'}` : `MODIFY COLUMN ${col} ${oldDef || '/* 旧定义 */'}`};`);
+        const pg = dialect === 'postgresql' || dialect === 'kingbase';
+        const type = oldDef?.split(/\s+(?:NOT\s+NULL|NULL|DEFAULT|PRIMARY|UNIQUE|CHECK|REFERENCES|CONSTRAINT|COLLATE)\b/i)[0];
+        const rollback = !oldDef ? missing(col) : pg
+          ? `ALTER TABLE ${tbl} ALTER COLUMN ${col} TYPE ${type};`
+          : `ALTER TABLE ${tbl} MODIFY COLUMN ${col} ${oldDef};`;
+        rows.push([idx + 1, `${tbl}.${col}`, 'MODIFY COLUMN', risk, detail, '回滚草案 ' + rollback]);
+        rollbacks.push(rollback);
         return;
       }
 
@@ -176,11 +193,14 @@ export function ddlImpact(input: string, o: Opt): string {
         rollbacks.push(`-- 人工核对约束回滚：${oneLine}`);
         return;
       }
-      rows.push([idx + 1, tbl, 'ALTER TABLE', '中', `检测到表结构变更（${dialect.toUpperCase()}），请在影子库实测锁等待时间。`, `-- 请人工核对回滚：${oneLine.slice(0, 80)}`]);
+      rollbacks.push('-- 第 ' + (idx+1) + ' 条，请人工核对变更 ' + oneLine.slice(0,80));
+      rows.push([idx + 1, tbl, 'ALTER TABLE', '未评估', `检测到表结构变更（${dialect.toUpperCase()}），请在影子库实测锁等待时间。`, `-- 请人工核对回滚：${oneLine.slice(0, 80)}`]);
       return;
     }
 
-    rows.push([idx + 1, '-', '其他语句', '低', oneLine.slice(0, 90), '非高危 DDL 或需结合上下文人工确认']);
+    const risk = /^(?:DROP|TRUNCATE)\b/i.test(oneLine) ? '高危（需人工复核）' : '未评估';
+    rows.push([idx + 1, '-', '其他语句', risk, oneLine.slice(0, 90), '未覆盖此类语句，请人工确认影响与回滚方案']);
+    rollbacks.push('-- 第 ' + (idx+1) + ' 条未自动生成，请人工核对 ' + oneLine.slice(0,90));
   });
 
   if (o.outputMode === 'rollback') {

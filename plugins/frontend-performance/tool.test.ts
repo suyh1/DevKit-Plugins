@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { analyze } from './tool';
+import { analyze, profile as cpu, sourceMap } from './tool';
 
 const map = JSON.stringify({ version: 3, file: 'app.js', sources: ['src/main.ts'], names: [], mappings: 'AAAA', sourcesContent: ['console.log(1);'] });
 const profile = JSON.stringify({ nodes: [{ id: 1, callFrame: { functionName: 'main' }, children: [2] }, { id: 2, callFrame: { functionName: 'render' } }],
@@ -38,4 +38,23 @@ it('preserves full CSV beyond the 500-row preview, including quoted newlines', a
   expect(result.summary).toContain('500');
   expect(result.rows.match(/已定位/g)).toHaveLength(500);
   expect(result.data.match(/已定位/g)).toHaveLength(520);
+});
+it('bounds timeline output during encoding, aggregates descendants and rejects cycles',()=>{
+ expect(()=>cpu(profile,{mode:'timeline'},40)).toThrow('报告超过');
+ expect(cpu(profile,{})).toContain('main,1.5,75.00%,main,,2');
+ const cycle=JSON.parse(profile); cycle.nodes[1].children=[1];
+ expect(()=>cpu(JSON.stringify(cycle),{})).toThrow('循环');
+});
+it('shows path uncertainty and preserves repeated mapped excerpts',()=>{
+ const result=sourceMap(map.replace('app.js','build/app.js'),{target:'other/app.js:1:1\nbuild/app.js:1:1'});
+ expect(result.match(/核对路径/g)).toHaveLength(1);
+ expect(result.match(/console.log/g)).toHaveLength(2);
+});
+it('rejects webpack output comparisons without an asset inventory',async()=>{
+ const stats='{"modules":[]}';
+ await expect(analyze('bundle-size',stats,{mode:'output',target:stats})).rejects.toThrow('assets');
+});
+it('merges timeline durations in microseconds before formatting decimal milliseconds',()=>{
+ const data={nodes:[{id:1,callFrame:{functionName:'f'}}], samples:[1,1,1],timeDeltas:[100,200,50]};
+ expect(cpu(JSON.stringify(data),{mode:'timeline'})).toContain('0,0.35,f,1');
 });

@@ -17,6 +17,31 @@ export type BoardInfo = {
   count?: number;
 };
 export type Board = BoardInfo & { marks: Mark[] };
+export type BoardEdit = { base: number; revision: number; name: string; append?: Mark; erase?: string };
+export function mergeBoard(before: Board | undefined, next: Board | BoardEdit | null) {
+  if (!next) return before;
+  if ('marks' in next) return next;
+  if (!before || before.revision !== next.base) throw new Error('画板已变化，请重新读取。');
+  const marks = next.append ? [...before.marks, next.append]
+    : next.erase ? before.marks.filter(mark => mark.id !== next.erase) : before.marks;
+  return { ...before, name: next.name, revision: next.revision, marks };
+}
+
+// Keep endpoints and the stronger turn from each pair, including sharp reversals.
+export function compactStroke(points: Point[]) {
+  const kept = [points[0]];
+  const deviation = (i: number) => {
+    const [x, y] = points[i], [a, b] = points[i - 1], [c, d] = points[i + 1];
+    const dx = c - a, dy = d - b;
+    const t = Math.min(1, Math.max(0, ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1)));
+    return (x - a - t * dx) ** 2 + (y - b - t * dy) ** 2;
+  };
+  for (let i = 1; i < points.length - 1; i += 2) {
+    kept.push(points[i + 2 === points.length || deviation(i) > deviation(i + 1) ? i : i + 1]);
+  }
+  kept.push(points.at(-1)!);
+  return kept;
+}
 export function drawMark(ctx: CanvasRenderingContext2D, mark: Brush) {
   const [x, y] = mark.points[0],
     [endX, endY] = mark.points.at(-1)!;
@@ -79,9 +104,17 @@ export async function prepareScreenshot(file: File) {
       canvas.width = Math.max(1, Math.round(image.width * scale));
       canvas.height = Math.max(1, Math.round(image.height * scale));
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const data = canvas.toDataURL('image/png').split(',')[1];
-      if (data.length <= Math.floor(2097152 / 3) * 4)
+      const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
+        blob => blob ? resolve(blob) : reject(new Error('截图转换失败，请换用较小的图片。')), 'image/png'));
+      if (png.size <= 2097152) {
+        const data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = () => reject(new Error('无法读取截图。'));
+          reader.readAsDataURL(png);
+        });
         return { image: data, width: canvas.width, height: canvas.height };
+      }
       scale *= 0.75;
     }
   } finally {

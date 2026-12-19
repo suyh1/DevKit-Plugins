@@ -1,7 +1,10 @@
+import {useState} from 'devkit:react';
 export function Preview(Review) {
   return function Workbench(props) {
+    const [previous,remember]=useState(null);
     return (
       <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0,1fr)', minHeight: 0 }}>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
         <label>
           选取同一目录的文件（仅提取名称）
           <input
@@ -14,10 +17,17 @@ export function Preview(Review) {
               if (!names.length) return;
               if (names.length > 2000 || names.some((x) => /[\r\n]/.test(x)))
                 return props.onNotice('文件过多或名称含换行，请重新选择。', 'error');
+              remember({id:props.task.id,input:props.task.input||'',replacement:names.join('\n')});
               props.onEdit({ input: names.join('\n'), fileName: '', output: '', status: 'idle' });
             }}
           />
         </label>
+        {previous?.id===props.task.id&&previous?.replacement===props.task.input&&previous?.input&&
+          <button type="button" className="text-button" disabled={props.task.status==='running'} onClick={()=>{
+            props.onEdit({input:previous.input,fileName:'',output:'',status:'idle'});
+            remember(null);
+          }}>恢复选取前的清单</button>}
+        </div>
         <Review {...props} />
       </div>
     );

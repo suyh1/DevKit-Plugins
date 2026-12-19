@@ -283,7 +283,8 @@ export async function createFleetRadar(directory, { lan } = {}) {
           ? [...new Set(payload.hostIds.map((id) => String(id)))]
           : ['local'];
         const envKeys = (Array.isArray(payload.envKeys) ? payload.envKeys : String(payload.envKeys || '').split(/[,\s]+/))
-          .map((k) => String(k).trim()).filter(Boolean).slice(0, 30);
+          .map((k) => String(k).trim()).filter(Boolean);
+        if (envKeys.length > 30) throw fail('最多填写 30 个环境变量名，当前 ' + envKeys.length + ' 个。请调整后再保存。');
         if (envKeys.some(key => key.length > 512)) throw fail('单个环境变量名长度不能超过 512。');
         const id = payload.id === undefined ? randomUUID() : payload.id;
         await commit(access, () => {
@@ -318,15 +319,14 @@ export async function createFleetRadar(directory, { lan } = {}) {
         const external = Object.hasOwn(payload, 'externalBaseline') ? structuredClone(payload.externalBaseline) : null;
         if (Object.hasOwn(payload, 'externalBaseline')) validateBaseline(external);
         const available = listAvailableHosts();
+        const byId = new Map(available.map(host => [host.id, host]));
         const hosts = [];
-
-        for (const hostId of profile.hostIds) {
+        async function collect(hostId) {
           access.ensureCurrentSession?.();
           if (hostId === 'local') {
-            hosts.push(await collectBaseline({ envKeys: profile.envKeys, watchDir: profile.watchDir }));
-            continue;
+            return collectBaseline({ envKeys: profile.envKeys, watchDir: profile.watchDir });
           }
-          const info = available.find((h) => h.id === hostId);
+          const info = byId.get(hostId);
           const identity = { id: hostId, name: info?.name || '已移除的主机', address: info?.address || '-' };
           try {
             if (!info) throw new Error('远程 SSH 档案已移除，请更新巡检方案。');
@@ -336,10 +336,19 @@ export async function createFleetRadar(directory, { lan } = {}) {
               access.ensureCurrentSession?.();
               const baseline = await readSshBaseline(client, platform, { envKeys: profile.envKeys, watchDir: profile.watchDir }, access);
               validateBaseline(baseline);
-              hosts.push({ ...baseline, ...identity, error: '' });
+              return { ...baseline, ...identity, error: '' };
             } finally { client.destroy(); }
           } catch (error) {
-            hosts.push({ ...identity, reachable: false, error: error.message, metrics: {}, envHashes: {}, files: {} });
+            return { ...identity, reachable: false, error: error.message, metrics: {}, envHashes: {}, files: {} };
+          }
+        }
+
+        // Bound simultaneous SSH connections and retain the configured matrix order.
+        for (let i = 0; i < profile.hostIds.length; i += 3) {
+          const batch = await Promise.allSettled(profile.hostIds.slice(i,i+3).map(collect));
+          for (const result of batch) {
+            if (result.status === 'rejected') throw result.reason;
+            hosts.push(result.value);
           }
         }
 

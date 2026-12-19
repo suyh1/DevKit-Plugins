@@ -1,8 +1,10 @@
+import {parseColumns,encodeColumns} from '../columns';
 import {useState} from 'devkit:react';
 export function Fields({options:o,option,text,columnNames}) {
   const [columnFilter, setColumnFilter] = useState('');
-  const selectedColumns = o.columns?.trim() ? o.columns.split(',').map(name => name.trim()) : columnNames;
-  const visibleColumns = columnNames.filter(name => name.toLocaleLowerCase().includes(columnFilter.trim().toLocaleLowerCase()));
+  const selectedColumns = parseColumns(o.columns,columnNames);
+  const needle = columnFilter.trim().toLocaleLowerCase();
+  const visibleColumns = needle?columnNames.filter(name => name.toLocaleLowerCase().includes(needle)):columnNames;
   return (<>
                 {text('columns', '导出列（默认全部）', 'id,name')}
                 {text('offset', '起始行偏移', '0')}
@@ -12,9 +14,10 @@ export function Fields({options:o,option,text,columnNames}) {
                   <label>查找列名<input type="search" value={columnFilter} onChange={e => setColumnFilter(e.target.value)} /></label>
                   <label>选择导出列 · {selectedColumns.length} / {columnNames.length}
                     <select multiple value={selectedColumns} onChange={e => {
-                      const next = new Set(selectedColumns.filter(name => !visibleColumns.includes(name)));
+                      const shown=new Set(visibleColumns);
+                      const next = new Set(selectedColumns.filter(name => !shown.has(name)));
                       for (const opt of e.target.selectedOptions) next.add(opt.value);
-                      option('columns', columnNames.filter(name => next.has(name)).join(','));
+                      option('columns', encodeColumns(columnNames.filter(name => next.has(name))));
                     }}>
                       {visibleColumns.map(name => <option key={name}>{name}</option>)}
                     </select>

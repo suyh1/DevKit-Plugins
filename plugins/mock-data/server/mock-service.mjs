@@ -191,6 +191,7 @@ async function definition(input, rows, old) {
 }
 export function createMockService(current, mutate) {
   const history = new Map();
+  const versions = new WeakMap();
   const generators = new WeakMap();
   let inflight = 0;
   async function request({ rows, commit, action, input }) {
@@ -230,7 +231,15 @@ export function createMockService(current, mutate) {
       }
       return { status: result.status, data: result.data };
     }
-    if (action === 'read') return { ...publicRow(row), history: history.get(row.id) || [] };
+    if (action === 'read') {
+      const logs = history.get(row.id) || [];
+      if (!input.sync) return { ...publicRow(row), history: logs };
+      // Record replacement also covers dataset updates that retain the route revision.
+      if (!versions.has(row)) versions.set(row, randomBytes(16).toString('hex'));
+      const version = versions.get(row) + (input.calls ? ':' + (logs[0]?.cursor ?? '') : '');
+      if (input.version === version) return { version };
+      return { version, route: publicRow(row), ...(input.calls ? { history: logs } : {}) };
+    }
     checkRevision(row, input.revision);
     if (action === 'remove') {
       await commit(rows.filter((item) => item !== row));
@@ -270,6 +279,7 @@ export function createMockService(current, mutate) {
     const record = (status, scenario, delay, reason, input = {}) => {
       if (!current().some((row) => row.id === route.id)) return;
       const log = {
+        cursor: randomBytes(12).toString('hex'),
         at: Date.now(),
         method: req.method,
         status,

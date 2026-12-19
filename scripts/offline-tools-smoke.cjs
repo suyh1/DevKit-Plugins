@@ -107,6 +107,7 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
       case 'table-cluster': {
         await has('1 组候选');
         await js(all('summary') + '[0].click()');
+        await waitFor('!!' + button('归并到此值'));
         await click('归并到此值');
         await has('已确认 1 / 1 组');
         const copy = await save('另存清洗副本 .csv');
@@ -331,6 +332,7 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         await capture('review');
         if (await js(all('.ocr-low summary') + '.length')) {
           await js(all('.ocr-low summary')+'[0].click()');
+          await waitFor(all('.ocr-low button')+'.length>0');
           await js(all('.ocr-low button')+'[0].click()');
           await waitFor('!!'+all('.ocr-highlight')+'[0]');
           await js(all('.ocr-low button')+'.at(-1).click()');

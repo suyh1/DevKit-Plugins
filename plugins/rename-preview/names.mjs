@@ -6,7 +6,7 @@ export function permitted(name) {
     !/^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)/i.test(name);
 }
 
-export function namesFor(names, options) {
+export function namesFor(names, options, onTooLong) {
   const { find = '', replace = '', start = '', width = '3' } = options ?? {};
   if (![find,replace,start,width].every(value => typeof value === 'string') ||
       find.length > 255 || replace.length > 255 ||
@@ -19,6 +19,7 @@ export function namesFor(names, options) {
       const where = out.lastIndexOf('.') > 0 ? out.lastIndexOf('.') : out.length;
       out = out.slice(0,where)+'-'+String(Number(start)+i).padStart(Number(width || 3),'0')+out.slice(where);
     }
+    if (out.length > 500 && onTooLong) return onTooLong(i);
     if (out.length > 500) throw Error('替换后名称过长，请缩短替换文本。');
     return out;
   });

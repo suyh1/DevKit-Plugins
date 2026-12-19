@@ -22,7 +22,7 @@ async function digest(file, compressed = false) {
 async function prepare(cache, target, release) {
   const binary = path.join(cache, `${target}.gz`), license = path.join(cache, `${target}.LICENSE`);
   const verified = async () => (await digest(binary, true)) === release.sha256 && (await digest(license)) === release.licenseHash;
-  if (await verified().catch(() => false)) return;
+  if (await verified().catch(() => false)) return 'verified-cache';
 
   const archiveName = `node-v${sshNodeVersion}-${release.archive}`;
   const dist = process.env.DEVKIT_SSH_NODE_DIST_DIR;
@@ -61,7 +61,17 @@ async function prepare(cache, target, release) {
 
 export async function stageSshNode(destination) {
   const cache = await mkdir(sshNodeCache, { recursive: true, mode: 0o700 }).then(() => realpath(sshNodeCache));
-  const results = await Promise.allSettled(Object.entries(sshNodeRuntimes).map(([target, release]) => prepare(cache, target, release)));
+  const jobs = Object.entries(sshNodeRuntimes);
+  const capacity = Math.max(1, Math.min(jobs.length, Math.floor(process.availableMemory() / (512 * 1024 * 1024))));
+  const results = await Promise.allSettled(Array.from({length:capacity}, async () => {
+    while (jobs.length) {
+      const [target,release] = jobs.shift();
+      const started = performance.now();
+      const result = await prepare(cache,target,release);
+      if (process.env.DEVKIT_RUNTIME_TIMING === '1')
+        console.info('ssh-node',target,result ?? 'prepared', Math.round(performance.now() - started) + 'ms');
+    }
+  }));
   for (const result of results) if (result.status === 'rejected') throw result.reason;
   if (!destination) return;
   await mkdir(destination, { recursive: true });

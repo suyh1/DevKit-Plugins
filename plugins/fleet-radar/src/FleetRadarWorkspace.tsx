@@ -1,6 +1,6 @@
 import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Plus, Radar, RefreshCw, ScanSearch, Trash2, Upload } from 'lucide-react';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
@@ -207,7 +207,9 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
   const [listQuery, setListQuery] = useState('');
   const filtered = profiles.filter(p => (p.name).toLowerCase().includes(listQuery.trim().toLowerCase()));
   const currentScan = scans.find((s) => s.id === activeScanId);
-  const visibleRows = currentScan ? currentScan.matrix.rows.filter((r) => !onlyDrift || r.status !== 'match') : [];
+  const visibleRows = useMemo(() => currentScan ? currentScan.matrix.rows.filter(r => !onlyDrift || r.status !== 'match') : [], [currentScan, onlyDrift]);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  useEffect(() => setOpened(new Set()),[activeScanId]);
 
   return (
     <section className="ops-workspace radar-surface">
@@ -300,9 +302,12 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
 
               {currentScan&&!visibleRows.length&&<p role="status">{onlyDrift?'没有漂移或告警项。':'本次扫描没有检查数据。'}</p>}
               {currentScan&&<div className="ops-list radar-dimensions" key={currentScan.id}>
-                {visibleRows.map(row=><details key={row.key} className="ops-list-item">
+                {visibleRows.map(row=><details key={row.key} className="ops-list-item" onToggle={event => {
+                    const expanded = event.currentTarget.open;
+                    setOpened(old => { const copy = new Set(old); if (expanded) copy.add(row.key); else copy.delete(row.key); return copy; });
+                  }}>
                   <summary>{row.label} · {statusLabel[row.status].text}</summary>
-                  {currentScan.hosts.map(h=><p key={h.id}>
+                  {opened.has(row.key) && currentScan.hosts.map(h=><p key={h.id}>
                     <b>{h.name}{h.id===currentScan.matrix.referenceId?' · 基准':''}</b><br/>
                     {!h.reachable?'不可达 · '+(h.error||'无返回'):row.values[h.id]??'缺少数据'} {row.reasons?.[h.id]}
                   </p>)}

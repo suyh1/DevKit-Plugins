@@ -5,7 +5,7 @@
   "soft": "#e4ecf5",
   "text": "#213347",
   "muted": "#4e6279",
-  "subtle": "#5f7288",
+  "subtle": "#56697f",
   "line": "#c1d0e1",
   "line-strong": "#9eb4cc",
   "accent": "#276499",
@@ -24,5 +24,7 @@
   "control-radius": "12px",
   "work-panel-radius": "16px",
   "finish": "translucent",
-  "heading": "system"
+  "heading": "system",
+  "syntax-type": "#4e6279",
+  "syntax-key": "#276499"
 }

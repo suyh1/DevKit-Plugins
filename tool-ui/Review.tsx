@@ -15,7 +15,11 @@ export function createReview(meta, Details?) {
       [saved, setSaved] = useState('');
     const first = useRef(null),
       other = useRef(null),
-      stamp = useRef(0);
+      stamps = useRef([0,0]),
+      reading = useRef(['','']),
+      draft = useRef(null),
+      positions = useRef(new WeakMap());
+    draft.current={input:task.input,options:o,fileName:task.fileName};
     const result = useMemo(() => {
       if (task.status !== 'success') return;
       try {
@@ -36,39 +40,62 @@ export function createReview(meta, Details?) {
     }, [result]);
     useEffect(
       () => () => {
-        stamp.current++;
+        stamps.current[0]++;
+        stamps.current[1]++;
       },
-      [],
+      [task.id],
     );
-    const edit = (v) => {
-      stamp.current++;
-      setPending('');
-      onEdit({ ...v, status: 'idle', output: '', error: '' });
+    function updatePending(){
+      const names=reading.current.filter(Boolean);
+      setPending(names.length?'正在读取 '+names.join('、'):'');
+    }
+    const edit = (v, side = -1) => {
+      for(const i of [0,1])if(side===-1||side===i){
+        stamps.current[i]++;
+        reading.current[i]='';
+      }
+      updatePending();
+      draft.current={...draft.current,...v};
+      onEdit({ ...draft.current, status: 'idle', output: '', error: '' });
     };
-    const option = (key, value) => edit({ options: { ...o, [key]: value } });
+    const option = (key, value) => edit({ options: { ...draft.current.options, [key]: value } },key==='target'?1:2);
     async function load(file, second) {
       if (!file || busy) return;
-      const version = ++stamp.current;
-      setPending('正在读取 ' + file.name);
+      const side=second?1:0;
+      const version=++stamps.current[side];
+      reading.current[side]=file.name;
+      updatePending();
       try {
         const { text } = await readText(file);
-        if (stamp.current !== version) return;
+        if (stamps.current[side] !== version) return;
         if (second) option('target', text);
-        else edit({ input: text, fileName: file.name });
+        else edit({ input: text, fileName: file.name },0);
       } catch (e) {
-        if (stamp.current === version) onNotice(String(e), 'error');
+        if (stamps.current[side] === version) onNotice(String(e), 'error');
       } finally {
-        if (stamp.current === version) setPending('');
+        if (stamps.current[side] === version){
+          reading.current[side]='';
+          updatePending();
+        }
       }
     }
     function locate(line, secondary = false) {
       const el = (secondary ? other : first).current;
       if (!el || !line) return;
-      const parts = el.value.split('\n'),
-        start = parts.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
+      let index=positions.current.get(el);
+      const value=el.value;
+      if(!index || index.value!==value){
+        const starts=[0];
+        for(let at=value.indexOf('\n');at>=0;at=value.indexOf('\n',at+1))starts.push(at+1);
+        index={value,starts};
+        positions.current.set(el,index);
+      }
+      const start=index.starts[line-1];
+      if(start===undefined)return;
       el.focus();
-      el.setSelectionRange(start, start + (parts[line - 1] ?? '').length);
+      el.setSelectionRange(start,(index.starts[line]??value.length+1)-1);
       el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight));
+      el.scrollLeft = 0;
     }
     function source(label, second = false) {
       return (
@@ -108,11 +135,12 @@ export function createReview(meta, Details?) {
             aria-label={label}
             spellCheck={false}
             rows={6}
+            wrap={result?.lineColumn!==undefined||Details?'off':'soft'}
             readOnly={busy}
             placeholder="粘贴文字或拖入文件"
             value={second ? (o.target ?? '') : task.input}
             onChange={(e) =>
-              second ? option('target', e.target.value) : edit({ input: e.target.value, fileName: '' })
+              second ? option('target', e.target.value) : edit({ input: e.target.value, fileName: '' },0)
             }
           />
         </section>

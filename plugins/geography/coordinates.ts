@@ -133,6 +133,7 @@ export function coordConvert(input: string, o: Opt): string {
     const parseRing = (s: string) => s.split(',').map((pair) => {
       const [x, y] = pair.trim().split(/\s+/).map(Number);
       if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error(`无效坐标：${pair}`);
+      if(Math.abs(x)>180 || Math.abs(y)>90)throw Error('WKT 经纬度超出范围：'+pair);
       return convertCoord(x, y, from, to).map((n) => Number(n.toFixed(7))) as [number, number];
     });
     if (type === 'POINT') {
@@ -159,10 +160,12 @@ export function coordConvert(input: string, o: Opt): string {
   }
 
   // Batch coordinate pairs (also supports polyline-encode)
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = input.split(/\r?\n/);
   const converted: [number, number][] = [];
   const rows: unknown[][] = [['行号', `源经度 (${from.toUpperCase()})`, `源纬度 (${from.toUpperCase()})`, `目标经度 (${to.toUpperCase()})`, `目标纬度 (${to.toUpperCase()})`, '偏移距离 m']];
-  lines.forEach((line, idx) => {
+  lines.forEach((raw, idx) => {
+    const line=raw.trim();
+    if(!line)return;
     const parts = line.split(/[,，\t\s]+/).map(Number);
     if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) {
       throw Error(`第 ${idx + 1} 行坐标格式无效（应为 经度,纬度）`);
@@ -170,7 +173,7 @@ export function coordConvert(input: string, o: Opt): string {
     const [lng, lat] = o.order === 'latlng' ? [parts[1], parts[0]] : [parts[0], parts[1]];
     if (Math.abs(lng) > 180 || Math.abs(lat) > 90) throw Error(`第 ${idx + 1} 行经纬度超出范围`);
     const [tLng, tLat] = convertCoord(lng, lat, from, to);
-    converted.push([tLng, tLat]);
+    if(format==='polyline-encode'){ converted.push([tLng,tLat]);return; }
     rows.push([idx + 1, lng.toFixed(7), lat.toFixed(7), tLng.toFixed(7), tLat.toFixed(7), haversineMeters(lng, lat, tLng, tLat).toFixed(2)]);
   });
   if (format === 'polyline-encode') {

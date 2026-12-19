@@ -290,9 +290,10 @@ export async function createDbWorkbench(directory) {
           const pattern = String(payload.pattern || '*').trim() || '*';
           let cursor = /^\d{1,20}$/.test(String(payload.cursor || '')) ? String(payload.cursor) : '0';
           const found = new Set(), deadline = Date.now() + 4000;
-          const [dbsize] = await redisExec(conn, [['DBSIZE']]);
+          const scanPage = () => ['SCAN', cursor, 'MATCH', pattern, 'COUNT', '150'];
+          const [dbsize, first] = await redisExec(conn, [['DBSIZE'],scanPage()]);
           for (let iteration = 0; iteration < 12 && found.size < 150 && Date.now() < deadline; iteration++) {
-            const [scan] = await redisExec(conn, [['SCAN', cursor, 'MATCH', pattern, 'COUNT', '150']]);
+            const scan = iteration === 0 ? first : (await redisExec(conn, [scanPage()]))[0];
             cursor = String(scan?.[0] || '0');
             for (const key of scan?.[1] || []) found.add(key);
             if (cursor === '0') break;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { CircleDot, Layers, Minus, Plus, Undo2 } from 'lucide-react';
 import ResultPager from 'devkit:v1/ResultPager';
 import type { Change } from './git-api';
@@ -53,15 +53,15 @@ export default function GitFileGroup({
     if (scroll.current) scroll.current.scrollTop = 0;
   }, [page]);
   const all = useRef<HTMLInputElement>(null);
-  const eligible = files.filter((file) => !file.conflict).map((file) => file.path);
+  const eligible = useMemo(() => files.filter(file => !file.conflict).map(file => file.path), [files]);
   useEffect(() => {
     const remaining = new Set(allFiles.filter((file) => !file.conflict).map((file) => file.path));
     setChecked((previous) =>
       previous.every((path) => remaining.has(path)) ? previous : previous.filter((path) => remaining.has(path)),
     );
   }, [allFiles]);
-  const picked = new Set(checked);
-  const selected = eligible.filter(path => picked.has(path));
+  const picked = useMemo(() => new Set(checked), [checked]);
+  const selected = useMemo(() => eligible.filter(path => picked.has(path)), [eligible, picked]);
   const onPage = shown.filter((file) => !file.conflict).map((file) => file.path);
   const pagePicked = onPage.filter((path) => picked.has(path)).length;
   const name = staged ? '已暂存' : '未暂存';

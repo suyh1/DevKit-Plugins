@@ -6,7 +6,7 @@ import { TextInput } from 'devkit:v1/TextControl';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
 import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { collab, useLive, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
-import { drawMark, prepareScreenshot, type Board, type BoardInfo, type Brush, type Point } from './board-canvas';
+import { compactStroke, mergeBoard, type BoardEdit, drawMark, prepareScreenshot, type Board, type BoardInfo, type Brush, type Point } from './board-canvas';
 import { openWorkspaceLink, useWorkspaceResource } from 'devkit:v1/navigation';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import {
@@ -243,7 +243,9 @@ function brushBounds(brush: Brush): [number, number, number, number] {
 function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: string; name?:string; refreshList: () => Promise<void> }) {
   const cache = useRef<Board | undefined>(undefined);
   const load = useCallback(async () => {
-    const board = await collab<Board | null>('whiteboard', 'read', { id, revision: cache.current?.revision });
+    const prior = cache.current;
+    const result = await collab<Board | BoardEdit | null>('whiteboard', 'read', { id, revision: prior?.revision, delta: true });
+    const board = mergeBoard(prior, result);
     if (board && (!cache.current || board.revision >= cache.current.revision)) cache.current = board;
     return cache.current;
   }, [id]);
@@ -260,6 +262,10 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
     [zoom, setZoom] = useState(false);
   const [recordsOpen,setRecordsOpen]=useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [recordLimit, setRecordLimit] = useState(100);
+  const [logLimit, setLogLimit] = useState(100);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(refreshTimer.current), [id, active]);
   const frame = useRef<number | null>(null);
   const committed = useRef<HTMLCanvasElement | null>(null);
   const previousBounds = useRef<[number, number, number, number] | null>(null);
@@ -427,7 +433,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
       const last = brush.points.at(-1)!;
       if (last[0] === p[0] && last[1] === p[1]) return;
       brush.points.push(p);
-      if (brush.points.length > 1024) brush.points = brush.points.filter((_, i) => i % 2 === 0);
+      if (brush.points.length > 1024) brush.points = compactStroke(brush.points);
     } else brush.points[1] = p;
     schedulePreview();
   }
@@ -449,7 +455,9 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
         const result = await collab<{ markId: string }>('whiteboard', 'mark', { id, mark });
         setPreview({ ...mark, committedId: result.markId });
         setHistory((h) => [...h, result.markId]);
-        await Promise.all([live.refresh(), refreshList()]);
+        clearTimeout(refreshTimer.current);
+        refreshTimer.current = setTimeout(() => { void refreshList(); }, 750);
+        await live.refresh();
       } finally {
         setPreview(undefined);
       }
@@ -457,7 +465,8 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
   }
   useLayoutEffect(()=>{
     if(!recordsOpen)return;
-    const row=records.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true],button[data-mark]');
+    const row=records.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]') ||
+      records.current?.querySelector<HTMLButtonElement>('button[data-mark]');
     row?.focus();row?.scrollIntoView({block:'nearest'});
   },[recordsOpen]);
   useLayoutEffect(()=>{
@@ -494,7 +503,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
           </button>
           <button
             disabled={!ready || !!preview}
-            title={board ? '导出为 ' + board.name + '.png' : '导出 PNG'}
+            title={board ? '导出为 ' + board.name + '.png · 版本 ' + board.revision : '导出 PNG'}
             onClick={() =>
               void op.run(async () => {
                 if (!board || (board.image && !image)) throw new Error('截图尚未加载，请稍后导出。');
@@ -507,7 +516,8 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
                 const blob = await new Promise<Blob>((resolve, reject) =>
                   output.toBlob((b) => (b ? resolve(b) : reject(new Error('导出失败。'))), 'image/png'),
                 );
-                return saveBlob(blob, board.name + '.png');
+                const saved = await saveBlob(blob, board.name + '.png');
+                return saved ? saved + ' · 导出版本 ' + board.revision : saved;
               })
             }
           >
@@ -531,8 +541,9 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
       <div className="board-stage">
         {recordsOpen&&board&&<div className="board-records" aria-label="标注记录" ref={records} onKeyDown={e=>{if(e.key==='Escape')closeRecords()}}>
           <div><strong>标注记录</strong><button onClick={closeRecords}>关闭</button></div>
-          {board.marks.map((mark,i)=><button key={mark.id} data-mark={mark.id} aria-pressed={selectedMark===mark.id} onClick={()=>{setSelectedMark(mark.id);closeRecords()}}>
-            {i+1} · {tools[mark.tool]} · {mark.author} {mark.text?.slice(0,40)}
+          {board.marks.length>recordLimit && <button onClick={()=>setRecordLimit(n=>n+100)}>显示更早的标注（已显示 {recordLimit} / {board.marks.length}）</button>}
+          {board.marks.slice(-recordLimit).map((mark,i)=><button key={mark.id} data-mark={mark.id} aria-pressed={selectedMark===mark.id} onClick={()=>{setSelectedMark(mark.id);closeRecords()}}>
+            {Math.max(0,board.marks.length-recordLimit)+i+1} · {tools[mark.tool]} · {mark.author} {mark.text?.slice(0,40)}
           </button>)}
           {selectedMark&&<button onClick={()=>{setSelectedMark('');closeRecords()}}>取消定位</button>}
         </div>}
@@ -618,7 +629,7 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
       {board && (
         <FloatingDetails onToggle={e => setLogOpen(e.currentTarget.open)}>
           <summary>标注记录（{board.marks.length}）</summary>
-          {logOpen && [...board.marks].reverse().map((mark) => (
+          {logOpen && board.marks.slice(-logLimit).reverse().map((mark) => (
             <div className="collab-log" key={mark.id}>
               <span>{mark.author}</span>
               <strong>{tools[mark.tool]}</strong>
@@ -638,7 +649,8 @@ function BoardEditor({ id, name, active, edit, refreshList }: PageProps & { id: 
               )}
             </div>
           ))}
-        </FloatingDetails>
+        {logOpen && board.marks.length>logLimit && <button onClick={()=>setLogLimit(n=>n+100)}>继续显示更早记录</button>}
+          </FloatingDetails>
       )}
       {edit && board && (
         <details className="board-manage">

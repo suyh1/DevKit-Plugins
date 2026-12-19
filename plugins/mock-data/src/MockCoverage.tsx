@@ -18,14 +18,14 @@ export function MockCoverage({routes,close}:{routes:RouteRecord[];close:()=>void
   const projects=useLive(true,load,15000);
   const [project,setProject]=useState(''),[collection,setCollection]=useState<string>(),[prefix,setPrefix]=useState('');
   const selected=projects.value?.find(x=>x.id===project);
-  const groups=Array.from(new Set(routes.map(x=>x.project||'')));
+  const groups=useMemo(()=>Array.from(new Set(routes.map(x=>x.project||''))),[routes]);
   const [filter,setFilter]=useState(''),[limit,setLimit]=useState(50);
   const ok=!prefix || /^\/[^?#]*[^/?#]$/.test(prefix);
   const report=useMemo(()=>ok&&selected&&collection!==undefined&&groups.includes(collection)?
     inspectCoverage(selected.endpoints,routes.filter(r=>(r.project||'')===collection),prefix):undefined,
     [selected,routes,prefix,collection,ok]);
   const denied=workspaceRestriction('http')||workspaceRestriction('mock')||projects.error;
-  const list=report?.findings.filter(i=>!filter||i.kind===filter)??[];
+  const list=useMemo(()=>report?.findings.filter(i=>!filter||i.kind===filter)??[],[report,filter]);
   const [saving,save]=useState(false),[message,note]=useState('');
   const version=useRef(0);
   useEffect(()=>{
@@ -54,7 +54,7 @@ export function MockCoverage({routes,close}:{routes:RouteRecord[];close:()=>void
   return <section className="mock-coverage">
     <div className="collab-bar"><h2>检查覆盖</h2><button onClick={close}>返回模拟接口</button></div>
     {denied?<p role="status">无法核对，请确认接口读取权限和网络。<button onClick={()=>void projects.refresh()}>重新读取</button></p>:<>
-      <p>仅核对已保存的声明，不发送请求。覆盖比例不表示执行命中率。仅已发布场景计入分子。</p>
+      <p>仅核对已保存的声明，不发送请求。覆盖比例不表示执行命中率。仅已发布场景计入分子。导出会重新读取并核对声明，包含当前筛选下的全部问题。</p>
       <div className="mock-coverage-controls">
         <label>API 项目<select value={selected?.id||''} onChange={e=>{setProject(e.target.value);reset()}}>
           <option value="">{!projects.value?'正在读取…':'选择可见项目'}</option>

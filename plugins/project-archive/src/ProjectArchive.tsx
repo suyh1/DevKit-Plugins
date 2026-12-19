@@ -215,15 +215,24 @@ export default function ProjectArchive({
     if (!active || !jobIds.length) return;
     let disposed = false;
     let timer: number;
+    let delay = 1000;
+    let previous = '';
     const poll = async () => {
       const version = stateRead.current;
       try {
         if (document.hidden) return;
         const { jobs } = await request<Pick<ArchiveState, 'jobs'>>('get', { jobIds });
         if (disposed || version !== stateRead.current) return;
+        const revision = JSON.stringify(jobs);
+        setLoadError('');
+        if (revision === previous) {
+          delay = Math.min(delay * 2, 5000);
+          return;
+        }
+        previous = revision;
+        delay = 1000;
         const updates = new Map(jobs.map(j => [j.id, j]));
         const requested = new Set(jobIds);
-        setLoadError('');
         setState(current => current && ({
           ...current,
           // Omit jobs that expired or are no longer accessible.
@@ -232,7 +241,7 @@ export default function ProjectArchive({
       } catch (e) {
         if (!disposed && version === stateRead.current) setLoadError((e as Error).message);
       } finally {
-        if (!disposed) timer = window.setTimeout(() => void poll(), 1000);
+        if (!disposed) timer = window.setTimeout(() => void poll(), delay);
       }
     };
     timer = window.setTimeout(() => void poll(), 1000);

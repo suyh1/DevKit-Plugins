@@ -27,6 +27,7 @@ function renderer(assetUrl: (name:string)=>string) {
           suppressErrorRendering: true,
           flowchart: { htmlLabels: false },
           maxTextSize: 100000,
+          maxEdges: 500,
         });
         resolve(api);
       } catch (error) {
@@ -46,7 +47,8 @@ function renderer(assetUrl: (name:string)=>string) {
   return loading;
 }
 
-export async function renderDiagram(source: string, assetUrl: (name:string)=>string) {
+export async function renderDiagram(source: string, assetUrl: (name:string)=>string, signal?:AbortSignal) {
+  signal?.throwIfAborted();
   if (typeof document === 'undefined') throw Error('Mermaid 绘图需要桌面或浏览器工作台');
   if (source.length > 100000) throw Error('图形源码上限 100,000 字符');
   if (/%%\s*\{|^\s*---|(?:https?:|data:|javascript:|<img\b|<script\b)/im.test(source))
@@ -55,7 +57,9 @@ export async function renderDiagram(source: string, assetUrl: (name:string)=>str
   const api = await current,
     id = 'diagram' + crypto.randomUUID().replaceAll('-', '');
   if (engine !== current) throw Error('绘图插件已停止。');
+  signal?.throwIfAborted();
   const result = await api.render(id, source);
+  signal?.throwIfAborted();
   if (engine !== current) throw Error('绘图插件已停止。');
   if (result.svg.length > 4_000_000) throw Error('SVG 超过 4,000,000 字符，请缩小图形');
   return result.svg;
@@ -63,5 +67,5 @@ export async function renderDiagram(source: string, assetUrl: (name:string)=>str
 
 export const tools = {
   'mermaid-diagram': { Report:DiagramPreview, dispose:releaseDiagramEngine,
-    runClient:({input,assetUrl})=>renderDiagram(input,assetUrl) }
+    runClient:({input,assetUrl,signal})=>renderDiagram(input,assetUrl,signal) }
 };

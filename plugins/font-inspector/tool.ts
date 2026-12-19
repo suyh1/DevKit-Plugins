@@ -3,12 +3,22 @@ function tag4(bytes: Uint8Array, offset: number): string {
   return String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
 }
 
-async function inflateZlib(compressed: Uint8Array): Promise<Uint8Array> {
+async function inflateZlib(compressed: Uint8Array, expected: number): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
     throw Error('当前运行环境不支持 WOFF zlib 解压');
   }
   const stream = new Blob([new Uint8Array(compressed)]).stream().pipeThrough(new DecompressionStream('deflate'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader=stream.getReader(), bytes=new Uint8Array(expected);
+  let pos=0;
+  while(true) {
+    const {done,value}=await reader.read();
+    if(done) break;
+    if(pos+value.length>expected) {await reader.cancel();throw Error('WOFF 解压超过表目录长度');}
+    bytes.set(value,pos);
+    pos+=value.length;
+  }
+  if(pos!==expected)throw Error('WOFF 解压长度与目录不一致');
+  return bytes;
 }
 
 const nameIdLabels: Record<number, string> = {
@@ -105,6 +115,14 @@ function parseCmapCoverage(table: Uint8Array) {
       ranges.push([start, end]);
     }
   }
+  ranges.sort((a,b)=>a[0]-b[0]);
+  let write=0;
+  for(const [lo,hi] of ranges){
+    if(lo>hi)continue;
+    if(write && lo<=ranges[write-1][1]+1) ranges[write-1][1]=Math.max(hi,ranges[write-1][1]);
+    else ranges[write++]=[lo,hi];
+  }
+  ranges.length=write;
   const countIn = (lo: number, hi: number) => {
     let total = 0;
     for (const [a, b] of ranges) {
@@ -118,15 +136,15 @@ function parseCmapCoverage(table: Uint8Array) {
   return {
     totalCodepoints,
     blocks: [
-      ['基础拉丁文 (ASCII)', countIn(0x0020, 0x007e), 95],
-      ['拉丁扩展 (Latin-1/Ext)', countIn(0x00a0, 0x024f), 384],
-      ['常用汉字 (CJK 基本区)', countIn(0x4e00, 0x9fff), 20992],
-      ['汉字扩展 A (CJK Ext-A)', countIn(0x3400, 0x4dbf), 6592],
-      ['中文标点与符号', countIn(0x3000, 0x303f), 64],
-      ['平假名 / 片假名', countIn(0x3040, 0x30ff), 192],
-      ['希腊与西里尔字母', countIn(0x0370, 0x04ff), 400],
-      ['数学与制表符号', countIn(0x2200, 0x25ff), 1024],
-      ['Emoji 符号', countIn(0x1f300, 0x1faff), 2048],
+      ['基础拉丁文 (ASCII)', countIn(0x0020, 0x007e), 0x007e - 0x0020 + 1],
+      ['拉丁扩展 (Latin-1/Ext)', countIn(0x00a0, 0x024f), 0x024f - 0x00a0 + 1],
+      ['常用汉字 (CJK 基本区)', countIn(0x4e00, 0x9fff), 0x9fff - 0x4e00 + 1],
+      ['汉字扩展 A (CJK Ext-A)', countIn(0x3400, 0x4dbf), 0x4dbf - 0x3400 + 1],
+      ['中文标点与符号', countIn(0x3000, 0x303f), 0x303f - 0x3000 + 1],
+      ['平假名 / 片假名', countIn(0x3040, 0x30ff), 0x30ff - 0x3040 + 1],
+      ['希腊与西里尔字母', countIn(0x0370, 0x04ff), 0x04ff - 0x0370 + 1],
+      ['数学与制表符号', countIn(0x2200, 0x25ff), 0x25ff - 0x2200 + 1],
+      ['Emoji 符号', countIn(0x1f300, 0x1faff), 0x1faff - 0x1f300 + 1],
     ] as [string, number, number][],
   };
 }
@@ -183,6 +201,7 @@ export async function inspectFont(bytes: ArrayBuffer, filename: string): Promise
   let formatLabel = '';
 
   if (sig === 'wOFF') {
+    let remaining=64*1024*1024;
     const flavorNum = view.getUint32(4, false);
     formatLabel = flavorNum === 0x00010000 ? 'TrueType (WOFF)' : tag4(raw, 4) === 'OTTO' ? 'OpenType CFF (WOFF)' : 'WOFF';
     const numTables = view.getUint16(12, false);
@@ -196,7 +215,8 @@ export async function inspectFont(bytes: ArrayBuffer, filename: string): Promise
       if (offset + compLen > raw.length) continue;
       const slice = raw.subarray(offset, offset + compLen);
       if (['head', 'hhea', 'maxp', 'OS/2', 'name', 'post', 'cmap', 'GSUB', 'GPOS'].includes(t)) {
-        tables.set(t, compLen < origLen ? await inflateZlib(slice) : slice);
+        if(compLen>origLen || (remaining-=origLen)<0)throw Error('WOFF 表长度异常或解压超过 64 MiB');
+        tables.set(t, compLen < origLen ? await inflateZlib(slice,origLen) : slice);
       } else {
         tables.set(t, new Uint8Array(0));
       }

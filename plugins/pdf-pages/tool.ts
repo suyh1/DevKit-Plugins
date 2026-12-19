@@ -51,10 +51,13 @@ async function read(file: File) {
   return doc;
 }
 export async function arrange(a: File, b: File | undefined, expression: string) {
-  const left = await read(a),
-    right = b ? await read(b) : undefined;
-  const order = parsePages(expression, left.getPageCount(), right?.getPageCount() ?? 0);
+  const plan=expression.trim()?parsePages(expression,500,b?500:0):undefined;
+  const left=await read(a), right=b ? b===a?left:await read(b) : undefined;
+  const order=plan??parsePages('',left.getPageCount(),right?.getPageCount()??0);
+  for(const item of order)if(item.page>(item.file==='A'?left:right!).getPageCount())
+    throw Error(item.file+' 文件的页码越界或未选择该文件。');
   const output = await PDFDocument.create();
+  const prepared=new Map<(typeof order)[number],import('pdf-lib').PDFPage>();
   for (const file of ['A', 'B'] as const) {
     const src = file === 'A' ? left : right;
     if (!src) continue;
@@ -65,14 +68,11 @@ export async function arrange(a: File, b: File | undefined, expression: string) 
     );
     for (const [j, c] of copies.entries()) {
       c.setRotation(degrees((c.getRotation().angle + selected[j].angle) % 360));
-      output.addPage(c);
+      prepared.set(selected[j],c);
     }
   }
   // Each source is copied once so shared fonts and resources stay deduplicated.
-  const byFile = [...order.filter((x) => x.file === 'A'), ...order.filter((x) => x.file === 'B')];
-  const pages = output.getPages();
-  for (let i = pages.length - 1; i >= 0; i--) output.removePage(i);
-  for (const entry of order) output.addPage(pages[byFile.indexOf(entry)]);
+  for(const entry of order)output.addPage(prepared.get(entry)!);
   const bytes = await output.save();
   if (bytes.length > 64000000) throw Error('输出大于 64 MB，请缩小页码范围。');
   return {

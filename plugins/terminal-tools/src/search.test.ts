@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {findLines,stepLine} from './search';
+import {findLines,stepLine,cachedSearch,cellRange} from './search';
 
 it('只查当前缓冲区，大小写无关，特殊字符按原文匹配', () => {
   const hits=findLines(['one [ERR]','two err','three [err] [err]'],'[err]');
@@ -16,4 +16,15 @@ it('从首行和末行双向循环，滚动更新后只使用最新结果',()=>{
   expect(stepLine(found,9999,1)).toBe(0);
   expect(stepLine([],0,-1)).toBe(-1);
   expect(stepLine(found.slice(1,4),9999,-1)).toBe(2);
+});
+
+it('重用未变的匹配并根据宽字符与组合字符换算实际列',()=>{
+  const lookup = cachedSearch();
+  const rows = ['甲乙e\u0301 app','no'];
+  const first = lookup(rows,'app');
+  expect(cellRange(rows[0],first[0])).toEqual({column:6,length:3});
+  expect(lookup([...rows],'app')).toBe(first);
+  expect(lookup([...rows,'app'],'app')).toHaveLength(2);
+  expect(lookup(['app','no'],'app')).toEqual([{row:0,column:0,length:3}]);
+  expect(lookup(['app','no'],'missing')).toHaveLength(0);
 });

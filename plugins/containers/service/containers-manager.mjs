@@ -136,6 +136,7 @@ export async function createContainersManager(directory) {
     return detection;
   }
   const changes = new Map();
+  let listing;
   function queueFileChange(id, change) {
     const next = (changes.get(id) || Promise.resolve()).catch(() => {}).then(change);
     changes.set(id, next);
@@ -151,8 +152,10 @@ export async function createContainersManager(directory) {
         let runtimeError = '';
         if (runtime.available) {
           try {
-            const { stdout } = await execFileAsync(runtime.binary, ['ps', '-a', '--format', '{{json .}}'], { timeout: 6000, maxBuffer: 4 * 1024 * 1024 });
-            containers = parseContainerList(stdout);
+            listing ??= execFileAsync(runtime.binary, ['ps', '-a', '--format', '{{json .}}'], { timeout: 6000, maxBuffer: 4 * 1024 * 1024 })
+              .then(({stdout}) => parseContainerList(stdout))
+              .finally(() => { listing = undefined; });
+            containers = await listing;
           } catch (err) {
             runtimeError = (err.stderr || err.message || '容器引擎未启动').trim();
           }
@@ -216,8 +219,12 @@ export async function createContainersManager(directory) {
         if (!access.edit) throw fail('未授予编排文件保存权限。', 403);
         const project = state.projects.find((p) => p.id === payload.id);
         if (!project) throw fail('未找到编排项目。', 404);
-        return queueFileChange(project.id, async () => {
-          const target = await resolveComposeFile(project);
+        const target = await resolveComposeFile(project);
+        const key = process.platform === 'win32' ? target.toLowerCase() : target;
+        return queueFileChange(key, async () => {
+          access.authorize?.();
+          const current = state.projects.find(row => row.id === project.id);
+          if (!current || await resolveComposeFile(current) !== target) throw fail('编排文件路径已变化，请刷新项目。',409);
           const backup = await composeBackup(project, target, action === 'save-compose');
           const content = action === 'restore-compose' ? await readFile(backup, 'utf8').catch(err => {
             if (err.code === 'ENOENT') throw fail('该项目还没有可恢复的编排备份。', 404);

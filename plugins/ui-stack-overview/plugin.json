@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": "纵向总览",
   "nameEn": "Stacked overview",
-  "description": "将常用工具和共享栏目依次排列在搜索下方。",
-  "descriptionEn": "Stack tools and shared sections below search.",
+  "description": "将多栏总览改为纵向，常用工具在前，共享栏目在后。单栏窗口不变。",
+  "descriptionEn": "Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/stack-overview",
-  "outcome": "将常用工具和共享栏目依次排列在搜索下方。",
+  "outcome": "将多栏总览改为纵向，常用工具在前，共享栏目在后。单栏窗口不变。",
   "contributes": {
     "ui": [
       {
@@ -36,6 +36,6 @@
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「纵向总览」。",
   "inputEn": "Install and select Stacked overview on this device.",
-  "output": "将常用工具和共享栏目依次排列在搜索下方。",
-  "outputEn": "Stack tools and shared sections below search."
+  "output": "将多栏总览改为纵向，常用工具在前，共享栏目在后。单栏窗口不变。",
+  "outputEn": "Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout."
 }

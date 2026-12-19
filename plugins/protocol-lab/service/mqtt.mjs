@@ -107,6 +107,7 @@ function session(options, username = '', password = '', connect, authorize) {
     ping = timer(() => close('代理心跳超时，请手动重新连接。'));
     sock.write(bytes(192, 0));
   }
+  const changes = new WeakMap();
   function add(dir, channel, data, qos, id, dup = false, retain = false) {
     const size = Buffer.byteLength(channel) + data.length;
     messages.push({
@@ -114,6 +115,7 @@ function session(options, username = '', password = '', connect, authorize) {
       qos, id, dup, retain, at: new Date().toISOString(), size,
       ack: dir === '发送' && qos ? '等待确认' : undefined,
     });
+    changes.set(messages.at(-1), revision + 1);
     count += size;
     while (count > 256 * 1024 || messages.length > 100) { count -= messages.shift().size; dropped++; }
     revision++;
@@ -158,7 +160,7 @@ function session(options, username = '', password = '', connect, authorize) {
       subscription = ''; granted = undefined;
     } else {
       const sent = messages.find(message => message.dir === '发送' && message.id === waiting.id && message.ack === '等待确认');
-      if (sent) { sent.ack = '代理已确认'; revision++; }
+      if (sent) { sent.ack = '代理已确认'; changes.set(sent, ++revision); }
     }
     waiting = undefined;
   }
@@ -222,10 +224,18 @@ function session(options, username = '', password = '', connect, authorize) {
       add('发送', channel, data, qos, qos ? next : undefined);
     } else throw Error('不支持的 MQTT 操作。');
   }
-  function read(previous) {
+  function read(previous, incremental, background) {
     lastRead = Date.now();
-    return { status, error, subscription, granted, dropped, cacheBytes: count, waiting: waiting?.id,
-      revision, ...(previous === revision && status === 'connected' ? {} : { messages: [...messages] }) };
+    const info = { status, error, subscription, granted, dropped, cacheBytes: count, waiting: waiting?.id };
+    if (status === 'connected') {
+      if (background && !waiting) return info;
+      if (previous === revision) return { ...info, revision };
+      if (incremental && Number.isSafeInteger(previous) && previous >= 0 && previous < revision) {
+        return { ...info, revision, start: messages[0]?.serial ?? serial + 1,
+          delta: messages.filter(message => changes.get(message) > previous) };
+      }
+    }
+    return { ...info, revision, messages: [...messages] };
   }
   return { close, send, read, closed: () => status === 'closed' };
 }
@@ -280,7 +290,7 @@ export function mqttSessions(connect = tls.connect) {
       }
       if (!item) throw Error('会话已关闭，请重新连接。');
       if (!['mqtt-connect', 'mqtt-read'].includes(action)) item.client.send(action, input);
-      return item.client.read(input.revision);
+      return item.client.read(input.revision, input.incremental === true, input.background === true);
     },
     release,
     close() {

@@ -20,7 +20,7 @@ export function DiagramPreview({ text,source }: { text: string;source:string }) 
       <button type="button" className="secondary-button" onClick={()=>void saveText(text,'流程图.svg').then(message).catch(e=>message(e.message))}>导出 SVG</button>
     </nav>
     {notice&&<small role="status">{notice}</small>}
-    <pre hidden={!showSource}>{source}</pre>
+    {showSource&&<pre>{source}</pre>}
     <div hidden={showSource}>
     <label className="analysis-cursor">图表缩放 {zoom}%
     <input type="range" min={25} max={250} step={25} value={zoom} onChange={e => setZoom(Number(e.target.value))} />

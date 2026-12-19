@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { isCollabDesktop, collab, useCollabList, useOperation, type PageProps } from 'devkit:v1/collaboration';
+import { useCallback, useEffect, useState } from 'react';
+import { isCollabDesktop, collab, useLive, useOperation, type PageProps } from 'devkit:v1/collaboration';
 import { lanRequest } from 'devkit:v1/connections';
 import type { LanHost } from './connection';
 import { openWorkspaceLink } from 'devkit:v1/navigation';
@@ -184,12 +184,11 @@ type DirectionCheck = { from:Endpoint; to:Endpoint; status:'reply'|'no-reply'|'u
 function VerifyConnections({ plan }: { plan:Plan }) {
   const op = useOperation();
   const [ports,setPorts] = useState({ B:'', C:'' });
-  const [report,setReport] = useState<{ rows:DirectionCheck[]; ports:Partial<Record<Endpoint,number>> }>();
+  const [report,setReport] = useState<{ at:string; rows:DirectionCheck[]; ports:Partial<Record<Endpoint,number>> }>();
   async function check() {
-    setReport(undefined);
     const requested = Object.fromEntries(Object.entries(ports).filter(([,v]) => v !== '').map(([to,v]) => [to,Number(v)]));
     const rows = await collab<DirectionCheck[]>('relay','verify',{ id:plan.id, revision:plan.revision, ports:requested });
-    setReport({ rows, ports:requested });
+    setReport({ rows, at:new Date().toLocaleTimeString(), ports:requested });
   }
   return <form className="relay-check" onSubmit={event => { event.preventDefault(); void op.run(check); }}>
     <p className="relay-note">从 B、C 各 ping 一次对方的原 IP。要确认 SSH 或网页能否连接，可加测服务端口。</p>
@@ -200,7 +199,7 @@ function VerifyConnections({ plan }: { plan:Plan }) {
     </div></details>
     <button type="submit" disabled={op.busy}>{op.busy ? '正在检测两个方向…' : '检测双向互通'}</button>
     {op.message && <p role="alert">{op.message}</p>}
-    {report && <div role="status" className="relay-direction-results">{report.rows.map(row => <div key={row.from}>
+    {report && <div role="status" className="relay-direction-results"><p>上次检测 {report.at}{op.busy && " · 等待新结果"}</p>{report.rows.map(row => <div key={row.from}>
       <strong>{row.from} → {row.to}</strong> <code>{row.from === 'B' ? plan.b : plan.c} → {row.to === 'C' ? plan.c : plan.b}</code>
       <p>Ping · {row.message}</p>
       {report.ports[row.to] && <p>TCP {report.ports[row.to]} · {row.tcp?.message || '未能在发起设备上执行检测。'}</p>}
@@ -209,7 +208,7 @@ function VerifyConnections({ plan }: { plan:Plan }) {
 }
 
 export default function RoutingWorkspace({ active, edit, resource }: PageProps & { resource?: string }) {
-  const list = useCollabList<Plan | PendingPlan>('relay', active), op = useOperation(), confirm = useConfirmation();
+  const list = useLive(active, useCallback(() => collab<(Plan | PendingPlan)[]>('relay','list',{view:'routing',selected:resource?.split('/')[1]}), [resource])), op = useOperation(), confirm = useConfirmation();
   const [editor,setEditor] = useState<Draft | null>(null), [apply,setApply] = useState<Saved | null>(null), [preset,setPreset] = useState<Profiles>({});
   useEffect(() => {
     if (!active || !edit || !resource?.startsWith('routing/new/')) return;
@@ -217,7 +216,7 @@ export default function RoutingWorkspace({ active, edit, resource }: PageProps &
     setEditor({ ...empty, a, b, c });
   }, [active, edit, resource]);
   const plans = list.value?.filter(p => p.kind === 'routing'), selected = plans?.find(p => p.id === resource?.split('/')[1]) || plans?.[0];
-  const plan = selected?.pending ? undefined : selected;
+  const plan = selected?.pending || !selected?.steps ? undefined : selected;
   const [report,setReport] = useState<{ id:string; revision:number; text:string }>();
   const desktop = isCollabDesktop(), control = desktop || !!remoteAccess()?.services?.relay.control;
   async function remove(row: Plan | PendingPlan) {

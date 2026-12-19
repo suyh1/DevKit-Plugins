@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   CheckCircle2,
@@ -72,10 +72,12 @@ export function ArchiveSearch({
 export function ArchivePreview({ data }: { data: Preview }) {
   const [group, setGroup] = useState<'included' | 'skipped'>('included');
   const [query, setQuery] = useState('');
-  const entries = group === 'included' ? data.names.map((name) => ({ name, reason: '' })) : data.skipped;
-  const matches = entries.filter((e) =>
-    (e.name + ' ' + e.reason).toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const entries = useMemo(() =>
+    group === 'included' ? data.names.map(name => ({ name, reason: '' })) : data.skipped, [group, data]);
+  const partial = entries.length < (group === 'included' ? data.entryCount : data.omitted);
+  const term = query.trim().toLowerCase();
+  const matches = useMemo(() => term ? entries.filter(e =>
+    (e.name + ' ' + e.reason).toLowerCase().includes(term)) : entries, [term, entries]);
   return (
     <div className="ar-preview">
       <div className="ar-stats">
@@ -108,7 +110,7 @@ export function ArchivePreview({ data }: { data: Preview }) {
       />
       <small>
         匹配 {matches.length} 项 · 已载入 {entries.length} /{' '}
-        {group === 'included' ? data.entryCount : data.omitted} 项
+        {group === 'included' ? data.entryCount : data.omitted} 项{partial && ' · 仅在已载入的条目中搜索'}
       </small>
       <div className="ar-scroll ar-file-list" key={group + query} tabIndex={0} aria-label="预览路径列表">
         {matches.map((entry) => (
@@ -118,7 +120,7 @@ export function ArchivePreview({ data }: { data: Preview }) {
             {entry.reason && <small>{entry.reason}</small>}
           </div>
         ))}
-        {!matches.length && <p className="ar-empty">没有匹配的条目</p>}
+        {!matches.length && <p className="ar-empty">{partial ? '已载入的条目中没有匹配项' : '没有匹配的条目'}</p>}
       </div>
     </div>
   );
@@ -159,9 +161,11 @@ export function ArchiveJobs({
 }) {
   const job = jobs.find((j) => j.id === selectedId) ?? jobs[0];
   const [productFilter, setProductFilter] = useState('');
+  const [productLimit, setProductLimit] = useState(50);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     setProductFilter('');
+    setProductLimit(50);
     if (expanded && selectedId) heading.current?.focus();
   }, [selectedId, expanded]);
   const products =
@@ -243,10 +247,10 @@ export function ArchiveJobs({
             打包成品 <small>{job.products.length}</small>
           </h3>
           {job.products.length > 8 && (
-            <ArchiveSearch label="筛选成品名称" value={productFilter} change={setProductFilter} />
+            <ArchiveSearch label="筛选成品名称" value={productFilter} change={value => { setProductFilter(value); setProductLimit(50); }} />
           )}
           <div className="ar-scroll ar-products">
-            {products.map((p) => (
+            {products.slice(0, productLimit).map((p) => (
               <div className="ar-product" key={p.name}>
                 <span className="ar-icon">
                   <FileArchive />
@@ -276,7 +280,10 @@ export function ArchiveJobs({
               </div>
             ))}
           </div>
-          {!products.length && <p className="ar-empty">{productFilter ? '没有匹配的成品' : '暂无可下载成品'}</p>}
+          {products.length > productLimit && <button onClick={() => setProductLimit(n => n + 50)}>
+              继续显示成品（已显示 {productLimit} / {products.length}）
+            </button>}
+            {!products.length && <p className="ar-empty">{productFilter ? '没有匹配的成品' : '暂无可下载成品'}</p>}
         </>
       )}
     </section>

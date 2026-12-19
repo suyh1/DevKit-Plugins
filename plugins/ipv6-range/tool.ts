@@ -54,12 +54,13 @@ export function parse(text: string) {
   return { ip, zone, prefix, count, first, last, full: format(ip, true), short: format(ip) };
 }
 export function ranges(input: string, other = '') {
-  const compare = other.trim() ? parse(other) : null;
+  let compare:ReturnType<typeof parse>|null=null, warning='';
+  if(other.trim())try{compare=parse(other);}catch{warning='比较范围无效，已保留地址规范化结果。';}
   const lines = input.split(/\r?\n/);
-  if (lines.length > 3000) throw Error('最多一次检查 3000 行。');
-  let bad = 0;
+  let bad = 0, count=0;
   const rows = lines.flatMap((s, i) => {
     if (!s.trim()) return [];
+    if(++count>3000)throw Error('最多一次检查 3000 行非空地址。');
     try {
       const a = parse(s);
       const contains = !compare
@@ -88,7 +89,7 @@ export function ranges(input: string, other = '') {
     }
   });
   return {
-    summary: rows.length + ' 行 · ' + bad + ' 行需修正',
+    summary: warning+rows.length + ' 行 · ' + bad + ' 行需修正',
     lineColumn: 0,
     columns: ['行号', '压缩或错误', '完整地址', '范围标识', '前缀', '首地址', '末地址', '地址数', '包含关系'],
     rows,

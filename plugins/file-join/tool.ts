@@ -141,7 +141,9 @@ export async function join(a: File, b: File, o: Opt) {
           "read_csv('" +
           name +
           "', header=true,all_varchar=true,auto_detect=true,buffer_size=1048576,max_line_size=262144)";
-        await c.query('CREATE TEMP VIEW ' + t + ' AS SELECT * FROM ' + src);
+        // The same source is used for validation, statistics, the estimate and the final query.
+        // Materialize only one row beyond the accepted maximum rather than reparsing the file.
+        await c.query('CREATE TEMP TABLE ' + t + ' AS SELECT * FROM ' + src + ' LIMIT 200001');
         const fields = (await c.query('DESCRIBE ' + t)).toArray();
         const cols = fields.map((x) => String(x.column_name));
         if (cols.length > 100 || cols.some((s) => s.length > 120))
@@ -218,6 +220,7 @@ export async function join(a: File, b: File, o: Opt) {
             'SELECT coalesce(sum(x.n * coalesce(y.n,' +
             (leftJoin ? 1 : 0) +
             ')),0)::BIGINT AS pairs,' +
+            (leftJoin ? ' count(*)' : ' count(y.n)') + ' AS keys_matched,' +
             ' coalesce(max(y.n),0) AS fanout FROM x LEFT JOIN y ON x.k' +
             match +
             'y.k',
@@ -234,8 +237,10 @@ export async function join(a: File, b: File, o: Opt) {
       ]);
       const overview = expansion + '联接预计 ' + estimate.pairs + ' 行（聚合前），请检查字段。';
       const aggregating = ['sum', 'min', 'max'].includes(o.aggregate);
+      const countOnly = o.aggregate === 'count';
       try {
-        checkSize(BigInt(estimate.pairs), left.cols.length + right.cols.length);
+        if(countOnly)checkSize(BigInt(estimate.keys_matched),2);
+        else checkSize(BigInt(estimate.pairs), left.cols.length + right.cols.length);
       } catch (e) {
         return { summary: overview + String(e), rows, columns, blocked: true };
       }
@@ -270,10 +275,12 @@ export async function join(a: File, b: File, o: Opt) {
         rk +
         filter +
         (grouped ? ' GROUP BY 1 ORDER BY 1' : '');
-      const result = await run(sql);
-      let bytes = 0;
-      const data = result.toArray().map((row) =>
-        row.toArray().map((x: unknown, i: number) => {
+      // Counting per key needs no physical join of duplicate rows.
+      const result = await run(countOnly ? groups +
+        'SELECT x.k AS key_value, (x.n * coalesce(y.n,0))::BIGINT AS matches FROM x ' +
+        (leftJoin?'LEFT':'INNER')+' JOIN y ON x.k'+match+'y.k ORDER BY 1' : sql);
+      const formatRow = (row: unknown[]) =>
+        row.map((x: unknown, i: number) => {
           const value =
             metric && i === 2 && x != null
               ? String(x)
@@ -281,11 +288,8 @@ export async function join(a: File, b: File, o: Opt) {
                   .replace(/\.$/, '')
               : String(x ?? '');
           const s = metric && i === 2 ? value : escape(value);
-          bytes += s.length;
-          if (bytes > 4000000) throw Error('结果超过 400 万字符，请缩小范围。');
           return s;
-        }),
-      );
+        });
       const headers = grouped
         ? [
             '左键',
@@ -299,17 +303,26 @@ export async function join(a: File, b: File, o: Opt) {
               : []),
           ]
         : [...left.cols.map((s) => '左.' + s), ...right.cols.map((s) => '右.' + s)];
-      const text = csv([headers, ...data]);
+      const lines=[csv([headers])], preview:string[][]=[];
+      let bytes=lines[0].length;
+      for(const item of result){
+        const row=formatRow(item.toArray());
+        const line=csv([row]);
+        if((bytes+=line.length+2)>4_000_000)throw Error('结果超过 400 万字符，请缩小范围。');
+        if(preview.length<20)preview.push(row);
+        lines.push(line);
+      }
+      const text = lines.join('\r\n');
       if (new TextEncoder().encode(text).length > 16000000) throw Error('导出超过 16 MB，请缩小范围。');
       return {
         summary:
-          '生成 ' + data.length + ' 行 · 预览前 ' + Math.min(20, data.length) + ' 行 · 另存包含全部结果',
+          '生成 ' + result.numRows + ' 行 · 预览前 ' + preview.length + ' 行 · 另存包含全部结果',
         name: 'join.csv',
         columns,
         blob: new Blob(['\uFEFF', text], { type: 'text/csv' }),
         headers,
-        preview: data.slice(0, 20),
-        rows: csv([headers, ...data.slice(0, 20)]).slice(0, 5000),
+        preview,
+        rows: csv([headers, ...preview]).slice(0, 5000),
       };
     } finally {
       await c.close();

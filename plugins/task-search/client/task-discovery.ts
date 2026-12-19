@@ -306,11 +306,12 @@ export function setDesktopActions(entries: DesktopEntry[]) {
   // Rebuild from the live registry once per change so one subject has one vote.
   catalogActions = currentCatalog();
   const extra: TaskAction[] = [];
+  const included = new Set([...authoredActions,...catalogActions].map(a => a.destination.kind + '/' + a.destination.id));
   for (const entry of entries) {
     const kind = entry.group === 'tools' ? 'tool' : 'workspace';
-    const existing = [...authoredActions, ...catalogActions].find(a =>
-      a.destination.kind === kind && a.destination.id === entry.id);
-    if (existing) continue;
+    const key = kind + '/' + entry.id;
+    if (included.has(key)) continue;
+    included.add(key);
     const examples = entry.examples ?? [entry.description];
     extra.push(kind === 'tool' ? tool(entry.id as ToolId, entry.name, examples)
       : workspace(entry.id as WorkspaceModuleId, entry.name, examples));
@@ -351,6 +352,16 @@ export function semanticActions() {
     alias: destination.kind === 'tool' ? aliases[destination.id] : undefined }));
 }
 
+function topTwo(scores: ArrayLike<number>, actions: readonly TaskAction[]) {
+  let first = 0, second = 1;
+  if (scores[second] > scores[first]) [first,second] = [second,first];
+  for (let i = 2; i < actions.length; i++) {
+    if (scores[i] > scores[first]) { second = first; first = i; }
+    else if (scores[i] > scores[second]) second = i;
+  }
+  return [first,second].map(index => ({action:actions[index],index,score:scores[index]}));
+}
+
 export function rankTaskActions(query: string, semanticScores?: SemanticResult): { action: TaskAction; score: number }[] {
   const input = requestedText(normalizeActionQuery(query));
   if (!isTaskQuery(query) || !isTaskQuery(input)) return [];
@@ -365,11 +376,10 @@ export function rankTaskActions(query: string, semanticScores?: SemanticResult):
   recognize ??= trainTaskSentenceModel(authoredActions.map(item =>
     [item.title, ...item.examples].map(normalizeActionQuery)));
   const lexical = recognize(input, index => accepted[index]);
-  const ordered = authoredActions.map((action, index) => ({ action, score: lexical[index] }))
-    .sort((a, b) => b.score - a.score);
+  const ordered = topTwo(lexical,authoredActions);
   const candidates = [];
   if (ordered[0].score >= 0.38 && ordered[0].score - ordered[1].score >= 0.055) {
-    candidates.push({ ...ordered[0], score: 1 + ordered[0].score });
+    candidates.push({ action: ordered[0].action, score: 1 + ordered[0].score });
   }
   if (semanticScores && 'selected' in semanticScores) {
     const index = semanticScores.selected;
@@ -377,8 +387,7 @@ export function rankTaskActions(query: string, semanticScores?: SemanticResult):
     if (Number.isInteger(index) && action && accepted[index] !== false && action !== candidates[0]?.action)
       candidates.push({ action, score: 1 });
   } else if (semanticScores?.length === taskActions.length && semanticScores.every(Number.isFinite)) {
-    const [first, second] = taskActions.map((action, index) => ({ action, index, score: semanticScores[index] }))
-      .sort((a, b) => b.score - a.score);
+    const [first, second] = topTwo(semanticScores,taskActions);
     const isCatalog = first.index >= authoredActions.length;
     const subjectMatches = isCatalog ? matchesCatalogSubject(first.action, input)
       : accepted[first.index] && [...catalogTerms(input)].some(term =>
@@ -400,7 +409,7 @@ export function findTaskAction(query: string, semanticScores?: SemanticResult): 
 }
 
 export function supportsArchiveIntake(files: readonly File[]) {
-  return files.length > 0 && files.length <= 2 && files.every(file => /\.(?:zip|jar)$/i.test(file.name));
+  return files.length > 0 && files.length <= 2 && files.every(file => !file.webkitRelativePath && /\.(?:zip|jar)$/i.test(file.name));
 }
 
 export function matchFiles(files: readonly File[]) {

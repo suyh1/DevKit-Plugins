@@ -1,3 +1,4 @@
+import {parseColumns} from './columns';
 import { parquetMetadata, parquetSchema, parquetReadObjects } from 'hyparquet';
 import { compressors } from './parquet-codecs';
 import { csv, register, type Opt, type FileReport } from '../../sdk/tool';
@@ -7,8 +8,8 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
   const meta = parquetMetadata(bytes),
     fields = parquetSchema(meta).children.map((n) => n.element),
     names = fields.map((f) => f.name);
-  const selected = o.columns?.trim() ? o.columns.split(',').map((k) => k.trim()) : names;
-  if (!selected.length || selected.some((k) => !names.includes(k)))
+  const selected = parseColumns(o.columns,names), available = new Set(names);
+  if (!selected.length || selected.some((k) => !available.has(k)) || new Set(selected).size !== selected.length)
     throw Error('可选列：' + names.join('、'));
   const count = Number(meta.num_rows),
     start = Number(o.offset || 0),
@@ -32,6 +33,17 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
     typeof v === 'object' && v !== null
       ? JSON.stringify(v, (_, x) => (typeof x === 'bigint' ? String(x) : x))
       : String(v ?? '');
+  const nulls=new Map(selected.map(k=>[k,0]));
+  const lines=[csv([selected])];
+  let chars=lines[0].length;
+  for(const row of data) {
+    const line=csv([selected.map(k=>{
+      if(row[k]==null)nulls.set(k,nulls.get(k)!+1);
+      return format(row[k]);
+    })]);
+    if((chars+=line.length+2)>16_000_000) throw Error('导出超过 1600 万字符，请减少读取行数或列数。');
+    lines.push(line);
+  }
   return {
     columnNames: names,
     summary:
@@ -49,10 +61,10 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
       ...fields.map((f) => [
         f.name,
         f.type ?? '结构',
-        selected.includes(f.name) ? data.filter((r) => r[f.name] == null).length : '',
+        nulls.get(f.name) ?? '',
       ]),
     ]),
-    data: csv([selected, ...data.map((r) => selected.map((k) => format(r[k])))]),
+    data: lines.join('\r\n'),
     ext: 'csv',
   };
 }

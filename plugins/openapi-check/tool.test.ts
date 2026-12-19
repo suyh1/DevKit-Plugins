@@ -72,3 +72,10 @@ it('checks schemas named like literal keywords without inspecting payloads or em
     ).rows[0].slice(1, 3),
   ).toEqual(['REF003', 8]);
 });
+it('keeps useful findings and discloses omitted diagnostics',()=>{
+ const paths=Object.fromEntries(Array.from({length:2002},(_,n)=>['/p'+n,{get:{}}]));
+ const report=inspect(JSON.stringify({openapi:'3.0.3',paths}));
+ expect(report.rows).toHaveLength(2000);
+ expect(JSON.parse(report.export).omitted).toBeGreaterThan(0);
+ expect(report.message).toContain('未展示');
+});

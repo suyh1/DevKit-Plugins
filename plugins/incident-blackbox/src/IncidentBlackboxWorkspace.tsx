@@ -18,7 +18,7 @@ type SnapshotMeta = {
   id: string; title: string; severity: 'P1' | 'P2' | 'P3' | 'info'; project: string;
   capturedAt: string; capturedBy: string; eventCount?: number; serviceCount: number; monitorCount: number; portCount: number;
 };
-type TimelineEvent = { id: string; at: string; alignedAt: string; shiftMs: number; source: string; level: string; message: string };
+type TimelineEvent = { timeBasis?: string; id: string; at: string; alignedAt: string; shiftMs: number; source: string; level: string; message: string };
 type SnapshotDetail = {
   id: string; title: string; severity: 'P1' | 'P2' | 'P3' | 'info'; project: string; rootCause: string;
   capturedAt: string; capturedBy: string;
@@ -26,6 +26,7 @@ type SnapshotDetail = {
   clockOffsets: Record<string, number>;
   timeline: TimelineEvent[];
   annotations: { id: string; at: string; author: string; tag: string; text: string }[];
+  coverage?: { ports?: number; incidents?: number; events?: number };
   sections: {
     services: { id: string; name: string; kind: string; running: boolean; pid: number }[];
     nginx: { id: string; name: string; running: boolean; mainConfig: string }[];
@@ -40,7 +41,7 @@ type SnapshotDetail = {
 type Review = { id: string; rootCause?: string; note: string; tag: string };
 type IncidentDraft = {
   review: Review | null;
-  capturing: { title: string; severity: SnapshotMeta['severity']; project: string } | null;
+  capturing: { priorityService?: string; title: string; severity: SnapshotMeta['severity']; project: string } | null;
 };
 
 export default function IncidentBlackboxWorkspace({ active, canEdit = true, canCapture = true, draftSession, ...access }: WorkspaceAccess & {
@@ -303,6 +304,8 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
 
               {subTab === 'timeline' && (
                 <>
+                  {detail.coverage?.events && detail.coverage.events > 300 ? <p>原始事件共 {detail.coverage.events} 条，留存前 300 条。报告包含当前可见的完整时间线。</p> : null}
+                  {(detail.coverage?.incidents || 0) > 25 && <p>监控故障共 {detail.coverage?.incidents} 起，收录最近 25 起。</p>}
                   {canEdit && timelineSources.length > 0 && (
                     <details>
                       <summary>多源时钟偏移校准（毫秒，用于对齐跨主机时间差）</summary>
@@ -328,7 +331,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                       <tbody>
                         {detail.timeline.map((ev) => (
                           <tr key={ev.id}>
-                            <td><small>{new Date(ev.alignedAt).toLocaleTimeString('zh-CN', { hour12: false })}{ev.shiftMs ? ` (${ev.shiftMs > 0 ? '+' : ''}${ev.shiftMs}ms)` : ''}</small></td>
+                            <td><small>{ev.timeBasis === 'capture' && '采集于 '}{new Date(ev.alignedAt).toLocaleTimeString('zh-CN', { hour12: false })}{ev.shiftMs ? ` (${ev.shiftMs > 0 ? '+' : ''}${ev.shiftMs}ms)` : ''}</small></td>
                             <td><span className="ops-badge">{ev.source}</span></td>
                             <td><span className="ops-badge" data-tone={ev.level === 'error' ? 'danger' : ev.level === 'warn' ? 'warn' : undefined}>{ev.level}</span></td>
                             <td>{ev.message.length>64?<details><summary>查看事件 · {ev.message.slice(0,28)}…</summary><pre className="ops-pre">{ev.message}</pre></details>:ev.message}</td>
@@ -351,6 +354,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
 
               {subTab === 'runtime' && (
                 <div className="ops-list">
+                  {(detail.coverage?.ports || 0) > 120 && <p>现场端口共 {detail.coverage?.ports} 项，收录前 120 项。</p>}
                   <details open><summary>应用服务 ({detail.sections.services.length})</summary>
                     <pre className="ops-pre">{detail.sections.services.length ? detail.sections.services.map((s) => `${s.name} [${s.kind}] ${s.running ? `运行中 PID=${s.pid}` : '未运行'}`).join('\n') : '无已登记服务'}</pre>
                   </details>
@@ -368,6 +372,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
 
               {subTab === 'logs' && (
                 <div className="ops-list">
+                  <p>已采集 {detail.sections.logSnippets.length} 份脱敏日志，现场共 {detail.sections.services.length} 个可见服务。每份最多读取末尾 60 行。</p>
                   {detail.sections.logSnippets.map((snip, idx) => (
                     <details key={idx} open><summary>{snip.source}（已脱敏）</summary><pre className="ops-pre">{snip.text}</pre></details>
                   ))}
@@ -391,6 +396,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                 <option value="P1">P1（严重故障）</option><option value="P2">P2（主要异常）</option><option value="P3">P3（一般排查）</option><option value="info">日常巡检快照</option>
               </select>
             </label>
+            <label className="ops-field full">优先采集日志的服务名称（可选）<input value={capturing.priorityService ?? ''} onChange={e => setCapturing({ ...capturing, priorityService: e.target.value })} placeholder="完整服务名，最多采集 4 个服务的日志" /></label>
             <label className="ops-field">关联项目<input value={capturing.project} onChange={(e) => setCapturing({ ...capturing, project: e.target.value })} placeholder="可选" /></label>
           </div>
         </Modal>

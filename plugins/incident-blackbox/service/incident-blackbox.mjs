@@ -10,6 +10,8 @@ import { redactLogResult } from 'devkit:service';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const MAX_SNAPSHOTS = 40;
+const validId = id => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id);
+const indexedFields = ['title', 'severity', 'project'];
 const canRead = (access, module) => !access.sources || access.sources[module]?.enabled === true;
 const canReadJarLogs = access => canRead(access, 'jar') &&
   (!access.sources || canRead(access, 'logs') && access.sources.logs?.jar === true);
@@ -36,7 +38,11 @@ function visibleSnapshot(snap, access) {
   if(!canRead(access,'jar'))delete sourceStatus.services;
   if(!canRead(access,'monitor'))delete sourceStatus.monitors;
   if(!canRead(access,'containers'))delete sourceStatus.containers;
-  return { ...snap, sections, events, clockOffsets, sourceStatus };
+  const coverage = {
+    ...(canRead(access, 'monitor') && { incidents: snap.coverage?.incidents }),
+    ...(canRead(access, 'net-diag') && { ports: snap.coverage?.ports }),
+  };
+  return { ...snap, sections, events, clockOffsets, sourceStatus, coverage };
 }
 
 function toIso(value, fallback) {
@@ -61,9 +67,10 @@ function buildMarkdownReport(snap, timeZone) {
     '| --- | --- | --- | --- |',
   ];
   const merged = buildAlignedTimeline(snap);
-  for (const ev of merged.slice(0, 120)) {
+  for (const ev of merged) {
     lines.push(`| ${displayLocalTimestamp(new Date(ev.alignedAt), timeZone)} | ${ev.source} | ${levels[ev.level] || '信息'} | ${String(ev.message || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')} |`);
   }
+  if (merged.some(event => event.timeBasis === 'capture')) lines.push('', '日志未提供可靠时间戳时按采集时刻标注，不能据此判断同批日志先后。');
   lines.push('', '## 现场模块摘要', '');
   lines.push(`- 应用服务：${snap.sections.services.length} 个（运行中 ${snap.sections.services.filter((s) => s.running).length} 个）`);
   lines.push(`- 监控项：${snap.sections.monitors.length} 个（异常 ${snap.sections.monitors.filter((m) => m.status && m.status !== 'up' && m.status !== 'ok').length} 个）`);
@@ -107,20 +114,37 @@ export async function createIncidentBlackbox(directory, deps = {}) {
   let index = [];
   try {
     const parsed = JSON.parse(await readFile(indexFile, 'utf8'));
-    if (Array.isArray(parsed.items)) index = parsed.items;
+    if (!Array.isArray(parsed?.items) || parsed.items.some(item => !validId(item?.id)) ||
+        new Set(parsed.items.map(item => item.id)).size !== parsed.items.length)
+      throw fail('故障快照索引异常，请从备份恢复后重试。', 409);
+    index = parsed.items;
   } catch (err) {
     if (err.code !== 'ENOENT') throw err;
   }
 
-  async function saveIndex() {
-    await atomicFile(indexFile, JSON.stringify({ items: index }, null, 2));
+  async function saveIndex(next) {
+    await atomicFile(indexFile, JSON.stringify({ items: next }, null, 2));
+    index = next;
   }
 
   async function loadSnapshot(id) {
-    if (typeof id !== 'string' || !index.some(item => item.id === id) || !/^[a-f0-9-]{36}$/.test(id)) throw fail('未找到指定故障快照。', 404);
+    const meta = validId(id) && index.find(item => item.id === id);
+    if (!meta) throw fail('未找到指定故障快照。', 404);
     const file = path.join(folder, `snapshot-${id}.json`);
     try {
-      return JSON.parse(await readFile(file, 'utf8'));
+      const snapshot = JSON.parse(await readFile(file, 'utf8'));
+      if (!index.includes(meta)) return loadSnapshot(id);
+      if (snapshot?.id !== id) throw fail('快照与索引不匹配，已停止操作。请核对备份。', 409);
+      // The index replacement commits a metadata edit. Until then the body may
+      // already contain its next title, including after an interrupted write.
+      const { previousReview, ...snap } = snapshot;
+      const interrupted = indexedFields.some(key => Object.hasOwn(meta, key) && meta[key] !== snap[key]);
+      if (interrupted && previousReview) {
+        snap.rootCause = previousReview.rootCause;
+        snap.clockOffsets = previousReview.clockOffsets;
+      }
+      for (const key of indexedFields) if (Object.hasOwn(meta, key)) snap[key] = meta[key];
+      return snap;
     } catch (err) {
       if (err.code === 'ENOENT') throw fail('未找到指定故障快照。', 404);
       throw err;
@@ -138,29 +162,42 @@ export async function createIncidentBlackbox(directory, deps = {}) {
     const events = [{ id: randomUUID(), at: capturedAt, source: '黑匣子', level: 'info', message: `${actor} 触发一键现场快照采集` }];
     const sections = { services: [], nginx: [], monitors: [], containers: [], ports: [], envSets: [], logSnippets: [] };
 
+    const coverage = {};
     const sourceStatus={services:'unavailable',monitors:'unavailable',containers:'unavailable'};
+    // Group independent read-only requests. Keep collection order stable for equal timestamps.
+    async function bounded(promise) {
+      let timer;
+      try {
+        return await Promise.race([promise, new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Error('现场数据读取超时')), 8000);
+        })]);
+      } finally { clearTimeout(timer); }
+    }
+    const readings = [
+    async events => {
     // 1. Services (JAR/npm/script) + redacted log tails
     try {
       const jarMgr = canRead(access, 'jar') && deps.jar?.();
       if (jarMgr) {
         const opts = { allowBackend: !access.sources || access.sources.jar?.backend === true, allowEdit: false };
-        const res = await jarMgr.request('get', {}, opts);
+        const res = await bounded(jarMgr.request('get', {}, opts));
         const list = Array.isArray(res?.instances) ? res.instances : [];
-        const statuses = new Map((await jarMgr.request('statuses', {}, opts) || []).map(status => [status.id, status]));
+        const statuses = new Map((await bounded(jarMgr.request('statuses', {}, opts)) || []).map(status => [status.id, status]));
         sections.services = list.map(service => {
           const status = statuses.get(service.id);
           return { id: service.id, name: service.name, kind: service.kind || 'jar', running: status?.state === 'running', pid: status?.pid || 0, status: status?.state || 'unknown' };
         });
         sourceStatus.services=Array.isArray(res?.instances)?'ok':'unknown';
-        for (const inst of canReadJarLogs(access) ? list.slice(0, 4) : []) {
+        for (const inst of canReadJarLogs(access) ? list.slice().sort((a, b) =>
+          Number(b.name === payload.priorityService) - Number(a.name === payload.priorityService)).slice(0, 4) : []) {
           try {
-            const tail = await jarMgr.request('log-tail', { id: inst.id, lines: 60 });
+            const tail = await bounded(jarMgr.request('log-tail', { id: inst.id, lines: 60 }));
             if (tail?.text) {
               const safe = redactLogResult(tail, { tail: true });
               sections.logSnippets.push({ source: `服务:${inst.name || inst.id}`, text: safe.text.slice(-12_000) });
               for (const line of safe.text.split('\n').slice(-20)) {
                 if (/\b(?:ERROR|EXCEPTION|FATAL|WARN)\b/i.test(line)) {
-                  events.push({ id: randomUUID(), at: capturedAt, source: `服务:${inst.name || inst.id}`, level: /WARN/i.test(line) ? 'warn' : 'error', message: line.slice(0, 220) });
+                  events.push({ id: randomUUID(), at: capturedAt, timeBasis: 'capture', source: `服务:${inst.name || inst.id}`, level: /WARN/i.test(line) ? 'warn' : 'error', message: line.slice(0, 220) });
                 }
               }
             }
@@ -169,22 +206,26 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       }
     } catch { /* optional */ }
 
+    },
+    async events => {
     // 2. Nginx instances
     try {
       const ngMgr = canRead(access, 'nginx') && deps.nginx?.();
       if (ngMgr) {
-        const res = await ngMgr.request('get');
+        const res = await bounded(ngMgr.request('get'));
         const list = Array.isArray(res?.instances) ? res.instances : [];
-        const statuses = new Map((await ngMgr.request('statuses') || []).map(status => [status.id, status]));
+        const statuses = new Map((await bounded(ngMgr.request('statuses')) || []).map(status => [status.id, status]));
         sections.nginx = list.map(n => ({ id: n.id, name: n.name, running: statuses.get(n.id)?.state === 'running', mainConfig: n.main || '' }));
       }
     } catch { /* optional */ }
 
+    },
+    async events => {
     // 3. Monitor statuses + recent incidents
     try {
       const monMgr = canRead(access, 'monitor') && deps.monitor?.();
       if (monMgr) {
-        const res = await monMgr.request('get', {}, { allowLan: canRead(access, 'lan-hosts'), allowJar: canRead(access, 'jar'), allowProjects: canRead(access, 'projects'), allowWebhook: false });
+        const res = await bounded(monMgr.request('get', {}, { allowLan: canRead(access, 'lan-hosts'), allowJar: canRead(access, 'jar'), allowProjects: canRead(access, 'projects'), allowWebhook: false }));
         const list = Array.isArray(res?.monitors) ? res.monitors : [];
         sections.monitors = list.map((m) => ({
           id: m.id, name: m.name, target: m.source ? m.sourceHost || m.executionHost || '关联来源' : m.url || (m.host ? `${m.host}:${m.port}` : ''), status: m.state || 'unknown',
@@ -192,6 +233,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
         }));
         sourceStatus.monitors=Array.isArray(res?.monitors)?'ok':'unknown';
         const incidents = list.flatMap(monitor => (monitor.incidents || []).map(incident => ({ ...incident, name: monitor.name })));
+        coverage.incidents = incidents.length;
         incidents.sort((a, b) => String(b.start).localeCompare(String(a.start)));
         for (const inc of incidents.slice(0, 25)) {
           const source = '监控:' + inc.name;
@@ -201,28 +243,33 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       }
     } catch { /* optional */ }
 
+    },
+    async events => {
     // 4. Containers
     try {
       const cMgr = canRead(access, 'containers') && (!plugins || plugins.has('containers')) && deps.containers?.();
       if (cMgr) {
-        const res = await cMgr.request('get');
+        const res = await bounded(cMgr.request('get'));
         sections.containers = (res?.containers || []).slice(0, 50);
         sourceStatus.containers=Array.isArray(res?.containers)?(res.containers.length>50?'partial':'ok'):'unknown';
       }
     } catch { /* optional */ }
 
+    },
+    async events => {
     // 5. Net-Diag listening ports + Ops Audit + EnvVault keys-only (never secrets!)
     try {
       const hub = deps.opsHub?.();
       if (hub) {
-        const net = canRead(access, 'net-diag') && await hub.request('net-diag', 'get');
+        const net = canRead(access, 'net-diag') && await bounded(hub.request('net-diag', 'get'));
+        coverage.ports = net?.ports?.length || 0;
         sections.ports = (net?.ports || []).slice(0, 120);
-        const vault = canRead(access, 'env-vault') && (!plugins || plugins.has('env-vault')) && await hub.request('env-vault', 'get', { reveal: false }, { access: { edit: false, reveal: false } });
+        const vault = canRead(access, 'env-vault') && (!plugins || plugins.has('env-vault')) && await bounded(hub.request('env-vault', 'get', { reveal: false }, { access: { edit: false, reveal: false } }));
         sections.envSets = (vault?.sets || []).map((s) => ({
           name: s.name, env: s.env, project: s.project, updatedAt: s.updatedAt,
           keys: (s.entries || []).map((e) => ({ key: e.key, secret: Boolean(e.secret) })),
         }));
-        const auditRes = canRead(access, 'audit-release') && await hub.request('audit-release', 'get', { query: '' });
+        const auditRes = canRead(access, 'audit-release') && await bounded(hub.request('audit-release', 'get', { query: '' }));
         for (const a of (auditRes?.audit || []).slice(0, 20)) {
           events.push({
             id: randomUUID(),
@@ -235,6 +282,15 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       }
     } catch { /* optional */ }
 
+    }];
+    for (let i = 0; i < readings.length; i += 3) {
+      const parts = await Promise.all(readings.slice(i, i + 3).map(async read => {
+        const out = [];
+        await read(out);
+        return out;
+      }));
+      for (const part of parts) events.push(...part);
+    }
     const snap = {
       id: randomUUID(),
       title: String(payload.title || `故障快照 ${displayLocalTimestamp(new Date(capturedAt), payload.timeZone)}`).trim().slice(0, 120),
@@ -245,6 +301,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       capturedBy: actor,
       host: { hostname: os.hostname(), platform: process.platform, arch: process.arch, node: process.version },
       clockOffsets: {},
+      coverage: { ...coverage, events: events.length },
       events: events.slice(0, 300),
       annotations: [],
       sourceStatus,
@@ -252,19 +309,24 @@ export async function createIncidentBlackbox(directory, deps = {}) {
     };
 
     access.ensureCurrentSession?.();
-    await saveSnapshot(snap);
     const meta = {
       id: snap.id, title: snap.title, severity: snap.severity, project: snap.project,
       capturedAt: snap.capturedAt, capturedBy: actor, eventCount: snap.events.length,
       serviceCount: sections.services.length, monitorCount: sections.monitors.length,
       portCount: sections.ports.length,
     };
-    index.unshift(meta);
-    while (index.length > MAX_SNAPSHOTS) {
-      const dropped = index.pop();
-      if (dropped) await unlink(path.join(folder, `snapshot-${dropped.id}.json`)).catch(() => {});
+    const next = [meta, ...index];
+    const dropped = next.splice(MAX_SNAPSHOTS);
+    // Never discard a mismatched body during automatic retention either.
+    for (const old of dropped) await loadSnapshot(old.id);
+    await saveSnapshot(snap);
+    try {
+      await saveIndex(next);
+    } catch (error) {
+      await unlink(path.join(folder, `snapshot-${snap.id}.json`)).catch(() => {});
+      throw error;
     }
-    await saveIndex();
+    for (const old of dropped) await unlink(path.join(folder, `snapshot-${old.id}.json`)).catch(() => {});
     return { snapshot: present(snap, access), items: list(access) };
   }
 
@@ -290,8 +352,8 @@ export async function createIncidentBlackbox(directory, deps = {}) {
 
     if (action === 'compare') {
       if(payload.id===payload.before) throw fail('请选择两份不同的快照。');
-      const before = visibleSnapshot(await loadSnapshot(payload.before),access);
-      const after = visibleSnapshot(await loadSnapshot(payload.id),access);
+      const [before, after] = await Promise.all([payload.before, payload.id].map(async id =>
+        visibleSnapshot(await loadSnapshot(id), access)));
       access.ensureCurrentSession?.();
       const allowed=new Set();
       if(canRead(access,'jar'))allowed.add('services');
@@ -308,6 +370,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
     if (action === 'update-meta') {
       if (!access.edit) throw fail('未授予故障快照编辑权限。', 403);
       const snap = await loadSnapshot(payload.id);
+      const original = { ...snap };
       if (payload.title !== undefined) snap.title = String(payload.title).trim().slice(0, 120) || snap.title;
       if (['P1', 'P2', 'P3', 'info'].includes(payload.severity)) snap.severity = payload.severity;
       if (payload.project !== undefined) snap.project = String(payload.project).trim().slice(0, 80);
@@ -321,10 +384,24 @@ export async function createIncidentBlackbox(directory, deps = {}) {
         snap.clockOffsets = { ...snap.clockOffsets, ...clean };
       }
       access.ensureCurrentSession?.();
-      await saveSnapshot(snap);
-      const entry = index.find((i) => i.id === snap.id);
-      if (entry) Object.assign(entry, { title: snap.title, severity: snap.severity, project: snap.project });
-      await saveIndex();
+      const previous = index.find(row => row.id === snap.id);
+      const changed = indexedFields.some(key => previous[key] !== snap[key]);
+      // A single request can also edit non-indexed review fields. Keep their
+      // committed values until the index moves to the new metadata.
+      const combined = changed && (original.rootCause !== snap.rootCause || original.clockOffsets !== snap.clockOffsets);
+      await saveSnapshot(combined ? {
+        ...snap, previousReview: { rootCause: original.rootCause, clockOffsets: original.clockOffsets },
+      } : snap);
+      if (changed) {
+        try {
+          await saveIndex(index.map(row => row === previous ?
+            { ...row, title: snap.title, severity: snap.severity, project: snap.project } : row));
+        } catch (error) {
+          await saveSnapshot(original);
+          throw error;
+        }
+        if (combined) await saveSnapshot(snap).catch(() => {});
+      }
       return { snapshot: present(snap, access), items: list(access) };
     }
 
@@ -349,8 +426,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       if (!access.edit) throw fail('未授予删除故障快照权限。', 403);
       const snap = await loadSnapshot(payload.id);
       access.ensureCurrentSession?.();
-      index = index.filter((i) => i.id !== snap.id);
-      await saveIndex();
+      await saveIndex(index.filter((i) => i.id !== snap.id));
       await unlink(path.join(folder, `snapshot-${snap.id}.json`)).catch(() => {});
       return { items: list(access) };
     }
@@ -388,6 +464,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
   let pending = Promise.resolve();
   return {
     request(action, payload = {}, access = { edit: true, capture: true }, actor = '本机') {
+      if (action === 'get' || action === 'detail' || action === 'compare') return request(action, payload, access, actor);
       const result = pending.then(() => request(action, payload, access, actor));
       pending = result.catch(() => {});
       return result;

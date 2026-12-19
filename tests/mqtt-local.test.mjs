@@ -96,3 +96,25 @@ test('reject invalid TLS and wipe sensitive buffers on disconnect or shutdown',(
    if(key.startsWith('mqtt-'))assert.deepEqual(rule.surfaces,['desktop']);
  }
 });
+
+test('incremental reads update existing ACKs, skip hidden bodies and report the retained window', () => {
+  const {sessions,req,feed}=fixture();
+  try {
+    feed(32,2,0,0);
+    req('subscribe'); feed(0x90,3,0,1,1);
+    const pending=req('publish',{mode:'text',value:'A'});
+    feed(0x40,2,0,2);
+    const confirmed=req('read',{revision:pending.revision,incremental:true});
+    assert.equal(confirmed.delta.length,1);
+    assert.equal(confirmed.delta[0].ack,'代理已确认');
+    for (let i=0;i<105;i++) feed(0x30,4,0,1,97,67);
+    const options={revision:confirmed.revision,incremental:true};
+    const quiet=req('read',{...options,background:true});
+    assert.equal(quiet.messages,undefined);
+    assert.equal(quiet.delta,undefined);
+    const resumed=req('read',options);
+    assert.equal(resumed.delta.length,100);
+    assert.equal(resumed.start,resumed.delta[0].serial);
+    assert.equal(resumed.start,7);
+  } finally { sessions.close(); }
+});

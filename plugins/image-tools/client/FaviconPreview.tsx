@@ -1,6 +1,6 @@
 import { useState } from 'devkit:react';
 import { AppWindow, Braces, Code2, FileImage, FolderArchive, Images, X } from 'devkit:icons';
-import { faviconSizes } from '../sizes';
+import { faviconSizes,icoSizes } from '../sizes';
 import {appIcon as demoIcon} from 'devkit:branding';
 
 export default function FaviconPreview({
@@ -29,7 +29,7 @@ export default function FaviconPreview({
         <small>{hasFile ? (valid ? '当前母图' : '无法预览') : '示例母图'}</small>
       </div>
       <div className="favicon-sizes" role="group" aria-label="图标尺寸预览">
-        {[16,32,128].map(size=><figure key={size}>
+        {icoSizes.map(size=><figure key={size}>
           <div style={{width:size,height:size}}>{icon}</div><figcaption>{size} × {size}</figcaption>
         </figure>)}
       </div>
@@ -59,8 +59,8 @@ export default function FaviconPreview({
           <figcaption>应用图标</figcaption>
         </figure>
       </div>
-      {valid&&<div style={{display:'flex',gap:16,alignItems:'end',flexWrap:'wrap'}} aria-label="实际像素图标预览">
-        {[16,32,96].map(size=><figure key={size} style={{margin:'8px 0'}}>
+      {valid&&<div style={{display:'flex',gap:16,alignItems:'end',flexWrap:'wrap'}} aria-label="母图等比例缩略预览">
+        {faviconSizes.filter(size=>size>48&&size<=180).map(size=><figure key={size} style={{margin:'8px 0'}}>
           <img src={image} width={size} height={size} style={{objectFit:'contain'}} alt={size+' 像素预览'}/>
           <figcaption>{size} px</figcaption>
         </figure>)}
@@ -80,7 +80,7 @@ export default function FaviconPreview({
           <li>
             <FileImage />
             <div>
-              favicon.ico<small>16 / 32 / 48 px</small>
+              favicon.ico<small>{icoSizes.join(' / ')} px</small>
             </div>
           </li>
           <li>

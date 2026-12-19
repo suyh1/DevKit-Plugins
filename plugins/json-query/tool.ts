@@ -76,13 +76,13 @@ export function query(input: string, expr: string) {
     throw Error('请输入 1 至 500 字符的表达式，最多 64 个分组或管道。');
   if (input.length > 1000000) throw Error('请缩小到 100 万字符内。');
   // Discard the native parser error so snippets of user data never leave the worker.
+  checkNumbers(input);
   let data: unknown;
   try {
     data = JSON.parse(input);
   } catch {
     throw Error('JSON 语法错误，请检查引号和分隔符。');
   }
-  checkNumbers(input);
   for (const lit of expr.matchAll(/\x60([^\x60]+)\x60/g)) checkNumbers(lit[1]);
   let ast;
   try {
@@ -118,7 +118,7 @@ export function query(input: string, expr: string) {
       : result === null
         ? '返回 null · 可能缺少对应字段'
         : '已返回单个值',
-    preview: JSON.stringify(Array.isArray(result) ? result.slice(0, 20) : result, null, 2).slice(0, 5000),
+    preview: (Array.isArray(result) && result.length>20 ? JSON.stringify(result.slice(0,20),null,2) : out).slice(0,5000),
     message: '预览最多 20 条、5000 字符，完整结果可另存为 JSON。',
     export: out,
   };

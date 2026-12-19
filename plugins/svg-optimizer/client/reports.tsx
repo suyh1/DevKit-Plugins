@@ -1,16 +1,18 @@
-import {useEffect,useState} from 'devkit:react';
-function SvgImage({ text, alt }: { text: string; alt: string }) {
+import {useEffect,useState,useMemo} from 'devkit:react';
+function SvgImage({ blob, alt }: { blob: Blob; alt: string }) {
   const [url, set] = useState('');
   useEffect(() => {
-    const u = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+    const u = URL.createObjectURL(blob);
     set(u);
     return () => URL.revokeObjectURL(u);
-  }, [text]);
+  }, [blob]);
   return <img className="analysis-heatmap" src={url || undefined} alt={alt} />;
 }
 export function Comparison({source:input,text:output}:{source:string;text:string}) {
     const [mode, select]=useState('both');
-    const bytes=new Blob([output]).size-new Blob([input]).size;
+    const blobs=useMemo(()=>[input,output].map(s=>new Blob([s],{type:'image/svg+xml'})),[input,output]);
+    const bytes=blobs[1].size-blobs[0].size;
+    const [revealed,reveal]=useState([false,false]);
     return (
       <section className="svg-report">
       <nav aria-label="预览方式">
@@ -20,12 +22,13 @@ export function Comparison({source:input,text:output}:{source:string;text:string
       </nav>
       <div className="svg-comparison">
         {[input, output].map((s, i) => (
-          <figure hidden={mode!=='both' && mode!==(i?'after':'before')} key={i}>
-            <SvgImage text={s} alt={i ? '优化结果' : '原始图像'} />
+          mode!=='both' && mode!==(i?'after':'before') ? null : <figure key={i}>
+            <SvgImage blob={blobs[i]} alt={i ? '优化结果' : '原始图像'} />
             <figcaption>
-              {i ? '优化后' : '原图'} · {new Blob([s]).size} 字节
+              {i ? '优化后' : '原图'} · {blobs[i].size} 字节
             </figcaption>
-            <details><summary>核对源码</summary><pre>{s}</pre></details>
+            <details open={revealed[i]} onToggle={e=>{const open=e.currentTarget.open; reveal(old=>old.map((v,j)=>j===i?open:v))}}>
+              <summary>核对源码</summary>{revealed[i]&&<pre>{s}</pre>}</details>
           </figure>
         ))}
       </div></section>

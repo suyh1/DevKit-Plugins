@@ -136,7 +136,22 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
   // Edits replace the page object, and a new manual revision replaces its
   // chapters. Weak keys invalidate both indexes without retaining old bodies.
   const terms = new WeakMap(), links = new WeakMap();
-  async function lookup(all, input, context) {
+  let cached;
+  function catalog(manual) {
+    if (cached && cached.pages === pages && cached.manual === manual && cached.manualIds === manualIds) return cached;
+    const owned = new Set(pages.map(page => page.id));
+    const allowed = manualIds && new Set(manualIds);
+    const chapters = [];
+    let hidden = 0;
+    for (const page of manual?.pages ?? []) {
+      if (owned.has(page.id)) continue;
+      if (!allowed || allowed.has(page.id)) chapters.push(page); else hidden++;
+    }
+    const source = [...pages, ...chapters];
+    return cached = { pages, manual, manualIds, source, owned, chapters, hidden, byId:new Map(source.map(row=>[row.id,row])) };
+  }
+  const searches = new Map();
+  async function lookup(all, input, context, cancelled) {
     const hits = [], ids = [];
     const term = typeof input.search === 'string' ? input.search.trim().toLowerCase() : '';
     const reference = input.references;
@@ -145,6 +160,7 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
       if (performance.now() >= deadline) {
         await yieldToIO();
         context.authorize?.();
+        if (cancelled()) return {hits:[]};
         deadline = performance.now() + 8;
       }
       if (reference) {
@@ -162,16 +178,19 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
     async request(action, input = {}, context = {}) {
       if (action === 'library' || action === 'list') {
         const manual = readManual && await readManual();
-        const owned = new Set(pages.map(page => page.id));
-        const chapters = manual ? manual.pages.filter(page =>
-          !owned.has(page.id) && (!manualIds || manualIds.includes(page.id))) : [];
-        const source = [...pages, ...chapters];
+        const { source, owned, chapters, hidden, byId } = catalog(manual);
         if (action === 'list' && typeof input?.documentId === 'string') {
-          const match = source.find(page => page.id === input.documentId);
+          const match = byId.get(input.documentId);
           return match ? [current(match)] : [];
         }
         if (action === 'library' && (input?.references || typeof input?.search === 'string'))
-          return lookup(source, input, context);
+        {
+          const key = !input.references && typeof input.searchOwner === 'string' && input.searchOwner.length === 36 ? input.searchOwner : null;
+          const token = {};
+          if (key) searches.set(key, token);
+          try { return await lookup(source, input, context, () => key && searches.get(key) !== token); }
+          finally { if (key && searches.get(key) === token) searches.delete(key); }
+        }
         const all = source.map(page => {
           if (input?.summary === true || (input?.check && !owned.has(page.id))) {
             const { body, history, ...metadata } = page;
@@ -182,13 +201,19 @@ export async function createKnowledgeBase(directory, section = 'knowledge', plug
         if (action === 'library') return {
           pages: all, folders: [...new Set([...folders, ...chapters.map(page => page.folder)])],
           ...(manual && { manual: { ids: chapters.map(page => page.id), error: manual.error,
-            hidden: manual.pages.filter(page => !owned.has(page.id)).length - chapters.length } }),
+            hidden } }),
         };
         return input?.summary === true
           ? all.map(({ id, title, project, folder, tags }) => ({ id, title, project, folder, tags }))
           : all;
       }
-      if (action === 'history') return requirePage(input?.id).history;
+      if (action === 'history') {
+        const history = requirePage(input?.id).history;
+        // Existing callers pass the current page (including its own revision).
+        // Only the explicit history selector requests one older body.
+        if (input.historyRevision !== undefined) return history.filter(row => row.revision === input.historyRevision);
+        return input.summary ? history.map(({body,...metadata},i) => i ? metadata : {...metadata,body}) : history;
+      }
       if (!(readManual && action === 'restore-manual') && !['create', 'save', 'restore', 'remove', 'create-folder'].includes(action))
         fail(404, '未知的知识库操作。');
       if (!input || typeof input !== 'object') fail(400, '文档请求无效。');

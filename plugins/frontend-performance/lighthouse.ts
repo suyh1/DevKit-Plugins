@@ -19,7 +19,7 @@ function environment(input:string) {
   try{url=new URL(raw)}catch{throw Error('报告缺少有效的最终 URL。')}
   if(!['http:','https:'].includes(url.protocol)) throw Error('仅支持网页 URL 报告。');
   const throttle=config.throttling;
-  return {audits:data.audits, safeUrl:url.origin+url.pathname,
+  return {audits:Object.fromEntries(fields.map(([,id])=>[id,data.audits[id]])), safeUrl:url.origin+url.pathname,
     checks:{
       '主版本':/^\d+\./.test(data.lighthouseVersion)?data.lighthouseVersion.split('.')[0]:'',
       '最终 URL':url.href,
@@ -48,6 +48,8 @@ export function lighthouse(input:string,options:Opt){
   if(!options.target?.trim())throw Error('请补充待查报告。');
   const a=environment(input),b=environment(options.target);
   const issues=Object.entries(a.checks).filter(([k,x])=>!x||x!==b.checks[k as keyof typeof b.checks]).map(([k])=>k);
+  if(issues.includes('最终 URL') && a.safeUrl===b.safeUrl)
+    issues.push('同路径的隐藏网址字段不同，已隐去查询参数等内容');
   const rows:unknown[][]=[['指标','单位','基准','待查','差值','变化率','绝对预算','允许增加','判定','环境差异或缺失','审计项','基准网址','待查网址']];
   for(const [key,field,name,unit,label] of fields){
     const x=value(a.audits[field],unit),y=value(b.audits[field],unit);

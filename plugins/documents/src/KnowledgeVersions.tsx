@@ -24,7 +24,7 @@ export function Versions({
     [selected, setSelected] = useState(0);
   useEffect(() => {
     let live = true;
-    void request<KnowledgePage[]>('history', { id: page.id }).then(
+    void request<KnowledgePage[]>('history', { id: page.id, summary:true }).then(
       (rows) => {
         if (live) setEntries(rows);
       },
@@ -37,6 +37,18 @@ export function Versions({
     };
   }, [page.id, page.revision, request]);
   const item = entries?.find((entry) => entry.revision === selected) ?? entries?.[0];
+  useEffect(() => {
+    if (!item || item.body !== undefined) return;
+    let live = true;
+    setFailure('');
+    void request<KnowledgePage[]>('history', { id: page.id, historyRevision: item.revision }).then(rows => {
+      if (!live) return;
+      const match = rows.find(row => row.revision === item.revision);
+      if (!match) { setFailure('版本已不再保留，请重新打开历史。'); return; }
+      setEntries(old => old?.map(row => row.revision === match.revision ? match : row));
+    }).catch(error => { if (live) setFailure(error.message); });
+    return () => { live = false; };
+  }, [page.id,item,request]);
   return (
     <Modal
       title="版本历史"
@@ -50,7 +62,7 @@ export function Versions({
           <button className="secondary-button" onClick={close}>
             关闭
           </button>
-          {editable && item && (
+          {editable && item && item.body !== undefined && (
             <button className="run-button" onClick={() => restore(item.revision)}>
               恢复为新版本
             </button>
@@ -75,13 +87,13 @@ export function Versions({
           </label>
           <p>{[item.folder || '未归档', item.project, ...item.tags].filter(Boolean).join(' / ')}</p>
           <h3>{item.title}</h3>
-          <div
+          {item.body === undefined ? (!failure && <Skeleton kind="list" label="加载版本正文" />) : <div
             className="kb-prose"
             onClick={(e) => {
               if ((e.target as Element).closest('a')) e.preventDefault();
             }}
             dangerouslySetInnerHTML={{ __html: renderArticle(item.body) }}
-          />
+          />}
         </>
       )}
     </Modal>

@@ -20,7 +20,7 @@ export async function compareExcel(left: File, right: File | undefined, options:
     const sheets = new Map<string,Sheet>();
     for (const s of book.worksheets) {
       const cells = new Map<string, Cell>();
-      sheets.set(s.name,{state:s.state, merges:new Set(s.model.merges), cells});
+      sheets.set(s.name,{state:s.state, merges:new Set(options.sheet && options.sheet!==s.name ? [] : s.model.merges), cells});
       if (options.sheet && options.sheet !== s.name) continue;
       s.eachRow(row => row.eachCell(c => {
         if (c.type === ExcelJS.ValueType.Merge) return;
@@ -58,8 +58,8 @@ export async function compareExcel(left: File, right: File | undefined, options:
     if(!l || !r) continue;
     for (const m of l.merges) if (!r.merges.has(m)) emit(m,'合并区域','已合并','未合并');
     for (const m of r.merges) if (!l.merges.has(m)) emit(m,'合并区域','未合并','已合并');
-    for (const address of new Set([...l.cells.keys(),...r.cells.keys()])) {
-      const x=l.cells.get(address), y=r.cells.get(address);
+    function compare(address:string) {
+      const x=l!.cells.get(address), y=r!.cells.get(address);
       const fx=x?.formula, fy=y?.formula;
       const before=x?.value ?? '不存在',after=y?.value ?? '不存在';
       if (fx || fy) {
@@ -69,6 +69,8 @@ export async function compareExcel(left: File, right: File | undefined, options:
           emit(address,unknown?'缓存未知':'缓存',before,after,fx,fy,unknown?'未知':'缓存不同');
       } else if (before!==after) emit(address,'常量',before,after);
     }
+    for (const address of l.cells.keys()) compare(address);
+    for (const address of r.cells.keys()) if (!l.cells.has(address)) compare(address);
   }
   const hidden = names.filter(n=>[a.get(n),b.get(n)].some(s=>s && s.state!=='visible'));
   return {
