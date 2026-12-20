@@ -25,7 +25,7 @@
 
 #### 查找与查阅
 
-- **Excel 工作簿检查** · [excel-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/excel-1.4.1.devkit-plugin)<br>
+- **Excel 工作簿检查** · [excel-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/excel-1.4.2.devkit-plugin)<br>
   切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。可逐格比较两份工作簿。
 - **字体检查** · [font-inspector-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/font-inspector-1.4.1.devkit-plugin)<br>
   预览字体，核对字重和字符覆盖。WOFF2 提供容器信息与预览，完整覆盖统计请用 TTF、OTF 或 WOFF。
@@ -88,7 +88,7 @@
   对照两份日志的错误模式与行号，折叠堆栈并遮盖常见凭据。仅按所选项归一化，不推断单位时间变化。
 - **Quartz 日程预演** · [quartz-preview-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/quartz-preview-1.0.2.devkit-plugin)<br>
   按 Quartz Java 2.x 的六段或七段语法预演未来时间，支持问号、L、W 与 #。仅计算，不创建任务。
-- **专业 SQL 分析** · [sql-analysis-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/sql-analysis-1.5.0.devkit-plugin)<br>
+- **专业 SQL 分析** · [sql-analysis-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/sql-analysis-1.5.1.devkit-plugin)<br>
   还原 MyBatis 查询、分析 PostgreSQL 和 MySQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
 - **Jaeger 调用链查看** · [trace-view-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/trace-view-1.0.2.devkit-plugin)<br>
   读取 Jaeger JSON，以微秒还原服务与 Span。自身耗时扣除子区间并集。缺失父节点或时钟异常会单列提示。
@@ -97,7 +97,7 @@
 
 #### 测试与验证
 
-- **多机基线** · [fleet-radar-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/fleet-radar-1.4.1.devkit-plugin)<br>
+- **多机基线** · [fleet-radar-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/fleet-radar-1.4.2.devkit-plugin)<br>
   比较已授权主机的配置快照和基线变化。
 - **GraphQL 查询离线校验** · [graphql-check-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/graphql-check-1.0.2.devkit-plugin)<br>
   本地检查 GraphQL 语法、SDL、字段、变量和片段。未提供 SDL 时只检查语法。不会发送请求或执行查询。
@@ -105,7 +105,7 @@
   检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。
 - **Protobuf** · [protobuf-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protobuf-1.5.0.devkit-plugin)<br>
   比较两版 Protobuf 消息字段的兼容性，按本地消息定义在 JSON 与 Base64 之间编解码。
-- **网络协议调试** · [protocol-lab-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protocol-lab-1.6.0.devkit-plugin)<br>
+- **网络协议调试** · [protocol-lab-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/protocol-lab-1.6.1.devkit-plugin)<br>
   在授权的会话中调试网络协议和本机串口。桌面 MQTT 3.1.1 支持 TLS、指定主题和手动发布。
 - **HTTP 代理与故障注入** · [traffic-proxy-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/traffic-proxy-1.4.2.devkit-plugin)<br>
   管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
@@ -131,7 +131,7 @@
 
 - **发布单** · [audit-release-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/audit-release-1.4.1.devkit-plugin)<br>
   按版本提交发布单，由另一人独立核准或退回，保留修订、发布与回退记录。
-- **数据库与缓存** · [db-workbench-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/db-workbench-1.6.0.devkit-plugin)<br>
+- **数据库与缓存** · [db-workbench-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/db-workbench-1.6.1.devkit-plugin)<br>
   浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
 - **团队知识库与开发文档** · [documents-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/documents-1.7.0.devkit-plugin)<br>
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
@@ -143,7 +143,7 @@
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
 - **文件批量改名** · [rename-preview-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/rename-preview-1.1.0.devkit-plugin)<br>
   可粘贴文件名预演替换与编号。桌面可选定本机目录，核对清单后逐项改名并按回执撤回。
-- **白板** · [whiteboard-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/whiteboard-1.4.2.devkit-plugin)<br>
+- **白板** · [whiteboard-1.4.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/whiteboard-1.4.3.devkit-plugin)<br>
   在截图上共同标注、保存和导出画布。
 
 <a name="category-task.run"></a>

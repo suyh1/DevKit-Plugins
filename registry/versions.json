@@ -35,9 +35,9 @@
     "release": "plugins-20261219-c4e81cfc9647"
   },
   "excel": {
-    "version": "1.4.1",
-    "sha256": "9b0c59b46b7e47bd54d6d8b8926312da2ffd189260e65fefa8a00fbe4255e17f",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.4.2",
+    "sha256": "1690597ef99fa6a35e16083c319c3895fa89f80c0a6e68b77b917293ad602322",
+    "release": "plugins-20261220-a4319c7b1351"
   },
   "parquet": {
     "version": "1.5.0",
@@ -100,14 +100,14 @@
     "release": "plugins-20261219-c4e81cfc9647"
   },
   "db-workbench": {
-    "version": "1.6.0",
-    "sha256": "b5d50a9f57f3c3914b23c0eb98836b1b92b9fb83b0fc02c42728cabe12b0039e",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.6.1",
+    "sha256": "d3a64b0770d7b70b3f0e1374b7a699c94b73ffa7b71a861d45edaa53b1bb4e00",
+    "release": "plugins-20261220-a4319c7b1351"
   },
   "sql-analysis": {
-    "version": "1.5.0",
-    "sha256": "812fea7e793844e2981a5234cfe29762f0342c8d094d975d0fa32bcadfa02f32",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.5.1",
+    "sha256": "ac4872d776ee01cde39ca8de154866bfd526c2485e75a347417f17c22b28d393",
+    "release": "plugins-20261220-a4319c7b1351"
   },
   "documents": {
     "version": "1.7.0",
@@ -120,9 +120,9 @@
     "release": "plugins-20261215-25f175f641a2"
   },
   "whiteboard": {
-    "version": "1.4.2",
-    "sha256": "d7a8955e02b512240366f2034868f403df6d9134a80c4af4100c5ed5e29a0128",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.4.3",
+    "sha256": "6506eac8a718156cc54f63023f6b16d5b291a18290ed7c1353f1ecc83b79d399",
+    "release": "plugins-20261220-a4319c7b1351"
   },
   "file-transfer": {
     "version": "1.4.1",
@@ -130,9 +130,9 @@
     "release": "plugins-20261219-c4e81cfc9647"
   },
   "protocol-lab": {
-    "version": "1.6.0",
-    "sha256": "a9cdd20ff3339ced8cd7286e0af451faef6c7b1c06d331d441b60ab5490f58ca",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.6.1",
+    "sha256": "4382238bcdd751ee56f7454a91d8b51577c123612b65225c56769403a4b47b4b",
+    "release": "plugins-20261220-a4319c7b1351"
   },
   "relay": {
     "version": "1.5.0",
@@ -190,9 +190,9 @@
     "release": "plugins-20261219-c4e81cfc9647"
   },
   "fleet-radar": {
-    "version": "1.4.1",
-    "sha256": "3c10290375c850cf7b5a711e2fa20f28ef18219f52e8ea23fa0da5a4476703ba",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.4.2",
+    "sha256": "2b67fc6738236561f54b6377f6d6250d7b1224515405ce8678ec1c85176f5be0",
+    "release": "plugins-20261220-a4319c7b1351"
   },
   "serial-driver-win32-x64": {
     "version": "1.4.1",

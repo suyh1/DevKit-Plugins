@@ -34,7 +34,7 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 
 ### Lookup
 
-#### Excel workbook inspector · v1.4.1
+#### Excel workbook inspector · v1.4.2
 
 Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas. Compare two workbooks by address.
 
@@ -42,7 +42,7 @@ Inspect sheets, hidden tabs, merged cells, formulas and saved values without rec
 - **Input** XLSX workbook
 - **Result** Formula list and CSV data for the selected sheet
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install excel` · [excel-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/excel-1.4.1.devkit-plugin)
+- `devkit plugin install excel` · [excel-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/excel-1.4.2.devkit-plugin)
 
 #### Font inspector · v1.4.1
 
@@ -286,7 +286,7 @@ Preview six or seven field Quartz schedules in an IANA time zone, without schedu
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install quartz-preview` · [quartz-preview-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/quartz-preview-1.0.2.devkit-plugin)
 
-#### Advanced SQL analysis · v1.5.0
+#### Advanced SQL analysis · v1.5.1
 
 Reconstruct MyBatis queries, inspect PostgreSQL and MySQL plans, convert SQL dialects and review DDL risks without connecting to a database.
 
@@ -294,7 +294,7 @@ Reconstruct MyBatis queries, inspect PostgreSQL and MySQL plans, convert SQL dia
 - **Input** Paste MyBatis logs, EXPLAIN JSON or SQL. Include the original table definition for a more specific DDL review.
 - **Result** Review reconstructed or converted SQL, an execution plan tree, a risk report or a rollback draft. Check generated statements before use.
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install sql-analysis` · [sql-analysis-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/sql-analysis-1.5.0.devkit-plugin)
+- `devkit plugin install sql-analysis` · [sql-analysis-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/sql-analysis-1.5.1.devkit-plugin)
 
 #### Jaeger Trace Viewer · v1.0.2
 
@@ -310,7 +310,7 @@ Inspect Jaeger JSON traces offline, including parallel spans, parent references 
 
 ### Verification
 
-#### Fleet baselines · v1.4.1
+#### Fleet baselines · v1.4.2
 
 Compare snapshots and baseline changes for authorized hosts.
 
@@ -318,7 +318,7 @@ Compare snapshots and baseline changes for authorized hosts.
 - **Input** Host list and baseline snapshots
 - **Result** Changes and exported reports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install fleet-radar` · [fleet-radar-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/fleet-radar-1.4.1.devkit-plugin)
+- `devkit plugin install fleet-radar` · [fleet-radar-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/fleet-radar-1.4.2.devkit-plugin)
 
 #### GraphQL Document Check · v1.0.2
 
@@ -350,7 +350,7 @@ Compare Protobuf fields between schema versions or use a local message definitio
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install protobuf` · [protobuf-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protobuf-1.5.0.devkit-plugin)
 
-#### Protocol lab · v1.6.0
+#### Protocol lab · v1.6.1
 
 Test authorized network and serial connections. Desktop MQTT 3.1.1 supports TLS, exact topic subscriptions and manual publishing.
 
@@ -358,7 +358,7 @@ Test authorized network and serial connections. Desktop MQTT 3.1.1 supports TLS,
 - **Input** Connection settings and test messages
 - **Result** Connection status and message history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install protocol-lab` · [protocol-lab-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protocol-lab-1.6.0.devkit-plugin)
+- `devkit plugin install protocol-lab` · [protocol-lab-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/protocol-lab-1.6.1.devkit-plugin)
 
 #### HTTP proxy and fault simulation · v1.4.2
 
@@ -438,7 +438,7 @@ Submit a versioned release request for independent approval or return and keep a
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install audit-release` · [audit-release-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/audit-release-1.4.1.devkit-plugin)
 
-#### Databases and caches · v1.6.0
+#### Databases and caches · v1.6.1
 
 Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
 
@@ -446,7 +446,7 @@ Browse schemas, query data and inspect caches. Writes require a separate grant a
 - **Input** Connection settings, queries or cache keys
 - **Result** Paged query results and exports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install db-workbench` · [db-workbench-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/db-workbench-1.6.0.devkit-plugin)
+- `devkit plugin install db-workbench` · [db-workbench-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/db-workbench-1.6.1.devkit-plugin)
 
 #### Knowledge base and developer docs · v1.7.0
 
@@ -498,7 +498,7 @@ Preview literal replacements and numbering from a list of names. On desktop, sel
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install rename-preview` · [rename-preview-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/rename-preview-1.1.0.devkit-plugin)
 
-#### Whiteboard · v1.4.2
+#### Whiteboard · v1.4.3
 
 Annotate screenshots together and save or export the canvas.
 
@@ -506,7 +506,7 @@ Annotate screenshots together and save or export the canvas.
 - **Input** Screenshots, text and marks
 - **Result** Shared canvas and exported image
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install whiteboard` · [whiteboard-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/whiteboard-1.4.2.devkit-plugin)
+- `devkit plugin install whiteboard` · [whiteboard-1.4.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/whiteboard-1.4.3.devkit-plugin)
 
 <a name="category-task.run"></a>
 

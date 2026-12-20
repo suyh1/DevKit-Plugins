@@ -25,7 +25,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 #### Lookup
 
-- **Excel workbook inspector** · [excel-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/excel-1.4.1.devkit-plugin)<br>
+- **Excel workbook inspector** · [excel-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/excel-1.4.2.devkit-plugin)<br>
   Inspect sheets, hidden tabs, merged cells, formulas and saved values without recalculating formulas. Compare two workbooks by address.
 - **Font inspector** · [font-inspector-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/font-inspector-1.4.1.devkit-plugin)<br>
   Preview typefaces and inspect weights and glyph coverage. WOFF2 provides container details and preview. Use TTF, OTF or WOFF for full coverage.
@@ -88,7 +88,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Compare error counts and normalized stack traces in two logs. Preserve status codes and mask common credentials.
 - **Quartz Schedule Preview** · [quartz-preview-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/quartz-preview-1.0.2.devkit-plugin)<br>
   Preview six or seven field Quartz schedules in an IANA time zone, without scheduling jobs.
-- **Advanced SQL analysis** · [sql-analysis-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/sql-analysis-1.5.0.devkit-plugin)<br>
+- **Advanced SQL analysis** · [sql-analysis-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/sql-analysis-1.5.1.devkit-plugin)<br>
   Reconstruct MyBatis queries, inspect PostgreSQL and MySQL plans, convert SQL dialects and review DDL risks without connecting to a database.
 - **Jaeger Trace Viewer** · [trace-view-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/trace-view-1.0.2.devkit-plugin)<br>
   Inspect Jaeger JSON traces offline, including parallel spans, parent references and estimated self times.
@@ -97,7 +97,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 #### Verification
 
-- **Fleet baselines** · [fleet-radar-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/fleet-radar-1.4.1.devkit-plugin)<br>
+- **Fleet baselines** · [fleet-radar-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/fleet-radar-1.4.2.devkit-plugin)<br>
   Compare snapshots and baseline changes for authorized hosts.
 - **GraphQL Document Check** · [graphql-check-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/graphql-check-1.0.2.devkit-plugin)<br>
   Check GraphQL syntax and validate operations against optional local SDL without sending requests.
@@ -105,7 +105,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Lint a single OpenAPI 3.0 or 3.1 JSON or YAML document offline. External references are never fetched.
 - **Protobuf** · [protobuf-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protobuf-1.5.0.devkit-plugin)<br>
   Compare Protobuf fields between schema versions or use a local message definition to encode and decode JSON and Base64.
-- **Protocol lab** · [protocol-lab-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protocol-lab-1.6.0.devkit-plugin)<br>
+- **Protocol lab** · [protocol-lab-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/protocol-lab-1.6.1.devkit-plugin)<br>
   Test authorized network and serial connections. Desktop MQTT 3.1.1 supports TLS, exact topic subscriptions and manual publishing.
 - **HTTP proxy and fault simulation** · [traffic-proxy-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/traffic-proxy-1.4.2.devkit-plugin)<br>
   Manage authorized local proxies, review traffic and rules, and save responses to an editable Mock service.
@@ -131,7 +131,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 - **Release requests** · [audit-release-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/audit-release-1.4.1.devkit-plugin)<br>
   Submit a versioned release request for independent approval or return and keep a record of revisions, releases and rollbacks.
-- **Databases and caches** · [db-workbench-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/db-workbench-1.6.0.devkit-plugin)<br>
+- **Databases and caches** · [db-workbench-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/db-workbench-1.6.1.devkit-plugin)<br>
   Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
 - **Knowledge base and developer docs** · [documents-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/documents-1.7.0.devkit-plugin)<br>
   Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
@@ -143,7 +143,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
 - **Batch File Rename** · [rename-preview-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/rename-preview-1.1.0.devkit-plugin)<br>
   Preview literal replacements and numbering from a list of names. On desktop, select a local folder, review changes, apply them without overwriting and undo verified results.
-- **Whiteboard** · [whiteboard-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/whiteboard-1.4.2.devkit-plugin)<br>
+- **Whiteboard** · [whiteboard-1.4.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/whiteboard-1.4.3.devkit-plugin)<br>
   Annotate screenshots together and save or export the canvas.
 
 <a name="category-task.run"></a>

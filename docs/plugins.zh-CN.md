@@ -34,7 +34,7 @@
 
 ### 查找与查阅
 
-#### Excel 工作簿检查 · v1.4.1
+#### Excel 工作簿检查 · v1.4.2
 
 切换工作表，查看隐藏表、合并区域、公式和上次保存的计算结果。不会重新计算公式。可逐格比较两份工作簿。
 
@@ -42,7 +42,7 @@
 - **输入** XLSX 工作簿
 - **结果** 公式清单、当前表的 CSV 数据
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install excel` · [excel-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/excel-1.4.1.devkit-plugin)
+- `devkit plugin install excel` · [excel-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/excel-1.4.2.devkit-plugin)
 
 #### 字体检查 · v1.4.1
 
@@ -286,7 +286,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install quartz-preview` · [quartz-preview-1.0.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/quartz-preview-1.0.2.devkit-plugin)
 
-#### 专业 SQL 分析 · v1.5.0
+#### 专业 SQL 分析 · v1.5.1
 
 还原 MyBatis 查询、分析 PostgreSQL 和 MySQL 计划、转换 SQL 方言并评估 DDL 风险。全程离线，不连接数据库。
 
@@ -294,7 +294,7 @@
 - **输入** MyBatis 预编译日志、EXPLAIN JSON 或 SQL 语句。评估 DDL 时可补充原表结构。
 - **结果** 还原或转换后的 SQL、执行计划树、变更风险报告或回滚草案。生成的语句需人工复核。
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install sql-analysis` · [sql-analysis-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/sql-analysis-1.5.0.devkit-plugin)
+- `devkit plugin install sql-analysis` · [sql-analysis-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/sql-analysis-1.5.1.devkit-plugin)
 
 #### Jaeger 调用链查看 · v1.0.2
 
@@ -310,7 +310,7 @@
 
 ### 测试与验证
 
-#### 多机基线 · v1.4.1
+#### 多机基线 · v1.4.2
 
 比较已授权主机的配置快照和基线变化。
 
@@ -318,7 +318,7 @@
 - **输入** 主机清单和基线快照
 - **结果** 差异明细和导出报告
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install fleet-radar` · [fleet-radar-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/fleet-radar-1.4.1.devkit-plugin)
+- `devkit plugin install fleet-radar` · [fleet-radar-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/fleet-radar-1.4.2.devkit-plugin)
 
 #### GraphQL 查询离线校验 · v1.0.2
 
@@ -350,7 +350,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install protobuf` · [protobuf-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protobuf-1.5.0.devkit-plugin)
 
-#### 网络协议调试 · v1.6.0
+#### 网络协议调试 · v1.6.1
 
 在授权的会话中调试网络协议和本机串口。桌面 MQTT 3.1.1 支持 TLS、指定主题和手动发布。
 
@@ -358,7 +358,7 @@
 - **输入** 连接设置与测试消息
 - **结果** 连接状态及收发记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install protocol-lab` · [protocol-lab-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/protocol-lab-1.6.0.devkit-plugin)
+- `devkit plugin install protocol-lab` · [protocol-lab-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/protocol-lab-1.6.1.devkit-plugin)
 
 #### HTTP 代理与故障注入 · v1.4.2
 
@@ -438,7 +438,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install audit-release` · [audit-release-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/audit-release-1.4.1.devkit-plugin)
 
-#### 数据库与缓存 · v1.6.0
+#### 数据库与缓存 · v1.6.1
 
 浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
 
@@ -446,7 +446,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 连接设置、查询或缓存键
 - **结果** 可分页查看与导出的查询结果
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install db-workbench` · [db-workbench-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/db-workbench-1.6.0.devkit-plugin)
+- `devkit plugin install db-workbench` · [db-workbench-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/db-workbench-1.6.1.devkit-plugin)
 
 #### 团队知识库与开发文档 · v1.7.0
 
@@ -498,7 +498,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install rename-preview` · [rename-preview-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/rename-preview-1.1.0.devkit-plugin)
 
-#### 白板 · v1.4.2
+#### 白板 · v1.4.3
 
 在截图上共同标注、保存和导出画布。
 
@@ -506,7 +506,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 截图、文字与标注
 - **结果** 共享画布及导出图片
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install whiteboard` · [whiteboard-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/whiteboard-1.4.2.devkit-plugin)
+- `devkit plugin install whiteboard` · [whiteboard-1.4.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261220-a4319c7b1351/whiteboard-1.4.3.devkit-plugin)
 
 <a name="category-task.run"></a>
 

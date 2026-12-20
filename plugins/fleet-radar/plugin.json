@@ -16,7 +16,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "比较已授权主机的配置快照和基线变化。",
   "descriptionEn": "Compare snapshots and baseline changes for authorized hosts.",
   "entry": "多机基线",
