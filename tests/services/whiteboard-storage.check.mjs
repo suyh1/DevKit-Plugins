@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { fromHost } from './host.mjs';
+import { fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
+const { saveConfigArchive } = await fromHost('server/config-archive.mjs');
+const { prepareConfigRestore, applyConfigRestore } = await fromHost('server/config-restore.mjs');
+
+serviceTest('whiteboard index, background and independent board edits round-trip through a configs backup', async t => {
+  const root=await mkdtemp(path.join(tmpdir(),'devkit-board-restore-'));
+  t.after(()=>rm(root,{recursive:true,force:true,maxRetries:3}));
+  const source=path.join(root,'source'), target=path.join(root,'target'), zip=path.join(root,'boards.zip');
+  await mkdir(target);
+  const api=await serviceFixture('whiteboard');
+  const manager=await api.open({directory:source,section:'whiteboard'});
+  const image='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+  const {id}=await manager.request('create',{name:'image',width:1,height:1,image});
+  await manager.request('create',{name:'empty',width:20,height:20});
+  await manager.request('mark',{id,mark:{tool:'text',width:2,color:'#abcdef',points:[[0,0]],text:'note'}});
+  const expected=await manager.request('read',{id});
+  const list=await manager.request('list');
+  await saveConfigArchive(source,zip);
+  await manager.close();
+  await (await prepareConfigRestore(target,zip)).queue();
+  await applyConfigRestore(target);
+  const restored=await api.open({directory:target,section:'whiteboard'});
+  assert.deepEqual(await restored.request('list'),list);
+  assert.deepEqual(await restored.request('read',{id}),expected);
+  assert.equal(await restored.request('image',{id}),image);
+  await restored.close();
+});

@@ -1,13 +1,13 @@
 import { threadKey } from '../pairs';
 import {copyText} from 'devkit:motion-primitives';
-import {useMemo, useRef, useState} from 'devkit:react';
+import {useLayoutEffect, useMemo, useRef, useState} from 'devkit:react';
 import {MotionDetails} from 'devkit:Motion';
 import {parseCsv} from 'devkit:practical';
 export function PlanTree({ text }: { text: string }) {
   const rows = useMemo(() => parseCsv(text, ',',true,Number.MAX_SAFE_INTEGER).slice(1), [text]),
     [hidden, setHidden] = useState<string[]>([]),
     [nodeId, setNodeId] = useState('');
-  const [limit,more]=useState(400);
+  const pageSize = 400;
   const childParents = useMemo(()=>new Set(rows.map(r=>r[0].split('.').slice(0,-1).join('.'))),[rows]);
   const tree = useMemo(()=>{
     if(!hidden.length)return rows;
@@ -19,18 +19,24 @@ export function PlanTree({ text }: { text: string }) {
       return true;
     });
   },[rows,hidden]);
-  const current = tree.find(row => row[0] === nodeId) ?? tree[0];
+  const index = Math.max(0, tree.findIndex(row => row[0] === nodeId));
+  const current = tree[index];
+  const page = Math.floor(index / pageSize), start = page * pageSize;
+  const pages = Math.ceil(tree.length / pageSize);
   const plan=useRef<HTMLDivElement>(null);
+  const navigating = useRef(false);
+  useLayoutEffect(() => {
+    if (!navigating.current) return;
+    navigating.current = false;
+    const target = plan.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]');
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'nearest'});
+  });
   const peaks = useMemo(()=>rows.filter(row=>row[3] && row[0].includes('.')).sort((a,b)=>+b[3]-+a[3]).slice(0,5),[rows]);
   function locate(node:string) {
+    navigating.current = true;
     setHidden(keys=>keys.filter(key=>!node.startsWith(key+'.')));
-    more(Math.max(limit,rows.findIndex(row=>row[0]===node)+1));
     setNodeId(node);
-    requestAnimationFrame(()=>{
-      const target=plan.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]');
-      target?.focus({preventScroll:true});
-      target?.scrollIntoView({block:'nearest'});
-    });
   }
   return (
     <MotionDetails className="workbench-disclosure" open>
@@ -46,8 +52,15 @@ export function PlanTree({ text }: { text: string }) {
         })}</nav>
         {current[8]&&<details><summary>条件与估算依据</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{current[8]}</pre></details>}
       </div>}
+      {pages>1 && <nav className="sql-plan-pages" aria-label="执行计划分页">
+        <button className="secondary-button" type="button" disabled={!page} onClick={()=>locate(tree[start-pageSize][0])}>上一页</button>
+        <label>第 <select value={page} aria-label="跳转到计划页" onChange={e=>locate(tree[Number(e.target.value)*pageSize][0])}>
+          {Array.from({length:pages},(_,i)=><option key={i} value={i}>{i+1}</option>)}
+        </select> / {pages} 页</label>
+        <button className="secondary-button" type="button" disabled={page+1===pages} onClick={()=>locate(tree[start+pageSize][0])}>下一页</button>
+      </nav>}
       <div className="analysis-plan" ref={plan}>
-        {tree.slice(0, limit).map((r, i) => {
+        {tree.slice(start, start+pageSize).map((r, i) => {
           const expandable = childParents.has(r[0]),
             level = r[0].split('.').length;
           return (
@@ -56,9 +69,10 @@ export function PlanTree({ text }: { text: string }) {
                 <button className="icon-button"
                   aria-label={'展开或折叠节点 ' + r[0]}
                   aria-expanded={!hidden.includes(r[0])}
-                  onClick={() =>
-                    setHidden(hidden.includes(r[0]) ? hidden.filter((x) => x !== r[0]) : [...hidden, r[0]])
-                  }
+                  onClick={() => {
+                    setNodeId(r[0]);
+                    setHidden(hidden.includes(r[0]) ? hidden.filter((x) => x !== r[0]) : [...hidden, r[0]]);
+                  }}
                 >
                   {hidden.includes(r[0]) ? '▸' : '▾'}
                 </button>
@@ -74,11 +88,10 @@ export function PlanTree({ text }: { text: string }) {
                   aria-label={'耗时占比 ' + r[9]}
                 />
               )}{' '}
-              {i > 0 && Number(r[7]) >= 10 && <small>实际行数为估计的 {r[7]} 倍</small>}
+              {start + i > 0 && Number(r[7]) >= 10 && <small>实际行数为估计的 {r[7]} 倍</small>}
             </div>
           );
         })}
-        {tree.length>limit&&<button className="secondary-button" onClick={()=>more(limit+400)}>再显示 400 个节点</button>}
       </div>
     </MotionDetails>
   );

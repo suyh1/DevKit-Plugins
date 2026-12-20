@@ -2,31 +2,37 @@
 // for the requested prefix, including the query header when present.
 export function parsePgCsv(text, limit = Infinity) {
   const rows = [];
-  let total = 0, row = [], cell = '', quoted = false, start = 0;
+  let total = 0, row = [], quoted = false, start = 0, field = 0;
+  function endField(end) {
+    if (total >= limit) return;
+    // psql encloses a field in quotes and doubles literal quotes. Slice
+    // contiguous spans instead of constructing a chain of one-char strings.
+    const cell = text[field] === '"'
+      ? text.slice(field + 1, text[end - 1] === '"' ? end - 1 : end).replaceAll('""', '"')
+      : text.slice(field, end);
+    row.push(cell);
+  }
   for (let index = 0; index < text.length; index++) {
     const char = text[index];
     if (char === '"') {
-      if (quoted && text[index + 1] === '"') {
-        if (total < limit) cell += '"';
-        index++;
-      } else quoted = !quoted;
+      if (quoted && text[index + 1] === '"') index++;
+      else quoted = !quoted;
     } else if (!quoted && (char === '\n' || char === '\r' && text[index + 1] === '\n')) {
       if (total < limit) {
-        row.push(cell);
+        endField(index);
         rows.push(row);
         row = [];
-        cell = '';
       }
       total++;
       if (char === '\r') index++;
-      start = index + 1;
-    } else if (total < limit) {
-      if (!quoted && char === ',') { row.push(cell); cell = ''; }
-      else cell += char;
+      start = field = index + 1;
+    } else if (!quoted && char === ',' && total < limit) {
+      endField(index);
+      field = index + 1;
     }
   }
   if (start < text.length) {
-    if (total < limit) { row.push(cell); rows.push(row); }
+    if (total < limit) { endField(text.length); rows.push(row); }
     total++;
   }
   return { rows, total };

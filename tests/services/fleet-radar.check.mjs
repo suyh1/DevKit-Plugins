@@ -44,7 +44,10 @@ serviceTest('reload rebuilds stale matrices, isolates corrupt history and requir
   const invalid = structuredClone(saved.scans[0]);
   invalid.hosts[1].metrics.node = { version: 'v24' };
   invalid.id = 'broken';
+  assert.equal(saved.scans[0].matrix.rows, undefined);
+  saved.scans[0].matrix = structuredClone(scan.matrix);
   saved.scans[0].matrix.rows[0].values.absent = {};
+  saved.scans[0].matrix.driftCount = 100000;
   saved.scans.push(invalid);
   await writeFile(file, JSON.stringify(saved));
   const reloaded = await createFleetRadar(dir);
@@ -52,6 +55,7 @@ serviceTest('reload rebuilds stale matrices, isolates corrupt history and requir
   assert.equal(result.invalidScanCount, 1);
   assert.deepEqual(result.scans.map(s => s.id), [scan.id]);
   assert.equal(result.scans[0].matrix.rows[0].values.absent, '不可达');
+  assert.equal(result.scans[0].matrix.driftCount, scan.matrix.driftCount);
   await assert.rejects(reloaded.request('remove-invalid-scans', { count: 1 }, { edit: false }), {status: 403});
   await assert.rejects(reloaded.request('remove-invalid-scans', { count: 0 }), {status: 409});
   assert.equal(await readFile(file, 'utf8'), JSON.stringify(saved));
@@ -139,6 +143,11 @@ serviceTest('Markdown and CSV export target only the exact retained scan, includ
     ...snapshot, name: 'offline', metrics: { ...snapshot.metrics, diskRoot: '85%' },
   } });
   for (let i = 0; i < 19; i++) await manager.request('scan', profile);
+  const { scans } = await manager.request('get', {view:'summary'});
+  assert.equal(scans.length,20);
+  assert.ok(scans.every(s=>s.summary && !s.hosts && !s.matrix.rows));
+  assert.equal(scans.at(-1).matrix.driftCount,scan.matrix.driftCount);
+  assert.deepEqual((await manager.request('get',{view:'detail',id:scan.id})).scan,scan);
   const { text, filename } = await manager.request('export-report', { id: scan.id });
   const csv = await manager.request('export-report', { id: scan.id, format: 'csv' });
   assert.match(text, /offline/);
@@ -147,6 +156,7 @@ serviceTest('Markdown and CSV export target only the exact retained scan, includ
   assert.equal(csv.filename, filename.replace(/\.md$/, '.csv'));
   assert.deepEqual(csv.scan, scan);
   await manager.request('scan', profile);
+  await assert.rejects(manager.request('get',{view:'detail',id:scan.id}),{status:404});
   for (const format of ['md', 'csv']) await assert.rejects(manager.request('export-report', { id: scan.id, format }), { status: 404 });
   assert.doesNotMatch((await manager.request('export-report')).text, /offline/);
 });

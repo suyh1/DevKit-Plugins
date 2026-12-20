@@ -12,9 +12,5 @@
 .radar-matrix th{position:sticky;top:0;z-index:2;background:var(--soft)}
 .radar-matrix th:first-child{z-index:3;top:0}
 .radar-matrix td,.radar-matrix th{min-width:160px;max-width:270px;overflow-wrap:anywhere;white-space:normal}
-.radar-surface .radar-dimensions{display:none}
-@container(max-width:740px){
-.radar-surface .radar-matrix{display:none}
-.radar-surface .radar-dimensions{display:grid;max-height:60dvh}
+.radar-surface .radar-dimensions{display:grid;max-height:60dvh;overflow:auto}
 .radar-dimensions summary{cursor:pointer}
-}

@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { sqliteQueries } from './sqlite-query.mjs';
+import { detailBatch, tableDetails } from './schema-details.mjs';
 import { parsePgCsv, parseMysqlRows, queryPreview } from './sql-rows.mjs';
 import { createRespReader, redisBudget } from './resp.mjs';
 import { atomicJsonUpdates } from 'devkit:service';
@@ -310,59 +311,29 @@ export async function createDbWorkbench(directory) {
         if (conn.engine === 'sqlite') {
           const db = new DatabaseSync(conn.filePath, { readOnly: true });
           try {
-            const tables = db.prepare("SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name").all();
-            return { engine: 'sqlite', tables };
+            const fields = payload.summary ? 'name, type' : 'name, type, sql';
+            const tables = db.prepare("SELECT " + fields + " FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name").all();
+            return { engine: 'sqlite', tables, detailBatch };
           } finally { db.close(); }
         }
         try {
           if (conn.engine === 'postgresql') {
             const { stdout } = await sqlCli(conn, ['-t', '-c', "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2 LIMIT 200"]);
             const tables = parsePgCsv(stdout).rows.map(([schema, table, type]) => ({ schema, table, name: schema + '.' + table, type }));
-            return { engine: conn.engine, tables };
+            return { engine: conn.engine, tables, detailBatch };
           }
           const { stdout } = await sqlCli(conn, ['-N', '-e', 'SHOW FULL TABLES']);
           const tables = parseMysqlRows(stdout).rows.map(([name, type]) => ({ name, type: type || 'BASE TABLE' }));
-          return { engine: conn.engine, tables };
+          return { engine: conn.engine, tables, detailBatch };
         } catch (error) { throw cliError(error, conn.engine, '结构读取'); }
       }
       if (action === 'table-details') {
         if (!access.query) throw fail('未授予数据库浏览权限。', 403);
         const conn = findConnection(payload.id);
-        const table = String(payload.table ?? '');
-        const schema = String(payload.schema ?? '');
-        if (!table || table.length > 256 || schema.length > 256 || /[\0\r\n]/.test(table + schema)) throw fail('表或模式名称无效。');
-        if (conn.engine === 'sqlite') {
-          const db = new DatabaseSync(conn.filePath, { readOnly: true });
-          try {
-            const columns = db.prepare('SELECT name, type, "notnull" AS required, dflt_value FROM pragma_table_xinfo(?)').all(table)
-              .map(row => [row.name, row.type, row.required ? '是' : '否', row.dflt_value ?? '']);
-            if (!columns.length) throw fail('表已移除或当前不可见。', 404);
-            const indexes = db.prepare('SELECT name, "unique" AS is_unique FROM pragma_index_list(?)').all(table)
-              .map(row => [row.name, row.is_unique ? '是' : '否',
-                db.prepare('SELECT name FROM pragma_index_info(?)').all(row.name).map(item => item.name ?? '表达式').join(', ')]);
-            return { columns, indexes };
-          } finally { db.close(); }
-        }
-        try {
-          if (conn.engine === 'postgresql') {
-            const literal = value => "E'" + value.replaceAll('\\', '\\\\').replaceAll("'", "''") + "'";
-            const metadata = 'table_schema=' + literal(schema || 'public') + ' AND table_name=' + literal(table);
-            const columns = await sqlCli(conn, ['-t', '-c', "SELECT c.column_name, pg_catalog.format_type(a.atttypid,a.atttypmod), CASE c.is_nullable WHEN 'YES' THEN '否' ELSE '是' END, c.column_default " +
-              'FROM information_schema.columns c JOIN pg_catalog.pg_namespace n ON n.nspname=c.table_schema ' +
-              'JOIN pg_catalog.pg_class r ON r.relnamespace=n.oid AND r.relname=c.table_name ' +
-              'JOIN pg_catalog.pg_attribute a ON a.attrelid=r.oid AND a.attname=c.column_name AND a.attnum>0 AND NOT a.attisdropped ' +
-              'WHERE ' + metadata + ' ORDER BY c.ordinal_position LIMIT 501']);
-            const indexes = await sqlCli(conn, ['-t', '-c', "SELECT indexname, CASE WHEN indexdef LIKE 'CREATE UNIQUE%' THEN '是' ELSE '否' END, indexdef FROM pg_indexes WHERE schemaname=" + literal(schema || 'public') + ' AND tablename=' + literal(table) + ' ORDER BY indexname LIMIT 201']);
-            return { columns: parsePgCsv(columns.stdout).rows, indexes: parsePgCsv(indexes.stdout).rows };
-          }
-          if (conn.engine === 'mysql') {
-            const literal = "CONVERT(0x" + Buffer.from(table).toString('hex') + " USING utf8mb4)";
-            const columns = await sqlCli(conn, ['-N', '-e', "SELECT COLUMN_NAME, COLUMN_TYPE, IF(IS_NULLABLE='YES','否','是'), COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=" + literal + ' ORDER BY ORDINAL_POSITION LIMIT 501']);
-            const indexes = await sqlCli(conn, ['-N', '-e', "SELECT INDEX_NAME, IF(MIN(NON_UNIQUE)=0,'是','否'), GROUP_CONCAT(COALESCE(COLUMN_NAME,'表达式') ORDER BY SEQ_IN_INDEX) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=" + literal + ' GROUP BY INDEX_NAME ORDER BY INDEX_NAME LIMIT 201']);
-            return { columns: parseMysqlRows(columns.stdout).rows, indexes: indexes.stdout.trim() ? parseMysqlRows(indexes.stdout).rows : [] };
-          }
-        } catch (error) { throw cliError(error, conn.engine, '表结构读取'); }
-        throw fail('当前连接类型没有表结构。');
+        return tableDetails(conn, payload, async (profile, args) => {
+          try { return await sqlCli(profile, args); }
+          catch (error) { throw cliError(error, conn.engine, '表结构读取'); }
+        }, access.ensureCurrentSession);
       }
       if (action === 'redis-get') {
         if (!access.query) throw fail('未授予读取权限。', 403);

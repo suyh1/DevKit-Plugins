@@ -6,10 +6,12 @@ import {snapshot,schemaDiff,renderDiff,dictionary,needsMapping,tableLabel,type T
 
 type Connection={id:string;database:string;engine:string;name:string};
 type Entry={name:string;schema?:string;table?:string};
+type Details=Pick<TableInfo,'columns'|'indexes'>;
 const databaseLabel=(s:Snapshot)=>s.database.trim()?s.database:s.engine==='sqlite'?'未记录文件路径':'库名未知';
 function Capture({label,connections,value,apply,canExport}:{label:string;connections:Connection[];value?:Snapshot;apply:(x?:Snapshot)=>void;canExport:boolean}){
   const [id,pick]=useState(''),[tables,setTables]=useState<Entry[]>([]),[selected,select]=useState<number[]>([]);
   const [busy,working]=useState(false),[message,note]=useState('');
+  const [batchSize,setBatchSize]=useState(1);
   const current=connections.find(c=>c.id===id);
   const seq=useRef(0);
   useEffect(()=>()=>{++seq.current},[]);
@@ -36,8 +38,10 @@ function Capture({label,connections,value,apply,canExport}:{label:string;connect
     {connections.filter(c=>c.engine!=='redis').map(c=><option key={c.id} value={c.id}>{c.name} · {c.engine}</option>)}</select></label>
     {current&&<button disabled={busy} className="secondary-button" onClick={()=>void run(async token=>{
       setTables([]);select([]);apply(undefined);
-      const r=await opsRequest<{tables:Entry[]}>('db-workbench','schema',{id});
-      if(token===seq.current){setTables(r.tables);note(r.tables.length?'仅比较所选表，最多 64 张。':'没有可见表。')}
+      const r=await opsRequest<{tables:Entry[];detailBatch?:number}>('db-workbench','schema',{id,summary:true});
+      if(token!==seq.current)return;
+      setBatchSize(r.detailBatch===8?8:1);
+      setTables(r.tables);note(r.tables.length?'仅比较所选表，最多 64 张。':'没有可见表。');
     })}>列出可见表</button>}
     {!!tables.length&&current&&<>
       <div style={{overflow:'auto',maxHeight:'22vh',overflowWrap:'anywhere'}}>
@@ -48,15 +52,21 @@ function Capture({label,connections,value,apply,canExport}:{label:string;connect
       <button className="run-button" disabled={busy||!selected.length||selected.length>64} onClick={()=>void run(async token=>{
         apply(undefined);
         const captured:TableInfo[]=[];
-    let bytes=0;
-        for(const i of selected){
-          const table=tables[i];
-          note('正在读取 '+(captured.length+1)+' / '+selected.length);
-          const data=await opsRequest<Pick<TableInfo,'columns'|'indexes'>>('db-workbench','table-details',{id,table:table.table||table.name,schema:table.schema});
+        let bytes=0;
+        for(let start=0;start<selected.length;start+=batchSize){
+          const batch=selected.slice(start,start+batchSize).map(i=>({table:tables[i].table||tables[i].name,schema:tables[i].schema}));
+          note('正在读取 '+(start+1)+(batch.length>1?'–'+(start+batch.length):'')+' / '+selected.length);
+          const details=batch.length===1
+            ? [await opsRequest<Details>('db-workbench','table-details',{id,...batch[0]})]
+            : (await opsRequest<{details:Details[]}>('db-workbench','table-details',{id,tables:batch})).details;
           if(token!==seq.current)return;
-          captured.push({name:table.table||table.name,schema:table.schema||'',columns:data.columns,indexes:data.indexes});
-      bytes += new Blob([JSON.stringify(captured.at(-1))]).size;
-      if(bytes>4_000_000) throw Error('结构超过 4 MB，已停止读取后续表。请减少表数。');
+          if(details?.length!==batch.length)throw Error('主机未返回全部表结构，请重新列出可见表。');
+          batch.forEach(({table,schema},i)=>{
+            const data=details[i];
+            captured.push({name:table,schema:schema||'',columns:data.columns,indexes:data.indexes});
+            bytes+=new Blob([JSON.stringify(captured.at(-1))]).size;
+          });
+          if(bytes>4_000_000) throw Error('结构超过 4 MB，已停止读取后续表。请减少表数。');
         }
         const doc=snapshot({version:1,state:'complete',captured:new Date().toISOString(),tables:captured,database:current.engine==='sqlite'?'':current.database,engine:current.engine});
         if(new Blob([JSON.stringify(doc)]).size>4_000_000)throw Error('结构超过 4 MB，请减少表数。');

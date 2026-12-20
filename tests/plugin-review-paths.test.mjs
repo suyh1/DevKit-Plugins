@@ -237,3 +237,35 @@ test('database comparison confirms unknown SQLite identity, resets on changes an
  await ui.click('采集已选 1 张表');assert.equal(check().checked,false);
  await app.render({canQuery:false});assert.doesNotMatch(app.container.textContent,/确认跨库映射|结构快照对比/);
 });
+
+test('schema capture issues one request per advertised batch, and cancellation drops a late batch', async t=>{
+ const calls=[], slow=Promise.withResolvers();
+ const connections=[{id:'a',engine:'sqlite',name:'db',database:'',filePath:'db.sqlite'}];
+ const app=await mountWorkspace(t,'db-workbench',{canQuery:true},{
+   'devkit:v1/operations':{opsRequest:async(_id,action,payload)=>{
+     if(action==='get')return {connections,savedQueries:[]};
+     if(action==='schema')return {tables:Array.from({length:17},(_,i)=>({name:'item'+i})),detailBatch:8};
+     assert.equal(action,'table-details');
+     calls.push(payload.tables?.length??1);
+     if(calls.length===1)await slow.promise;
+     const row={columns:[['id','INTEGER','否','']],indexes:[]};
+     return payload.tables ? {details:payload.tables.map(()=>row)} : row;
+   }}
+ });
+ const ui=controls(app);
+ await ui.click('结构快照对比');
+ const panel=Array.from(app.container.querySelectorAll('h3')).find(h=>h.textContent==='基准').parentElement;
+ const select=panel.querySelector('select');
+ await act(async()=>{select.value='a';select.dispatchEvent(new app.window.Event('change',{bubbles:true}));});
+ await act(async()=>panel.querySelector('button').click());
+ for (const checkbox of panel.querySelectorAll('input[type=checkbox]')) await act(async()=>checkbox.click());
+ const click=label=>act(async()=>[...panel.querySelectorAll('button')].find(b=>b.textContent.includes(label)).click());
+ await click('采集已选');
+ await click('取消');
+ await act(async()=>slow.resolve());
+ assert.deepEqual(calls,[8]);
+ assert.doesNotMatch(panel.textContent,/采集完成/);
+ await click('采集已选');
+ assert.deepEqual(calls,[8,8,8,1]);
+ assert.match(panel.textContent,/采集完成/);
+});

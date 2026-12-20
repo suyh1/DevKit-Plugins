@@ -21,3 +21,6 @@
 .sql-review pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 .sql-review h3 { margin-block:0 8px; font-size:15px; }
 .analysis-node-readout { overflow-wrap:anywhere; }
+.sql-plan-pages, .sql-plan-pages label { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-block:4px; }
+.sql-plan-pages select { width:auto; min-width:0; }
+.analysis-plan > div, .analysis-plan .text-button { min-width:0; white-space:normal; overflow-wrap:anywhere; max-width:100%; }

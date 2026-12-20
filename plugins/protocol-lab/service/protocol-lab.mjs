@@ -1,6 +1,7 @@
 import { openProtocol, protocolDevices } from 'devkit:service';
 import { mqttSessions } from './mqtt.mjs';
 import { createFrameHistory } from './frame-history.mjs';
+import { sseBlocks } from './sse.mjs';
 import net from 'node:net';
 import dgram from 'node:dgram';
 import path from 'node:path';
@@ -147,7 +148,7 @@ export async function createProtocolLab(directory, plugins) {
     return spec?.fields || [];
   }
 
-  function pushFrame(opened, dir, payloadBuf, peer = '') {
+  function pushFrame(opened, dir, payloadBuf, peer = '', fullSize) {
     // A live socket outlasts committed changes to its rules and frame layout.
     const profile = state.profiles.find(row => row.id === opened.id);
     if (!profile) return;
@@ -157,8 +158,8 @@ export async function createProtocolLab(directory, plugins) {
       at: new Date().toISOString(),
       dir,
       peer,
-      bytes: buf.length,
-      truncated: buf.length > 2048,
+      bytes: fullSize ?? buf.length,
+      truncated: (fullSize ?? buf.length) > 2048,
     };
     history.add(profile.id, entry, buf, findSpecFields(profile));
 
@@ -299,19 +300,13 @@ export async function createProtocolLab(directory, plugins) {
       };
       sessions.set(profile.id, entry);
       const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buf = '';
+      const receive = sseBlocks((prefix, bytes) => pushFrame(profile, 'rx', prefix, url, bytes));
       (async () => {
         try {
           while (true) {
             const { value, done } = await reader.read();
             if (done) break;
-            buf += decoder.decode(value, { stream: true });
-            const blocks = buf.split(/\r?\n\r?\n/);
-            buf = blocks.pop() || '';
-            for (const block of blocks) {
-              if (block.trim()) pushFrame(profile, 'rx', Buffer.from(block, 'utf8'), url);
-            }
+            receive(value);
           }
         } catch (err) {
           if (!ac.signal.aborted) entry.error = err.message;

@@ -12,7 +12,7 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
   const sheet = book.getWorksheet(o.sheet) || book.worksheets[0];
   if (!sheet) throw Error('工作簿中没有工作表');
   const data: string[] = [],
-    rows: unknown[][] = [['单元格', '公式', '缓存结果']],
+    rows = [csv([['单元格', '公式', '缓存结果']])],
     value = (v: unknown): unknown =>
       v instanceof Date
         ? v.toISOString()
@@ -37,8 +37,11 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
     for (let j = 1; j <= width; j++) {
       const cell = row?.findCell(j);
       if (!cell) { cells.push(''); continue; }
-      cells.push(value(cell.formula ? cell.result : cell.value));
-      if (cell.formula) rows.push([cell.address, cell.formula, cell.result==null?'未保存结果':value(cell.result)]);
+      const formula = cell.formula;
+      const result = formula ? cell.result : cell.value;
+      const formatted = value(result);
+      cells.push(formatted);
+      if (formula) rows.push(csv([[cell.address, formula, result == null ? '未保存结果' : formatted]]));
     }
     data.push(csv([cells]));
   }
@@ -46,9 +49,10 @@ export async function inspect(file: File, o: Opt): Promise<FileReport> {
     summary:
       book.worksheets.map((s) => s.name + ' (' + s.state + ')').join('、') +
       '\n合并区域：' +
-      (sheet.model.merges.join(', ') || '无'),
+      // ExcelJS builds a second model of every cell when reading sheet.model.
+      (sheet.hasMerges ? sheet.model.merges.join(', ') : '无'),
     choices: book.worksheets.map((s) => s.name),
-    rows: csv(rows),
+    rows: rows.join('\r\n'),
     data: data.join('\r\n'),
     ext: 'csv',
   };

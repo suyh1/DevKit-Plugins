@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rename, readdir, rmdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { buildService } from '../scripts/build-service.mjs';
 import { acquireWorkspaceLease } from './host-fixture/service.mjs';
@@ -201,6 +203,29 @@ test('a frame template is saved in full or rejected and disabled auto-replies do
   assert.equal((await manager.request('frames', client)).frames.some(r=>r.text==='obsolete'),false);
 });
 
+test('SSE frame history reports full sizes while preserving the preview and a following event', async t => {
+  const { createProtocolLab } = await fixture('protocol-lab');
+  const manager = await createProtocolLab(await temporary(t));
+  const payload = 'data: ' + 'y'.repeat(130000);
+  const server = createServer((_,res)=>{
+    res.writeHead(200, {'Content-Type':'text/event-stream'});
+    res.write(payload+'\r\n');
+    res.end('\r\ndata: next\n\n');
+  });
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{await manager.close();server.close();server.closeAllConnections();});
+  const {profiles:[{id}]}=await manager.request('save-profile',{
+    name:'test',protocol:'sse',url:'http://127.0.0.1:'+server.address().port,
+  });
+  await manager.request('connect',{id});
+  await t.waitFor(async()=>assert.equal((await manager.request('frames',{id,summary:true})).frames.length,2));
+  const {frames}=await manager.request('frames',{id});
+  assert.equal(frames[0].text,'data: next');
+  assert.equal(frames[1].bytes,Buffer.byteLength(payload));
+  assert.equal(frames[1].truncated,true);
+  assert.equal(frames[1].text,payload.slice(0,4096));
+});
+
 test('Whiteboard sends committed mark/erase deltas and recovers missed revisions in full', async t => {
   const directory = await temporary(t);
   const manager = await (await fixture('whiteboard')).open({directory,section:'whiteboard'});
@@ -217,4 +242,89 @@ test('Whiteboard sends committed mark/erase deltas and recovers missed revisions
   assert.equal((await manager.request('read',{id,revision:added.revision,delta:true})).erase,added.markId);
   assert.equal((await manager.request('read',{id,revision,delta:true})).marks.length,0);
   assert.equal(await manager.request('read',{id,revision:erased.revision,delta:true}),null);
+});
+
+test('whiteboard migrates on commit, rolls back failed writes and replaces only the edited board', async t => {
+  const directory = await temporary(t), folder=join(directory,'collaboration');
+  const index = join(folder,'whiteboard.json');
+  const boards = ['A','B','C'].map(name => ({ name, id:randomUUID(), revision:1, image:false, width:50,height:50,marks:[] }));
+  const {id} = boards[1];
+  const mark = {tool:'pen',width:2,color:'#ff0000',points:[[1,2],[3,4]]};
+  await mkdir(folder);
+  await writeFile(index, JSON.stringify(boards));
+  const writes=[];
+  const api=await fixture('whiteboard',{atomicFile:async(file,...args)=>{
+    writes.push(file);
+    return atomic.atomicFile(file,...args);
+  }});
+  const open = () => api.open({directory,section:'whiteboard'});
+  const first = await open();
+  const before = await first.request('list',{sync:true});
+  assert.equal(writes.length,0);
+  await failReplace(index,async()=>assert.rejects(first.request('mark',{id,mark})));
+  assert.deepEqual(await readdir(folder),['whiteboard.json']);
+  assert.deepEqual(JSON.parse(await readFile(index,'utf8')),boards);
+  await first.request('mark',{id,mark});
+  const {boards:refs}=JSON.parse(await readFile(index,'utf8'));
+  assert.deepEqual(refs.map(r=>r.id),boards.map(b=>b.id));
+  const file = join(folder,'board-'+refs[1].key+'.json');
+  const {version}=await first.request('list',{sync:true,version:before.version});
+  assert.notEqual(version,before.version);
+  let checks=0;
+  await assert.rejects(first.request('mark',{id,mark},{authorize(){
+    if(++checks===2)throw Error('访客权限变更');
+  }}),/权限变更/);
+  await failReplace(file,async()=>assert.rejects(first.request('mark',{id,mark})));
+  assert.deepEqual(await first.request('list',{sync:true,version}),{version});
+  assert.equal(JSON.parse(await readFile(file,'utf8')).board.marks.length,1);
+  writes.length=0;
+  await Promise.all([first.request('mark',{id,mark}), first.request('mark',{id,mark})]);
+  assert.deepEqual(writes,[file,file]);
+  await first.close();
+  const next=await open();
+  const board=await next.request('read',{id});
+  assert.equal(board.marks.length,3);
+  assert.deepEqual((await next.request('list')).map(b=>b.name),['C','B','A']);
+  await next.request('remove',board);
+  await next.close();
+  await assert.rejects(readFile(file),{code:'ENOENT'});
+  const last=await open();
+  assert.deepEqual((await last.request('list')).map(b=>b.name),['C','A']);
+  await last.close();
+  await rename(join(folder,'board-'+refs[0].key+'.json'),file);
+  await assert.rejects(open(),/白板索引或内容不完整/);
+});
+
+test('whiteboard cleans only its retired volumes after every indexed board is verified', async t => {
+  const directory = await temporary(t), folder = join(directory, 'collaboration');
+  const index = join(folder, 'whiteboard.json');
+  const api = await fixture('whiteboard');
+  const open = () => api.open({directory, section:'whiteboard'});
+  const first = await open();
+  for (const name of ['keep','retired']) await first.request('create',{name,width:24,height:24});
+  await first.close();
+  const source = JSON.parse(await readFile(index,'utf8'));
+  const retired = source.boards.pop();
+  const file = key => join(folder,'board-'+key+'.json');
+  const data = await readFile(file(retired.key),'utf8');
+  const unrelated = [
+    [join(folder,'board-unrelated.json'),data], [file(randomUUID()),data],
+    [file(randomUUID()),'{"marks":[]}'], [file(randomUUID()),'{'],
+    [join(folder,'board-'+retired.key+'.png'),'image'],
+  ];
+  const different = randomUUID();
+  unrelated.push([file(different),data.replace(retired.key,different).replace(source.store,randomUUID())]);
+  for (const [name,text] of unrelated) await writeFile(name,text);
+  // Simulate the window between publishing a removal and unlinking the old file.
+  await writeFile(index, JSON.stringify(source));
+  const active = file(source.boards[0].key);
+  await rename(active,active+'.hold');
+  await assert.rejects(open(),/白板索引或内容不完整/);
+  assert.equal(await readFile(file(retired.key),'utf8'),data);
+  await rename(active+'.hold',active);
+  const second = await open();
+  assert.deepEqual((await second.request('list')).map(row=>row.name),['keep']);
+  await second.close();
+  await assert.rejects(readFile(file(retired.key)),{code:'ENOENT'});
+  for (const [name,text] of unrelated) assert.equal(await readFile(name,'utf8'),text);
 });

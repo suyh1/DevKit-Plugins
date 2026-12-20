@@ -185,7 +185,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
   function loadSchema(cursor?: string) {
     setRedisItem(null); setKeyError(null);
     setSchema(null);
-    return readConnection<SchemaResult>('schema', { pattern, cursor }, setSchema);
+    return readConnection<SchemaResult>('schema', { pattern, cursor, summary: true }, setSchema);
   }
 
   function runQuery(customSql?: string) {

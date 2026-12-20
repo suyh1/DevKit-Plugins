@@ -9,6 +9,7 @@ import { createServer } from 'node:net';
 import { serviceFixture } from './host-fixture/service.mjs';
 import { createRespReader, redisBudget } from '../plugins/db-workbench/service/resp.mjs';
 import { queryPreview, parsePgCsv, parseMysqlRows } from '../plugins/db-workbench/service/sql-rows.mjs';
+import { tableDetails } from '../plugins/db-workbench/service/schema-details.mjs';
 
 test('CLI previews count every record while only retaining the header and first 500 rows', () => {
   const large = 'n\n' + '1\n'.repeat(500_000);
@@ -40,6 +41,62 @@ async function manager(t) {
   });
   return { directory, service };
 }
+
+test('SQLite batches match single reads, preserve selected order and respect query permission', async t => {
+  const { directory, service } = await manager(t);
+  const filePath = join(directory, 'tables.db');
+  const db = new DatabaseSync(filePath);
+  const tables = Array.from({length:8}, (_,i) => ({ table:'items_'+i })).reverse();
+  for (const { table } of tables) db.exec('CREATE TABLE '+table+' (a TEXT UNIQUE, b REAL, c REAL AS (b+1))');
+  db.close();
+  const { connections: [{ id }] } = await service.request('save-connection', { engine: 'sqlite', name: 'local', filePath });
+  const list = await service.request('schema', { id, summary:true });
+  assert.equal(list.detailBatch, 8);
+  assert.ok(list.tables.every(t => !Object.hasOwn(t,'sql')));
+  assert.ok((await service.request('schema', { id })).tables.every(t => t.sql));
+  const { details } = await service.request('table-details', { id, tables });
+  assert.deepEqual(details, await Promise.all(tables.map(t => service.request('table-details',{id,...t}))));
+  await assert.rejects(service.request('table-details', {id,tables}, {query:false}), {status:403});
+  for (const invalid of [[], [...tables, tables[0]], [null], [{}], [{table:'gone'}]])
+    await assert.rejects(service.request('table-details', {id, tables:invalid}));
+});
+
+test('PostgreSQL and MySQL use two metadata calls per batch with independent per-table limits', async () => {
+  const tables = Array.from({length:8}, (_,i) => ({ table:"t'"+i, schema:'custom' }));
+  for (const engine of ['postgresql','mysql']) {
+    let calls=0;
+    async function cli(conn,args) {
+      const sql=args.at(-1);
+      calls++;
+      const columns=sql.includes('LIMIT 501');
+      assert.equal(sql.match(/LIMIT (501|201)/g).length, 8);
+      assert.equal(sql.split(' UNION ALL ').length,8);
+      assert.ok(!sql.includes("t'0"));
+      const separator=engine==='postgresql'?',':'\t';
+      return { stdout:tables.flatMap((_,i) => columns ? [[i,1,'col'+i,'TEXT','否','']] : i===6 ? [[6,'idx','是','col6']] : [])
+        .map(row=>row.join(separator)).join('\n')+'\n' };
+    }
+    const {details}=await tableDetails({engine},{tables},cli);
+    assert.equal(calls,2);
+    assert.equal(details[3].columns[0][0],'col3');
+    assert.deepEqual(details[5].indexes,[]);
+    assert.deepEqual(details[6].indexes,[['idx','是','col6']]);
+    let checks=0;
+    await assert.rejects(tableDetails({engine},{tables},cli,()=>{ if(++checks===2)throw Error('revoked'); }),/revoked/);
+    assert.equal(calls,3);
+  }
+});
+
+test('wide PostgreSQL fields preserve embedded delimiters, quoted text, blank cells and preview boundaries', () => {
+  const body = 'x'.repeat(3 * 1024 * 1024);
+  const line = '"prefix,\r\n""' + body + '""尾",,"",last,';
+  const parsed = queryPreview('title,b,c,d,e\r\n' + line + '\r\n' + 'a,,,,\n'.repeat(499) + '"x\nx",,,,', true);
+  assert.equal(parsed.total, 501);
+  assert.equal(parsed.rows.length, 500);
+  assert.deepEqual(parsed.rows[0], ['prefix,\r\n"' + body + '"尾', '', '', 'last', '']);
+  assert.deepEqual(parsePgCsv(line).rows, [parsed.rows[0]]);
+  assert.deepEqual(parsePgCsv('"",a,,\r\nx', 0), { rows: [], total: 2 });
+});
 
 test('SQLite stops at a full row or byte budget, preserves duplicate names and distinguishes exact totals', async t => {
   const { directory, service } = await manager(t);

@@ -58,6 +58,8 @@ for (const [engine, port] of [['mysql', 3306], ['postgresql', 5432]]) {
           const { tables } = await db.request('schema', { id }, read);
           assert.ok(tables.some(item => item.name === target));
           const details = await db.request('table-details', request, read);
+          const batch = await db.request('table-details', { id, tables: [{ table: 'missing_' + suffix, schema }, { table, schema }] }, read);
+          assert.deepEqual(batch.details, [{columns:[], indexes:[]}, details]);
           const raw = JSON.stringify(details);
           assert.ok(!raw.includes(value) && !raw.includes(password) && !raw.includes(host));
           assert.deepEqual(Object.keys(details).sort(), ['columns', 'indexes']);

@@ -4,6 +4,7 @@ import * as react from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { buildClient } from '../scripts/build-client.mjs';
+import { Window } from 'happy-dom';
 
 const empty = () => null;
 const h = react.createElement;
@@ -30,6 +31,44 @@ async function client(id) {
 const render = (Component, values = {}) => renderToStaticMarkup(h(Component, {
   source:'', options:{}, text:'', ...values,
 }));
+
+test('plan navigation keeps only the selected page, including the last hotspot after collapsing the root', async () => {
+  const window = new Window();
+  const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const old = Object.getOwnPropertyDescriptors(globalThis);
+  Object.assign(globalThis, globals);
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(window.document.body);
+  const query = selector => window.document.querySelector(selector);
+  const buttons = () => window.document.querySelectorAll('.analysis-plan button[aria-pressed]');
+  const click = async selector => react.act(async () => query(selector).click());
+  try {
+    const Report = (await client('sql-analysis'))['pg-plan'].Report;
+    const text = ['路径,名称,表,时间','1,Append,,5000',
+      ...Array.from({length:4999}, (_,i) => '1.'+(i+1)+',Scan,table-'+i+','+(i+1))].join('\n');
+    await react.act(async () => root.render(h(Report, {text})));
+    assert.equal(buttons().length,400);
+    await click('.analysis-plan [aria-expanded]');
+    assert.equal(buttons().length,1);
+    await click('.sql-peaks button');
+    assert.equal(buttons().length,200);
+    assert.equal(query('.sql-plan-pages select').value,'12');
+    assert.equal(window.document.activeElement,buttons()[199]);
+    await click('.sql-plan-pages button');
+    assert.equal(buttons().length,400);
+    assert.equal(window.document.activeElement,buttons()[0]);
+    await click('nav[aria-label=计划路径] button');
+    assert.equal(query('.sql-plan-pages select').value,'0');
+    assert.equal(window.document.activeElement,buttons()[0]);
+  } finally {
+    await react.act(async () => root.unmount());
+    window.close();
+    for (const key of Object.keys(globals)) {
+      if (old[key]) Object.defineProperty(globalThis, key, old[key]);
+      else delete globalThis[key];
+    }
+  }
+});
 
 test('the OCR client keeps import and paste available on desktops without screen capture', async () => {
   const bundle = await buildClient('screenshot-ocr');

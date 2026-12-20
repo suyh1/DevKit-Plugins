@@ -1,6 +1,6 @@
 import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, Radar, RefreshCw, ScanSearch, Trash2, Upload } from 'lucide-react';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
@@ -20,6 +20,15 @@ type RadarScan = {
   hosts: { id: string; name: string; address: string; reachable: boolean; error: string }[];
   matrix: { referenceId: string; rows: DriftRow[]; driftCount: number };
 };
+type ScanSummary = Pick<RadarScan,'id'|'profileId'|'profileName'|'scannedAt'> & { summary:true; matrix:{driftCount:number} };
+type HistoryItem = RadarScan | ScanSummary;
+
+function readableItem(scan: HistoryItem) {
+  if (!scan || typeof scan !== 'object') return false;
+  if (!('summary' in scan)) return readableScan(scan);
+  return scan.summary === true && [scan.id, scan.profileId, scan.profileName, scan.scannedAt].every(value => typeof value === 'string')
+    && Number.isInteger(scan.matrix?.driftCount);
+}
 
 const statusLabel: Record<DriftRow['status'], { text: string; tone?: string }> = {
   match: { text: '一致', tone: 'ok' },
@@ -51,7 +60,10 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
   active: boolean; canEdit?: boolean; canScan?: boolean;
 }) {
   const [profiles, setProfiles] = useState<RadarProfile[]>([]);
-  const [scans, setScans] = useState<RadarScan[]>([]);
+  const [scans, setScans] = useState<HistoryItem[]>([]);
+  const [summary, setSummary] = useState(false);
+  const [detail, setDetail] = useState<RadarScan>();
+  const [detailError, setDetailError] = useState('');
   const [invalidScanCount, setInvalidScanCount] = useState(0);
   const [skippedCount, setSkippedCount] = useState(0);
   const [availableHosts, setAvailableHosts] = useState<AvailableHost[]>([]);
@@ -81,9 +93,11 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await opsRequest<{ profiles: RadarProfile[]; scans: RadarScan[]; availableHosts: AvailableHost[]; invalidScanCount?: number }>('fleet-radar', 'get');
+      const data = await opsRequest<{ profiles: RadarProfile[]; summary?: boolean; scans: HistoryItem[]; availableHosts: AvailableHost[]; invalidScanCount?: number }>('fleet-radar', 'get',{view:'summary'});
       setProfiles(data.profiles);
-      const readable = data.scans.filter(readableScan);
+      setSummary(data.summary === true);
+      setDetail(undefined);
+      const readable = data.scans.filter(readableItem);
       setScans(readable);
       setSkippedCount(data.scans.length - readable.length);
       setInvalidScanCount(data.invalidScanCount ?? 0);
@@ -116,7 +130,8 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
     if (!editing || busy || !canEdit) return false;
     setBusy(true); setError(''); setNotice('');
     try {
-      const res = await opsRequest<{ id: string; profiles: RadarProfile[]; scans: RadarScan[]; availableHosts: AvailableHost[] }>('fleet-radar', 'save-profile', {
+      const res = await opsRequest<{ id: string; profiles: RadarProfile[]; availableHosts: AvailableHost[] }>('fleet-radar', 'save-profile', {
+        ...(summary && { view:'summary' }),
         id: editing.id, updatedAt: editing.updatedAt,
         name: editing.name,
         hostIds: editing.hostIds.length ? editing.hostIds : ['local'],
@@ -138,7 +153,7 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
     if (!await confirm({ title: `移除巡检方案「${profile.name}」？`, detail: '将移除该方案配置，已保存的历史扫描矩阵保留。', confirm: '移除方案', cancel: '取消' })) return;
     setBusy(true); setError('');
     try {
-      const res = await opsRequest<{ profiles: RadarProfile[] }>('fleet-radar', 'remove-profile', { id: profile.id, updatedAt: profile.updatedAt });
+      const res = await opsRequest<{ profiles: RadarProfile[] }>('fleet-radar', 'remove-profile', { id: profile.id, updatedAt: profile.updatedAt, ...(summary && { view:'summary' }) });
       setProfiles(res.profiles);
       setSelection(res.profiles[0]);
     } catch (e) { setError((e as Error).message); }
@@ -150,12 +165,14 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
     if (!target || !canScan) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const res = await opsRequest<{ scan: RadarScan; scans: RadarScan[]; availableHosts: AvailableHost[] }>('fleet-radar', 'scan', {
+      const res = await opsRequest<{ scan: RadarScan; scans: HistoryItem[]; availableHosts: AvailableHost[] }>('fleet-radar', 'scan', {
+        ...(summary && { view:'summary' }),
         id: target.id, updatedAt: target.updatedAt,
         ...(externalBaseline ? { externalBaseline } : {}),
       });
       if (res.scan.profileId !== target.id || !readableScan(res.scan)) throw Error('主机返回的巡检结果不匹配，请刷新或更新主机后重试。');
-      setScans(res.scans.filter(readableScan));
+      setScans(res.scans.filter(readableItem));
+      setDetail(res.scan);
       setAvailableHosts(res.availableHosts);
       setActiveScanId(res.scan.id);
       setShowImport(null);
@@ -206,13 +223,40 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
   const currentProfile = profiles.find(p => p.id === selection?.id && p.updatedAt === selection.updatedAt);
   const [listQuery, setListQuery] = useState('');
   const filtered = profiles.filter(p => (p.name).toLowerCase().includes(listQuery.trim().toLowerCase()));
-  const currentScan = scans.find((s) => s.id === activeScanId);
+  const selected = scans.find((s) => s.id === activeScanId);
+  const showMatrix = active && directory.split?.['data-detail-open'] !== false;
+  const currentScan = selected && ('summary' in selected ? detail?.id === selected.id ? detail : undefined : selected);
+  useEffect(() => {
+    setDetailError('');
+    if (!showMatrix || loading || !selected || currentScan) return;
+    let live = true;
+    void opsRequest<{scan: RadarScan}>('fleet-radar','get',{view:'detail', id:selected.id}).then(({scan})=>{
+      if (!live) return;
+      if (scan?.id !== selected.id || !readableScan(scan)) throw Error('未能核对所选扫描，请刷新后重试。');
+      setDetail(scan);
+    }).catch(error=>{ if (live) setDetailError(error.message); });
+    return () => { live = false; };
+  },[showMatrix, loading, selected, currentScan]);
   const visibleRows = useMemo(() => currentScan ? currentScan.matrix.rows.filter(r => !onlyDrift || r.status !== 'match') : [], [currentScan, onlyDrift]);
   const [opened, setOpened] = useState<Set<string>>(new Set());
-  useEffect(() => setOpened(new Set()),[activeScanId]);
+  const surface = useRef<HTMLElement>(null);
+  const [narrow,setNarrow] = useState(false);
+  const [page,setPage] = useState(0);
+  const pageCount = Math.ceil(visibleRows.length / 64);
+  const pageRows = visibleRows.slice(page * 64, (page + 1) * 64);
+  useLayoutEffect(() => {
+    const node = surface.current;
+    if (!node || !showMatrix) return;
+    const measure = (width:number) => { if (width > 0) setNarrow(width <= 740); };
+    measure(node.clientWidth);
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [showMatrix]);
+  useLayoutEffect(() => { setOpened(new Set()); setPage(0); },[activeScanId, onlyDrift]);
 
   return (
-    <section className="ops-workspace radar-surface">
+    <section ref={surface} className="ops-workspace radar-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Radar size={20} /></span>
@@ -286,13 +330,13 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
             <>
               <div className="ops-toolbar">
                 <div className="ops-row-actions">
-                  <select aria-label="选择历史扫描" value={currentScan?.id ?? ''} disabled={busy} onChange={(e) => setActiveScanId(e.target.value)}>
-                    {!currentScan && <option value="" disabled>{activeScanId?'原扫描已过期，请重新选择':'当前方案暂无扫描，可选择其他历史记录'}</option>}
+                  <select aria-label="选择历史扫描" value={selected?.id ?? ''} disabled={busy} onChange={(e) => setActiveScanId(e.target.value)}>
+                    {!selected && <option value="" disabled>{activeScanId?'原扫描已过期，请重新选择':'当前方案暂无扫描，可选择其他历史记录'}</option>}
                     {scans.map((s) => (
                       <option key={s.id} value={s.id}>{new Date(s.scannedAt).toLocaleString('zh-CN', { hour12: false })} · {s.profileName} ({s.matrix.driftCount} 项漂移)</option>
                     ))}
                   </select>
-                  <label className="ops-check-row"><input type="checkbox" className="form-check" checked={onlyDrift} onChange={(e) => setOnlyDrift(e.target.checked)} /><span>仅显示漂移/告警项 ({currentScan?.matrix.driftCount ?? 0})</span></label>
+                  <label className="ops-check-row"><input type="checkbox" className="form-check" checked={onlyDrift} onChange={(e) => setOnlyDrift(e.target.checked)} /><span>仅显示漂移/告警项 ({selected?.matrix.driftCount ?? 0})</span></label>
                 </div>
                 <div className="ops-row-actions">
                   <button className="secondary-button" disabled={busy || !currentScan} onClick={() => void exportReport('md')}><Download size={13} />导出验收报告 MD</button>
@@ -300,9 +344,17 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
                 </div>
               </div>
 
+              {showMatrix && selected && !currentScan && (detailError
+                ? <div role="alert">{detailError} <button className="text-button" onClick={()=>void load()}>刷新重试</button></div>
+                : <Skeleton kind="list" label="读取巡检矩阵" />)}
               {currentScan&&!visibleRows.length&&<p role="status">{onlyDrift?'没有漂移或告警项。':'本次扫描没有检查数据。'}</p>}
-              {currentScan&&<div className="ops-list radar-dimensions" key={currentScan.id}>
-                {visibleRows.map(row=><details key={row.key} className="ops-list-item" onToggle={event => {
+              {showMatrix && pageCount>1 && <div className="ops-row-actions">
+                <button className="secondary-button" disabled={!page} onClick={()=>setPage(page-1)}>上一页</button>
+                <span role="status">第 {page+1} / {pageCount} 页 · 共 {visibleRows.length} 项</span>
+                <button className="secondary-button" disabled={page+1>=pageCount} onClick={()=>setPage(page+1)}>下一页</button>
+              </div>}
+              {showMatrix && narrow && currentScan&&<div className="ops-list radar-dimensions" key={currentScan.id+':'+page}>
+                {pageRows.map(row=><details key={row.key} open={opened.has(row.key)} className="ops-list-item" onToggle={event => {
                     const expanded = event.currentTarget.open;
                     setOpened(old => { const copy = new Set(old); if (expanded) copy.add(row.key); else copy.delete(row.key); return copy; });
                   }}>
@@ -313,7 +365,7 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
                   </p>)}
                 </details>)}
               </div>}
-              {currentScan && <div className="ops-table-wrap radar-matrix">
+              {showMatrix && !narrow && currentScan && <div className="ops-table-wrap radar-matrix" key={currentScan.id+':'+page}>
                 <table className="ops-table">
                   <thead>
                     <tr>
@@ -329,7 +381,7 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleRows.map((row) => {
+                    {pageRows.map((row) => {
                       const st = statusLabel[row.status];
                       return (
                         <tr key={row.key}>

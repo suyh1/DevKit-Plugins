@@ -2,6 +2,14 @@
 
 See the [catalog](../../README.md) for packages and [Chinese guides](README.zh-CN.md) for detailed workflows.
 
+## Large workspaces and data previews
+
+- Back up the full configuration before upgrading Whiteboard. The first edit migrates existing data to separate board files. Restore the index, boards and screenshots from the same backup. Before downgrading, export new work and restore your pre-upgrade backup.
+- Fleet Radar shows history summaries and loads the selected scan on demand. On narrow screens, expand a dimension to see its hosts. Paging and filtering do not change the full report export.
+- Database Workbench retrieves selected table definitions in batches. PostgreSQL previews retain the first 500 rows. Execution plans page through visible nodes. Select a slow node or an ancestor in the path to jump to it.
+- Protocol Lab keeps a bounded preview for large SSE events and reports the full event size in bytes.
+- In versions of DevKit with table previews, Excel Workbook Inspection initially shows up to 500 data rows and 40 columns. Load the full table to search all results. Copy and download keep their original scope.
+
 ## Background services and configuration
 
 The scheduled jobs preview shows up to six occurrences in the next 48 years, including leap-day schedules. Edit and save an invalid schedule to resume automatic runs.

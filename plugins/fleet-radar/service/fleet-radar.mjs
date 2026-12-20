@@ -84,7 +84,22 @@ function restoreScan(scan) {
   }
   // Never send a persisted (possibly malformed or stale) React cell to the UI.
   const reference = scan.matrix?.referenceId;
-  return { ...scan, matrix: buildDriftMatrix(scan.hosts, reference) };
+  return storedScan({ ...scan, matrix: buildDriftMatrix(scan.hosts, reference) });
+}
+
+// Only raw evidence and the chosen reference are needed to rebuild a matrix.
+// Keep the recomputed count for the selector, never trust a persisted count.
+function storedScan({ matrix, ...scan }) {
+  return { ...scan, matrix: { referenceId:matrix.referenceId, driftCount:matrix.driftCount } };
+}
+function fullScan(scan) {
+  return { ...scan, matrix:buildDriftMatrix(scan.hosts, scan.matrix.referenceId) };
+}
+function history(scans, payload) {
+  const recent = scans.slice(0,20);
+  if (payload.view !== 'summary') return recent.map(fullScan);
+  return recent.map(({ id, profileId, profileName, scannedAt, matrix }) =>
+    ({ id, profileId, profileName, scannedAt, summary:true, matrix:{ driftCount:matrix.driftCount } }));
 }
 
 const severity = { match: 0, drift: 1, missing: 2, warn: 3 };
@@ -224,7 +239,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
       // run outside the queue and recheck their chosen profile when committing.
       access.ensureCurrentSession?.();
       const next = { ...state, ...update() };
-      await atomicFile(file, JSON.stringify(next, null, 2));
+      await atomicFile(file, JSON.stringify(next), 0o600, { beforeReplace:access.ensureCurrentSession });
       state = next;
     });
     writes = result.catch(() => {});
@@ -258,9 +273,15 @@ export async function createFleetRadar(directory, { lan } = {}) {
   return {
     async request(action, payload = {}, access = { edit: true, scan: true }) {
       if (action === 'get') {
+        if (payload.view === 'detail') {
+          const selected = state.scans.find(scan => scan.id === payload.id);
+          if (!selected) throw fail('巡检结果不存在或已过期，请刷新后重新选择。', 404);
+          return { scan:fullScan(selected) };
+        }
         return {
+          ...(payload.view === 'summary' && { summary:true }),
           profiles: state.profiles,
-          scans: state.scans.slice(0, 20),
+          scans: history(state.scans, payload),
           invalidScanCount: state.invalidScans.length,
           availableHosts: listAvailableHosts(),
         };
@@ -300,7 +321,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
             profiles: existing ? state.profiles.map(p => p.id === id ? item : p) : [item, ...state.profiles],
           };
         });
-        return { id, profiles: state.profiles, scans: state.scans.slice(0, 20), availableHosts: listAvailableHosts() };
+        return { id, profiles: state.profiles, scans: history(state.scans, payload), availableHosts: listAvailableHosts() };
       }
 
       if (action === 'remove-profile') {
@@ -309,7 +330,7 @@ export async function createFleetRadar(directory, { lan } = {}) {
           const profile = profileFor(payload);
           return { profiles: state.profiles.filter(p => p.id !== profile.id) };
         });
-        return { profiles: state.profiles, scans: state.scans.slice(0, 20), availableHosts: listAvailableHosts() };
+        return { profiles: state.profiles, scans: history(state.scans, payload), availableHosts: listAvailableHosts() };
       }
 
       if (action === 'scan') {
@@ -379,9 +400,9 @@ export async function createFleetRadar(directory, { lan } = {}) {
         };
         await commit(access, () => {
           profileFor(profile);
-          return { scans: [scan, ...state.scans].slice(0, 20) };
+          return { scans: [storedScan(scan), ...state.scans].slice(0, 20) };
         });
-        return { scan, scans: state.scans.slice(0, 20), profiles: state.profiles, availableHosts: available };
+        return { scan, scans: history(state.scans, payload), profiles: state.profiles, availableHosts: available };
       }
 
       if (action === 'export-baseline') {
@@ -397,8 +418,9 @@ export async function createFleetRadar(directory, { lan } = {}) {
 
       if (action === 'export-report') {
         await writes;
-        const scan = Object.hasOwn(payload, 'id') ? state.scans.find(s => s.id === payload.id) : state.scans[0];
-        if (!scan) throw fail('巡检结果不存在或已过期，请刷新后重新选择。', 404);
+        const stored = Object.hasOwn(payload, 'id') ? state.scans.find(s => s.id === payload.id) : state.scans[0];
+        if (!stored) throw fail('巡检结果不存在或已过期，请刷新后重新选择。', 404);
+        const scan = fullScan(stored);
         const stamp = localFileTimestamp(new Date(scan.scannedAt), payload.timeZone);
         if (payload.format === 'csv') return { id: scan.id, scan, filename: `环境巡检-${stamp}.csv` };
         return { id: scan.id, text: buildMarkdownMatrix(scan, payload.timeZone), filename: `环境巡检-${stamp}.md` };

@@ -2,6 +2,28 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { act } from 'react';
 import { mountWorkspace } from './workspace-render.mjs';
+import { sseBlocks } from '../plugins/protocol-lab/service/sse.mjs';
+import { MAX_DECODE_BYTES } from '../plugins/protocol-lab/service/frame-history.mjs';
+
+test('SSE keeps the decoded byte prefix and total length across split UTF-8 and blank lines', () => {
+  const input = Buffer.from('\uFEFFdata: 🌍\r\nid: 1\r\n\r\n \r\n\n:ok\n\r\ndata: 末尾\n\nunfinished');
+  for (let size = 1; size <= input.length; size++) {
+    const events = [];
+    const read = sseBlocks((prefix, bytes) => events.push([prefix.toString(), bytes]));
+    for (let i = 0; i < input.length; i += size) read(input.subarray(i, i + size));
+    assert.deepEqual(events, ['data: 🌍\r\nid: 1', ':ok', 'data: 末尾'].map(s => [s, Buffer.byteLength(s)]));
+  }
+  const events = [];
+  const read = sseBlocks((prefix, bytes) => events.push({ prefix, bytes }));
+  const large = Buffer.from('a'.repeat(MAX_DECODE_BYTES - 1) + '🌍'.repeat(500000));
+  for (let i = 0; i < large.length; i += 4096) read(large.subarray(i, i + 4096));
+  assert.equal(events.length, 0);
+  read(Buffer.from('\n\ndata: next\n\n'));
+  assert.deepEqual(events, [
+    { prefix: large.subarray(0, MAX_DECODE_BYTES), bytes: large.length },
+    { prefix: Buffer.from('data: next'), bytes: 10 },
+  ]);
+});
 
 test('outgoing content, mode and destination stay together through driver removal, reconnect and deletion', async t => {
   const protocols = { serial: 'serial-driver' };

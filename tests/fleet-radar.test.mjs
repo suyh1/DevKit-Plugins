@@ -17,7 +17,7 @@ async function setup(t) {
   broken.matrix.rows[0].values.local = { version: 'invalid' };
   const state = {
     profiles: [profile, { ...profile, id: 'b', name: '第二套' }],
-    scans: [broken, scan, { ...scan, id: 'scan-b' }],
+    scans: [broken, 'not a scan', 42, scan, { ...scan, id: 'scan-b' }],
     requests: [], saves: [],
   };
   const { container, window, render } = await mountWorkspace(t, 'fleet-radar', {
@@ -55,7 +55,7 @@ async function setup(t) {
 
 test('the rendered workspace skips malformed history, shows host evidence and cannot export a stale CSV', async t => {
   const { container, state, button, click } = await setup(t);
-  assert.match(container.textContent, /已跳过 1 条/);
+  assert.match(container.textContent, /已跳过 3 条/);
   assert.match(container.querySelector('table').textContent, /告警85%达到 85%/);
   await click('导出完整矩阵 CSV');
   assert.match(state.saves[0][0], /告警,85%（达到 85%）/);
@@ -103,4 +103,64 @@ test('refresh does not move a changed selection to the first profile', async t =
   await click('第二套');
   await click('一键采集对比');
   assert.deepEqual(state.requests.at(-1), ['scan', {id: 'b', updatedAt: 'v1'}]);
+});
+
+test('history loads just the selected matrix, rejects late replies and only mounts one page and layout', async t => {
+  const scans = ['one','two','three'].map(id => ({
+    id,profileId:'profile',profileName:id,scannedAt:'2026-01-01T12:00:00Z',summary:true,matrix:{driftCount:1},
+  }));
+  const detail = id => ({
+    ...scans.find(s => s.id===id),
+    hosts:[{id:'local',name:'主机',address:'localhost',error:'',reachable:true}],
+    matrix:{referenceId:'local',driftCount:1,rows:Array.from({length:129},(_,i)=>({
+      key:String(i),label:id+'-'+i,category:'系统',status:i===128?'warn':'match',values:{local:'data'},
+    }))},
+  });
+  const slow = Promise.withResolvers();
+  const reads = [];
+  const {container,window,render} = await mountWorkspace(t, 'fleet-radar', {active:false}, {
+    'devkit:v1/operations': { async opsRequest(module, action, payload) {
+      assert.equal(action,'get');
+      if (payload.view==='summary') return {summary:true,profiles:[],scans,availableHosts:[]};
+      reads.push(payload.id);
+      if (payload.id==='two') await slow.promise;
+      return {scan:detail(payload.id)};
+    } },
+  });
+  let resize;
+  const OriginalObserver = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(cb) { resize=width=>cb([{contentRect:{width}}]); }
+    observe() {}
+    disconnect() {}
+  };
+  try { await render({active:true}); }
+  finally { globalThis.ResizeObserver = OriginalObserver; }
+  const select = id => act(async()=>{
+    const chooser=container.querySelector('select');
+    chooser.value=id;
+    chooser.dispatchEvent(new window.Event('change',{bubbles:true}));
+  });
+  assert.deepEqual(reads,['one']);
+  assert.equal(container.querySelectorAll('tbody tr').length,64);
+  assert.equal(container.querySelector('.radar-dimensions'),null);
+  await select('two');
+  assert.equal(container.querySelector('table'),null);
+  await select('three');
+  await act(async()=>slow.resolve());
+  assert.deepEqual(reads,['one','two','three']);
+  assert.match(container.querySelector('tbody').textContent,/three-0/);
+  await act(async()=>resize(390));
+  assert.equal(container.querySelector('table'),null);
+  assert.equal(container.querySelectorAll('.radar-dimensions details').length,64);
+  const next = [...container.querySelectorAll('button')].find(b=>b.textContent==='下一页');
+  await act(async()=>next.click());
+  await act(async()=>next.click());
+  assert.equal(container.querySelectorAll('.radar-dimensions details').length,1);
+  assert.match(container.querySelector('.radar-dimensions').textContent,/three-128/);
+  await act(async()=>resize(1360));
+  assert.equal(container.querySelectorAll('tbody tr').length,1);
+  await act(async()=>container.querySelector('input[type=checkbox]').click());
+  assert.match(container.querySelector('tbody').textContent,/three-128/);
+  assert.equal(container.querySelector('.radar-dimensions'),null);
 });

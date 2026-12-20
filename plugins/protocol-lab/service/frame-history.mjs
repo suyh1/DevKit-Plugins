@@ -1,7 +1,7 @@
 const MAX_ROWS = 300;
 const MAX_ENDPOINT_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
-const MAX_DECODE_BYTES = 64 * 1024;
+export const MAX_DECODE_BYTES = 64 * 1024;
 
 export function createFrameHistory() {
   const profiles = new Map();
