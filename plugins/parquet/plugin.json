@@ -15,7 +15,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.5.0",
+  "version": "1.5.1",
   "tools": [
     "parquet-view"
   ],

@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "tools": ["json-query"],
   "description": "用 JMESPath 查询 JSON。支持筛选、投影和排序。不会执行脚本，超精度数字请改为字符串。",
   "descriptionEn": "Filter, project and sort JSON with JMESPath in a local worker.",

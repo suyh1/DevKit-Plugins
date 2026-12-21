@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "tools": ["openapi-check"],
   "description": "检查单份 OpenAPI 3.0 或 3.1 JSON / YAML 的路径参数、重复操作 ID、响应说明和本地引用。只读且不下载外部引用。",
   "descriptionEn": "Lint a single OpenAPI 3.0 or 3.1 JSON or YAML document offline. External references are never fetched.",

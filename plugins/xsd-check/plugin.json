@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "tools": ["xsd-check"],
   "description": "先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。",
   "descriptionEn": "Compile a self-contained XSD 1.0 and validate XML locally. External references and DTDs are disabled.",

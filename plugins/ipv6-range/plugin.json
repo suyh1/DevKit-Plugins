@@ -12,7 +12,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "tools": ["ipv6-range"],
   "description": "每行输入一个 IPv6 地址，可附前缀或范围标识。精确计算地址数量和首末地址，无网络探测。",
   "descriptionEn": "Calculate IPv6 network boundaries and exact address counts without network access.",
