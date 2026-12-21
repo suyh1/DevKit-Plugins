@@ -1,3 +1,4 @@
+import { TaskSurface, TaskStatus, sourcePanel, tableHeader } from './TaskSurface';
 import { useState, useEffect, useMemo, useRef } from 'devkit:react';
 import { saveText, readText } from 'devkit:files';
 import { MotionButton } from 'devkit:Motion';
@@ -101,6 +102,7 @@ export function createReview(meta, Details?) {
       return (
         <section
           key={label}
+          style={sourcePanel}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -113,7 +115,7 @@ export function createReview(meta, Details?) {
               <input
                 type="file"
                 aria-label={'导入' + label}
-                style={{ maxWidth: 185, minWidth: 0 }}
+                style={{ width: '100%', maxWidth: 185, minWidth: 0 }}
                 disabled={busy}
                 onChange={(e) => {
                   void load(e.target.files?.[0], second);
@@ -126,7 +128,7 @@ export function createReview(meta, Details?) {
             style={{
               ...box,
               width: '100%',
-              fontFamily: 'monospace',
+              fontFamily: 'var(--font-mono)',
               lineHeight: '21px',
               resize: 'vertical',
               minHeight: 100,
@@ -159,31 +161,8 @@ export function createReview(meta, Details?) {
     const max = Math.max(0, Math.ceil(records.length / 30) - 1),
       index = Math.min(page, max);
     return (
-      <section
-        style={{
-          display: 'grid',
-          alignContent: 'start',
-          gridTemplateColumns: 'minmax(0,1fr)',
-          gridAutoRows: 'max-content',
-          gap: 12,
-          minWidth: 0,
-          minHeight: 0,
-          overflow: 'auto',
-          overflowWrap: 'anywhere',
-          padding: 10,
-        }}
-      >
-        <div
-          style={{
-            ...bar,
-            position: 'sticky',
-            top: 0,
-            background: 'var(--panel, Canvas)',
-            zIndex: 1,
-            padding: 6,
-          }}
-        >
-          <MotionButton className="run-button" disabled={!!pending} onClick={busy ? onCancel : onRun}>
+      <TaskSurface actions={<>
+          <MotionButton className="run-button" style={{marginInlineStart:0}} disabled={!!pending} onClick={busy ? onCancel : onRun}>
             {busy ? '停止' : d.action}
           </MotionButton>
           <div
@@ -199,10 +178,10 @@ export function createReview(meta, Details?) {
               示例
             </button>
           </div>
-          <span role="status" className={'status-' + task.status}>
-            {pending || (busy ? '正在本机处理' : (result?.summary ?? '仅在本机处理'))}
-          </span>
-        </div>
+          <TaskStatus status={task.status}>
+            {pending || (busy ? '正在本机处理' : task.status === 'error' ? '处理失败' : (result?.summary ?? '仅在本机处理'))}
+          </TaskStatus>
+      </>}>
         <small>{d.hint}</small>
         <div style={grid}>
           {source(d.input)}
@@ -211,7 +190,7 @@ export function createReview(meta, Details?) {
         {!!d.fields.length && (
           <div style={grid}>
             {d.fields.map((f) => (
-              <label key={f.key} style={{ display: 'grid', gap: 5 }}>
+              <label key={f.key} style={{ display: 'grid', gap: 5, minWidth: 0 }}>
                 {f.label}
                 {f.entries ? (
                   <select
@@ -238,16 +217,17 @@ export function createReview(meta, Details?) {
             ))}
           </div>
         )}
-        {task.status === 'error' && <div role="alert">{task.error}</div>}
+        {task.status === 'error' && <div role="alert" style={{ padding: 10, borderRadius: 8, background: 'var(--error-tint)', color: 'var(--error)' }}>{task.error}</div>}
         {result && (
           <>
             {result.message && <p>{result.message}</p>}
             {!result.noSave && (
               <div style={bar}>
-                <button className="secondary-button" onClick={() => void save(output, meta.id + '.' + ext)}>
+                <MotionButton className="secondary-button" onClick={() => void save(output, meta.id + '.' + ext)}>
                   另存完整结果 .{ext}
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
+                  variant="copy"
                   className="secondary-button"
                   onClick={async () => {
                     try {
@@ -259,7 +239,7 @@ export function createReview(meta, Details?) {
                   }}
                 >
                   复制完整结果
-                </button>
+                </MotionButton>
                 <small>{saved || '保存时选择位置，筛选仅影响预览。'}</small>
               </div>
             )}
@@ -288,26 +268,28 @@ export function createReview(meta, Details?) {
                       setPage(0);
                     }}
                   />
-                  <span>
+                  <span role="status" style={{ fontVariantNumeric: 'tabular-nums' }}>
                     {records.length} 条 · 第 {index + 1}/{max + 1} 页
                   </span>
-                  <button className="secondary-button" disabled={!index} onClick={() => setPage(index - 1)}>
-                    上一页
-                  </button>
-                  <button
-                    className="secondary-button"
-                    disabled={index === max}
-                    onClick={() => setPage(index + 1)}
-                  >
-                    下一页
-                  </button>
+                  <div style={bar}>
+                    <button className="secondary-button" disabled={!index} onClick={() => setPage(index - 1)}>
+                      上一页
+                    </button>
+                    <button
+                      className="secondary-button"
+                      disabled={index === max}
+                      onClick={() => setPage(index + 1)}
+                    >
+                      下一页
+                    </button>
+                  </div>
                 </div>
-                <div style={{ overflow: 'auto', maxHeight: '55vh', minWidth: 0 }}>
+                <div style={{ overflow: 'auto', maxHeight: '55dvh', minWidth: 0, scrollPaddingBlockStart: 44, border: '1px solid var(--line)', borderRadius: 10 }}>
                   <table style={{ width: '100%', textAlign: 'left', borderSpacing: 0 }}>
                     <thead>
                       <tr>
                         {result.columns.map((c, i) => (
-                          <th key={i} style={cell}>
+                          <th key={i} scope="col" style={tableHeader}>
                             {c}
                           </th>
                         ))}
@@ -345,7 +327,7 @@ export function createReview(meta, Details?) {
             )}
           </>
         )}
-      </section>
+      </TaskSurface>
     );
   };
 }
@@ -368,6 +350,7 @@ const cell = {
   padding: '6px 8px',
   verticalAlign: 'top',
   minWidth: 86,
+  fontVariantNumeric: 'tabular-nums',
   borderBottom: '1px solid var(--line,#ccc)',
   whiteSpace: 'pre-wrap',
 };

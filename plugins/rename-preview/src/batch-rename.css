@@ -85,3 +85,11 @@
   .br-local button {transition:none}
   .br-local button:active:enabled {transform:none}
 }
+
+.br-local .br-list { scroll-padding-block:10px; }
+.br-local .br-row { align-items:baseline; }
+.br-local .br-row:has(input:checked) { box-shadow:inset 3px 0 var(--accent); }
+.br-local .br-row:is([data-state=uncertain],[data-state=skipped]) { background:var(--warning-tint); }
+.br-local .br-row bdi { font-family:var(--font-mono); font-variant-numeric:tabular-nums; }
+.br-local .br-pager { font-variant-numeric:tabular-nums; }
+.br-local .br-path[open] code { background:var(--soft); user-select:text; }

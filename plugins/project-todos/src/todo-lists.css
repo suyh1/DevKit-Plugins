@@ -269,3 +269,17 @@ button.td-preview-check:hover { border-color: var(--accent); background: var(--t
  .td-workspace .td-editor-layout .td-outline{position:absolute;z-index:5;inset:0 0 auto auto;min-width:0;width:min(330px,100%);max-height:min(60dvh,100%);background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
  .td-workspace .td-toolbar[aria-label=任务操作]{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:5;background:var(--surface)}
 }
+
+.td-workspace .td-outline-scroll { scroll-padding-block:8px; }
+.td-workspace .td-outline-task-name { overflow-wrap:anywhere; }
+.td-workspace .td-outline-task:focus-visible,
+.td-workspace button.td-preview-check:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.td-workspace .td-documents nav button[aria-current=page] { box-shadow:inset 3px 0 var(--accent); }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .td-workspace button.td-preview-check {
+    transition:background-color 120ms,border-color 120ms,transform 100ms;
+  }
+  :root:not([data-display-mode=performance]) .td-workspace button.td-preview-check:active {
+    transform:scale(.9);
+  }
+}

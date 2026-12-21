@@ -10,3 +10,9 @@
 .sqlite-browse > :is(small,div) { grid-column:1/-1; }
 .sqlite-browse > div { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .sqlite-browse select { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.sqlite-browse > label { min-width:0; }
+.sqlite-browse :is(input,select) { max-width:100%; min-width:0; }
+.sqlite-browse > div { padding-block:8px; border-block:1px solid var(--line); }
+.sqlite-browse > div span { color:var(--accent); font-weight:600; font-variant-numeric:tabular-nums; }
+.sqlite-browse small { line-height:1.6; overflow-wrap:anywhere; }

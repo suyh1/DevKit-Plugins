@@ -12,3 +12,9 @@
 .parquet-columns summary { cursor:pointer; color:var(--accent); }
 .parquet-columns label { margin-block:10px; }
 .parquet-columns select { width:100%; min-height:155px; max-height:40dvh; }
+
+.parquet-columns { padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
+.parquet-columns[open] { background:var(--soft); }
+.parquet-columns summary { overflow-wrap:anywhere; font-weight:600; font-variant-numeric:tabular-nums; }
+.parquet-columns :is(input,select) { max-width:100%; min-width:0; }
+.parquet-columns select { background:var(--surface); }

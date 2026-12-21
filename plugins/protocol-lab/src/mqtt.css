@@ -95,3 +95,12 @@
   .mqtt-row > :is(button, .segmented-control) { justify-self: start; }
   .mqtt-session .segmented-control { min-width: 0; max-width: 100%; flex-wrap: wrap; }
 }
+
+.mqtt-dialog .mqtt-tabs [role=tab][aria-selected=true] { box-shadow:inset 0 -3px var(--accent); }
+.mqtt-dialog .mqtt-status { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.mqtt-dialog .mqtt-log details[open] { border-inline-start:3px solid var(--accent); }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .mqtt-dialog .mqtt-tabs [role=tab] {
+    transition:background-color 120ms, box-shadow 120ms;
+  }
+}

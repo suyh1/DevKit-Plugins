@@ -112,7 +112,7 @@ export function ReviewPanel({ ticket, access, busy, send }: {
       <Compare before={rounds.at(-2)?.snapshot} after={last.snapshot} />
     </details>}
     {rounds.length > 0 && <details onToggle={event => showHistory(event.currentTarget.open)}><summary>复核历史（{rounds.length}）</summary>
-      <div className="ar-scroll">{historyOpen && rounds.map((round, i) => <details key={i}>
+      <div className="ar-round-history">{historyOpen && rounds.map((round, i) => <details key={i}>
         <summary>第 {i + 1} 次提交 · 修订 {round.revision} · {round.decision ? round.decision.result === 'approve' ? '已核准' : '已退回' : '未核准'}</summary>
         <RoundDetails round={round} />
       </details>).reverse()}</div>

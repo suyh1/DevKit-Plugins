@@ -63,3 +63,13 @@
 .favicon-sizes figure { margin:0; display:grid; justify-items:center; font-size:12px; gap:6px; }
 .favicon-sizes :is(img,svg) { width:100%; height:100%; object-fit:contain; }
 .favicon-sizes figcaption { color:var(--muted); }
+
+.jpeg-inspection { overflow-wrap:anywhere; padding:8px 12px; background:var(--soft); border-inline-start:3px solid var(--accent); }
+.favicon-sizes { font-variant-numeric:tabular-nums; padding-block:10px; border-bottom:1px solid var(--line); }
+.favicon-package summary { font-weight:600; cursor:pointer; }
+.file-workbench:is([data-file-tool$="image-compress"],[data-file-tool$="pixel-diff"]) .image-compare-legend {
+  color:var(--text); font-variant-numeric:tabular-nums; line-height:1.6;
+}
+.file-workbench:is([data-file-tool$="image-compress"],[data-file-tool$="pixel-diff"]) .file-output-panel > label:has(>select) {
+  min-width:0; overflow-wrap:anywhere; border-bottom:1px solid var(--line); padding-block:6px;
+}

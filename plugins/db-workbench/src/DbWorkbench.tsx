@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './workspace.css';
 import {SchemaCompare} from './SchemaCompare';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
@@ -243,7 +244,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
   const totalPages = queryResult ? Math.max(1, Math.ceil(queryResult.rows.length / pageSize)) : 1;
 
   return (
-    <section className="ops-workspace">
+    <section data-plugin-panel="" className="ops-workspace">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Database size={20} /></span>
@@ -321,7 +322,7 @@ export default function DbWorkbench({ active, draftSession, seed, canEdit = true
                 <div>
                   <strong>{current.name}</strong>{' '}
                   <span className="ops-badge" data-tone="accent">{current.engine.toUpperCase()}</span>{' '}
-                  <span className="ops-badge">{current.readOnly || !canWrite ? '只读执行' : '可读写'}</span>
+                  <span className="ops-badge" data-tone={current.readOnly || !canWrite ? undefined : 'warn'}>{current.readOnly || !canWrite ? '只读执行' : '可读写'}</span>
                 </div>
                 <div className="ops-row-actions">
                   {canQuery && <button className="secondary-button" disabled={busy || reading} onClick={() => void readConnection<{ detail: string }>('test', {}, result => setNotice(result.detail))}><Zap size={14} />测试连通</button>}

@@ -8,3 +8,13 @@
 .svg-report figure[hidden] { display:none; }
 .svg-report details { padding:8px 12px; min-width:0; }
 .svg-report pre { overflow:auto; max-height:35dvh; }
+
+.svg-report nav { padding-bottom:8px; border-block-end:1px solid var(--line); }
+.svg-report nav [aria-pressed=true] { border-color:var(--accent); }
+.svg-comparison figcaption { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.svg-report details > summary { cursor:pointer; font-weight:600; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .svg-report nav button {
+    transition:background-color 140ms ease-out, border-color 140ms ease-out;
+  }
+}

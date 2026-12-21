@@ -23,3 +23,15 @@
 .maven-paths details { padding-block:8px; }
 .maven-paths summary { cursor:pointer; }
 .gc-peak { white-space:normal; overflow-wrap:anywhere; }
+
+.thread-inspector > * { min-width:0; overflow-wrap:anywhere; }
+.thread-inspector section, .maven-paths details { border-block-start:1px solid var(--line); }
+.thread-counts button, .gc-peak { font-variant-numeric:tabular-nums; }
+.thread-counts [aria-pressed=true], .gc-peak { border-color:var(--accent); }
+.maven-paths details[open] summary { color:var(--accent); font-weight:600; }
+.file-workbench[data-file-tool$="jar-inspect"] .analysis-table-scroll {
+  scroll-padding-block-start:44px; font-variant-numeric:tabular-nums;
+}
+@container (max-width:620px) {
+  .thread-inspector { grid-template-columns:minmax(0,1fr); }
+}

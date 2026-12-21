@@ -25,3 +25,9 @@
 .vault-title{min-width:0;padding-block:6px}
 .vault-title[open]{overflow-wrap:anywhere}
 .vault-title summary{font-size:15px;font-weight:600;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.vault-surface .vault-save { border-block:1px solid var(--line); gap:8px; }
+.vault-surface .vault-title[open] summary { white-space:normal; color:var(--accent); }
+.vault-surface .ops-kv-row:focus-within { outline:1px solid var(--accent); outline-offset:-1px; }
+.vault-compare tbody tr:hover { background:var(--soft); }
+@media(max-height:480px){ .vault-surface .vault-save {position:static;} }

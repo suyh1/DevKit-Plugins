@@ -3,12 +3,13 @@ export function Preview(Review) {
   return function Workbench(props) {
     const [previous,remember]=useState(null);
     return (
-      <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0,1fr)', minHeight: 0 }}>
-        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-        <label>
+      <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0,1fr)', gridTemplateColumns: 'minmax(0,1fr)', minHeight: 0, minWidth: 0 }}>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',padding:10,background:'var(--soft)',borderRadius:10,maxHeight:'25dvh',overflow:'auto'}}>
+        <label style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',minWidth:0}}>
           选取同一目录的文件（仅提取名称）
           <input
             type="file"
+            style={{maxWidth:'100%',minWidth:0}}
             multiple
             disabled={props.task.status === 'running'}
             onChange={(e) => {

@@ -9,3 +9,8 @@
 .protocol-session details summary {cursor:pointer;white-space:normal;overflow-wrap:anywhere}
 .protocol-outbox {order:10;position:sticky;bottom:0;grid-template-columns:minmax(0,1fr);z-index:1}
 @media(max-height:580px){.protocol-outbox,.protocol-target{position:static}}
+
+.protocol-session .protocol-target { border-bottom:1px solid var(--line); }
+.protocol-session .protocol-outbox:focus-within { border-color:var(--accent); }
+.protocol-session details.ops-list-item[open] > summary { color:var(--accent); font-weight:600; }
+.protocol-session details.ops-list-item summary { font-variant-numeric:tabular-nums; }

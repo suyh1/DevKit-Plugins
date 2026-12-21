@@ -24,3 +24,17 @@
 @media (max-width: 640px) {
   .session-search, .session-search > :first-child:not(button) { flex-basis: 100%; }
 }
+
+.session-search .session-search-controls output:not(:empty) {
+  max-width:100%; padding:2px 6px; border-radius:5px;
+  background:var(--tint); color:var(--accent);
+}
+.session-search .session-search-controls button:focus-visible {
+  outline:2px solid var(--accent); outline-offset:-2px;
+}
+@keyframes session-search-open { from { opacity:.72; } }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .session-search .session-search-controls {
+    animation:session-search-open 120ms ease-out;
+  }
+}

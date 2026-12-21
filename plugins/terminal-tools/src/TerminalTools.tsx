@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { MotionButton } from 'devkit:v1/Motion';
 import { SessionToolGroup } from 'devkit:v1/SessionDock';
 import { saveText } from 'devkit:v1/files';
 import { TextInput } from 'devkit:v1/TextControl';
@@ -75,11 +76,11 @@ export default function TerminalTools({ view, notify }: { view: TerminalView; no
         requestAnimationFrame(() => form.current?.querySelector('input')?.focus());
       }}>查找终端输出</button>}
     </div>
-    <button type="button" disabled={saving} className="text-button" title="另存当前终端缓冲区为 terminal.txt，文件可能包含敏感信息" onClick={() => {
+    <MotionButton type="button" busy={saving} disabled={saving} className="text-button" title="另存当前终端缓冲区为 terminal.txt，文件可能包含敏感信息" onClick={() => {
       setSaving(true);
       const lines = view.lines();
       notify('正在保存当前缓冲区的 ' + lines.length + ' 行，文件可能包含敏感信息。');
       void saveText(lines.join('\n'), 'terminal.txt').then(notify, error => notify(error.message)).finally(() => setSaving(false));
-    }}>另存终端输出为 TXT</button>
+    }}>另存终端输出为 TXT</MotionButton>
   </SessionToolGroup>;
 }

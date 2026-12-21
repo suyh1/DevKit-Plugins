@@ -20,3 +20,9 @@
 .capture-path summary{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .capture-surface .traffic-detail .ops-toolbar>div{max-width:100%;min-width:0}
 .capture-surface .capture-navigation {scroll-margin-block-start:12px}
+
+.capture-surface .capture-navigation { border-bottom:1px solid var(--line); padding-block:6px; }
+.capture-surface .capture-pin[aria-pressed=true] { color:var(--accent); background:var(--tint); }
+.capture-surface .capture-path[open] summary { white-space:normal; overflow-wrap:anywhere; color:var(--accent); }
+.capture-surface .capture-path[open] { font-family:var(--font-mono); }
+@media(max-height:480px){ .capture-surface .capture-navigation {position:static;} }

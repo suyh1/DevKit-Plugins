@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -333,7 +334,7 @@ export default function TrafficProxyWorkspace({ active, draftSession, canEdit = 
   const selected = currentDetail && 'entry' in currentDetail ? currentDetail.entry : undefined;
 
   return (
-    <section className="ops-workspace traffic-workspace capture-surface">
+    <section data-plugin-panel="" className="ops-workspace traffic-workspace capture-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Radio size={20} /></span>

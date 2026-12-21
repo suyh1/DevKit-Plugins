@@ -103,7 +103,9 @@ test('checks wait for bodies, ignore stale sessions, and allow retry and genuine
   await click('重新读取并复查');
   assert.equal(checks.length, 1);
   await act(async () => checks[0].resolve(library));
-  assert.match(container.textContent, /已检查 12 篇/);
+  // Reading the bodies precedes the time-sliced reference check. A slow frame
+  // can yield to another event loop turn even for this small fixture.
+  await t.waitFor(() => assert.match(container.textContent, /已检查 12 篇/));
   await click('重新读取并复查');
   await act(async () => checks[1].reject(Error('读取中断')));
   assert.match(container.textContent, /读取中断/);

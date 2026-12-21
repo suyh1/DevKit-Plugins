@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
@@ -141,7 +142,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
   }
 
   return (
-    <section className="ops-workspace handbook-surface">
+    <section data-plugin-panel="" className="ops-workspace handbook-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><TerminalSquare size={20} /></span>
@@ -224,6 +225,7 @@ export default function RunbooksWorkspace({ active, draftSession, canEdit = true
                 <div className="ops-row-actions">
                   <MotionButton className="secondary-button" variant="copy" onClick={() => void copyText(current.template).then(() => setNotice('脚本模板已复制。')).catch(e => setError((e as Error).message))}><Copy size={14} />复制模板</MotionButton>
                   {step==='parameters'&&<button className="secondary-button" disabled={!!missing.length} onClick={()=>showStep('review')}>核对执行内容</button>}
+                  {step==='review'&&canRun && <span className="ops-badge" data-tone={riskBadge(current.risk).tone}>{riskBadge(current.risk).label}</span>}
                   {step==='review'&&canRun && <MotionButton className="run-button" busy={busy} disabled={missing.length > 0} onClick={() => void runOnHost()}><Play size={14} />在主机执行</MotionButton>}
                 </div>
               </div>

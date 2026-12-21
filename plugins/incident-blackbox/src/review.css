@@ -8,3 +8,12 @@
 .ops-split.incident-review[data-review="true"]>aside+.ops-card {display:grid}
 .ops-split.incident-review[data-review="true"]>aside {display:none}
 .incident-review .ops-badge {white-space:normal;overflow-wrap:anywhere}
+
+.incident-review .incident-timeline { max-height:46dvh; overflow:auto; }
+.incident-review .incident-timeline td:first-child { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.incident-review .incident-timeline td:last-child { min-width:16ch; overflow-wrap:anywhere; }
+.incident-review .incident-timeline summary { cursor:pointer; }
+.incident-review .incident-timeline tr:has(details[open]) {
+  background:var(--tint);
+  box-shadow:inset 3px 0 var(--accent);
+}

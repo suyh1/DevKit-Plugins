@@ -114,7 +114,7 @@ export function MysqlTree({text,source}:{text:string;source?:string}){
    <label>筛选表、索引或路径 <input value={query} onChange={e=>{search(e.target.value);more(100)}} /></label>
    <p>每次估读行数和通过率来自优化器估值。展开节点查看估算依据，按路径核对输入中的原文。</p>
    <div style={{maxHeight:'45dvh',overflow:'auto',overflowWrap:'anywhere'}}>
-   {filtered.slice(0,limit).map((r)=><details key={r[0]} style={{padding:'7px 0',marginInlineStart:Math.min(r[0].split('.').length-2,8)*9}}>
+   {filtered.slice(0,limit).map((r)=><details className="sql-tree-node" key={r[0]} style={{padding:'7px 0',marginInlineStart:Math.min(r[0].split('.').length-2,8)*9}}>
      <summary>{r[1].trim()} {r[2]} {r[3]} {r[7]}</summary>
      <code>{r[0]}</code>
      {r[2]&&<p>索引 {r[4]} · 每次估读 {r[5]} 行 · 通过率 {r[6]==='未知'?'未知':r[6]+'%'}</p>}

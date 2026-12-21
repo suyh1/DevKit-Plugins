@@ -129,3 +129,13 @@
 }
 
 .collab-page .relay-workspace select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.relay-workspace .relay-deployment { border-inline-start:3px solid var(--accent); padding-inline-start:12px; }
+.relay-endpoints > div + div { border-top:1px solid var(--line); padding-top:10px; }
+.relay-endpoints code { user-select:text; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.relay-verdict { font-weight:600; }
+@container collaboration (max-width:480px) {
+  .relay-endpoints > div, .relay-path > div, .relay-path dd:has(span) {
+    grid-template-columns:minmax(0,1fr); gap:4px;
+  }
+}

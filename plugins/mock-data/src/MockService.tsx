@@ -354,7 +354,7 @@ export default function MockService({ active, edit, origin, onPrepareHttp }: Pag
                 <h2>{row.name || '新建模拟接口'}</h2>
                 <code className="mock-current-path" title={row.path}>{row.path}</code>
               </div>
-              <span className="mock-state" data-published={!dirty && !!saved?.published && row.id === saved.id}>
+              <span className="mock-state" data-dirty={dirty} data-published={!dirty && !!saved?.published && row.id === saved.id}>
                 {dirty ? '有未保存修改' : saved?.published ? '已发布' : '草稿'}
               </span>
               {edit && (

@@ -14,3 +14,11 @@
 .handbook-review dd{margin:0;white-space:pre-wrap}
 .handbook-surface .ops-pre{max-height:50dvh;overflow:auto}
 @container(max-width:620px){.handbook-surface .ops-form-grid{grid-template-columns:minmax(0,1fr)}}
+
+.handbook-surface .handbook-progress { border-bottom:1px solid var(--line); }
+.handbook-surface .handbook-review dt { font-weight:600; }
+.handbook-surface .handbook-review dd { font-family:var(--font-mono); overflow-wrap:anywhere; }
+.handbook-surface .ops-pre { overscroll-behavior:contain; line-height:1.65; }
+@container(max-width:470px) {
+  .handbook-review dl > div { grid-template-columns:minmax(0,1fr); gap:4px; }
+}

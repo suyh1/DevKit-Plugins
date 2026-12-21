@@ -66,3 +66,13 @@
   .lan-rdp-toolbar .lan-gateway-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .lan-rdp-view:not(:fullscreen, .lan-rdp-maximized) .lan-rdp-viewport { height: 52dvh; }
 }
+
+.lan-rdp-toolbar button[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent); }
+.lan-rdp-toolbar button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.lan-rdp-toolbar > [role=status] { font-variant-numeric:tabular-nums; }
+.lan-rdp-toolbar .lan-gateway-name { min-width:0; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .lan-rdp-toolbar button[aria-pressed] {
+    transition:background-color 120ms,box-shadow 120ms;
+  }
+}

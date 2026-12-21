@@ -40,7 +40,7 @@ export function Details({result,locate}) {
   return <>
     <div style={group} aria-label="按变化筛选">
       {['','新增','增加','减少','消失','不变'].map(value=><button key={value} className="secondary-button"
-        aria-pressed={value===change} onClick={()=>{filter(value);move(0)}}>
+        style={{fontVariantNumeric:'tabular-nums',background:value===change?'var(--tint)':undefined,color:value===change?'var(--accent)':undefined}} aria-pressed={value===change} onClick={()=>{filter(value);move(0)}}>
         {value||'全部'} {value?result.counts[value]:result.rows.length}
       </button>)}
     </div>
@@ -51,7 +51,7 @@ export function Details({result,locate}) {
       <span>{rows.length} 条 · 第 {page+1}/{pages} 页</span>
       <button className="secondary-button" disabled={page+1>=pages} onClick={()=>move(page+1)}>下一页</button>
     </div>
-    <section ref={list} style={{minWidth:0,maxHeight:'52vh',overflow:'auto',overflowWrap:'anywhere'}}>
+    <section ref={list} style={{minWidth:0,maxHeight:'52dvh',border:'1px solid var(--line)',borderRadius:10,overflow:'auto',overflowWrap:'anywhere'}}>
       {rows.length?rows.slice(page*30,page*30+30).map(row=><Pattern key={row[4]} row={row} locate={locate}/>):<p>当前条件没有匹配的错误模式。</p>}
     </section>
   </>;

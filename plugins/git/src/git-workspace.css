@@ -382,3 +382,15 @@
 .git-tree-form select::picker-icon{flex:none}
 .git-tree-form select selectedcontent{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
 .git-trees details>summary{cursor:pointer;color:var(--accent)}
+
+.git-workspace .git-context > strong { color:var(--accent); }
+.git-workspace .git-context p, .git-workspace .git-repo-path[open] { user-select:text; }
+.git-workspace .git-repo-path[open] { font-family:var(--font-mono); max-height:24dvh; overflow:auto; }
+.git-workspace .git-repo-path[open] > summary { font-family:var(--font-ui); color:var(--accent); }
+.git-workspace .git-file-row:focus-within { outline:2px solid var(--accent); outline-offset:-2px; }
+.git-workspace .git-command-strip { box-shadow:0 1px var(--line); }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .git-workspace :is(.git-file-row,.git-commit-row) {
+    transition:background-color 120ms;
+  }
+}

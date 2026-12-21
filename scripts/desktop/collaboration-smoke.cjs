@@ -244,7 +244,8 @@ module.exports = async function collaborationSmoke(window, output) {
           return {data:host};
         }};
         window.devkitCollab = { request:async (module,action,value) => {
-          if(action==='list') return {data:{version:'fixture',items:[]}};
+          // Relay requests a filtered array. Only sync clients receive a versioned envelope.
+          if(action==='list') return {data:value?.sync ? {version:'fixture',items:[]} : []};
           if(action==='discover') return {data:{role:local,profiles:{...profiles},ab:profiles.A?{ip:'192.0.2.1'}:{reason:'A 待补录'},ac:profiles.A?{ip:'192.0.2.5'}:{reason:'A 待补录'}}};
           if(action==='save') return {data:{id:'fixture-plan',revision:1}};
           if(action==='apply' && value.profiles.A==='A' && value.profiles[peer]===peer){ window.routingTrace.push('apply'); return {data:'完成'}; }
@@ -617,7 +618,7 @@ module.exports = async function collaborationSmoke(window, output) {
     })()`);
     await wait(
       web,
-      `[...document.querySelectorAll(${JSON.stringify(current + 'button')})].some(b=>b.textContent.trim()==='导出 PNG' && b.title==='导出为 同步标注.png' && !b.disabled)`,
+      `[...document.querySelectorAll(${JSON.stringify(current + 'button')})].some(b=>b.textContent.trim()==='导出 PNG' && /^导出为 同步标注[.]png · 版本 [0-9]+$/.test(b.title) && !b.disabled)`,
     );
     await wait(web, '!!document.querySelector("canvas[aria-label=共享标注画布]")');
     const boardId = await web('decodeURIComponent(location.hash.split("/").at(-1))');

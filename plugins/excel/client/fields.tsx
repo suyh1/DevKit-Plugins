@@ -16,7 +16,7 @@ import {useId} from 'devkit:react';
 export function CompareFields({options,option,select,choices}) {
   const id=useId();
   return <>
-    <label>指定工作表（留空比较全部）<input list={id} value={options.sheet??''} onChange={e=>option('sheet',e.target.value)}/></label>
+    <label className="excel-compare-sheet">指定工作表（留空比较全部）<input list={id} value={options.sheet??''} onChange={e=>option('sheet',e.target.value)}/></label>
     <datalist id={id}>{choices.map(name=><option key={name} value={name}/>)}</datalist>
     {select('kind','显示并导出',['全部变化','工作表','常量','公式','缓存','缓存未知','合并区域'],'全部变化')}
     <small>点工作表与坐标展开原值、公式和缓存。超长明细单独查看，导出 CSV 保留八列完整记录。</small>

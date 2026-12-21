@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
@@ -161,7 +162,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
   const current=jobs.find(job=>job.id===selectedJob);
   const records=selectedJob?history.filter(r=>r.jobId===selectedJob):history;
   return (
-    <section className="ops-workspace cron-surface">
+    <section data-plugin-panel="" className="ops-workspace cron-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><CalendarClock size={20} /></span>
@@ -266,7 +267,7 @@ export default function CronJobsWorkspace({ active, draftSession, seed, canEdit 
             {canControl && <label className="ops-check-row full"><input type="checkbox" className="form-check" checked={editing.enabled} onChange={(e) => setEditing({ ...editing, enabled: e.target.checked })} /><span>保存后立即启用定时调度</span></label>}
           </div>
           {previewRuns.length > 0 && (
-            <pre className="ops-pre">未来 6 次触发预览 · 本地时间{previewZone && ' / 计划时区 ' + previewZone}{'\n'}{previewRuns.map(t =>
+            <pre className="ops-pre cron-preview">未来 6 次触发预览 · 本地时间{previewZone && ' / 计划时区 ' + previewZone}{'\n'}{previewRuns.map(t =>
               new Date(t).toLocaleString('zh-CN',{hour12:false}) + (previewZone ? ' / ' + new Date(t).toLocaleString('zh-CN',{hour12:false,timeZone:previewZone}) : '')).join('\n')}</pre>
           )}
         </OpsEditor>

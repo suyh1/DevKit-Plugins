@@ -1,3 +1,4 @@
+import { TaskSurface, TaskStatus, sourcePanel } from './TaskSurface';
 import { useState, useRef, useEffect } from 'devkit:react';
 import { MotionButton } from 'devkit:Motion';
 import { saveBlob } from 'devkit:files';
@@ -53,8 +54,8 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
     function picker(label, right = false) {
       const chosen = slot[right ? 'right' : 'file'];
       return (
-        <div style={{display:'grid',gap:6, minWidth:0, alignContent:'start'}}>
-          <span>{label}</span>
+        <div style={sourcePanel}>
+          <strong>{label}</strong>
           <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
             <label className="secondary-button" style={{position:'relative',overflow:'hidden',cursor:'pointer'}}
               onFocus={e=>{e.currentTarget.style.outline='2px solid currentColor'}}
@@ -76,8 +77,8 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
     }
     function action() {
       return (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <MotionButton className="run-button" onClick={busy ? onCancel : onRun}>
+        <>
+          <MotionButton className="run-button" style={{marginInlineStart:0}} onClick={busy ? onCancel : onRun}>
             {busy ? '停止' : d.action}
           </MotionButton>
           <div
@@ -108,14 +109,14 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
             results.current?.scrollIntoView({block:'start'});
             results.current?.focus({preventScroll:true});
           }}>查看结果</button>}
-          <span className={'status-' + task.status} role="status">
+          <TaskStatus status={task.status}>
             {busy
               ? '正在本机处理'
               : task.status === 'error'
                 ? task.error
                 : (report?.summary ?? (slot.sample ? '已载入本地示例' : '选择文件后运行'))}
-          </span>
-        </div>
+          </TaskStatus>
+        </>
       );
     }
     const download = async (blob, name) => {
@@ -133,19 +134,8 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
       gap: 10,
     };
     return (
-      <section
-        style={{
-          display: 'grid',
-          alignContent: 'start',
-          gridTemplateColumns: 'minmax(0,1fr)',
-          gridAutoRows: 'max-content',
-          overflow: 'auto',
-          minWidth: 0,
-          minHeight: 0,
-          padding: 10,
-          gap: 12,
-          overflowWrap: 'anywhere',
-        }}
+      <TaskSurface
+        actions={action()}
         onPaste={
           extra.paste
             ? (e) => {
@@ -158,9 +148,6 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
             : undefined
         }
       >
-        <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--panel,Canvas)', padding: 5 }}>
-          {action()}
-        </div>
         <small>{d.hint}</small>
         <div style={grid}>
           {picker(d.input)}
@@ -171,7 +158,7 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
           {d.fields
             .filter((f) => !extra.hide?.(f, o))
             .map((f) => (
-              <label key={f.key} style={{ display: 'grid', gap: 5 }}>
+              <label key={f.key} style={{ display: 'grid', gap: 5, minWidth: 0 }}>
                 {f.label}
                 {slot.columns?.[f.key] ? (
                   <select
@@ -215,12 +202,12 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
         </div>
         {!!report && (
           <>
-            <div tabIndex={-1} ref={results} style={{scrollMarginTop:145}}><strong>{report.blob?'查询结果':'处理结果'}</strong></div>
+            <div tabIndex={-1} ref={results} style={{scrollMarginTop:12}}><strong>{report.blob?'查询结果':'处理结果'}</strong></div>
             {report.blob && (
               <div>
-                <button className="secondary-button" onClick={() => void download(report.blob, report.name)}>
+                <MotionButton className="secondary-button" onClick={() => void download(report.blob, report.name)}>
                   另存 {report.name}
-                </button>{' '}
+                </MotionButton>{' '}
                 {saveLocation || '另存时选择目标位置'}
               </div>
             )}
@@ -228,7 +215,7 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
             <Preview key={task.elapsed} {...{ report, change, o, download, slot, run: onRun }} />
           </>
         )}
-      </section>
+      </TaskSurface>
     );
   }
   return {

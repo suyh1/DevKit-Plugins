@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
@@ -229,7 +230,7 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
   }
 
   return (
-    <section className="ops-workspace vault-surface">
+    <section data-plugin-panel="" className="ops-workspace vault-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><KeySquare size={20} /></span>
@@ -325,6 +326,8 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
 
               <div className="ops-toolbar vault-save">
                 <strong>变量清单 ({draft.entries.length})</strong>
+                <span className="ops-badge" data-tone={draft.env === 'prod' ? 'warn' : 'accent'}>{draft.env}</span>
+                {dirty && <span className="ops-badge" data-tone="warn">{conflict ? '需核对' : '未保存'}</span>}
                 {canEdit && <MotionButton className="run-button" busy={busy} disabled={conflict || !!duplicate} onClick={() => void saveDraft()}><Save size={14} />保存配置集</MotionButton>}
                 {canEdit && <button className="secondary-button" disabled={busy} onClick={() => setDraft({ ...draft, entries: [...draft.entries, { key: '', value: '', secret: false, note: '' }] })}><Plus size={14} />添加变量</button>}
                 {canEdit && <button className="secondary-button" disabled={busy || !!duplicate} onClick={() => setDotenv({ text: '', target: draft })}>粘贴 .env</button>}

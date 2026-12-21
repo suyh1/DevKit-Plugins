@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import {IncidentCompare} from './IncidentCompare';
 import './review.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
@@ -213,7 +214,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
   const timelineSources = detail ? [...new Set(detail.timeline.map((e) => e.source))] : [];
 
   return (
-    <section className="ops-workspace">
+    <section data-plugin-panel="" className="ops-workspace">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><ShieldAlert size={20} /></span>
@@ -325,7 +326,7 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
                       </div>
                     </details>
                   )}
-                  <div className="ops-table-wrap" style={{maxHeight:'46dvh',overflow:'auto'}}>
+                  <div className="ops-table-wrap incident-timeline">
                     <table className="ops-table">
                       <thead><tr><th>校准时间</th><th>来源</th><th>级别</th><th>事件明细</th></tr></thead>
                       <tbody>

@@ -11,7 +11,7 @@ const h = react.createElement;
 const bindings = {
   'devkit:react': react,
   'devkit:react/jsx-runtime': jsx,
-  'devkit:Motion': { MotionDetails: 'details' },
+  'devkit:Motion': { MotionDetails: 'details', MotionButton: 'button' },
   'devkit:motion-primitives': {}, 'devkit:platform-keys': {}, 'devkit:files': {},
   'devkit:SegmentedControl': empty, 'devkit:FloatingDetails': empty,
   'devkit:analysis/UpgradePanel': empty, 'devkit:TextControl': {},
@@ -209,4 +209,41 @@ test('XML and XSD imports commit separately and preserve last-choice precedence'
     assert.equal(node.querySelector('.run-button').disabled,false);
     assert.deepEqual(Array.from(node.querySelectorAll('textarea'),x=>x.value),['new content','new schema']);
   }finally{await act(async()=>root.unmount())}
+});
+
+test('local tools keep the stop action outside the scroller with every file input disabled', async t => {
+  const window = new Window();
+  t.after(() => window.close());
+  const body = window.document.body;
+  for (const id of ['file-join', 'pdf-pages', 'graphql-check', 'xsd-check']) {
+    const task = { id, status:'running', input:'', options:{} };
+    body.innerHTML = render((await client(id))[id].Workbench, { task });
+    const controls = body.querySelector('[role=group][aria-label="处理操作与状态"]');
+    assert.equal(controls.querySelector('.run-button').textContent, '停止', id);
+    assert.equal(controls.querySelector('.run-button').disabled, false, id);
+    assert.equal(controls.querySelector('[role=status]').textContent, '正在本机处理', id);
+    const inputs = controls.nextElementSibling.querySelectorAll('input[type=file]');
+    assert.equal(inputs.length, 2, id);
+    assert.ok(Array.from(inputs).every(input => input.disabled && input.hasAttribute('aria-label')), id);
+  }
+});
+
+test('an error replaces the old result, and a large preview keeps only the current page and sticky headings', async t => {
+  const window = new Window();
+  t.after(() => window.close());
+  const body = window.document.body;
+  const { Workbench } = (await client('graphql-check'))['graphql-check'];
+  const rows = Array.from({length:3000}, (_, i) => [i + 1, '字段-' + i]);
+  const task = { id:'a', input:'example', options:{}, status:'success',
+    output: JSON.stringify({summary:'查询结果', columns:['行号', '字段'], rows, lineColumn:0}) };
+  body.innerHTML = render(Workbench, { task });
+  assert.equal(body.querySelectorAll('tbody tr').length, 30);
+  assert.equal(body.querySelectorAll('th[scope=col]').length, 2);
+  assert.equal(body.querySelector('th').style.position, 'sticky');
+  assert.match(body.textContent, /3000 条 · 第 1\/100 页/);
+  assert.equal(body.querySelector('[role=group] [role=status]').textContent, '查询结果');
+  body.innerHTML = render(Workbench, { task:{...task, status:'error', error:'请检查输入'} });
+  assert.equal(body.querySelector('table'), null);
+  assert.equal(body.querySelector('[role=alert]').textContent, '请检查输入');
+  assert.equal(body.querySelector('[role=group] [role=status]').textContent, '处理失败');
 });

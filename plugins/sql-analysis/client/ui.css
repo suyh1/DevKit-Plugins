@@ -24,3 +24,14 @@
 .sql-plan-pages, .sql-plan-pages label { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-block:4px; }
 .sql-plan-pages select { width:auto; min-width:0; }
 .analysis-plan > div, .analysis-plan .text-button { min-width:0; white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+
+.analysis-node-readout { max-height:30dvh; overflow:auto; border-inline-start:3px solid var(--accent); font-variant-numeric:tabular-nums; }
+.analysis-plan > div:has(> button[aria-pressed=true]) {
+  background:var(--tint); border-color:var(--accent);
+}
+.sql-review details, .sql-tree-node { border-bottom:1px solid var(--line); }
+.sql-review details[open] > summary, .sql-tree-node[open] > summary {
+  color:var(--accent); font-weight:600;
+}
+.sql-tree-node summary { overflow-wrap:anywhere; cursor:pointer; }
+.sql-review button[aria-pressed=true] { color:var(--accent); background:var(--tint); }

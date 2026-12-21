@@ -717,3 +717,11 @@
 .ar-progress small{color:var(--muted)}
 .ar-confirm{overflow-wrap:anywhere;margin-bottom:12px}
 @container(min-width:850px){.project-archive .ar-grid>.ar-side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+
+.project-archive .ar-section-picker button[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent); }
+.project-archive :is(.ar-progress,.ar-stats,.ar-pager) { font-variant-numeric:tabular-nums; }
+.project-archive .ar-progress { border-inline-start:3px solid var(--accent); }
+.project-archive .ar-product:focus-within { background:var(--tint); }
+.project-archive .ar-product strong { user-select:text; white-space:normal; overflow-wrap:anywhere; }
+.project-archive .ar-products { scroll-padding-block:8px; }
+@media(max-height:480px){ .project-archive .ar-progress {position:static;} }

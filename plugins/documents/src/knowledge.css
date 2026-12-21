@@ -519,3 +519,21 @@
 .kb-reader .kb-prose {max-width:80ch;margin-inline:auto}
 .kb-reader .kb-prose table {display:block;max-width:100%;overflow-x:auto}
 @container(max-width:480px){.kb-center .kb-header >div {max-width:100%;flex-wrap:wrap}.kb-header select {min-width:0;max-width:100%}.kb-fields {grid-template-columns:minmax(0,1fr)}}
+
+.kb-center .kb-readonly {
+  display:block; color:var(--muted); border-inline-start:2px solid var(--accent);
+  padding-inline-start:8px; white-space:normal; overflow-wrap:anywhere;
+}
+.kb-center .kb-card[aria-current=page] { box-shadow:inset 3px 0 var(--accent); }
+.kb-center .kb-save-state { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.kb-center .kb-prose :is(h1,h2,h3,h4,h5,h6):focus { background:var(--tint); }
+.kb-center .kb-toc nav > div:focus-within { background:var(--tint); }
+@keyframes kb-locate {
+  from { background-color:color-mix(in srgb,var(--accent) 23%,var(--surface)); }
+  to { background-color:var(--tint); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .kb-center .kb-prose :is(.kb-location,h1:focus,h2:focus,h3:focus,h4:focus,h5:focus,h6:focus) {
+    animation:kb-locate 300ms ease-out;
+  }
+}

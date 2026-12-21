@@ -10,3 +10,10 @@
 .font-sample > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr)); gap:12px; }
 .font-sample p { padding:12px; margin:0; line-height:1.5; max-height:46dvh; overflow:auto; background:var(--soft); border-radius:10px; }
 .font-sample summary { cursor:pointer; }
+
+.font-sample > div label { font-variant-numeric:tabular-nums; min-width:0; }
+.font-sample input[type=range] { max-width:100%; accent-color:var(--accent); }
+.font-sample details { border-block-start:1px solid var(--line); padding-top:8px; }
+.font-sample details summary { font-weight:600; cursor:pointer; }
+.font-sample details p { display:grid; grid-template-columns:4em minmax(0,1fr); gap:8px; align-items:baseline; }
+.font-sample details small { color:var(--muted); font:12px var(--font-mono); }

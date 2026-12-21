@@ -250,3 +250,16 @@
   .mock-layout .mock-save {order:10;position:sticky;bottom:0;background:var(--surface);padding:8px var(--panel-pad);margin:0;z-index:2}
   .mock-layout .mock-state {margin-inline:var(--panel-pad)}
 }
+
+.mock-layout .mock-state { display:inline-block; padding-inline-start:8px; border-inline-start:3px solid var(--line); }
+.mock-layout .mock-state[data-dirty=true] { color:var(--warning); border-color:currentColor; }
+.mock-layout .mock-state[data-published=true] { border-color:currentColor; }
+.mock-layout .mock-save { border-top:1px solid var(--line); }
+.mock-layout .mock-call time { font-variant-numeric:tabular-nums; }
+.mock-layout .mock-call[open] > summary {
+  position:sticky; top:0; z-index:1; padding-block:6px; background:var(--surface); color:var(--accent);
+}
+.mock-layout .mock-call[open] > summary span { white-space:normal; overflow-wrap:anywhere; max-height:16dvh; overflow:auto; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .mock-sections button { transition:color 120ms,border-color 120ms; }
+}

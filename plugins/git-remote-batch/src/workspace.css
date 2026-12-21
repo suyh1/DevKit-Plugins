@@ -436,3 +436,11 @@
 @container(max-width:490px){.grb-steps ol{flex-basis:100%;gap:3px}.grb-steps li{padding:4px}}
 
 .grb .grb-setup select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.grb .grb-steps li[aria-current=step] { box-shadow:inset 0 -2px var(--accent); }
+.grb .grb-footer { box-shadow:0 -3px 10px color-mix(in srgb,var(--text) 5%,transparent); }
+.grb :is(.grb-summary,.grb-footer,.grb-pages) { font-variant-numeric:tabular-nums; }
+.grb .grb-footer > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .grb .grb-steps li { transition:box-shadow 150ms,background-color 150ms; }
+}

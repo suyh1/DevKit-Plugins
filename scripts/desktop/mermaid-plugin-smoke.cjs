@@ -20,7 +20,8 @@ module.exports = async function checkDiagramRecovery(window) {
   const tab = 'document.getElementById(' + JSON.stringify(taskId) + ')';
   for (const action of ['disable','enable']) {
     await js(`document.querySelector('.sidebar-workspace [title="官方插件"]').click()`);
-    await waitFor(manager);
+    // The workspace can be visible while the manager chunk is still loading.
+    await waitFor(manager + '?.querySelector(".official-plugin-toolbar")');
     await js('Array.from(' + manager + '.querySelectorAll("button")).find(b=>b.textContent.trim()==="本机已安装").click()');
     const button = manager + '.querySelector(\'[data-plugin-id="mermaid"] [data-plugin-action="' + action + '"]\')';
     await waitFor(button + ' && !' + button + '.disabled');

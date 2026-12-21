@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './session.css';
 import { MqttSession, mqttSeed } from './MqttSession';
 import { isCollabDesktop } from 'devkit:v1/collaboration';
@@ -352,7 +353,7 @@ export default function ProtocolLabWorkspace({ active, seed, canEdit = true, can
   }
 
   return (
-    <section className="ops-workspace">
+    <section data-plugin-panel="" className="ops-workspace">
       {mqtt && mqttReady && <MqttSession initial={mqtt} close={() => openMqtt(undefined)}/>}
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">

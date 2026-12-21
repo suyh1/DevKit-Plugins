@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -256,7 +257,7 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
   useLayoutEffect(() => { setOpened(new Set()); setPage(0); },[activeScanId, onlyDrift]);
 
   return (
-    <section ref={surface} className="ops-workspace radar-surface">
+    <section ref={surface} data-plugin-panel="" className="ops-workspace radar-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Radar size={20} /></span>
@@ -372,7 +373,7 @@ export default function FleetRadarWorkspace({ active, canEdit = true, canScan = 
                       <th>检查维度</th>
                       <th>状态</th>
                       {currentScan.hosts.map((h) => (
-                        <th key={h.id}>
+                        <th key={h.id} data-reference={h.id === currentScan.matrix.referenceId}>
                           {h.name}{h.id === currentScan.matrix.referenceId ? ' (基准)' : ''}
                           <div><small style={{ color: 'var(--muted)' }}>{h.address}</small></div>
                           {!h.reachable && <details><summary>不可达</summary><small>{h.error || '目标主机未返回状态'}</small></details>}

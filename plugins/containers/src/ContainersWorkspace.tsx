@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
@@ -175,7 +176,7 @@ export default function ContainersWorkspace({ active, seed, canEdit = true, canC
   const filtered = projects.filter(p => (`${p.name} ${p.file} ${p.project}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
 
   return (
-    <section className="ops-workspace compose-surface">
+    <section data-plugin-panel="" className="ops-workspace compose-surface">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><Container size={20} /></span>

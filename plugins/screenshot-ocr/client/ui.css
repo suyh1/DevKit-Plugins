@@ -389,3 +389,15 @@
   max-height: 5em;
   overflow: auto;
 }
+
+.ocr-workbench .ocr-heading { background:var(--soft); }
+.ocr-workbench .ocr-confirm, .ocr-workbench .ocr-low {
+  overflow-wrap:anywhere; border-inline-start:3px solid var(--warning);
+}
+.ocr-workbench .ocr-foot { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.ocr-workbench .ocr-drop:focus-within { outline:2px solid var(--accent); outline-offset:-3px; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .ocr-workbench .ocr-drop {
+    transition:background-color 140ms ease-out, border-color 140ms ease-out;
+  }
+}

@@ -82,3 +82,13 @@
   .geo-workbench .geo-input-grid, .geo-workbench .geo-value-row, .geo-point-changes > div { display:grid; grid-template-columns:minmax(0,1fr); }
   .geo-workbench .geo-copy-actions { flex-wrap:wrap; }
 }
+
+.geo-workbench .geo-result-heading { min-width:0; flex-wrap:wrap; gap:6px 12px; overflow-wrap:anywhere; }
+.geo-workbench .geo-inline .task-status, .geo-point-changes, .geo-result-heading { font-variant-numeric:tabular-nums; }
+.geography-preview nav { padding-block:8px; border-bottom:1px solid var(--line); }
+.geography-preview .geography-list { padding:4px; scroll-padding-block:4px; }
+.geography-preview .geography-list button[aria-pressed=true] { box-shadow:inset 3px 0 var(--accent); }
+.geo-point-changes { border-inline-start:3px solid var(--accent); }
+@container (max-width:650px) {
+  .geo-workbench .geo-run-row { position:static; }
+}

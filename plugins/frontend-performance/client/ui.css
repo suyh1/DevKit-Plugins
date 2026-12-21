@@ -6,3 +6,17 @@
 .bundle-changes input, .bundle-changes select { min-width:0; max-width:100%; }
 .bundle-changes details { padding-block:8px; }
 .frame-details summary { cursor:pointer; }
+
+.profile-readout, .bundle-changes header {
+  padding:10px 12px; background:var(--soft); border-inline-start:3px solid var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.frame-details details { border-bottom:1px solid var(--line); }
+.frame-details details[open] > summary { color:var(--accent); font-weight:600; }
+.frame-details pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.lighthouse-budgets { display:grid; width:100%; min-width:0; gap:8px; grid-template-columns:minmax(0,1fr); }
+.lighthouse-budgets details { min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+.lighthouse-budgets details[data-budget=true] { border-inline-start:3px solid var(--accent); }
+.lighthouse-budgets summary { font-weight:600; overflow-wrap:anywhere; cursor:pointer; }
+.lighthouse-budgets label { display:grid; min-width:0; gap:4px; margin-top:8px; }
+.lighthouse-budgets input { min-width:0; width:100%; }

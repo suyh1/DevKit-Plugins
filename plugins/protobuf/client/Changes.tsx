@@ -32,18 +32,18 @@ export default function Changes({text,options}) {
       <button className="text-button" disabled={offset+100>=visible.length} onClick={()=>{shift(offset+100);move(0)}}>下一批消息</button>
     </div>}
     {!selected?<p role="status">没有匹配的消息</p>:<>
-    <label>有变化的消息 · {groups.size}
+    <label style={{display:'grid',gap:6,maxWidth:'100%',fontWeight:600}}>有变化的消息 · {groups.size}
       <select aria-label="按消息查看字段变化" style={{maxWidth:'100%',minWidth:0,textOverflow:'ellipsis',whiteSpace:'nowrap'}} value={selected}
         onChange={e=>{select(e.target.value);move(0)}}>
         {batch.map(key=><option key={key} value={key}>{key} · {groups.get(key)!.length} 项</option>)}
       </select>
     </label>
     <div style={{maxHeight:'44dvh',overflow:'auto'}} key={selected+start}>
-      {rows.slice(start,start+40).map((row,i)=><details key={i} style={{paddingBlock:8}}>
-        <summary>{row[1]?'字段 '+row[1]+' · ':''}{row[4]}</summary>
+      {rows.slice(start,start+40).map((row,i)=><details key={i} style={{paddingBlock:8,borderBottom:'1px solid var(--line)'}}>
+        <summary style={{cursor:'pointer',fontVariantNumeric:'tabular-nums'}}>{row[1]?'字段 '+row[1]+' · ':''}{row[4]}</summary>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:8}}>
-          <code>原定义　{row[2]||'无'}</code>
-          <code>新定义　{row[3]||'无'}</code>
+          <code style={{padding:8,background:'var(--soft)',whiteSpace:'pre-wrap',borderRadius:8}}>原定义　{row[2]||'无'}</code>
+          <code style={{padding:8,background:'var(--tint)',whiteSpace:'pre-wrap',borderRadius:8}}>新定义　{row[3]||'无'}</code>
         </div>
       </details>)}
     </div>

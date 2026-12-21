@@ -406,7 +406,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
           </span>
         )}
         <strong title={row.title}>{row.title}</strong>
-        {manual?.ids.includes(row.id) && <small>Linux 手册 · 只读</small>}
+        {manual?.ids.includes(row.id) && <small className="kb-readonly">Linux 手册 · 只读</small>}
         {hit && <small>第 {hit.line + 1} 行 · {hit.snippet}</small>}
       </button>
     );
@@ -730,7 +730,7 @@ function DocumentLibrary({ active, portal = false, canEdit = !portal, visitor = 
                     </button>
                   )}
                   <ResourceLink page={section} id={page.id} compact />
-                  {reference && <small>只读手册，不参与自建文档引用检查。复制前请核对命令参数。</small>}
+                  {reference && <small className="kb-readonly">只读手册，不参与自建文档引用检查。复制前请核对命令参数。</small>}
                   {!reference && <button className="text-button" onClick={() => setVersions(page)}>
                     版本历史
                   </button>}

@@ -70,6 +70,9 @@ module.exports = async function workflowsSmoke(window, output) {
         await fill(`${pane} input[aria-label="待核对摘要或签名"]`, digest.toUpperCase());
         await wait(`document.querySelector('${pane} .digest-result')?.textContent.includes('完全一致')`);
         await fill(`${pane} input[aria-label="待核对摘要或签名"]`, 'bad');
+        await wait(`document.querySelector('${pane} .digest-result')?.textContent.includes('长度不符，应为 ${digest.length} 个字符。')`);
+        const different = (digest[0] === '0' ? '1' : '0') + digest.slice(1);
+        await fill(`${pane} input[aria-label="待核对摘要或签名"]`, different);
         await wait(`document.querySelector('${pane} .digest-result')?.textContent.includes('值不一致')`);
       }
       if (id === 'ulid') {
@@ -149,7 +152,7 @@ module.exports = async function workflowsSmoke(window, output) {
         assert.equal(await js(`document.querySelector(${JSON.stringify(primary)}).value`), '#EF4444');
         await fill(primary, '#FF000080');
         await fill(pane + ' .color-control-panel input[type=color]', '#00ff00');
-        await wait(`document.querySelector(${JSON.stringify(primary)}).value === '#00FF0080'`);
+        await wait(`document.querySelector(${JSON.stringify(primary)}).value === 'rgb(0 255 0 / 50.2%)'`);
         await fill(primary, original);
       }
       const { clipboard } = require('electron');

@@ -22,3 +22,10 @@
 
 .cron-surface .cron-open strong{white-space:nowrap;max-width:100%;text-overflow:ellipsis;overflow:hidden}
 .cron-surface .cron-sticky strong{max-height:4.5em;overflow:auto}
+
+.cron-surface .cron-sticky { padding-block:6px; border-bottom:1px solid var(--line); }
+.cron-surface .cron-open strong { white-space:normal; overflow-wrap:anywhere; }
+.cron-surface details.ops-list-item[open] { border-color:var(--accent); }
+.cron-surface details.ops-list-item summary { font-variant-numeric:tabular-nums; cursor:pointer; }
+.ops-pre.cron-preview { border-inline-start:3px solid var(--accent); line-height:1.7; }
+@media(max-height:480px){ .cron-surface .cron-sticky {position:static;} }

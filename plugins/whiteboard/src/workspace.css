@@ -340,3 +340,14 @@
  .board-comparison{display:flex;align-items:center;gap:6px}
  .board-comparison input{min-width:0;flex:1}
 }
+
+.board-stage .board-tools button[aria-pressed=true] { box-shadow:inset 0 -3px var(--accent); }
+.board-library .board-rows button[aria-pressed=true] { box-shadow:inset 3px 0 var(--accent); }
+.board-comparison input[type=range] { accent-color:var(--accent); }
+.board-comparison input:focus-visible,
+.board-stage .board-tools button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .board-stage .board-tools button {
+    transition:background-color 120ms,box-shadow 120ms;
+  }
+}

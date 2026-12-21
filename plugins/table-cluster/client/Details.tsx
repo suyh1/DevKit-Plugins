@@ -37,12 +37,12 @@ export function Details({ result: r, save }) {
       {r.groups.slice(page * 10, page * 10 + 10).map((group, j) => {
         const i = page * 10 + j;
         return (
-          <details key={i} onToggle={e=>{const value=e.currentTarget.open;setOpen(old=>({...old,[i]:value}))}}>
+          <details key={i} style={{paddingBlock:8,borderBottom:'1px solid var(--line)'}} onToggle={e=>{const value=e.currentTarget.open;setOpen(old=>({...old,[i]:value}))}}>
             <summary>
               第 {i + 1} 组 · {group.length} 项 ·{' '}
               {decisions[i] === undefined ? '未归并，建议 ' + group[0].value : '已归并到 ' + decisions[i]}
             </summary>
-            <div style={{ maxHeight: 220, overflow: 'auto' }}>
+            <div style={{ maxHeight: 'min(220px,36dvh)', overflow: 'auto', background: 'var(--soft)', borderRadius: 8, padding: 8 }}>
               <button
                 className="secondary-button"
                 onClick={() => {

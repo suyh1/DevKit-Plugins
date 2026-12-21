@@ -1,3 +1,4 @@
+import '../../../tool-ui/Operations.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
@@ -155,7 +156,7 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
   }
 
   return (
-    <section className="ops-workspace">
+    <section data-plugin-panel="" className="ops-workspace">
       <header className="ops-header workspace-banner">
         <div className="ops-title-group">
           <span className="tool-icon"><ClipboardCheck size={20} /></span>

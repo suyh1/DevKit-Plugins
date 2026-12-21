@@ -7,3 +7,9 @@
 .diagram-preview[data-expanded=true] .diagram-scroll { height:78dvh; max-height:78dvh; }
 .diagram-preview pre { max-height:56dvh; overflow:auto; }
 .diagram-preview small { overflow-wrap:anywhere; }
+
+.diagram-preview nav { padding-block-end:8px; border-block-end:1px solid var(--line); }
+.diagram-preview nav button[aria-pressed=true] { background:var(--tint); border-color:var(--accent); color:var(--accent); }
+.diagram-preview .analysis-cursor { font-variant-numeric:tabular-nums; }
+.diagram-preview .diagram-scroll:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.diagram-preview pre { padding:12px; background:var(--soft); border-radius:8px; }

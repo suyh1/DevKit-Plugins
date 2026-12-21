@@ -12,3 +12,9 @@
 .db-session[data-selected="false"],.db-session[data-expanded="true"] { grid-template-columns:minmax(0,1fr); }
 .db-session[data-selected="false"]>aside+.ops-card,.db-session[data-expanded="true"]>aside,.db-session[data-expanded="true"]>.ops-card>.ops-directory-back,.db-session[data-expanded="true"] .db-statement,.db-session[data-expanded="true"] .db-statement+.ops-toolbar {display:none}
 .db-session[data-expanded="true"] .ops-table-wrap { max-height:70dvh; }
+
+.db-session .db-session-head { border-bottom:1px solid var(--line); gap:10px; }
+.db-session .redis-value-toggle[aria-expanded=true] { color:var(--accent); background:var(--tint); }
+.db-session .redis-inline-value { font-family:var(--font-mono); overflow-wrap:anywhere; }
+.db-session .ops-pager { font-variant-numeric:tabular-nums; }
+@media(max-height:480px){ .db-session .db-session-head {position:static;} }

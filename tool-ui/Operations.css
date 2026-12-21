@@ -1,0 +1,42 @@
+/* Loaded with an operations workspace. Scope the shared controls to its root,
+   including when more than one workspace stylesheet is active. */
+.ops-workspace[data-plugin-panel] .ops-list-item-head {
+  flex-wrap:wrap;
+  gap:4px 8px;
+}
+.ops-workspace[data-plugin-panel] .ops-list-item-head strong {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.ops-workspace[data-plugin-panel] .ops-badge {
+  white-space:normal;
+  overflow-wrap:anywhere;
+  max-width:100%;
+  font-variant-numeric:tabular-nums;
+}
+.ops-workspace[data-plugin-panel] .ops-search {
+  min-width:min(160px,100%);
+}
+.ops-workspace[data-plugin-panel] .ops-search:focus-within,
+.ops-workspace[data-plugin-panel] .ops-list-item:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:-2px;
+}
+.ops-workspace[data-plugin-panel] .ops-table-wrap {
+  scroll-padding-block:42px 8px;
+}
+.ops-workspace[data-plugin-panel] .ops-table tbody tr:focus-within {
+  background-color:var(--tint);
+}
+.ops-workspace[data-plugin-panel] .ops-banner-note {
+  overflow-wrap:anywhere;
+  border-inline-start:3px solid var(--accent);
+}
+.ops-workspace[data-plugin-panel] .ops-banner-note[data-tone=warn] { border-inline-start-color:var(--warning); }
+.ops-workspace[data-plugin-panel] .ops-banner-note[data-tone=error] { border-inline-start-color:var(--error); }
+
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-display-mode=performance]) .ops-workspace[data-plugin-panel] button.ops-list-item {
+    transition:background-color 120ms ease, border-color 120ms ease, box-shadow 150ms ease-out;
+  }
+}

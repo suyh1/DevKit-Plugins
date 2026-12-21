@@ -12,5 +12,5 @@ export function JpegCheck({file}) {
     }).catch(err=>{if(current)setMessage(err.message)});
     return ()=>{current=false};
   },[file]);
-  return message?<p role="status">{message}</p>:null;
+  return message?<p className="jpeg-inspection" role="status">{message}</p>:null;
 }

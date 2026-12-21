@@ -14,3 +14,9 @@
 .radar-matrix td,.radar-matrix th{min-width:160px;max-width:270px;overflow-wrap:anywhere;white-space:normal}
 .radar-surface .radar-dimensions{display:grid;max-height:60dvh;overflow:auto}
 .radar-dimensions summary{cursor:pointer}
+
+.radar-surface .radar-matrix { scroll-padding-inline-start:168px; font-variant-numeric:tabular-nums; }
+.radar-surface .radar-matrix th[data-reference=true] { box-shadow:inset 0 -3px var(--accent); }
+.radar-surface .radar-matrix tr:hover td { background:var(--tint); }
+.radar-surface .radar-matrix tr:hover td:hover { outline:2px solid var(--accent); outline-offset:-2px; }
+.radar-surface .radar-dimensions details[open] > summary { color:var(--accent); font-weight:600; }

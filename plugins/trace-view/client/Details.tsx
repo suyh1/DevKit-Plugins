@@ -93,12 +93,12 @@ export function Details({ result }) {
           下一页
         </button>
       </div>
-      <div ref={panel} role="region" aria-label="调用时间轴" key={JSON.stringify([i,page,service,order])} style={{ overflow: 'auto', maxHeight: '55vh',minWidth:0,scrollPaddingBlock:10 }}>
+      <div ref={panel} role="region" aria-label="调用时间轴" key={JSON.stringify([i,page,service,order])} style={{ overflow: 'auto', maxHeight: '55dvh',minWidth:0,scrollPaddingBlock:10,border:'1px solid var(--line)',borderRadius:10,fontVariantNumeric:'tabular-nums' }}>
         {slice.map((s,j) => (
           <div key={s.id} style={{width: scale * 100 + '%'}}>
           {order==='service' && slice[j-1]?.service!==s.service &&
             <strong style={{...anchored,display:'block',boxSizing:'border-box',padding:'6px',background:'var(--soft)'}}>{s.service} · {counts.get(s.service)} 条</strong>}
-          <details style={{ padding: '6px 0' }} onToggle={event => restore(event.currentTarget)}>
+          <details style={{ padding: '6px 0',borderBottom:'1px solid var(--line)' }} onToggle={event => restore(event.currentTarget)}>
             <summary onClick={remember}>
               <span style={{...anchored,display:'inline-block',width:'calc(' + anchored.width + ' - 1.5em)'}}>
                 {s.service} / {s.op} · {s.duration} μs {s.failed ? '错误' : ''} {s.issues.join('、')}

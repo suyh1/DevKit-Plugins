@@ -114,9 +114,9 @@ export function Preview({report, change, slot, o}) {
       {visible.slice(page*pageSize,page*pageSize+pageSize).map(item=>
         <button key={item.index} type="button" aria-pressed={selected===item.index}
           style={{display:'grid',gridTemplateColumns:'minmax(0,1fr)',justifyItems:'center',gap:6,padding:8,minHeight:210,minWidth:0,whiteSpace:'normal',
-            background:'var(--soft)',color:'var(--text)',border:'1px solid var(--line)',borderRadius:8,cursor:'pointer',
-            outline:selected===item.index?'2px solid var(--accent)':'',outlineOffset:-2}} onClick={()=>pick(item.index)}>
-          <span>第 {item.index+1} 页 · {item.file} 第 {item.page} 页 · +{item.angle}°</span>
+            background:selected===item.index?'var(--tint)':'var(--soft)',color:'var(--text)',border:'1px solid var(--line)',borderRadius:10,cursor:'pointer',
+            boxShadow:selected===item.index?'inset 0 0 0 2px var(--accent)':undefined,outlineOffset:-4}} onClick={()=>pick(item.index)}>
+          <span style={{fontWeight:selected===item.index?650:500,fontVariantNumeric:'tabular-nums'}}>第 {item.index+1} 页 · {item.file} 第 {item.page} 页 · +{item.angle}°</span>
           {source && <Thumbnail source={source} pageNumber={item.index+1}/>}
         </button>)}
     </div>

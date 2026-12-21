@@ -1,3 +1,4 @@
+import { tableHeader } from '../../../tool-ui/TaskSurface';
 export function Preview({ report, slot, o, run }) {
   return (
     <>
@@ -13,20 +14,15 @@ export function Preview({ report, slot, o, run }) {
         </button>
       )}
       {report.preview ? (
-        <div style={{ overflow: 'auto', maxHeight: 380 }} tabIndex={0} aria-label="结果预览">
-          <table style={{ borderCollapse: 'collapse', width: '100%', textAlign: 'left' }}>
+        <div style={{ overflow: 'auto', maxHeight: 'min(52dvh,380px)', border: '1px solid var(--line)', borderRadius: 10 }} tabIndex={0} aria-label="结果预览">
+          <table style={{ borderSpacing: 0, width: '100%', textAlign: 'left' }}>
             <thead>
               <tr>
                 {report.headers.map((label, i) => (
                   <th
                     key={i}
-                    style={{
-                      position: 'sticky',
-                      top: 0,
-                      padding: 8,
-                      background: 'var(--panel,Canvas)',
-                      whiteSpace: 'nowrap',
-                    }}
+                    scope="col"
+                    style={{ ...tableHeader, whiteSpace: 'nowrap' }}
                   >
                     {label}
                   </th>
@@ -39,7 +35,7 @@ export function Preview({ report, slot, o, run }) {
                   {row.map((v, j) => (
                     <td
                       key={j}
-                      style={{ padding: 8, verticalAlign: 'top', borderBottom: '1px solid var(--border)' }}
+                      style={{ padding: 8, verticalAlign: 'top', borderBottom: '1px solid var(--line)' }}
                     >
                       <div
                         style={{
