@@ -152,7 +152,7 @@ Extract, rotate and reorder pages from one or two static PDF files. Signed, encr
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install pdf-pages` · [pdf-pages-1.0.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/pdf-pages-1.0.3.devkit-plugin)
 
-#### Source project archives · v1.5.2
+#### Source project archives · v1.6.0
 
 Preview files in approved folders, apply exclusions and package projects together or separately.
 
@@ -160,7 +160,7 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Input** Authorized local or remote directories, projects, exclusions, archive format and destination
 - **Result** A file and size preview, plus ZIP or tar.gz archives for saving or authorized download
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install project-archive` · [project-archive-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/project-archive-1.5.2.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/project-archive-1.6.0.devkit-plugin)
 
 #### Offline Screenshot OCR · v1.5.2
 
@@ -226,7 +226,7 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install frontend-performance` · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)
 
-#### Geography and coordinates · v1.5.1
+#### Geography and coordinates · v1.5.2
 
 Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
 
@@ -234,7 +234,7 @@ Extract coordinates, convert DMS and coordinate systems, calculate offsets, dist
 - **Input** Coordinates, WKT, Polyline or GeoJSON
 - **Result** Coordinate tables, converted geometry, maps and measurements
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install geography` · [geography-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/geography-1.5.1.devkit-plugin)
+- `devkit plugin install geography` · [geography-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/geography-1.5.2.devkit-plugin)
 
 #### Incident review · v1.5.1
 
@@ -384,7 +384,7 @@ Compile a self-contained XSD 1.0 and validate XML locally. External references a
 
 ### Connectivity
 
-#### FTP and FTPS · v1.4.1
+#### FTP and FTPS · v1.5.0
 
 Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
 
@@ -392,7 +392,7 @@ Manage FTP and FTPS transfers in the file panel. SFTP remains available separate
 - **Input** Host, certificate settings and files
 - **Result** Directory listings and transfer results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install file-transfer` · [file-transfer-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/file-transfer-1.4.1.devkit-plugin)
+- `devkit plugin install file-transfer` · [file-transfer-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/file-transfer-1.5.0.devkit-plugin)
 
 #### Network relays · v1.5.1
 
@@ -760,7 +760,7 @@ Show the combined count of open tool tasks and workspace tabs in the status bar 
 
 ### Interaction
 
-#### Offline smart search · v1.6.0
+#### Offline smart search · v1.6.1
 
 Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 
@@ -768,7 +768,7 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
 - **Result** Suggested tools or shared actions
 - **Compatibility** Plugin API 2 · All desktop platforms
-- `devkit plugin install task-search` · [task-search-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/task-search-1.6.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/task-search-1.6.1.devkit-plugin)
 
 #### Advanced terminal · v1.5.1
 

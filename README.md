@@ -57,7 +57,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons. Save a re-encoded JPEG without the original metadata.
 - **PDF Page Organizer** · [pdf-pages-1.0.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/pdf-pages-1.0.3.devkit-plugin)<br>
   Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
-- **Source project archives** · [project-archive-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/project-archive-1.5.2.devkit-plugin)<br>
+- **Source project archives** · [project-archive-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/project-archive-1.6.0.devkit-plugin)<br>
   Preview files in approved folders, apply exclusions and package projects together or separately.
 - **Offline Screenshot OCR** · [screenshot-ocr-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/screenshot-ocr-1.5.2.devkit-plugin)<br>
   Select a screen region in DevKit 3.11.0 or later for automatic offline OCR in English and Simplified Chinese. DevKit 3.12.0 adds recognition from the screenshot editor. You can also paste or import an image, review the text, and copy or save the text and screenshot.
@@ -76,7 +76,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Join two local CSV or Parquet tables. Inspect columns and cardinality, filter, count or summarize numeric values and export CSV.
 - **Front-end performance analysis** · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)<br>
   Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds. Compare Lighthouse reports.
-- **Geography and coordinates** · [geography-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/geography-1.5.1.devkit-plugin)<br>
+- **Geography and coordinates** · [geography-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/geography-1.5.2.devkit-plugin)<br>
   Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
 - **Incident review** · [incident-blackbox-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/incident-blackbox-1.5.1.devkit-plugin)<br>
   Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
@@ -116,7 +116,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 #### Connectivity
 
-- **FTP and FTPS** · [file-transfer-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/file-transfer-1.4.1.devkit-plugin)<br>
+- **FTP and FTPS** · [file-transfer-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/file-transfer-1.5.0.devkit-plugin)<br>
   Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
 - **Network relays** · [relay-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/relay-1.5.1.devkit-plugin)<br>
   Review and manage authorized forwarding jobs and gateway status.
@@ -218,7 +218,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 #### Interaction
 
-- **Offline smart search** · [task-search-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/task-search-1.6.0.devkit-plugin)<br>
+- **Offline smart search** · [task-search-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/task-search-1.6.1.devkit-plugin)<br>
   Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 - **Advanced terminal** · [terminal-tools-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/terminal-tools-1.5.1.devkit-plugin)<br>
   Use Enter or Shift+Enter to find matching lines in this session. Esc closes search. Save the current buffer separately.

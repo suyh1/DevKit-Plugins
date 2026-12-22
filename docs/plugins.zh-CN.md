@@ -152,7 +152,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install pdf-pages` · [pdf-pages-1.0.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/pdf-pages-1.0.3.devkit-plugin)
 
-#### 代码项目打包 · v1.5.2
+#### 代码项目打包 · v1.6.0
 
 预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 
@@ -160,7 +160,7 @@
 - **输入** 本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置
 - **结果** 文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install project-archive` · [project-archive-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/project-archive-1.5.2.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/project-archive-1.6.0.devkit-plugin)
 
 #### 截图离线文字识别 · v1.5.2
 
@@ -226,7 +226,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install frontend-performance` · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)
 
-#### 地理与坐标 · v1.5.1
+#### 地理与坐标 · v1.5.2
 
 提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
 
@@ -234,7 +234,7 @@
 - **输入** 坐标文本、WKT、Polyline 或 GeoJSON
 - **结果** 坐标表、转换后的几何数据、地图和测量报告
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install geography` · [geography-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/geography-1.5.1.devkit-plugin)
+- `devkit plugin install geography` · [geography-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/geography-1.5.2.devkit-plugin)
 
 #### 故障复盘 · v1.5.1
 
@@ -384,7 +384,7 @@
 
 ### 连接与传输
 
-#### FTP 与 FTPS · v1.4.1
+#### FTP 与 FTPS · v1.5.0
 
 使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
 
@@ -392,7 +392,7 @@
 - **输入** 主机、证书设置与文件
 - **结果** 目录与传输结果
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install file-transfer` · [file-transfer-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/file-transfer-1.4.1.devkit-plugin)
+- `devkit plugin install file-transfer` · [file-transfer-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/file-transfer-1.5.0.devkit-plugin)
 
 #### 跨网隧道 · v1.5.1
 
@@ -760,7 +760,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 
 ### 交互与辅助
 
-#### 离线智能搜索 · v1.6.0
+#### 离线智能搜索 · v1.6.1
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -768,7 +768,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/task-search-1.6.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/task-search-1.6.1.devkit-plugin)
 
 #### 高级终端 · v1.5.1
 

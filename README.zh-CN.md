@@ -57,7 +57,7 @@
   比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。可另存清理元数据的 JPEG 副本。
 - **PDF 页面整理** · [pdf-pages-1.0.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/pdf-pages-1.0.3.devkit-plugin)<br>
   选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。
-- **代码项目打包** · [project-archive-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/project-archive-1.5.2.devkit-plugin)<br>
+- **代码项目打包** · [project-archive-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/project-archive-1.6.0.devkit-plugin)<br>
   预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 - **截图离线文字识别** · [screenshot-ocr-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/screenshot-ocr-1.5.2.devkit-plugin)<br>
   使用 DevKit 3.11.0 或更高版本框选屏幕，松开自动离线识别中英文。3.12.0 起可从截图编辑区发送图片识别。也可粘贴或导入图片，校对后复制或另存文字和截图。
@@ -76,7 +76,7 @@
   在本机按列联接两份 CSV 或 Parquet。先核对字段、重复键与行数，再筛选、计数、求和或取极值并另存 CSV。
 - **前端性能分析** · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)<br>
   通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。比较 Lighthouse 报告。
-- **地理与坐标** · [geography-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/geography-1.5.1.devkit-plugin)<br>
+- **地理与坐标** · [geography-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/geography-1.5.2.devkit-plugin)<br>
   提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
 - **故障复盘** · [incident-blackbox-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/incident-blackbox-1.5.1.devkit-plugin)<br>
   整理事件、日志和快照，导出故障复盘记录。团队知识库可编辑时，可直接写入复盘报告。
@@ -116,7 +116,7 @@
 
 #### 连接与传输
 
-- **FTP 与 FTPS** · [file-transfer-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/file-transfer-1.4.1.devkit-plugin)<br>
+- **FTP 与 FTPS** · [file-transfer-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/file-transfer-1.5.0.devkit-plugin)<br>
   使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
 - **跨网隧道** · [relay-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/relay-1.5.1.devkit-plugin)<br>
   查看和管理已授权的转发任务与网关状态。
@@ -218,7 +218,7 @@
 
 #### 交互与辅助
 
-- **离线智能搜索** · [task-search-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/task-search-1.6.0.devkit-plugin)<br>
+- **离线智能搜索** · [task-search-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/task-search-1.6.1.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 - **高级终端** · [terminal-tools-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/terminal-tools-1.5.1.devkit-plugin)<br>
   按 Enter 或 Shift+Enter 在当前会话的匹配行之间移动，按 Esc 关闭查找。可单独另存当前缓冲区。

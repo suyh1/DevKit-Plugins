@@ -25,9 +25,9 @@
     "release": "plugins-20261222-b203915e751a"
   },
   "task-search": {
-    "version": "1.6.0",
-    "sha256": "1f1bb71248a403b6d0f9be62c8dbcbd03238b08f816cb1ea773b90b70687bb9b",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.6.1",
+    "sha256": "cddf50d9fabcb63b6f45099ceb60a2bd22cc49a5414814b6e84a0662ffc08e00",
+    "release": "plugins-20261222-1acd303d2832"
   },
   "code-format": {
     "version": "1.5.1",
@@ -50,9 +50,9 @@
     "release": "plugins-20261222-b203915e751a"
   },
   "geography": {
-    "version": "1.5.1",
-    "sha256": "cedd652fbeb9a9e09c06a4ebc681f0c84417de919b1e94255f3ebfc0ef2a5f6c",
-    "release": "plugins-20261222-b203915e751a"
+    "version": "1.5.2",
+    "sha256": "c91c005d0ab4c1192df9e5b8e25667731f8acb657254d96541168c43ea2e0cb1",
+    "release": "plugins-20261222-1acd303d2832"
   },
   "image-tools": {
     "version": "1.4.2",
@@ -85,9 +85,9 @@
     "release": "plugins-20261222-b203915e751a"
   },
   "project-archive": {
-    "version": "1.5.2",
-    "sha256": "0a9af9560a5d452294eddfdfe7e9457441932d46e87d334ba65479f46e5ea008",
-    "release": "plugins-20261222-b203915e751a"
+    "version": "1.6.0",
+    "sha256": "830364a28b916eade0af223447611ca17c30b99daee5d27334093cb0e2639e8c",
+    "release": "plugins-20261222-1acd303d2832"
   },
   "protobuf": {
     "version": "1.5.1",
@@ -125,9 +125,9 @@
     "release": "plugins-20261222-b203915e751a"
   },
   "file-transfer": {
-    "version": "1.4.1",
-    "sha256": "d5719b9f286bb3b276e6f1310f484ecdea2d66130ddbd3b75349372fe0fd2920",
-    "release": "plugins-20261219-c4e81cfc9647"
+    "version": "1.5.0",
+    "sha256": "19147e461a33eae5bb86c42966186820d2d83639c29ef622df45ca2f0cb3937a",
+    "release": "plugins-20261222-1acd303d2832"
   },
   "protocol-lab": {
     "version": "1.6.2",
