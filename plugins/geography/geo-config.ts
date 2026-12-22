@@ -6,7 +6,13 @@ export const geoDefaults: Options = {
   algorithm: 'ellipsoid', direction: 'north', decimals: '6', seconds: '2', order: 'lon-lat',
   inputOrder: 'lon-lat', style: 'symbols', dedupe: 'off', representation: 'decimal', delimiter: 'comma', headers: 'off',
 };
-export const geoSample = '点位 A：东经116度23分28.68秒，北纬39度54分27秒。\n点位 B：(121°28\'25.2"E, 31°13\'49.8"N)\n点位 C：N39°54′27″ E116°23′28.68″\n待核对：东经181度0分0秒，北纬39度0分0秒';
+export const geoSample = [
+  '点位 A：东经116度23分28.68秒，北纬39度54分27秒。',
+  '点位 B：(121°28\'25.2"E, 31°13\'49.8"N)',
+  '点位 C：116※23¤28.68§，39※54¤27§',
+  '点位 D：116 23 28.68，39 54 27',
+  '点位 E：东经181度0分0秒，北纬39度0分0秒',
+].join('\n');
 export const geoChoices: Record<string, readonly string[]> = {
   mode: ['convert', 'circle', 'extract'], unit: ['m', 'km'], algorithm: ['ellipsoid', 'sphere'],
   direction: ['north', 'east', 'south', 'west', 'all'], order: ['lon-lat', 'lat-lon'], inputOrder: ['lon-lat', 'lat-lon'],

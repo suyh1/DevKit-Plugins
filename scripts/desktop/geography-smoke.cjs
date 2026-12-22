@@ -56,6 +56,10 @@ module.exports = async function geographySmoke(window, output) {
   await js(`[...document.querySelectorAll('${pane} .editor-footer button')].find(b=>b.textContent.includes('示例')).click()`);
   await run();
   assert.equal(await js(`document.querySelectorAll('${pane} .geo-table tbody tr').length`), 3);
+  assert.match(await js(`document.querySelector('${pane} .geo-result-heading').textContent`), /已提取 3 对/);
+  assert.match(await js(`document.querySelector('${pane} .geo-issues summary').innerText`), /待核对 2 项[\s\S]*第 4 行 · .+[\s\S]*116 23 28.68/);
+  assert.match(await js(`document.querySelectorAll('${pane} .geo-source')[2].textContent`), /116※23¤28.68§，39※54¤27§/);
+  await captureExtraction('geography-smart-extract');
   await set('复制格式', 'decimal');
   await copy('复制纬度列', '39.907500\n31.230500\n39.907500');
   await copy('复制经度列', '116.391300\n121.473667\n116.391300');
@@ -63,6 +67,7 @@ module.exports = async function geographySmoke(window, output) {
   const all = await copy('复制全部坐标', '纬度\t经度\n', true);
   assert.ok(all.startsWith('纬度\t经度\n39.907500\t116.391300'));
   assert.equal(all.includes('点位'), false);
+  assert.equal(all.trim().split('\n').length, 4, 'Only confirmed coordinates enter the clipboard');
   assert.match(await js(`document.querySelector('${pane} .geo-issues').textContent`), /180/);
   await checkIssueDisclosure();
   await set('重复点', 'on'); await run();
@@ -82,6 +87,7 @@ module.exports = async function geographySmoke(window, output) {
   // Empty visible conversion fields must not borrow a valid pair from the hidden extraction page.
   await set('经度', ''); await set('纬度', '');
   await click('文本提取');
+  await checkReviewOnly();
   await set('包含度分秒坐标的文本', '会议 12:30:15，13:30:15'); await run();
   await wait(`document.querySelector('${pane} .geo-output').textContent.includes('未识别到完整的度分秒坐标对')`);
   const pasted = '東經１１６⁰２３＇２８．６８＂，北緯３９∘５４‵２７‶';
@@ -114,6 +120,36 @@ module.exports = async function geographySmoke(window, output) {
   }
   window.setSize(1440, 1000);
   await fs.writeFile(path.join(output, 'geography-report.json'), JSON.stringify({ conversion: true, pastePair: true, pastePreservesDms: true, extractedCenterPreservesSource: true, singleCopyMatchesVisibleFormat: true, hiddenExtractionNotUsedForEmptyConversion: true, ellipsoidAndSphere: true, fourDirections: true, extraction: true, extractedCenterCalculatedWithoutReplacing: true, calculatedPointConverted: true, actualClipboard: true, columnAndTsv: true, rejectedCoordinates: true, tabCache: true, dedupe: true, responsiveThemes: true }, null, 2));
+  async function captureExtraction(name) {
+    await wait(`(() => {
+      const close = document.querySelector('.app-toast button[aria-label="关闭通知"]');
+      close?.click();
+      return !close && !document.querySelector('${pane} [aria-label="复制全部坐标"]').innerText.includes('已复制');
+    })()`);
+    window.setContentSize(1440, 950);
+    await js(`document.querySelector('${pane} .geo-output').scrollIntoView({block:'center',behavior:'instant'})`);
+    await js('new Promise(resolve=>setTimeout(resolve,250))');
+    await fs.writeFile(path.join(output, name + '.png'), (await window.webContents.capturePage()).toPNG());
+  }
+  async function checkReviewOnly() {
+    const input = '包含度分秒坐标的文本';
+    const suspect = '116 23 28.68，39 54 27';
+    const details = `document.querySelector('${pane} .geo-issues')`;
+    await set(input, '测绘记录\n' + suspect); await run();
+    await wait(details + '.querySelector("summary").innerText.includes("待核对 1 项")');
+    assert.match(await js(`document.querySelector('${pane} .task-status').innerText`), /请核对原文/);
+    assert.match(await js(details + '.querySelector("summary").innerText'), /第 2 行 · .+[\s\S]*116 23 28.68/);
+    assert.equal(await js(`!document.querySelector('${pane} .geo-table') && document.querySelectorAll('${pane} .geo-copy-actions button:disabled').length === 4`), true);
+    await js(details + '.querySelector("summary").click()');
+    await captureExtraction('geography-smart-review');
+    await click('定位原文第 2 行');
+    await wait(`document.activeElement.tagName === 'TEXTAREA' && document.activeElement.value.slice(document.activeElement.selectionStart,document.activeElement.selectionEnd) === ${JSON.stringify(suspect)}`);
+    const confirmed = '东经121◇28☐25.2 北纬31⚬13•49.8';
+    await set(input, confirmed);
+    await wait(details + '.querySelector("button").disabled');
+    await run();
+    await wait(`!${details} && document.querySelector('${pane} .geo-source')?.textContent === ${JSON.stringify(confirmed)}`);
+  }
   async function checkIssueDisclosure() {
     const input = '包含度分秒坐标的文本';
     const saved = await js(`document.querySelector('${pane} [aria-label="${input}"]').value`);
@@ -140,6 +176,8 @@ module.exports = async function geographySmoke(window, output) {
         await set(input, ['东经116度0分0秒，北纬39度0分0秒', ...Array(count).fill('东经181度0分0秒，北纬39度0分0秒')].join('\n'));
         await run();
         await wait(summary + '.textContent.includes("待核对 ' + count + ' 项")');
+        assert.match(await js(summary + '.innerText'), /第 2 行 · .*[\s\S]*181/);
+        assert.equal(await js(`[...document.querySelectorAll('${pane} .geo-output, ${pane} .geo-issues, ${pane} .geo-table-scroll, ${pane} .geo-copy-actions')].every(el => el.scrollWidth <= el.clientWidth + 1)`), true, 'The review and confirmed result fit the viewport');
         window.focus(); window.webContents.focus();
         await js(summary + '.scrollIntoView({block:"center",behavior:"instant"});' + summary + '.focus({preventScroll:true})');
         await wait('document.hasFocus() && document.activeElement === ' + summary);
@@ -155,6 +193,8 @@ module.exports = async function geographySmoke(window, output) {
           await wait(details + '.querySelector("[popover]").matches(":popover-open") && ' + body + '.scrollHeight > ' + body + '.clientHeight');
           assert.equal(await js(details + '.offsetHeight'), height, 'Opening long results leaves the underlying layout in place');
           await js(body + '.scrollTop = ' + body + '.scrollHeight');
+          await js(details + '.querySelector(".geo-issue-pager button:last-child").click()');
+          await wait(details + '.querySelector(".geo-issue strong").innerText.startsWith("第 102 行") && ' + body + '.scrollTop === 0');
         }
         if (width === 390) {
           await js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
@@ -162,7 +202,22 @@ module.exports = async function geographySmoke(window, output) {
         }
         key(count === 1 ? 'Space' : 'Escape');
         await wait(`!${details}.open && document.activeElement === ${summary}`);
+        if (count === 200) {
+          key('Space');
+          await wait(details + '.querySelector("[popover]").matches(":popover-open")');
+          await click('定位原文第 201 行');
+          await wait(`!${details}.open && document.activeElement.tagName === 'TEXTAREA' && document.activeElement.scrollTop > 0 && document.activeElement.selectionEnd === document.activeElement.value.length`);
+        }
       }
+      await set(input, Array(5000).fill('116※23¤28.68§，39※54¤27§').join('\n'));
+      await run();
+      await wait(`document.querySelector('${pane} .geo-result-heading').innerText.includes("已提取 5000 对")`);
+      const table = `document.querySelector('${pane} .geo-table-scroll')`;
+      assert.equal(await js(`${table}.querySelectorAll("tbody tr").length`), 50);
+      assert.equal(await js(`${table}.scrollHeight > ${table}.clientHeight && ${table}.scrollWidth <= ${table}.clientWidth + 1`), true);
+      await js(`${table}.scrollTop = ${table}.scrollHeight`);
+      await js(`[...document.querySelectorAll('${pane} .geo-output button')].find(b=>b.textContent==='下一页').click()`);
+      await wait(`${table}.querySelector('tbody td').innerText === '51 / 行 51' && ${table}.scrollTop === 0`);
     }
     window.setContentSize(1440, 1000);
     await set(input, saved);

@@ -310,9 +310,29 @@ function hasDmsCoordinates(input: string) {
     .replace(/['‘’‚‛ʼʹ´ˊˋʽʻˈˌ‵❛❜ꞌ\u0300\u0301]/g, '′')
     .replace(/["“”„‟ʺ‶˝ˮ〃〝〞〟❝❞\u030b\u030f]/g, '″');
   const angle = /\d{1,9}\s*[°度od*`\ufffd]\s*\d{1,9}\s*[′分`\ufffd]\s*\d{1,9}(?:\.\d{1,12})?\s*(?:[″秒\ufffd]|[′`][^\S\r\n]*[′`])/gi;
-  if (!angle.test(text)) return false;
-  // A second angle can establish a pair even when the pasted text has no direction markers.
-  return angle.test(text) || /[东東西][经經]|[南北][纬緯]|[经纬經緯]度|(?<![a-z])[nsew](?![a-z])/i.test(text);
+  const axis = /[东東西][经經]|[南北][纬緯]|[经纬經緯]度|(?<![a-z])[nsew](?![a-z])/i;
+  if (angle.test(text) && (angle.test(text) || axis.test(text))) return true;
+
+  // Unfamiliar units need two neighbouring triples. Keep record boundaries
+  // out of unit positions, and require an axis for space-separated numbers.
+  const symbol = String.raw`(?![,;、])[\p{P}\p{S}\p{M}\p{Zs}\t]`;
+  const triple = new RegExp([
+    String.raw`(?<![a-z\d.+-])(?:(${axis.source})[ \t]{0,12}(?::[ \t]{0,12})?)?[+−-]?\d{1,3}`,
+    String.raw`((?:[度od]|${symbol}){1,24})\d{1,2}((?:[分m]|${symbol}){1,24})\d{1,2}(?:\.\d{1,12})?(?!\d|\.\d)`,
+    String.raw`(?:[ \t]{0,12}(${axis.source})(?![ \t]{0,12}\d))?`,
+  ].join(''), 'giu');
+  let end = -1;
+  for (const match of text.matchAll(triple)) {
+    const [, prefix, first, second, suffix] = match;
+    if (second.includes('.') || (first.includes('.') && /^[\s:∶/+-]*$/.test(second))) continue;
+    if (!prefix && !suffix && /^[\s:∶|_*/+×÷=−-]+$/.test(first + second)) continue;
+    if (end >= 0 && match.index - end <= 48) {
+      const gap = text.slice(end, match.index);
+      if (/^[\s\p{P}\p{S}\p{M}秒nsew东東西南北经經纬緯度]+$/iu.test(gap) && !/\n\s*\n/.test(gap)) return true;
+    }
+    end = match.index + match[0].length;
+  }
+  return false;
 }
 
 function scalarRules(text: string, lines: string[], { tool, workspace, paste }: Rules) {

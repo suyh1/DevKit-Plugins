@@ -77,7 +77,7 @@
 - **前端性能分析** · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)<br>
   通过 Source Map 定位异常，分析 V8 CPU 采样，比较两次前端构建的体积变化。比较 Lighthouse 报告。
 - **地理与坐标** · [geography-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/geography-1.5.2.devkit-plugin)<br>
-  提取经纬度，转换度分秒和坐标系，计算圆周点、两点距离与方位，离线查看 GeoJSON。
+  提取含特殊符号的度分秒坐标，标出待核对项，转换坐标系，计算圆周点、距离和方位，离线查看 GeoJSON。
 - **故障复盘** · [incident-blackbox-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/incident-blackbox-1.5.1.devkit-plugin)<br>
   整理事件、日志和快照，导出故障复盘记录。团队知识库可编辑时，可直接写入复盘报告。
 - **IPv6 地址与网段计算** · [ipv6-range-1.0.3.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/ipv6-range-1.0.3.devkit-plugin)<br>

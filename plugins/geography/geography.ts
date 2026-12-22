@@ -3,6 +3,7 @@ import DMS from 'geographiclib-dms';
 import type { Opt as Options } from '../../sdk/tool';
 import { geoSignature, validateGeoOptions } from './geo-config';
 import type { GeoMode } from './geo-config';
+import { angleToken, dmsCandidates, dmsField, normal, role } from './dms-candidates';
 
 export type GeoPoint = { lon: number; lat: number; rawLon?: string; rawLat?: string; source?: string; line?: number; direction?: string };
 export type GeoIssue = { source: string; line: number; reason: string };
@@ -11,32 +12,7 @@ type Angle = { value: number; axis?: 'lon' | 'lat' };
 // Accept the complete finite Number representation used by internal point transfers.
 // The anchored grammar excludes angle expressions; length and geographic ranges are checked separately.
 const numeric = '[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
-// Infer missing glyphs from PDF fonts or encoding errors only in DMS unit positions.
-// Extraction requires all three marks. Explicit coordinate fields also accept 116:23:28.68.
-const unknownMark = '[\ue000-\uf8ff]|\ufffd{1,3}';
-const dmsFields = (colon = '') =>
-  `([+-]?\\d{1,9})\\s*(?:[°度oOdD*\`${colon}]|${unknownMark})\\s*` +
-  `(\\d{1,9})\\s*(?:[′分\`${colon}]|${unknownMark})\\s*` +
-  '(\\d{1,9}(?:\\.\\d{1,12})?)\\s*';
-const secondsMark = `(?:[′\`][^\\S\\r\\n]*[′\`]|[″秒]|${unknownMark})`;
-const dmsBody = dmsFields() + secondsMark;
-const dmsField = new RegExp(`^${dmsFields(':')}${secondsMark}?$`);
-const direction = '(?:东经|西经|北纬|南纬|[NSEW](?![A-Za-z]))';
-const labels = '(?:经度|纬度)';
-const role = `${direction}|${labels}`;
-// A direction followed by another angle is its prefix, not the previous angle's suffix.
-const suffixDirection = `(?:${direction})(?![ \\t]*(?::[ \\t]*)?[+-]?\\d)`;
-const angleToken = `(?:(?:${role})\\s*(?::\\s*)?${dmsBody}(?:[ \\t]*${suffixDirection})?|${dmsBody}(?:[ \\t]*${direction})?)`;
 const hemisphere: Record<string, string> = { 东经: 'E', 西经: 'W', 北纬: 'N', 南纬: 'S' };
-// Keep UTF-16 offsets intact for source excerpts, line numbers and reusing pasted fields.
-const normal = (text: string) => text.replace(/[！-～]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
-  .replace(/東/g, '东').replace(/經/g, '经').replace(/緯/g, '纬')
-  // UTF-8 degree and prime marks pasted through Latin-1 or Windows-1252.
-  .replace(/Â(?=[°º´])/g, ' ').replace(/â[€\u0080]²/g, '  ′').replace(/â[€\u0080]³/g, '  ″')
-  .replace(/[º˚⁰ᵒᴼ∘○◦〇◯゜￮⸰˳\u030a]/g, '°')
-  .replace(/['‘’‚‛ʼʹ´ˊˋʽʻˈˌ‵❛❜ꞌ\u0300\u0301]/g, '′')
-  .replace(/["“”„‟ʺ‶˝ˮ〃〝〞〟❝❞\u030b\u030f]/g, '″')
-  .replace(/[\u200b-\u200f\u2060\u2063]/g, ' ').replace(/[−﹣]/g, '-');
 function decodeAngle(raw: string): Angle {
   if (raw.length > 200 || !raw.trim()) throw new Error('请输入经度和纬度。');
   let text = normal(raw).trim(), axis: Angle['axis'];
@@ -77,11 +53,13 @@ export function parseCoordinate(raw: string, axis: 'lon' | 'lat'): number {
   if (Math.abs(angle.value) > (axis === 'lon' ? 180 : 90)) throw new Error(`${axis === 'lon' ? '经度须在 -180～180°' : '纬度须在 -90～90°'}。`);
   return angle.value;
 }
-function pairFields(first: string, second: string, order: string): { lon: string; lat: string } {
+function longitudeFirst(first: string, second: string, order: string): boolean {
   const a = decodeAngle(first), b = decodeAngle(second);
   if (a.axis && b.axis && a.axis === b.axis) throw new Error('同组中缺少另一种经纬坐标。');
-  const firstAxis = a.axis ?? (b.axis ? b.axis === 'lon' ? 'lat' : 'lon' : order === 'lat-lon' ? 'lat' : 'lon');
-  const fields = firstAxis === 'lon' ? { lon: first.trim(), lat: second.trim() } : { lon: second.trim(), lat: first.trim() };
+  return a.axis ? a.axis === 'lon' : b.axis ? b.axis === 'lat' : order !== 'lat-lon';
+}
+function pairFields(first: string, second: string, order: string): { lon: string; lat: string } {
+  const fields = longitudeFirst(first, second, order) ? { lon: first.trim(), lat: second.trim() } : { lon: second.trim(), lat: first.trim() };
   parseCoordinate(fields.lon, 'lon'); parseCoordinate(fields.lat, 'lat');
   return fields;
 }
@@ -138,34 +116,53 @@ export function coordinatesText(points: GeoPoint[], options: Options, column?: '
 export function extractCoordinates(input: string, options: Options): { points: GeoPoint[]; issues: GeoIssue[]; removed: number } {
   if (input.length > 300_000) throw new Error('文本提取最多支持 300,000 字符。');
   const text = normal(input);
-  const pattern = new RegExp(`(?<![0-9A-Za-z.+-])${angleToken}`, 'gi');
-  const tokens:RegExpMatchArray[]=[];
-  for(const token of text.matchAll(pattern)){
-    if(tokens.length===10_000)throw new Error('坐标候选过多，最多处理 10,000 个角度 / 5,000 对。');
-    tokens.push(token);
-  }
+  const tokens = dmsCandidates(text);
   const lines = [0]; for (let i = 0; i < input.length; i++) if (input[i] === '\n') lines.push(i + 1);
   const lineAt = (index: number) => { let lo = 0, hi = lines.length; while (lo < hi) { const mid = (lo + hi) >>> 1; if (lines[mid] <= index) lo = mid + 1; else hi = mid; } return lo; };
   const points: GeoPoint[] = [], issues: GeoIssue[] = [], seen = new Set<string>(); let removed = 0;
   for (let i = 0; i < tokens.length; i++) {
-    const a = tokens[i], b = tokens[i + 1], start = a.index!;
-    const addIssue = (reason: string) => issues.push({ source: input.slice(start, start + a[0].length), line: lineAt(start), reason });
-    const orphanReason = (fallback: string) => { try { const angle = decodeAngle(a[0]); if (angle.axis) parseCoordinate(a[0], angle.axis); return fallback; } catch (error) { return (error as Error).message; } };
-    if (!b) { addIssue(orphanReason('缺少可配对的经度或纬度。')); continue; }
-    const gap = text.slice(start + a[0].length, b.index);
-    if (!/^[\s,，;；、()（）[\]]*$/.test(gap) || /\n\s*\n/.test(gap)) { addIssue(orphanReason('与下一坐标不属于同一坐标组。')); continue; }
+    const a = tokens[i], b = tokens[i + 1], c = tokens[i + 2];
+    const line = lineAt(a.start);
+    const gap = b && text.slice(a.end, b.start);
+    // A single orphan must never steal the first half of a complete next row.
+    const nextRowPair = b && c && line < lineAt(b.start) && lineAt(b.start) === lineAt(c.start);
+    const separate = !b || nextRowPair || !/^[\s,;、()\[\]|/]*$/.test(gap) || /\n\s*\n/.test(gap);
+    // Clock times and short dates alone are not candidates. Keep an otherwise
+    // ambiguous pair for review if one of its degree fields requires longitude.
+    if (a.clockLike || b?.clockLike) {
+      if (a.clockLike && (separate || !b.clockLike)) continue;
+      if (a.clockLike && b.clockLike && ![a, b].some(t => {
+        const degrees = Math.abs(parseInt(t.value, 10));
+        return degrees > 90 && degrees <= 180;
+      })) { i++; continue; }
+    }
+    if (separate || (b.clockLike && !a.clockLike)) {
+      if (a.evidence === 'bare' && !a.directed) continue;
+      let reason = '缺少可配对的经度或纬度。';
+      try {
+        const angle = decodeAngle(a.value);
+        if (angle.axis) parseCoordinate(a.value, angle.axis);
+      } catch (error) { reason = (error as Error).message; }
+      issues.push({ source: input.slice(a.start, a.end), line, reason });
+      continue;
+    }
+    const source = input.slice(a.start, b.end);
+    // Consume even an invalid pair: do not shift its latitude into the next record.
+    i++;
     try {
-      const fields = pairFields(input.slice(start, start + a[0].length), input.slice(b.index!, b.index! + b[0].length), options.inputOrder);
-      const point: GeoPoint = { lon: parseCoordinate(fields.lon, 'lon'), lat: parseCoordinate(fields.lat, 'lat'), rawLon: fields.lon, rawLat: fields.lat };
-      point.source = input.slice(start, b.index! + b[0].length); point.line = lineAt(start);
+      if (a.problem || b.problem) throw Error(a.problem || b.problem);
+      const [x, y] = longitudeFirst(a.value, b.value, options.inputOrder) ? [a, b] : [b, a];
+      const lon = parseCoordinate(x.value, 'lon'), lat = parseCoordinate(y.value, 'lat');
+      if (!a.directed && !b.directed && [a, b].some(t => t.evidence === 'bare' || t.evidence === 'partial')) {
+        issues.push({ source, line, reason: '疑似度分秒，单位不完整。请核对原文，补上方向或度、分、秒后重新提取。' });
+        continue;
+      }
+      const point: GeoPoint = { lon, lat, rawLon: input.slice(x.start, x.end), rawLat: input.slice(y.start, y.end), source, line };
       const key = `${point.lon},${point.lat}`;
       if (options.dedupe === 'on' && seen.has(key)) removed++;
       else { points.push(point); seen.add(key); }
-      i++;
     } catch (error) {
-      // Consume a recognized pair even when invalid: do not shift its latitude into the next record.
-      issues.push({ source: input.slice(start, b.index! + b[0].length), line: lineAt(start), reason: (error as Error).message });
-      i++;
+      issues.push({ source, line, reason: (error as Error).message });
     }
   }
   return { points, issues, removed };

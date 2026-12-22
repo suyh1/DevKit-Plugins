@@ -35,9 +35,10 @@ it('filters search results by active provider', () => {
   expect(match('Mock 数据与接口', 'mock-data').map(m => m.id)).toEqual(['mock-data', 'mock']);
   expect(match('{"name":"示例"}').map(m => m.id)).toContain('json');
   expect(match('{"name":"示例"}', 'mock-data')).toContainEqual(expect.objectContaining({ id: 'mock-data', options: { source: 'example' } }));
-  const point = '116º23´28.68˝，39˚54’27’’';
-  expect(match(point)).toEqual([]);
-  expect(match(point, 'geography')).toMatchObject([{ id: 'geo-coordinates', input: point, options: { mode: 'extract' } }]);
+  for (const point of ['116º23´28.68˝，39˚54’27’’', 'N22✪32¤45 E114☃03✦30']) {
+    expect(match(point)).toEqual([]);
+    expect(match(point, 'geography')).toMatchObject([{ id: 'geo-coordinates', input: point, options: { mode: 'extract' } }]);
+  }
 });
 
 it('requires both the destination and its additional registered capability for specific inputs', () => {

@@ -228,7 +228,7 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 
 #### Geography and coordinates · v1.5.2
 
-Extract coordinates, convert DMS and coordinate systems, calculate offsets, distances and bearings, and view GeoJSON offline.
+Extract DMS coordinates with unusual symbols, flag uncertain entries, convert coordinates, calculate offsets, distances and bearings, and view GeoJSON offline.
 
 - **Open** Geographic coordinates, coordinate conversion or GeoJSON viewer
 - **Input** Coordinates, WKT, Polyline or GeoJSON
