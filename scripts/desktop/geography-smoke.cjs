@@ -201,12 +201,32 @@ module.exports = async function geographySmoke(window, output) {
     await run();
     await wait(`!${details} && document.querySelector('${pane} .geo-source')?.textContent === ${JSON.stringify(confirmed)}`);
   }
+  async function checkDistancePanel(width) {
+    const panel = `document.querySelector('${pane} .geo-workbench > .upgrade-workbench')`;
+    await js(panel + '.scrollIntoView({block:"end",behavior:"instant"})');
+    await js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    const { area, fits } = await js(`(() => {
+      const el = ${panel}, rect = el.getBoundingClientRect(), title = el.querySelector('summary').getBoundingClientRect();
+      return {
+        area: {x: Math.floor(rect.left - 4), y: Math.floor(rect.top - 10), width: Math.ceil(rect.width + 8), height: Math.ceil(rect.height + 16)},
+        fits: title.top >= rect.top && title.bottom <= rect.bottom &&
+          el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
+      };
+    })()`);
+    await fs.writeFile(path.join(output, `geography-distance-${width}.png`), (await window.webContents.capturePage(area)).toPNG());
+    assert.ok(fits, `Distance heading should fit without its own scrollbar at ${width}px`);
+    await js(panel + '.querySelector("summary").click()');
+    await wait(panel + '.querySelector("[popover]").matches(":popover-open")');
+    await js(panel + '.querySelector(".floating-details-close").click()');
+    await wait(`!${panel}.open && document.activeElement === ${panel}.querySelector("summary")`);
+  }
   async function checkIssueDisclosure() {
     const input = '包含度分秒坐标的文本';
     const saved = await js(`document.querySelector('${pane} [aria-label="${input}"]').value`);
     const details = `document.querySelector('${pane} .geo-issues')`;
     const summary = details + '.querySelector("summary")';
-    await js('document.querySelector(\'button[aria-label="关闭通知"]\')?.click()');
+    await js(`document.querySelectorAll('.notice-stack button[aria-label="关闭通知"]').forEach(button => button.click())`);
+    await wait('!document.querySelector(".notice-stack .app-toast")');
     const key = keyCode => {
       window.webContents.sendInputEvent({ type: 'keyDown', keyCode });
       window.webContents.sendInputEvent({ type: 'keyUp', keyCode });
@@ -271,6 +291,7 @@ module.exports = async function geographySmoke(window, output) {
       await js(`${table}.scrollTop = ${table}.scrollHeight`);
       await js(`[...document.querySelectorAll('${pane} .geo-output button')].find(b=>b.textContent==='下一页').click()`);
       await wait(`${table}.querySelector('tbody td').innerText === '51 / 行 51' && ${table}.scrollTop === 0`);
+      await checkDistancePanel(width);
     }
     window.setContentSize(1440, 1000);
     await set(input, saved);
