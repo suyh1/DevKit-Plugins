@@ -1,10 +1,15 @@
-.geo-workbench { gap:18px; min-width:0; }
+.geo-workbench { gap:12px; min-width:0; container-type:inline-size; }
+.geo-workbench>.workflow-intro { margin:0; }
 .geo-workbench>.segmented-control { align-self:flex-start; flex-shrink:0; width:min(100%,440px); }
 .geo-workbench>.workflow-intro,.geo-workbench>.geo-panel { flex-shrink:0; }
-.geo-panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:22px; min-width:0; display:flex; flex-direction:column; gap:18px; }
+.geo-panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; min-width:0; display:flex; flex-direction:column; gap:14px; }
 .geo-field { display:flex; flex-direction:column; min-width:0; gap:8px; color:var(--muted); font-size:12px; }
 .geo-field input,.geo-field select,.geo-field textarea { width:100%; min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--soft); color:var(--text); padding:10px 12px; font:inherit; line-height:1.6; }
-.geo-field textarea { font-family:var(--font-mono); min-height:min(160px, var(--textarea-limit)); }
+.geo-field textarea { font:var(--code-size, 14px)/1.7 var(--font-mono); min-height:min(calc(4lh + 22px), var(--textarea-limit)); }
+.geo-extract-options { display:grid; grid-template-columns:minmax(0,280px) max-content 1fr; gap:8px 12px; align-items:center; }
+.geo-extract-options .geo-field { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center; }
+.geo-extract-options select { min-height:36px; padding-block:6px; }
+.geo-count { justify-self:end; color:var(--muted); font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; }
 .geo-input-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
 .geo-inline { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
 .geo-inline .geo-field { flex:1 1 130px; max-width:300px; }
@@ -18,8 +23,8 @@
 }
 .geo-paste-pair { display:flex; align-items:flex-end; gap:12px; }
 .geo-paste-pair>.geo-field { flex:1; }
-.geo-panel .geo-run-row { padding:14px 0 0; border-top:1px solid var(--line); background:transparent; gap:14px; height:auto; flex-wrap:wrap; }
-.geo-run-row>div { display:flex; gap:12px; flex-wrap:wrap; }
+.geo-run-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding-top:12px; border-top:1px solid var(--line); position:sticky; bottom:0; background:var(--surface); z-index:1; }
+.geo-workbench .geo-run-row .editor-footer { padding:0; min-width:0; border:0; background:transparent; }
 .geo-result-heading { display:flex; gap:12px; align-items:baseline; }
 .geo-result-heading h2 { font-size:16px; margin:0; }
 .geo-result-heading>span { font-size:12px; color:var(--muted); }
@@ -72,7 +77,6 @@
 :is(.task-pane, .workspace, .workspace-portal) :is(.geo-panel) {
   border-radius: var(--work-panel-radius);
 }
-.geo-field textarea { font: var(--code-size, 14px)/1.7 var(--font-mono); }
 .geo-field textarea.geo-scroll-probe { position:absolute; visibility:hidden; height:1px; min-height:0; overflow-y:scroll; }
 .task-pane :is(.geo-table) th { position: sticky; top: 0; z-index: 1; background: var(--soft); color: var(--muted); font: 600 12px/1.6 var(--font-ui); }
 .task-pane :is(.geo-table) tbody tr:nth-child(even) { background: color-mix(in srgb, var(--soft) 55%, var(--surface)); }
@@ -87,11 +91,20 @@
 .geography-scene { overflow:auto; max-height:64dvh; }
 .geo-point-changes { padding:12px; border-radius:10px; background:var(--surface); }
 .geo-point-changes label { display:grid; gap:6px; margin-bottom:8px; }
-.geo-workbench { container-type:inline-size; }
-.geo-workbench .geo-run-row { position:sticky; bottom:0; background:var(--surface); z-index:1; }
 @container (max-width:650px) {
+  .geo-extract-options { grid-template-columns:minmax(0,1fr) max-content; max-width:400px; }
+  .geo-count { grid-column:1 / -1; justify-self:start; }
   .geo-workbench .geo-input-grid, .geo-workbench .geo-value-row, .geo-point-changes > div { display:grid; grid-template-columns:minmax(0,1fr); }
   .geo-workbench .geo-copy-actions { flex-wrap:wrap; }
+}
+@container (max-width:410px) {
+  .geo-extract-options { align-items:end; column-gap:8px; }
+  .geo-extract-options .geo-field { grid-template-columns:minmax(0,1fr); }
+  .geo-run-row .run-actions { flex-basis:100%; }
+  .geo-run-row .run-button { flex:auto; }
+}
+@container (max-width:318px) {
+  .geo-extract-options { grid-template-columns:minmax(0,1fr); }
 }
 
 .geo-workbench .geo-result-heading { min-width:0; flex-wrap:wrap; gap:6px 12px; overflow-wrap:anywhere; }

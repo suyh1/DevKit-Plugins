@@ -3,6 +3,14 @@ const { clipboard } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
+// The segmented control animates its highlight after the pane resizes.
+const modeAligned = `(() => {
+  const group = document.querySelector('.task-pane:not([hidden]) .geo-workbench > .segmented-control');
+  const pill = group.querySelector('.motion-pill')?.getBoundingClientRect();
+  const active = group.querySelector('[aria-pressed=true]').getBoundingClientRect();
+  return !pill || (Math.abs(pill.left - active.left) < 2 && Math.abs(pill.right - active.right) < 2);
+})()`;
+
 module.exports = async function geographySmoke(window, output) {
   window.show(); window.focus(); window.webContents.focus();
   const pane = '.task-pane:not([hidden])', js = code => window.webContents.executeJavaScript(code, true);
@@ -53,6 +61,7 @@ module.exports = async function geographySmoke(window, output) {
   assert.equal(await js(`document.querySelector('${pane} [aria-label="复制全部坐标"]').disabled`), true);
   await set('经度', '116.3913'); await run();
   await click('文本提取');
+  await checkExtractionLayout();
   await js(`[...document.querySelectorAll('${pane} .editor-footer button')].find(b=>b.textContent.includes('示例')).click()`);
   await run();
   assert.equal(await js(`document.querySelectorAll('${pane} .geo-table tbody tr').length`), 3);
@@ -115,11 +124,53 @@ module.exports = async function geographySmoke(window, output) {
         assert.equal(await js('document.documentElement.scrollWidth <= innerWidth'), true, `${tab} ${theme} ${width}`);
         assert.equal(await js(`(()=>{const group=document.querySelector('${pane} [aria-label="经纬度功能"]'),r=group.getBoundingClientRect();return [...group.querySelectorAll('button')].every(button=>{const b=button.getBoundingClientRect();return b.height>=30&&b.top>=r.top&&b.bottom<=r.bottom;});})()`), true, `${tab} ${theme} ${width}: mode buttons must not be clipped`);
       }
+      await wait(modeAligned);
       await fs.writeFile(path.join(output, `geography-${tab}-${theme}-narrow.png`), (await window.webContents.capturePage()).toPNG());
     }
   }
   window.setSize(1440, 1000);
   await fs.writeFile(path.join(output, 'geography-report.json'), JSON.stringify({ conversion: true, pastePair: true, pastePreservesDms: true, extractedCenterPreservesSource: true, singleCopyMatchesVisibleFormat: true, hiddenExtractionNotUsedForEmptyConversion: true, ellipsoidAndSphere: true, fourDirections: true, extraction: true, extractedCenterCalculatedWithoutReplacing: true, calculatedPointConverted: true, actualClipboard: true, columnAndTsv: true, rejectedCoordinates: true, tabCache: true, dedupe: true, responsiveThemes: true }, null, 2));
+  async function checkExtractionLayout() {
+    const tool = `document.querySelector('${pane} .geo-workbench')`;
+    const input = `${tool}.querySelector('textarea')`;
+    const emptyHeight = await js(`${input}.offsetHeight`);
+    await js(`(() => {
+      const file = ${tool}.querySelector('input[type=file]');
+      const data = new DataTransfer();
+      const line = '116※23¤28.68§，39※54¤27§'.padEnd(59) + '\\n';
+      data.items.add(new File([line.repeat(5000)], '测绘记录.txt'));
+      file.files = data.files;
+      file.dispatchEvent(new Event('change', {bubbles:true}));
+    })()`);
+    await wait(`${input}.value.length === 300000 && ${input}.scrollHeight > ${input}.clientHeight`);
+    assert.ok(await js(`${input}.offsetHeight`) > emptyHeight, 'Long documents grow and scroll within the input');
+    for (const width of [1340, 651, 540, 340, 300]) {
+      // Keep the window wide to exercise split panes independently of viewport media queries.
+      await js(`${tool}.style.maxWidth = '${width}px'`);
+      const metrics = await js(`(() => {
+        const panel = ${tool}.querySelector('[aria-label="坐标输入"]');
+        const rect = selector => panel.querySelector(selector).getBoundingClientRect();
+        const select = rect('[aria-label="重复点"]'), pick = rect('.file-pick-button'), count = rect('.geo-count');
+        const run = panel.querySelector('.run-button');
+        return {
+          sizes: [select, pick, count].map(({x,y,width,height}) => ({x,y,width,height})),
+          fits: [panel, ...panel.querySelectorAll('.geo-extract-options, .geo-run-row, .run-actions, button, select')]
+            .every(el => el.scrollWidth <= el.clientWidth + 1),
+          sameRow: Math.abs(select.top - pick.top) < 1 && Math.abs(select.bottom - pick.bottom) < 1,
+          stacked: pick.top >= select.bottom,
+          countAligned: Math.abs(count.top + count.height / 2 - pick.top - pick.height / 2) < 1,
+          countBelow: count.top >= pick.bottom && Math.abs(count.left - rect('textarea').left) < 1,
+          primary: getComputedStyle(run).backgroundColor !== 'rgba(0, 0, 0, 0)' && run.offsetHeight >= 32
+        };
+      })()`);
+      assert.ok(metrics.fits && metrics.primary, `Input controls and primary action fit at ${width}px`);
+      assert.ok(width === 300 ? metrics.stacked : metrics.sameRow, `Import and deduplication controls at ${width}px: ${JSON.stringify(metrics.sizes)}`);
+      assert.ok(width > 650 ? metrics.countAligned : metrics.countBelow, `Character count at ${width}px`);
+    }
+    await js(`${tool}.style.removeProperty('max-width')`);
+    await js(`[...${tool}.querySelectorAll('.editor-footer button')].find(b => b.textContent.includes('撤销')).click()`);
+    await wait(`${input}.value.length === 0`);
+  }
   async function captureExtraction(name) {
     await wait(`(() => {
       const close = document.querySelector('.app-toast button[aria-label="关闭通知"]');
@@ -203,6 +254,8 @@ module.exports = async function geographySmoke(window, output) {
         key(count === 1 ? 'Space' : 'Escape');
         await wait(`!${details}.open && document.activeElement === ${summary}`);
         if (count === 200) {
+          // The native popover closes on the details toggle, after focus returns.
+          await wait(details + '.querySelector("[popover]").matches(":not(:popover-open)")');
           key('Space');
           await wait(details + '.querySelector("[popover]").matches(":popover-open")');
           await click('定位原文第 201 行');
@@ -239,6 +292,23 @@ module.exports.standalone = async (window, output, waitFor) => {
   await waitFor('!!document.querySelector(".home-catalog .tool-card[data-motion-key=geo-coordinates]")');
   await window.webContents.executeJavaScript('document.querySelector(\'button[aria-label="新建经纬度工具任务"]\').click()');
   await waitFor('!!document.querySelector(".geo-workbench .editor-footer button")');
+  await window.webContents.executeJavaScript(`document.documentElement.dataset.theme = 'light';
+    document.querySelector('.geo-workbench [aria-label="文本提取"]').click()`);
+  await waitFor('!!document.querySelector(".geo-extract-options")');
+  for (const width of [390, 1440]) {
+    window.setContentSize(width, 950);
+    await waitFor(width < 500 ? 'innerWidth < 450' : 'innerWidth > 1200');
+    await waitFor(modeAligned);
+    const bounds = await window.webContents.executeJavaScript(`(() => {
+      const tool = document.querySelector('.geo-workbench');
+      const {left, top, width} = tool.getBoundingClientRect();
+      const {bottom} = tool.querySelector('.geo-panel').getBoundingClientRect();
+      return {x: Math.floor(left - 4), y: Math.floor(top - 4), width: Math.ceil(width + 8), height: Math.ceil(bottom - top + 8)};
+    })()`);
+    await fs.writeFile(path.join(output, `geography-extract-input-${width}.png`), (await window.webContents.capturePage(bounds)).toPNG());
+  }
+  await window.webContents.executeJavaScript(`document.querySelector('.geo-workbench [aria-label="格式转换"]').click()`);
+  await waitFor(`!!document.querySelector('.geo-workbench [aria-label="经度"]')`);
   await window.webContents.executeJavaScript('[...document.querySelectorAll(".geo-workbench .editor-footer button")].find(b=>b.textContent.includes("示例")).click()');
   await window.webContents.executeJavaScript('document.querySelector(".geo-workbench .run-button").click()');
   await waitFor('!!document.querySelector(".geo-workbench .status-success")');

@@ -145,19 +145,35 @@ export default function GeoWorkbench({ task, onEdit, onRun, onCancel, onNotice }
           {select('algorithm', '圆周算法', [['ellipsoid', '椭球测地线 · WGS84（默认）'], ['sphere', '球面大圆 · 平均半径']])}
           {select('direction', '方向', [['north', '正北 · 0°'], ['east', '正东 · 90°'], ['south', '正南 · 180°'], ['west', '正西 · 270°'], ['all', '全部四方向']])}
         </div><p className="preview-note">{o.algorithm === 'ellipsoid' ? 'WGS84 参考椭球 · Karney 算法。请使用 WGS84 圆心坐标。' : '球面半径 6,371,008.8 米；用于球面模型计算，与椭球结果可能不同。'} 半径 0～10,000 km。不自动转换高德/百度坐标。</p></>}
-      </> : <><label className="geo-field"><span>包含度分秒坐标的文本</span><TextArea ref={input} aria-label="包含度分秒坐标的文本" value={task.input} disabled={busy} rows={8} spellCheck={false} placeholder="点位：东经116度23分28.68秒，北纬39度54分27秒" onChange={e => onEdit({ input: e.target.value })} /></label><div className="geo-inline">
-        {select('dedupe', '重复点', [['off', '保留原文顺序与重复点'], ['on', '按未舍入坐标去重']])}
-        <button className="file-pick-button" disabled={busy} onClick={() => file.current?.click()}><Upload size={14} />导入文本</button>
-        <input hidden type="file" ref={file} aria-label="导入坐标文本" accept=".txt,.csv,.tsv,.log,.md" onChange={e => { void load(e.target.files?.[0]); e.target.value = ''; }} />
-        <span className="preview-note">{task.input.length.toLocaleString()} / 300,000 字符 · 最多 5,000 对</span>
-      </div></>}
+      </> : <>
+        <label className="geo-field"><span>包含度分秒坐标的文本</span>
+          <TextArea ref={input} aria-label="包含度分秒坐标的文本" value={task.input} disabled={busy} rows={4} spellCheck={false} placeholder="点位：东经116度23分28.68秒，北纬39度54分27秒" onChange={e => onEdit({ input: e.target.value })} />
+        </label>
+        <div className="geo-extract-options">
+          {select('dedupe', '重复点', [['off', '保留原文顺序与重复点'], ['on', '按未舍入坐标去重']])}
+          <button className="file-pick-button" disabled={busy} onClick={() => file.current?.click()}><Upload size={14} />导入文本</button>
+          <input hidden type="file" ref={file} aria-label="导入坐标文本" accept=".txt,.csv,.tsv,.log,.md" onChange={e => { void load(e.target.files?.[0]); e.target.value = ''; }} />
+          <span className="geo-count">{task.input.length.toLocaleString()} / 300,000 字符 · 最多 5,000 对</span>
+        </div>
+      </>}
       <MotionDetails className="geo-format"><summary>坐标顺序与精度</summary><div className="geo-inline geo-settings">
         {select('inputOrder', '原文无标识时的顺序', [['lon-lat', '经度、纬度'], ['lat-lon', '纬度、经度']])}
         {select('decimals', '十进制度小数位', Array.from({ length: 11 }, (_, i) => [String(i), String(i)]))}
         {select('seconds', '秒的小数位', Array.from({ length: 7 }, (_, i) => [String(i), String(i)]))}
         {select('style', '度分秒样式', [['symbols', '符号 + E/W/N/S'], ['chinese', '中文度分秒']])}
       </div></MotionDetails>
-      <div className="editor-footer geo-run-row"><div><button disabled={busy} onClick={sample}><FlaskConical size={14} />示例</button>{undo && <button disabled={busy} onClick={() => { onEdit({ input: undo.input, options: undo.options, fileName: undo.fileName, encoding: undo.encoding }); setUndo(null); }}><Undo2 size={14} />撤销填入/示例/导入</button>}</div><div className="run-actions">{busy && <button className="secondary-button" onClick={onCancel}><Square size={13} />取消</button>}<MotionButton trackBusy outcome={task.status === "success" ? "success" : task.status === "error" ? "error" : ""} busy={busy} className="run-button" disabled={busy} onClick={onRun}><ArrowRight size={15} />{busy ? '正在处理' : mode === 'convert' ? '转换坐标' : mode === 'circle' ? '计算圆周点' : '提取坐标'}<kbd>{modShortcut('↵')}</kbd></MotionButton></div></div>
+      <div className="geo-run-row">
+        <div className="editor-footer"><div>
+          <button disabled={busy} onClick={sample}><FlaskConical size={14} />示例</button>
+          {undo && <button disabled={busy} onClick={() => { onEdit({ input: undo.input, options: undo.options, fileName: undo.fileName, encoding: undo.encoding }); setUndo(null); }}><Undo2 size={14} />撤销填入/示例/导入</button>}
+        </div></div>
+        <div className="run-actions">
+          {busy && <button className="secondary-button" onClick={onCancel}><Square size={13} />取消</button>}
+          <MotionButton trackBusy outcome={task.status === "success" ? "success" : task.status === "error" ? "error" : ""} busy={busy} className="run-button" disabled={busy} onClick={onRun}>
+            <ArrowRight size={15} />{busy ? '正在处理' : mode === 'convert' ? '转换坐标' : mode === 'circle' ? '计算圆周点' : '提取坐标'}<kbd>{modShortcut('↵')}</kbd>
+          </MotionButton>
+        </div>
+      </div>
     </section>
     <div className="geo-inline"><span role="status" className={`task-status status-${status}${reviewOnly ? ' geo-review-only' : ''}`}><span />{reviewOnly ? '请核对原文' : statuses[status]}{task.status === 'success' && task.elapsed !== null && ` · ${task.elapsed} ms`}</span>{result && !current && <span className="preview-note">保留上次结果，请重新处理后复制。</span>}</div>
     <MotionPresence kind="panel" present={!!(task.error)}>{task.error && <div className="task-error" role="alert">{task.error}</div>}</MotionPresence>
