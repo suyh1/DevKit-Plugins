@@ -11,16 +11,32 @@ type Angle = { value: number; axis?: 'lon' | 'lat' };
 // Accept the complete finite Number representation used by internal point transfers.
 // The anchored grammar excludes angle expressions; length and geographic ranges are checked separately.
 const numeric = '[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
-const dmsBody = '[+-]?\\d{1,9}\\s*[°度]\\s*\\d{1,9}\\s*[\'′分]\\s*\\d{1,9}(?:\\.\\d{1,12})?\\s*(?:["″秒]|\'{2}|′{2})';
+// Infer missing glyphs from PDF fonts or encoding errors only in DMS unit positions.
+// Extraction requires all three marks. Explicit coordinate fields also accept 116:23:28.68.
+const unknownMark = '[\ue000-\uf8ff]|\ufffd{1,3}';
+const dmsFields = (colon = '') =>
+  `([+-]?\\d{1,9})\\s*(?:[°度oOdD*\`${colon}]|${unknownMark})\\s*` +
+  `(\\d{1,9})\\s*(?:[′分\`${colon}]|${unknownMark})\\s*` +
+  '(\\d{1,9}(?:\\.\\d{1,12})?)\\s*';
+const secondsMark = `(?:[′\`][^\\S\\r\\n]*[′\`]|[″秒]|${unknownMark})`;
+const dmsBody = dmsFields() + secondsMark;
+const dmsField = new RegExp(`^${dmsFields(':')}${secondsMark}?$`);
 const direction = '(?:东经|西经|北纬|南纬|[NSEW](?![A-Za-z]))';
 const labels = '(?:经度|纬度)';
 const role = `${direction}|${labels}`;
 // A direction followed by another angle is its prefix, not the previous angle's suffix.
-const suffixDirection = `(?:${direction})(?![ \\t]*[:：]?[ \\t]*[+-]?\\d)`;
-const angleToken = `(?:(?:${role})\\s*[:：]?\\s*${dmsBody}(?:[ \\t]*${suffixDirection})?|${dmsBody}(?:[ \\t]*${direction})?)`;
+const suffixDirection = `(?:${direction})(?![ \\t]*(?::[ \\t]*)?[+-]?\\d)`;
+const angleToken = `(?:(?:${role})\\s*(?::\\s*)?${dmsBody}(?:[ \\t]*${suffixDirection})?|${dmsBody}(?:[ \\t]*${direction})?)`;
 const hemisphere: Record<string, string> = { 东经: 'E', 西经: 'W', 北纬: 'N', 南纬: 'S' };
-const normal = (text: string) => text.replace(/[０-９＋－．，：]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
-  .replace(/[º˚]/g, '°').replace(/[‘’ʹ]/g, '′').replace(/[“”ʺ]/g, '″').replace(/\u2212/g, '-');
+// Keep UTF-16 offsets intact for source excerpts, line numbers and reusing pasted fields.
+const normal = (text: string) => text.replace(/[！-～]/g, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+  .replace(/東/g, '东').replace(/經/g, '经').replace(/緯/g, '纬')
+  // UTF-8 degree and prime marks pasted through Latin-1 or Windows-1252.
+  .replace(/Â(?=[°º´])/g, ' ').replace(/â[€\u0080]²/g, '  ′').replace(/â[€\u0080]³/g, '  ″')
+  .replace(/[º˚⁰ᵒᴼ∘○◦〇◯゜￮⸰˳\u030a]/g, '°')
+  .replace(/['‘’‚‛ʼʹ´ˊˋʽʻˈˌ‵❛❜ꞌ\u0300\u0301]/g, '′')
+  .replace(/["“”„‟ʺ‶˝ˮ〃〝〞〟❝❞\u030b\u030f]/g, '″')
+  .replace(/[\u200b-\u200f\u2060\u2063]/g, ' ').replace(/[−﹣]/g, '-');
 function decodeAngle(raw: string): Angle {
   if (raw.length > 200 || !raw.trim()) throw new Error('请输入经度和纬度。');
   let text = normal(raw).trim(), axis: Angle['axis'];
@@ -47,7 +63,7 @@ function decodeAngle(raw: string): Angle {
     text = text.replace(/^[+-]/, '');
   }
   const decimal = new RegExp(`^${numeric}\\s*[°度]?$`).test(text);
-  const parts = /^([+-]?\d{1,9})\s*[°度:]\s*(\d{1,9})\s*['′分:]\s*(\d{1,9}(?:\.\d{1,12})?)\s*(?:["″秒]|'{2}|′{2})?$/.exec(text);
+  const parts = dmsField.exec(text);
   if (!decimal && !parts) throw new Error('格式无效，请输入十进制度或完整的度分秒。');
   if (parts && (Number(parts[2]) >= 60 || Number(parts[3]) >= 60)) throw new Error('分和秒必须小于 60。');
   const standard = parts ? `${parts[1]}d${parts[2]}'${parts[3]}"` : text.replace(/[°度]/g, '').trim();

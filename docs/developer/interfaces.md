@@ -145,6 +145,14 @@ Use the default builders for ordinary tools and panels. For custom builds export
 - **Resources and feature extensions** supply [read-only files](../../plugins/linux-manual/build.mjs) in the format expected by the consumer. Services use the package reader for their own signed files or public resource data. Set `workspaces: []` to extend an existing surface, as [terminal tools](../../plugins/terminal-tools/plugin.json) do with `features` and `featureViews` at `terminal.toolbar`.
 - **Offline search** uses direct commands and examples declared by business entries. The [search client](../../plugins/task-search/client/index.ts) handles recognition and matching. The [semantic worker](../../plugins/task-search/task-semantic.worker.ts) loads actions and vectors from the `catalog` message and returns the query ID and selection. Keep entries accessible from the catalog when search is unavailable.
 
+### Dual-pane file sessions
+
+A file driver can export `fileWorkbench = true` to enable the shared two-pane interface and transfer queue on compatible hosts. Older drivers retain the basic panel. The host serializes calls to `transferFile(session, action, value, file, control)` within a session.
+
+- Return `directory`, `parent` and `entries` for `file-list`. Each entry includes `name`, `path`, `kind` and optionally `size` in bytes and `modified` in milliseconds. Return all children for `complete: true` so recursive copies include every file.
+- Return the directory path for `file-mkdir` and reuse existing directories only for `merge: true`. Validate child names for `file-rename` and `file-remove`. Avoid following links during recursion.
+- Accept desktop paths or web streams for `file-upload` and `file-download`. Honor the requested name. Report conflicts with status 409 and “目标已有同名文件” unless `overwrite: true` confirms replacement. When available, use `control.signal` for cancellation and `control.progress(bytes)` for the cumulative byte count of the current file.
+
 ## Themes and UI extensions
 
 These packages contain declarations and JSON files only. Keep services, client scripts, arbitrary CSS and remote assets out of them. Set `id`, `name` and `surfaces` on each entry. Themes can target the desktop (`desktop`), shared web portal (`portal`) and standalone transfer page (`transfer`). Declare only supported and tested surfaces. The six layout slots currently work on the desktop only.

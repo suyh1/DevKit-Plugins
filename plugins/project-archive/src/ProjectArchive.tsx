@@ -39,7 +39,7 @@ type Rule = {
   level: number;
   hidden: boolean;
   env: boolean;
-  excludes: { name: string; scope: 'first' | 'any' }[];
+  excludes: { name: string; scope: 'first' | 'any' | 'path' }[];
   encrypt: boolean;
   splitMiB: number;
   saveOutput: boolean;
@@ -483,14 +483,21 @@ export default function ProjectArchive({
       setError('请输入本次 ZIP 密码（至少 8 字）。');
     } else void act(() => start(rule));
   }
+  function loadPreview(excludes = rule.excludes) {
+    void act(async () => {
+      const seq = generation.current;
+      const result = await request<Preview>('preview', { ...rule, excludes });
+      if (seq !== generation.current) return;
+      // Only change the draft after the new preview succeeds. A failed scan
+      // leaves the old preview and its corresponding exclusions together.
+      if (excludes !== rule.excludes) update({ excludes });
+      setPreview(result);
+    });
+  }
   function showPreview() {
     setPanel('preview');
     setPreview(undefined);
-    void act(async () => {
-      const seq = generation.current;
-      const result = await request<Preview>('preview', rule);
-      if (seq === generation.current) setPreview(result);
-    });
+    loadPreview();
   }
   const panelTitles = {
     rules: '切换打包规则',
@@ -883,6 +890,7 @@ export default function ProjectArchive({
                     <span key={x.name}>
                       {x.name}
                       {x.scope === 'first' && <small>首层</small>}
+                      {x.scope === 'path' && <small>指定路径</small>}
                     </span>
                   ))}
                   {rule.excludes.length > 4 && <span>+{rule.excludes.length - 4}</span>}
@@ -980,11 +988,12 @@ export default function ProjectArchive({
           icon={panel === 'preview' ? <Eye /> : <SlidersHorizontal />}
           footer={
             <footer>
+              {panel === 'preview' && busy && preview && <small role="status">正在更新…</small>}
               <button onClick={close} disabled={panel === 'preview' && busy}>{panel === 'options' || panel === 'exclude' ? '完成' : '关闭'}</button>
               {(panel === 'preview' || panel === 'options') && (
                 <button
                   className="ar-primary"
-                  disabled={busy || !ready || (panel==='preview'&&!preview) || (panel === 'options' && rule.encrypt && password.length < 8)}
+                  disabled={busy || !ready || (panel === 'preview' && (!preview?.files || preview.overLimit)) || (panel === 'options' && rule.encrypt && password.length < 8)}
                   onClick={panel==='options'?showPreview:run}
                 >
                   {panel==='options'?<><Eye/>预览</>:<><Play/>执行规则</>}
@@ -999,13 +1008,23 @@ export default function ProjectArchive({
             </p>
           )}
           {panel === 'preview' &&
-            (busy ? (
+            (busy && !preview ? (
               <Skeleton kind="list" label="正在扫描归档条目…" />
             ) : (
               preview && <><div className="ar-delivery ar-confirm"><div>
                 <strong>{rule.format.toUpperCase()} · {rule.separate&&rule.mode==='children'?count+' 个项目分别打包':'整体打包'}{rule.splitMiB?' · 每卷 '+rule.splitMiB+' MiB':''}</strong>
                 <small>来源　{projectPath}</small><small>{rule.saveOutput?'另存到 '+(rule.outputPath||'已授权规则的成品目录'):'在执行结果中下载'} · 执行结果保留 24 小时</small>
-              </div></div><ArchivePreview data={preview}/></>
+              </div></div>
+                <ArchivePreview
+                  data={preview}
+                  current={rule.mode === 'current'}
+                  full={rule.excludes.length >= 100}
+                  excludedPaths={rule.excludes.filter(e => e.scope === 'path').map(e => e.name)}
+                  togglePath={(name, restore) => loadPreview(restore
+                    ? rule.excludes.filter(e => e.scope !== 'path' || e.name !== name)
+                    : [...rule.excludes, { name, scope: 'path' }])}
+                />
+              </>
             ))}
           {panel === 'rules' && (
             <>
@@ -1077,7 +1096,7 @@ export default function ProjectArchive({
                 {rule.excludes.map((x, i) => (
                   <div className="archive-row" key={x.name}>
                     <code>{x.name}</code>
-                    <select
+                    {x.scope === 'path' ? <small>指定路径</small> : <select
                       aria-label={x.name + ' 排除范围'}
                       value={x.scope}
                       onChange={(e) =>
@@ -1090,7 +1109,7 @@ export default function ProjectArchive({
                     >
                       <option value="any">任意深度</option>
                       <option value="first">仅项目第一层</option>
-                    </select>
+                    </select>}
                     <button aria-label={'移除 ' + x.name} onClick={() => update({ excludes: rule.excludes.filter((_, k) => k !== i) })}>
                       移除
                     </button>

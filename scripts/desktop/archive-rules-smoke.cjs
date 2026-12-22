@@ -14,6 +14,8 @@ module.exports = async function archiveRules(window, installation, wait) {
   await fs.mkdir(path.join(project, '.config'), { recursive: true });
   await fs.mkdir(path.join(second, 'outside-project'));
   await fs.writeFile(path.join(project, '.config', 'settings.json'), '{}');
+  await fs.mkdir(path.join(project, 'assets'));
+  await fs.writeFile(path.join(project, 'assets', 'bundle.bin'), Buffer.alloc(3072));
   await fs.mkdir(output);
   const original = dialog.showOpenDialog, size = window.getSize(), minimum = window.getMinimumSize();
   const click = async text => {
@@ -182,6 +184,22 @@ module.exports = async function archiveRules(window, installation, wait) {
       await wait("document.querySelector('.ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
       assert.ok(await js("!document.querySelector('.ar-file-list').innerText.includes('outside-project')"));
       assert.ok(await js(`document.querySelector('dialog[open] .ar-confirm')?.innerText.includes(${JSON.stringify(output)})`));
+      await click('大文件夹');
+      await wait("document.querySelectorAll('.ar-file-list .ar-path').length === 2");
+      assert.deepEqual(await js("[...document.querySelectorAll('.ar-file-list strong')].map(el => el.textContent)"), ['3.0 KiB', '2 B']);
+      for (const name of ['frontend/assets', 'frontend/.config']) {
+        const button = `document.querySelector('.ar-file-list [data-path="${name}"]')`;
+        await js(`${button}.focus(); ${button}.click()`);
+        await wait("document.querySelectorAll('.ar-file-list .ar-path').length === 1 && document.activeElement === document.querySelector('.ar-file-list')");
+        await click('返回');
+        await wait(button + ' === document.activeElement');
+      }
+      await js(`document.querySelector('[aria-label="排除 frontend/assets"]').click()`);
+      await wait("document.querySelector('.ar-preview .ar-stats')?.innerText.includes('2 B')");
+      await click('已排除');
+      await wait(`!!document.querySelector('[aria-label="恢复 frontend/assets"]')`);
+      await click('恢复');
+      await wait("document.querySelector('.ar-preview .ar-stats')?.innerText.includes('3.0 KiB')");
       await click('关闭');
       await wait("!document.querySelector('.project-archive dialog[open]')");
       assert.equal((await getState()).jobs.length, beforePreview, 'Cancelling preview cannot start an archive job');
@@ -231,6 +249,11 @@ module.exports = async function archiveRules(window, installation, wait) {
       if (module === 'project-todos' && action === 'get') return { data: { documents: [] } };
       assert.equal(module, 'project-archive');
       if (action === 'browse') return { data: dirs };
+      if (action === 'preview') {
+        const items = [{ parent: -1, name: '项目', directory: true, bytes: 99999 }];
+        for (let i = 1; i < 100000; i++) items.push({ parent: 0, name: '很长的名称'.repeat(12) + i, bytes: 1 });
+        return { data: { items, entryCount: items.length, names: [], files: 99999, bytes: 99999, omitted: 0, skipped: [] } };
+      }
       assert.equal(action, 'get');
       return { data: { roots, presets, jobs: [], hosts: [] } };
     });
@@ -255,6 +278,25 @@ module.exports = async function archiveRules(window, installation, wait) {
         assert.equal(await js("document.querySelector('.ar-project-path').textContent"), roots[index % roots.length].label);
       }
       await wait("document.querySelectorAll('.ar-dir').length === 50");
+      await click('3 · 预览');
+      await wait("document.querySelectorAll('.ar-file-list .ar-path').length === 50");
+      assert.equal(await js("document.querySelector('.ar-preview .ar-pager small').textContent"), '1 / 2000');
+      await click('下一页');
+      await wait("document.querySelector('.ar-preview .ar-pager small').textContent === '2 / 2000'");
+      for (const index of [0, 49]) {
+        assert.ok(await js(`(() => {
+          const dialog = document.querySelector('.ar-modal');
+          const row = dialog.querySelectorAll('.ar-file-list .ar-path')[${index}];
+          const button = row.querySelector('button');
+          button.focus(); button.scrollIntoView({block:'nearest'});
+          const rect = button.getBoundingClientRect(), footer = dialog.querySelector('footer').getBoundingClientRect();
+          return document.activeElement === button && row.querySelector('strong').getBoundingClientRect().right <= rect.left &&
+            rect.top >= 0 && rect.bottom <= footer.top + 1 && footer.bottom <= innerHeight + 1 &&
+            [...dialog.querySelectorAll('.ar-preview, .ar-file-list, .ar-path, .ar-stats, .segmented-control')]
+              .every(el => el.scrollWidth <= el.clientWidth + 1);
+        })()`), 'Archive preview controls at ' + width + ' px, row ' + index);
+      }
+      await click('关闭');
       const page = "document.querySelector('#panel-project-archive')";
       const directory = "document.querySelector('.ar-directory-list')";
       await js(page + '.scrollTop = 0');

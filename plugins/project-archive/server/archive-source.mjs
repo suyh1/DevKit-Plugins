@@ -196,15 +196,24 @@ export function archiveRule(value) {
     env: value.env !== false,
     saveOutput: value.saveOutput === true,
     excludes: value.excludes.map(({ name, scope }) => {
+      if (scope === 'path') {
+        const parts = typeof name === 'string' ? name.split('/') : [];
+        if (parts.length < 2 || parts.length > 65) throw new Error('排除路径须指向项目内的文件或目录。');
+        return { name: parts.map(checkName).join('/'), scope };
+      }
       if (!['first', 'any'].includes(scope)) throw new Error('排除深度无效。');
       return { name: sourceName(name), scope };
     }),
   };
 }
 
-export async function scanArchive(source, root, rule, check) {
+const maxInputBytes = 16 * 1024 ** 3;
+
+export async function scanArchive(source, root, rule, check, { preview = false } = {}) {
   const entries = [],
+    names = [],
     skipped = [],
+    excludedPaths = new Set(rule.excludes.filter(e => e.scope === 'path').map(e => e.name)),
     samples = new Set();
   let bytes = 0,
     files = 0,
@@ -212,34 +221,47 @@ export async function scanArchive(source, root, rule, check) {
     omitted = 0;
   function skip(name, reason) {
     omitted++;
-    if (skipped.length < 150) skipped.push({ name, reason });
+    // Keep individually excluded paths restorable even after the sample fills.
+    if (excludedPaths.has(name)) {
+      skipped.unshift({ name, reason });
+      if (skipped.length > 150) skipped.pop();
+    } else if (skipped.length < 150) skipped.push({ name, reason });
   }
-  async function inspectEntry(rel, depth) {
+  async function inspectEntry(rel, depth, archivePath) {
     check();
     if (++visited > 100_000 || depth > 64) throw new Error('超过 100000 项或 64 层，请缩小范围。');
     const leaf = rel.at(-1);
     if (isArchiveOutput(leaf)) return '打包成品';
-    const deny = rule.excludes.some((e) => e.name === leaf && (e.scope === 'any' || depth === 1));
+    const deny = excludedPaths.has(archivePath) ||
+      rule.excludes.some((e) => e.name === leaf && (e.scope === 'any' || depth === 1));
     if (depth > 0 && (deny || (rule.env && /^\.env(?:$|\.)/.test(leaf) && leaf !== '.env.example')))
       return '排除规则';
     return source.inspect(rel);
   }
-  async function walk(rel, name, group, depth, info) {
+  async function walk(rel, name, group, depth, info, parent = -1) {
     check();
     if (typeof info === 'string') return skip(name, info);
     const leaf = rel.at(-1);
     if (!['file', 'directory'].includes(info.kind)) return skip(name, '受保护目录、链接或特殊文件');
     if (info.kind === 'directory' && depth > 0 && leaf.startsWith('.') && rule.hidden) return skip(name, '点目录');
-    checkName(name.split('/').at(-1));
+    const basename = checkName(name.slice(name.lastIndexOf('/') + 1));
     const portable = name.normalize('NFC').toLowerCase();
     if (samples.has(portable)) throw new Error('跨平台名称冲突：' + name);
     samples.add(portable);
-    entries.push({ rel, name, group, ...info });
+    const index = entries.length;
+    if (preview) {
+      // Keep the legacy path sample. Store each remaining component only once,
+      // without serializing filesystem metadata or repeating long parent paths.
+      if (names.length < 200) names.push(name);
+      entries.push({ parent, name: basename, bytes: info.size, directory: info.kind === 'directory' || undefined });
+    } else entries.push({ rel, name, group, ...info });
     if (info.kind === 'file') {
       files++;
       bytes += info.size;
-      if (!Number.isSafeInteger(bytes) || bytes > 16 * 1024 ** 3) throw new Error('单次输入上限为 16 GiB。');
+      if (!Number.isSafeInteger(bytes) || (!preview && bytes > maxInputBytes))
+        throw new Error('单次输入上限为 16 GiB。');
     } else {
+      const start = bytes;
       const children = await source.list(rel);
       // Finish each batch before descending so nested folders cannot multiply concurrency.
       for (let i = 0; i < children.length; i += 8) {
@@ -247,10 +269,12 @@ export async function scanArchive(source, root, rule, check) {
           if (/[\/\\\x00]/.test(child)) throw new Error('不支持的文件名：' + child);
           return [...rel, child];
         });
-        const results = await Promise.all(batch.map(child => inspectEntry(child, depth + 1)));
-        for (const [index, child] of batch.entries())
-          await walk(child, name + '/' + child.at(-1), group, depth + 1, results[index]);
+        const paths = batch.map(child => name + '/' + child.at(-1));
+        const results = await Promise.all(batch.map((child, i) => inspectEntry(child, depth + 1, paths[i])));
+        for (const [i, child] of batch.entries())
+          await walk(child, paths[i], group, depth + 1, results[i], index);
       }
+      if (preview) entries[index].bytes = bytes - start;
     }
   }
   if (rule.mode === 'current') {
@@ -267,6 +291,8 @@ export async function scanArchive(source, root, rule, check) {
       await walk(rel, name, name, 0, info);
     }
   }
+  if (preview) return { names, items: entries, entryCount: entries.length, bytes, files, skipped, omitted,
+    overLimit: bytes > maxInputBytes };
   if (!files) throw new Error('所选项目没有可打包的普通文件。');
   return { entries, bytes, files, skipped, omitted };
 }

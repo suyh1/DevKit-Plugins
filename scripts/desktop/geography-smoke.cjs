@@ -82,7 +82,12 @@ module.exports = async function geographySmoke(window, output) {
   // Empty visible conversion fields must not borrow a valid pair from the hidden extraction page.
   await set('经度', ''); await set('纬度', '');
   await click('文本提取');
-  await set('包含度分秒坐标的文本', '116°0′0″E,39°0′0″N'); await run();
+  await set('包含度分秒坐标的文本', '会议 12:30:15，13:30:15'); await run();
+  await wait(`document.querySelector('${pane} .geo-output').textContent.includes('未识别到完整的度分秒坐标对')`);
+  const pasted = '東經１１６⁰２３＇２８．６８＂，北緯３９∘５４‵２７‶';
+  await set('包含度分秒坐标的文本', '测绘记录\n' + pasted); await run();
+  await wait(`document.querySelector('${pane} .geo-source')?.textContent === ${JSON.stringify(pasted)}`);
+  assert.deepEqual(await js(`[...document.querySelectorAll('${pane} .geo-table tbody code')].map(c=>c.textContent)`), ['39.907500', '116.391300']);
   await click('格式转换'); await runError();
   assert.match(await js(`document.querySelector('${pane} .task-error').textContent`), /请输入经度和纬度/);
   await set('粘贴坐标对', 'N39°54′27″ E116°23′28.68″');

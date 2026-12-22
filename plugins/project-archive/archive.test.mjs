@@ -98,6 +98,76 @@ test('archives only approved files and refuses other visitors access to products
   }
 });
 
+test('preview sizes include descendants once and a saved path exclusion affects only that project', async t => {
+  const { service, source } = await fixture(t);
+  const { id: rootId } = await service.request('add-root', { path: source });
+  for (const project of ['first', 'second']) {
+    const dir = path.join(source, project, 'assets');
+    await mkdir(path.join(dir, 'empty'), { recursive: true });
+    await writeFile(path.join(dir, 'child.bin'), Buffer.alloc(2048));
+    await writeFile(path.join(dir, '.env'), 'ignored');
+    await writeFile(path.join(source, project, 'keep'), '1');
+  }
+  const rule = { rootId, mode: 'children', projects: ['first', 'second'], format: 'tar.gz', excludes: [] };
+  const preview = await service.request('preview', rule);
+  assert.equal(preview.bytes, 4098);
+  assert.equal(preview.files, 4);
+  assert.equal(preview.omitted, 2);
+  assert.equal(preview.overLimit, false);
+  assert.deepEqual(preview.items.map(({ parent, name, directory, bytes }) => [parent, name, !!directory, bytes]), [
+    [-1, 'first', true, 2049], [0, 'assets', true, 2048], [1, 'child.bin', false, 2048],
+    [1, 'empty', true, 0], [0, 'keep', false, 1],
+    [-1, 'second', true, 2049], [5, 'assets', true, 2048], [6, 'child.bin', false, 2048],
+    [6, 'empty', true, 0], [5, 'keep', false, 1],
+  ]);
+  for (const name of ['first', 'first//file', '../assets', 'first/../x', 'first/\\file', '/first', null])
+    assert.throws(() => archiveRule({ ...rule, excludes: [{ scope: 'path', name }] }));
+  const excludes = [{ scope: 'path', name: 'first/assets' }, { scope: 'path', name: 'second/keep' }];
+  const saved = await service.request('create-preset', { ...rule, name: 'smaller', excludes });
+  assert.deepEqual(saved.rule.excludes, excludes);
+  const smaller = await service.request('preview', saved.rule);
+  assert.equal(smaller.bytes, 2049);
+  assert.equal(smaller.files, 2);
+  assert.deepEqual(smaller.names, ['first', 'first/keep', 'second', 'second/assets', 'second/assets/child.bin', 'second/assets/empty']);
+  const { id } = await service.request('start', { ...saved.rule, requestId: randomUUID() });
+  await service.completion(id);
+  const job = await service.request('status', { id });
+  assert.equal(job.status, '完成', job.error);
+  assert.equal(job.total, smaller.bytes);
+  const content = await buffer((await service.download({ id, name: job.products[0].name })).stream);
+  const entries = await unpackTar(gunzipSync(content));
+  assert.deepEqual(entries.map(e => e.header.name.replace(/\/$/, '')), smaller.names);
+});
+
+test('oversized sources can be inspected and reduced without weakening the execution limit', async () => {
+  const size = 17 * 1024 ** 3;
+  const names = Array.from({ length: 205 }, (_, i) => String(i));
+  const source = {
+    list: async () => [...names, 'large'],
+    inspect: async rel => rel.length ? { kind: 'file', size: rel[0] === 'large' ? size : 1 } : { kind: 'directory', size: 0 },
+  };
+  const root = { basename: 'project' };
+  const rule = archiveRule({ mode: 'current', format: 'zip', excludes: [] });
+  const preview = await scanArchive(source, root, rule, () => {}, { preview: true });
+  assert.equal(preview.names.length, 200);
+  assert.equal(preview.items.length, 207);
+  assert.equal(preview.items.at(-1).bytes, size);
+  assert.equal(preview.items[0].bytes, size + names.length);
+  assert.equal(preview.overLimit, true);
+  await assert.rejects(scanArchive(source, root, rule, () => {}), /16 GiB/);
+  const adjusted = { ...rule, excludes: [{ scope: 'path', name: 'project/large' }] };
+  const scan = await scanArchive(source, root, adjusted, () => {});
+  assert.equal(scan.bytes, names.length);
+  assert.equal(scan.entries[0].size, 0);
+  const empty = { ...source, list: async () => [...names.map(n => '.env.' + n), 'large'] };
+  const allSkipped = await scanArchive(empty, root, adjusted, () => {}, { preview: true });
+  assert.equal(allSkipped.files, 0);
+  assert.equal(allSkipped.omitted, names.length + 1);
+  assert.equal(allSkipped.skipped.length, 150);
+  assert.equal(allSkipped.skipped[0].name, 'project/large');
+  await assert.rejects(scanArchive(empty, root, adjusted, () => {}), /没有可打包/);
+});
+
 test('compression levels survive saved rules and preserve Git until explicitly excluded', async t => {
   const { service, source, parent } = await fixture(t);
   const { id: rootId } = await service.request('add-root', { path: source });
@@ -261,6 +331,10 @@ test('SFTP read-ahead reports progress and cancellation discards unfinished prod
   // Opening the root performs a separate connection check.
   const { service } = await fixture(t, { sshCall }, lan);
   const { id: rootId } = await service.request('add-root', { path: '/src', hostId: 'ssh' });
+  const preview = await service.request('preview', { rootId, mode: 'current', format: 'zip', excludes: [] });
+  assert.equal(preview.items[0].bytes, 9000);
+  assert.equal(preview.items.at(-1).bytes, 1000);
+  assert.equal(clients, 0);
   gate = Promise.withResolvers();
   const { id } = await service.request('start', { rootId, mode: 'current', format: 'zip', excludes: [], requestId: randomUUID() });
   await waiting.promise;

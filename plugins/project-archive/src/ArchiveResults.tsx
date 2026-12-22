@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
+  ArrowLeft,
   CheckCircle2,
   CircleAlert,
   Clock3,
   Download,
   FileArchive,
   FileText,
+  Folder,
   ListFilter,
   Search,
 } from 'lucide-react';
@@ -34,10 +36,13 @@ export type Preview = {
   files: number;
   entryCount: number;
   names: string[];
+  items?: { parent: number; name: string; bytes: number; directory?: boolean }[];
+  overLimit?: boolean;
   omitted: number;
   skipped: { name: string; reason: string }[];
 };
 export const bytes = (n: number) =>
+  n >= 1024 ** 3 ? (n / 1024 ** 3).toFixed(2) + ' GiB' :
   n >= 1048576 ? (n / 1048576).toFixed(1) + ' MiB' : n >= 1024 ? (n / 1024).toFixed(1) + ' KiB' : n + ' B';
 
 function duration(seconds: number) {
@@ -69,57 +74,145 @@ export function ArchiveSearch({
   );
 }
 
-export function ArchivePreview({ data }: { data: Preview }) {
-  const [group, setGroup] = useState<'included' | 'skipped'>('included');
-  const [query, setQuery] = useState('');
-  const entries = useMemo(() =>
-    group === 'included' ? data.names.map(name => ({ name, reason: '' })) : data.skipped, [group, data]);
-  const partial = entries.length < (group === 'included' ? data.entryCount : data.omitted);
+type PreviewEntry = {
+  name: string;
+  parent?: string;
+  bytes?: number;
+  directory?: boolean;
+  reason?: string;
+};
+type View = {
+  group: 'included' | 'folders' | 'files' | 'skipped';
+  folder: string;
+  query: string;
+  page: number;
+};
+const initial: View = { group: 'included', folder: '', query: '', page: 0 };
+const pageSize = 50;
+
+export function ArchivePreview({ data, current, full, excludedPaths, togglePath }: {
+  data: Preview;
+  current: boolean;
+  full: boolean;
+  excludedPaths: string[];
+  togglePath: (name: string, restore: boolean) => void;
+}) {
+  const [view, setView] = useState(initial);
+  const { group, folder, query } = view;
+  const list = useRef<HTMLDivElement>(null);
+  const trail = useRef<{ view: View; key: string; scroll: number }[]>([]);
+  const restore = useRef<(typeof trail.current)[number]>(undefined);
+  const included = useMemo(() => {
+    // Older remote hosts only provide a sample of paths without sizes.
+    if (!data.items) return data.names.map((name): PreviewEntry => ({ name }));
+    const entries: PreviewEntry[] = [];
+    for (const item of data.items) {
+      const parent = entries[item.parent]?.name;
+      entries.push({ ...item, parent, name: parent ? parent + '/' + item.name : item.name });
+    }
+    // The current root already has its total at the top of the preview.
+    if (current) entries.shift();
+    return entries.sort((a, b) => b.bytes! - a.bytes!);
+  }, [data, current]);
+  const entries: PreviewEntry[] = useMemo(() => {
+    if (group === 'skipped') return data.skipped;
+    if (folder) return included.filter(e => e.parent === folder);
+    if (group === 'folders') return included.filter(e => e.directory);
+    if (group === 'files') return included.filter(e => !e.directory);
+    return included;
+  }, [data, included, group, folder]);
+  const partial = group === 'skipped' ? entries.length < data.omitted : !data.items && entries.length < data.entryCount;
   const term = query.trim().toLowerCase();
   const matches = useMemo(() => term ? entries.filter(e =>
-    (e.name + ' ' + e.reason).toLowerCase().includes(term)) : entries, [term, entries]);
+    (e.name + ' ' + (e.reason || '')).toLowerCase().includes(term)) : entries, [term, entries]);
+  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+  const page = Math.min(view.page, pages - 1);
+  function open(name: string) {
+    trail.current.push({ view: { ...view, page }, key: name, scroll: list.current?.scrollTop || 0 });
+    setView({ ...initial, folder: name });
+  }
+  function back() {
+    const frame = trail.current.pop();
+    if (!frame) return;
+    restore.current = frame;
+    setView(frame.view);
+  }
+  useLayoutEffect(() => {
+    if (!list.current) return;
+    const frame = restore.current;
+    list.current.scrollTop = frame?.scroll ?? 0;
+    if (frame) {
+      const button = Array.from(list.current.querySelectorAll('button')).find(b => b.dataset.path === frame.key);
+      (button ?? list.current).focus({ preventScroll: true });
+      restore.current = undefined;
+    } else if (folder) list.current.focus();
+  }, [folder]);
   return (
     <div className="ar-preview">
       <div className="ar-stats">
-        <div>
-          <small>打包文件</small>
-          <strong>{data.files.toLocaleString()}</strong>
-        </div>
-        <div>
-          <small>源文件大小</small>
-          <strong>{bytes(data.bytes)}</strong>
-        </div>
-        <div>
-          <small>已排除</small>
-          <strong>{data.omitted.toLocaleString()} 项</strong>
-        </div>
+        <div><small>打包文件</small><strong>{data.files.toLocaleString()}</strong></div>
+        <div><small>源文件大小</small><strong title={data.bytes.toLocaleString() + ' 字节'}>{bytes(data.bytes)}</strong></div>
+        <div><small>已排除</small><strong>{data.omitted.toLocaleString()} 项</strong></div>
       </div>
-      <SegmentedControl
+      {data.overLimit && <p className="ar-alert" role="alert">超过单次打包上限 16 GiB，请排除部分文件或文件夹。</p>}
+      {!data.files && <p className="ar-alert" role="alert">没有可打包的文件，请检查已排除的条目或调整来源。</p>}
+      {!data.items && <small>远端插件只提供路径预览。更新远端插件即可查看各项大小。</small>}
+      {full && <small>已达到 100 条排除规则上限，可在「排除规则」中移除不需要的规则。</small>}
+      <SegmentedControl<View['group']>
         label="预览内容"
         value={group}
-        onChange={setGroup}
+        onChange={group => { trail.current = []; setView({ ...initial, group }); }}
         options={[
           { value: 'included', label: '包内条目' },
+          { value: 'folders', label: '大文件夹', disabled: !data.items },
+          { value: 'files', label: '大文件', disabled: !data.items },
           { value: 'skipped', label: '已排除' },
         ]}
       />
+      {folder && <div className="ar-picker-location">
+        <button onClick={back}><ArrowLeft />返回</button><code>{folder}</code>
+      </div>}
       <ArchiveSearch
-        label={group === 'included' ? '搜索预览路径' : '搜索路径或排除原因'}
+        label={group === 'skipped' ? '搜索路径或排除原因' : folder ? '搜索当前目录' : '搜索预览路径'}
         value={query}
-        change={setQuery}
+        change={query => setView({ ...view, query, page: 0 })}
       />
-      <small>
-        匹配 {matches.length} 项 · 已载入 {entries.length} /{' '}
-        {group === 'included' ? data.entryCount : data.omitted} 项{partial && ' · 仅在已载入的条目中搜索'}
+      <small aria-live="polite">
+        {matches.length.toLocaleString()} 项
+        {partial && ' · 仅搜索已载入的 ' + entries.length + ' 项'}
+        {group !== 'skipped' && data.items && ' · 按大小降序，文件夹含子目录，排除仅作用于指定路径'}
       </small>
-      <div className="ar-scroll ar-file-list" key={group + query} tabIndex={0} aria-label="预览路径列表">
-        {matches.map((entry) => (
-          <div key={entry.name} className="ar-path">
-            {group === 'included' ? <FileText /> : <ListFilter />}
-            <code>{entry.name}</code>
-            {entry.reason && <small>{entry.reason}</small>}
-          </div>
-        ))}
+      {pages > 1 && <div className="ar-pager">
+        <button disabled={!page} onClick={() => setView({ ...view, page: page - 1 })}>上一页</button>
+        <small>{page + 1} / {pages}</small>
+        <button disabled={page + 1 === pages} onClick={() => setView({ ...view, page: page + 1 })}>下一页</button>
+      </div>}
+      <div className="ar-scroll ar-file-list" key={JSON.stringify([group, query, page, folder])}
+        ref={list} tabIndex={0} aria-label="预览路径列表">
+        {matches.slice(page * pageSize, (page + 1) * pageSize).map(entry => {
+          const label = folder ? entry.name.slice(folder.length + 1) : entry.name;
+          const restorePath = !!entry.reason && excludedPaths.includes(entry.name);
+          return (
+            <div key={entry.name} className="ar-path">
+              {entry.directory ? (
+                <button className="ar-link" data-path={entry.name} aria-label={'打开文件夹 ' + entry.name}
+                  onClick={() => open(entry.name)}>
+                  <Folder /><code>{label}</code>
+                </button>
+              ) : <>{entry.reason ? <ListFilter /> : <FileText />}<code>{label}</code></>}
+              {entry.reason && <small>{entry.reason}</small>}
+              {entry.bytes !== undefined && <strong title={entry.bytes.toLocaleString() + ' 字节'}>
+                {bytes(entry.bytes)}
+              </strong>}
+              {(entry.parent || restorePath) && (
+                <button aria-label={(restorePath ? '恢复 ' : '排除 ') + entry.name}
+                  disabled={!restorePath && full} onClick={() => togglePath(entry.name, restorePath)}>
+                  {restorePath ? '恢复' : '排除'}
+                </button>
+              )}
+            </div>
+          );
+        })}
         {!matches.length && <p className="ar-empty">{partial ? '已载入的条目中没有匹配项' : '没有匹配的条目'}</p>}
       </div>
     </div>

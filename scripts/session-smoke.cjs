@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const { createServer } = require('node:net');
 const { once } = require('node:events');
+const { mkdtemp, mkdir, readFile, writeFile, rm } = require('node:fs/promises');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
 const { constants, deflateSync, inflateSync } = require('node:zlib');
 
 function extendedCut(flags, body = Buffer.alloc(0)) {
@@ -360,7 +363,11 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     const record = records.data.find(host => host.name === 'VNC fixture');
     assert.equal(record.hasPassword, true);
     await js(`window.devkitDesktop.lanHosts("remove", ${JSON.stringify(record.id)})`);
-    const ftp = await (await import('./ftp-fixture.mjs')).ftpFixture();
+    const ftp = await (await import('../plugins/file-transfer/fixture.mjs')).ftpFixture();
+    ftp.directories.add('/incoming/图纸 归档');
+    ftp.files.set('/incoming/图纸 归档/目录中的说明.txt', Buffer.from('nested'));
+    ftp.files.set('/incoming/' + '长文件名'.repeat(30) + '.txt', Buffer.alloc(1));
+    for (let i = 0; i < 1001; i++) ftp.files.set('/incoming/item-' + i, Buffer.alloc(1));
     const consoleServer = createServer(socket => {
       sockets.add(socket); socket.on('close', () => sockets.delete(socket));
       socket.write('Telnet session ready'); socket.pipe(socket);
@@ -402,12 +409,61 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
           console.log('Terminal lookup, live removal and clean remount passed.');
         }
         if (mode === 'ftp') {
-          await wait('document.querySelector(".lan-file-session")?.textContent.includes("readme.txt")');
-          await js('document.querySelector(".lan-file-session button[aria-label=\\"下载 readme.txt\\"]").click()');
-          await wait('document.querySelector(".transfer-review-route")?.textContent.includes("readme.txt")');
-          assert.ok(await js('document.querySelector(".transfer-review-list").textContent.includes("明文")'));
-          await js('document.querySelector(".transfer-review-list button").click()');
-          await wait('!document.querySelector(".transfer-review-list")');
+          const local = await mkdtemp(path.join(tmpdir(), 'devkit-dual-'));
+          const size = window.getSize(), minimum = window.getMinimumSize();
+          const pane = side => '.lan-file-session .sftp-site[aria-label=' + side + ']';
+          const entry = (side, name) => 'document.querySelector(' + JSON.stringify(pane(side) + ' .sftp-entry[title="' + name + '"]') + ')';
+          const field = name => 'document.querySelector(".lan-file-session [aria-label=' + name + ']")';
+          const fill = (name, text, submit = false) => js(`{
+            const input = ${field(name)};
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(text)});
+            input.dispatchEvent(new Event("input", { bubbles:true }));
+            if (${submit}) input.form.requestSubmit();
+          }`);
+          try {
+            await mkdir(path.join(local, '上传目录', '空文件夹'), { recursive: true });
+            await writeFile(path.join(local, '上传目录', '测试.txt'), 'uploaded');
+            await wait(entry('目标','incoming'));
+            assert.ok(await js('document.querySelector(".lan-file-session .sftp-workbench").ariaLabel.includes("明文")'));
+            assert.ok(!await js('document.querySelector(".lan-file-session").textContent.includes("预演差异")'));
+            await fill('本机路径', local, true);
+            await wait(entry('本机','上传目录'));
+            await js(entry('目标','incoming') + '.click()');
+            await wait('!' + field('目标打开目录') + '.disabled');
+            await js(field('目标打开目录') + '.click()');
+            await wait('document.querySelector(".lan-file-session").textContent.includes("匹配 1004 项")');
+            window.setMinimumSize(360, 600);
+            for (const width of [390, 900, 1340]) {
+              window.setContentSize(width, 780);
+              await wait('Math.abs(innerWidth - ' + width + ') < 2');
+              await js('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
+              const overflow = await js(`[...document.querySelectorAll('.lan-file-session :is(.sftp-site, .sftp-filter, .sftp-site header, .sftp-queue, .sftp-entry, .sftp-sites)')]
+                .filter(el => el.scrollWidth > el.clientWidth + 2).map(el => el.className)`);
+              assert.deepEqual(overflow, [], 'File panels at ' + width + 'px: ' + overflow.join(','));
+            }
+            await fill('目标筛选文件名', '图纸');
+            const folder = entry('目标','图纸 归档');
+            await js(folder + '.dispatchEvent(new MouseEvent("dblclick", {bubbles:true}))');
+            await wait(entry('目标','目录中的说明.txt'));
+            await js(field('目标上级目录') + '.click()');
+            await wait('document.activeElement === ' + folder + ' && ' + field('目标筛选文件名') + '.value === "图纸"');
+            await js(field('目标操作') + '.click()');
+            await click('[aria-label=目标文件操作]', '加入传输队列');
+            await wait('document.querySelector(".sftp-jobs")?.textContent.includes("图纸 归档")');
+            await click('.sftp-queue', '开始队列');
+            await wait('document.querySelector(".sftp-queue")?.textContent.includes("成功 (1)")');
+            assert.equal(await readFile(path.join(local, '图纸 归档', '目录中的说明.txt'), 'utf8'), 'nested');
+            await js(entry('本机','上传目录') + '.click()');
+            await click(pane('本机'), '上传');
+            await wait('document.querySelector(".sftp-queue")?.textContent.includes("成功 (2)")');
+            assert.equal(ftp.files.get('/incoming/上传目录/测试.txt').toString(), 'uploaded');
+            assert.ok(ftp.directories.has('/incoming/上传目录/空文件夹'));
+            console.log('FTP dual-pane navigation, filtering, large listing, queue, folder download and upload passed.');
+          } finally {
+            window.setSize(...size);
+            window.setMinimumSize(...minimum);
+            await rm(local, { recursive:true, force:true, maxRetries:3 });
+          }
         }
         if (mode === 'serial') await wait('document.querySelector("[role=tabpanel]:not([hidden]) [role=status]")?.textContent.includes("串口")');
       }

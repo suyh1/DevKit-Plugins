@@ -4,6 +4,65 @@ import test from 'node:test';
 import { act, createElement } from 'react';
 import { mountWorkspace } from './workspace-render.mjs';
 
+test('archive preview orders all paths by size, retries a failed exclusion, and blocks oversized execution', async t => {
+  const root = { id: 'repo', path: '/repo', platform: 'linux', label: 'repo', mode: 'local' };
+  const large = 17 * 1024 ** 3;
+  let fail = true;
+  const { container, window } = await mountWorkspace(t, 'project-archive', {
+    access: { create: true, download: true }, seed: { path: root.path }, recovery: {},
+  }, {
+    'devkit:v1/forms': { Modal: ({ children, footer }) => createElement('section', {}, children, footer) },
+    'devkit:v1/remote': { async remoteRequest(_module, action, payload) {
+      if (action === 'get') return { roots: [root], hosts: [], presets: [], jobs: [] };
+      if (action === 'browse') return ['cache'];
+      assert.equal(action, 'preview');
+      const excluded = payload.excludes.filter(e => e.scope === 'path');
+      const omitted = excluded.length;
+      if (omitted) {
+        assert.deepEqual(excluded, [{ name: 'repo/cache', scope: 'path' }]);
+        if (fail) throw Error('扫描失败，请重试');
+      }
+      const bytes = omitted ? 250 : large + 250;
+      const items = [{ parent: -1, name: 'repo', directory: true, bytes },
+        ...Array.from({ length: 250 }, (_, i) => ({ parent: 0, name: 'file-' + i, bytes: 1 }))];
+      if (!omitted) items.push({ parent: 0, name: 'cache', directory: true, bytes: large },
+        { parent: 251, name: 'backup.bin', bytes: large });
+      return { items, names: [], entryCount: items.length, files: omitted ? 250 : 251, bytes, omitted,
+        overLimit: !omitted, skipped: excluded.map(e => ({ name: e.name, reason: '排除规则' })) };
+    } },
+  });
+  const find = selector => container.querySelector(selector);
+  const click = name => act(async () => {
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent === name);
+    assert.ok(button && !button.disabled, name);
+    button.click();
+  });
+  await click('3 · 预览');
+  assert.ok(find('footer .ar-primary').disabled);
+  assert.equal(find('.ar-path code').textContent, 'repo/cache');
+  assert.equal(find('.ar-path strong').textContent, '17.00 GiB');
+  assert.equal(container.querySelectorAll('.ar-path').length, 50);
+  await click('大文件');
+  assert.equal(find('.ar-path code').textContent, 'repo/cache/backup.bin');
+  await act(async () => {
+    const input = find('.ar-preview input');
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'file-249');
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  assert.equal(find('.ar-path code').textContent, 'repo/file-249');
+  await click('大文件夹');
+  await click('排除');
+  assert.match(container.textContent, /扫描失败/);
+  assert.ok(find('footer .ar-primary').disabled);
+  fail = false;
+  await click('排除');
+  assert.ok(!find('footer .ar-primary').disabled);
+  assert.match(find('.ar-stats').textContent, /250 B/);
+  await click('已排除');
+  await click('恢复');
+  assert.ok(find('footer .ar-primary').disabled);
+});
+
 test('archive settings work with only the original path input and no search plugin', async t => {
   const root = { id: 'repo', path: '/repo', platform: 'linux', label: 'repo', mode: 'local' };
   const state = { roots: [root], hosts: [], presets: [], jobs: [] };

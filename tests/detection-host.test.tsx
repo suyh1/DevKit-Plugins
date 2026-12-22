@@ -339,6 +339,8 @@ describe('推荐顺序和打开方式', () => {
     ['Telnet 终端', { mode: 'telnet', port: 23 }],
     ['FTP 文件传输', { mode: 'ftp', port: 21 }],
     ['FTPS 文件传输', { mode: 'ftp', port: 990, ftpSecurity: 'implicit' }],
+    ['FTP 上传文件夹', { mode: 'ftp', port: 21 }],
+    ['ftps下载文件夹', { mode: 'ftp', port: 990, ftpSecurity: 'implicit' }],
     ['vnc 10.190.11.17:1', { mode: 'vnc', address: '10.190.11.17', port: 5901 }],
     ['vnc [::1]:0', { mode: 'vnc', address: '::1', port: 5900 }],
     ['vnc example.org:6100', { mode: 'vnc', address: 'example.org', port: 6100 }],
@@ -517,6 +519,26 @@ describe('推荐顺序和打开方式', () => {
     expect(detectTools('1.25rem')[0]).toMatchObject({ id: 'css-unit', options: { from: 'rem', to: 'px' } });
     expect(detectTools('/订单\\d+/gi')[0]).toMatchObject({ id: 'regex', input: '', options: { pattern: '订单\\d+', flags: 'gi' } });
     expect(detectTools('192.168.1.1')[0]).toMatchObject({ id: 'ipv4', input: '192.168.1.1/32' });
+  });
+  it.each([
+    '点位：东经116度23分28.68秒，北纬39度54分27秒',
+    '測點：東經１１６⁰２３＇２８．６８＂，北緯３９∘５４‵２７‶',
+    '１１６º２３´２８．６８˝Ｅ ３９˚５４’２７’’Ｎ',
+    '116○23❜28.68〞，39゜54‛27‟',
+    '116\u030a23\u030128.68′\u2009′，39°\u200b54｀27｀｀',
+    '116\uf0b023\uf0a228.68\uf0b2,39\uf0b054\uf0a227\uf0b2',
+    '116Â°23â€²28.68â€³,39Â°54â€²27â€³',
+    '116\ufffd23\ufffd\ufffd28.68\ufffd,39\ufffd54\ufffd27\ufffd',
+    '116`23`28.68``，39*54ˈ27ˮ',
+    '  116o23′28.68″\n39D54′27″  ',
+  ])('度分秒原文带入经纬度文本提取 %s', input => {
+    expect(detectTools(input)).toContainEqual(expect.objectContaining({
+      kind: 'tool', id: 'geo-coordinates', input, options: { mode: 'extract' },
+    }));
+  });
+  it('日期、时间、版本和单个无方向的角度不触发经纬度提取', () => {
+    for (const text of ['2026-01-02, 2026-02-01', '１１：２３：５０，１２：０１：２３', 'v1.2.3\nv4.5.6', '116⁰23′28.68,39⁰54′27', 'Angle 30°20′10″'])
+      expect(detectTools(text).map(match => match.id), text).not.toContain('geo-coordinates');
   });
   it('名称、文件、共享栏目只打开入口', () => {
     for (const term of ['快速链接设置', '快传链接设置']) {

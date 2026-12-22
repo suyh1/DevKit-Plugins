@@ -300,6 +300,21 @@ function webAddressRules(text: string, { tool, workspace }: Rules) {
   return false;
 }
 
+function hasDmsCoordinates(input: string) {
+  // Check the shape only. Geography validates ranges and reports incomplete pairs against the original text.
+  const text = input.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[\u200b-\u200f\u2060\u2063]/g, ' ')
+    .replace(/Â(?=[°º´])/g, '').replace(/â[€\u0080]²/g, '′').replace(/â[€\u0080]³/g, '″')
+    .replace(/[\ue000-\uf8ff]|\ufffd{1,3}/g, '\ufffd')
+    .replace(/[º˚⁰ᵒᴼ∘○◦〇◯゜￮⸰˳\u030a]/g, '°')
+    .replace(/['‘’‚‛ʼʹ´ˊˋʽʻˈˌ‵❛❜ꞌ\u0300\u0301]/g, '′')
+    .replace(/["“”„‟ʺ‶˝ˮ〃〝〞〟❝❞\u030b\u030f]/g, '″');
+  const angle = /\d{1,9}\s*[°度od*`\ufffd]\s*\d{1,9}\s*[′分`\ufffd]\s*\d{1,9}(?:\.\d{1,12})?\s*(?:[″秒\ufffd]|[′`][^\S\r\n]*[′`])/gi;
+  if (!angle.test(text)) return false;
+  // A second angle can establish a pair even when the pasted text has no direction markers.
+  return angle.test(text) || /[东東西][经經]|[南北][纬緯]|[经纬經緯]度|(?<![a-z])[nsew](?![a-z])/i.test(text);
+}
+
 function scalarRules(text: string, lines: string[], { tool, workspace, paste }: Rules) {
   const first = lines[0];
   if (/^eyJ[\w-]*\.[\w-]+\.[\w-]*$/.test(text)) tool('jwt', '识别到 JWT，可查看载荷');
@@ -349,9 +364,9 @@ function scalarRules(text: string, lines: string[], { tool, workspace, paste }: 
     return !!m && Math.abs(Number(m[1])) <= 180 && Math.abs(Number(m[2])) <= 90;
   })) {
     tool('coord-convert', '批量转换 WGS84 / GCJ-02 / BD-09 坐标系');
-  }
-  else if (/[东西南北经纬NSEW]/i.test(text) && /\d[°度]/.test(text) && /[′'分]/.test(text))
+  } else if (hasDmsCoordinates(text)) {
     tool('geo-coordinates', '从文本提取度分秒坐标', { mode: 'extract' });
+  }
   const unit = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*(px|rem|em|vw)$/.exec(first);
   if (unit && lines.every(line => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*(px|rem|em|vw)$/.exec(line.trim())?.[1] === unit[1]))
     tool('css-unit', '换算同一单位的 CSS 数值', { from: unit[1], to: unit[1] === 'px' ? 'rem' : 'px' });

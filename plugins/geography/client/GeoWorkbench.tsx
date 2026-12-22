@@ -69,7 +69,7 @@ export default function GeoWorkbench({ task, onEdit, onRun, onCancel, onNotice }
   </div>;
   return <div className="text-workbench geo-workbench workflow-geography" data-tool="geo-coordinates">
     <SegmentedControl label="经纬度功能" value={mode} options={[{ value: 'convert', label: '格式转换' }, { value: 'circle', label: '圆周点计算' }, { value: 'extract', label: '文本提取' }]} onChange={value => { if (!busy) update({ mode: value }); }} />
-    <p className="workflow-intro">{mode === 'convert' ? '输入十进制度或度分秒，同时得到两种表示。格式转换不改变坐标基准。' : mode === 'circle' ? '按地表距离和起始方位角计算圆周点；正东/正西的终点纬度可能变化。' : '提取有度分秒特征的坐标对，按方向识别经纬；无标识时采用指定顺序。'}</p>
+    <p className="workflow-intro">{mode === 'convert' ? '输入十进制度或度分秒，同时得到两种表示。格式转换不改变坐标基准。' : mode === 'circle' ? '按地表距离和起始方位角计算圆周点；正东/正西的终点纬度可能变化。' : '支持全角字符和多种度分秒符号。有方向标识时自动识别经纬，否则按指定顺序提取。'}</p>
     <section className="geo-panel" aria-label="坐标输入">
       {mode !== 'extract' ? <>
         <div className="geo-input-grid">{field(mode === 'circle' ? 'centerLon' : 'lon', mode === 'circle' ? '圆心经度' : '经度', '116.3913 或 116°23′28.68″E')}{field(mode === 'circle' ? 'centerLat' : 'lat', mode === 'circle' ? '圆心纬度' : '纬度', '39.9075 或 39°54′27″N')}</div>
@@ -104,7 +104,7 @@ export default function GeoWorkbench({ task, onEdit, onRun, onCancel, onNotice }
       })}</div></div>)}{pointActions(point)}</article>)}</div> : <>
         <div className="geo-table-scroll"><table className="geo-table"><thead><tr><th>序号 / 来源行</th><th>{o.order === 'lat-lon' ? '纬度' : '经度'}</th><th>{o.order === 'lat-lon' ? '经度' : '纬度'}</th><th>原文 / 操作</th></tr></thead><tbody>{result.points.slice(page * 50, page * 50 + 50).map((point, i) => <tr key={page * 50 + i}><td>{page * 50 + i + 1} / 行 {point.line}</td>{coordinateCells(point, o).map((value, j) => <td key={j}><code>{value}</code></td>)}<td><span className="geo-source">{point.source}</span><button className="text-button" disabled={!current} onClick={() => void copy(coordinatesText([point], { ...o, headers: 'off' }))}>复制此行</button><button className="text-button" disabled={!current} onClick={() => usePoint(point, 'circle')}>用作圆心</button></td></tr>)}</tbody></table></div>
         {result.points.length > 50 && <div className="geo-inline"><button className="secondary-button" disabled={page === 0} onClick={() => setPage(page - 1)}>上一页</button><span>{page + 1} / {Math.ceil(result.points.length / 50)} 页 · 复制全部包含所有页</span><button className="secondary-button" disabled={(page + 1) * 50 >= result.points.length} onClick={() => setPage(page + 1)}>下一页</button></div>}
-      </> : <p className="preview-note">{result ? '没有确认有效的坐标对。请检查输入及下方待核对项。' : '填写坐标或载入示例后运行。结果可复制为十进制度或度分秒。'}</p>}
+      </> : <p className="preview-note">{!result ? '填写坐标或载入示例后运行。结果可复制为十进制度或度分秒。' : result.issues.length ? '没有确认有效的坐标对。请检查下方待核对项。' : '未识别到完整的度分秒坐标对。请检查三个单位是否齐全，可改用中文单位后重试，例如东经116度23分28.68秒，北纬39度54分27秒。'}</p>}
       <MotionDetails className="geo-format"><summary>复制与导出格式</summary>
       <div className="geo-inline">
         {select('representation', '复制格式', [['decimal', '十进制度'], ['dms', '度分秒']])}

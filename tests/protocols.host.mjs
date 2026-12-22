@@ -16,7 +16,7 @@ const checkout=path.resolve(process.env.DEVKIT_HOST_REPO || fileURLToPath(new UR
 process.env.DEVKIT_PLUGINS_REPO=repo;
 const load=name=>import(pathToFileURL(path.join(checkout,name+'.mjs')));
 const {fixture,serviceTest}=await import('./services/service-fixture.mjs');
-import {ftpFixture} from '../scripts/ftp-fixture.mjs';
+import {ftpFixture} from '../plugins/file-transfer/fixture.mjs';
 const {createOfficialPluginStore}=await load('server/official-plugins');
 const {createLanWorkspaces}=await load('server/lan-workspaces');
 const {schema,plugins:items}=JSON.parse(await readFile(path.join(repo,'dist/official-plugins.json')));
@@ -165,6 +165,7 @@ test('passive FTP sessions save login, start directory and transfer files throug
   await assert.rejects(lan.hostRequest('file-open',host), /FTP 与 FTPS/);
   await install(plugins, 'file-transfer');
   const session = await lan.hostRequest('file-open', { id: host.id });
+  assert.deepEqual(session.workbench, { preview: false });
   await assert.rejects(plugins.change('file-transfer', 'uninstall'), /正在处理任务/);
   assert.deepEqual(ftp.credentials(), ['reader','demo','/incoming']);
   const listing = await lan.hostRequest('file-list', session);
@@ -193,6 +194,15 @@ test('passive FTP sessions save login, start directory and transfer files throug
     name: 'web.txt', input: Readable.from([Buffer.from('visitor')]), signal,
   }, web);
   assert.equal(files.get('/incoming/web.txt').toString(), 'visitor');
+  assert.equal(await lan.hostRequest('file-mkdir', { ...webFile, path: listing.directory, name: '子目录' }, undefined, web), '/incoming/子目录');
+  await lan.hostRequest('file-upload', { ...webFile, path: '/incoming/子目录', transferId: 'shared-upload' }, {
+    name: '文件.txt', input: Readable.from([Buffer.from('shared file')]), signal, sharedSource: true,
+  }, web);
+  const nested = await lan.hostRequest('file-list', { ...webFile, path: '/incoming/子目录', complete: true }, undefined, web);
+  assert.equal(nested.entries[0].name, '文件.txt');
+  assert.equal(files.get(nested.entries[0].path).toString(), 'shared file');
+  await lan.hostRequest('file-remove', { ...webFile, path: listing.directory, name: '子目录' }, undefined, web);
+  assert.equal(files.has(nested.entries[0].path), false);
   await lan.hostRequest('terminal-close', webFile, undefined, web);
   await writeFile(dest, 'uploaded');
   await lan.hostRequest('file-upload', { ...session, path: listing.directory }, dest);

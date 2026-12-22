@@ -629,11 +629,10 @@ export async function createProjectArchive(directory, lan, bindings) {
             }
             return dirs;
         }
-        const { entries, ...info } = await scanArchive(source, root, rule, () => {
+        return await scanArchive(source, root, rule, () => {
           signal.throwIfAborted();
           validateSession(ctx);
-        });
-        return { ...info, names: entries.slice(0, 200).map((e) => e.name), entryCount: entries.length };
+        }, { preview: true });
       } finally {
         source.close();
       }

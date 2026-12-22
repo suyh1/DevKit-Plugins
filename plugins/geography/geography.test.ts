@@ -67,6 +67,45 @@ describe('geographic coordinates', () => {
     expect(result.points[0].source).toBe('经度：１２１度３０分０秒，\r\n纬度：３１度１５分０秒');
     expect(result.points[1]).toMatchObject({ lon: 116, lat: 39, line: 4 });
   });
+  it('extracts pasted DMS glyphs and reuses their exact source in other coordinate tools', async () => {
+    const cases = [
+      ['東經１１６⁰２３＇２８．６８＂', '北緯３９∘５４‵２７‶'],
+      ['１１６º２３´２８．６８˝Ｅ', '３９˚５４’２７’‘Ｎ'],
+      ['E116ᵒ23ˊ28.68〃', 'N39◦54ʼ27❞'],
+      ['116○23❜28.68〞', '39゜54‛27‟'],
+      ['116\u030a23\u030128.68′\u2009′', '39°\u200b54｀27｀｀'],
+      ['116\uf0b023\uf0a228.68\uf0b2', '39\uf0b054\uf0a227\uf0b2'],
+      ['116o23′28.68″', '39D54′27″'],
+      ['116Â°23â€²28.68â€³', '39Â°54â\u0080²27â\u0080³'],
+      ['116⸰23ˈ28.68ˮ', '39￮54ˌ27\u030b'],
+      ['116°23\ufffd28.68\ufffd\ufffdE', '39\ufffd54\ufffd27\ufffdN'],
+    ];
+    const rows = cases.map(([lon, lat]) => `${lon}，\u2060${lat}`);
+    const text = ['📌 测绘记录', ...rows].join('\r\n');
+    const result = JSON.parse(await geographyTransform(text, { ...geoDefaults, mode: 'extract' }));
+    expect(result.issues).toEqual([]);
+    expect(result.points).toHaveLength(cases.length);
+    cases.forEach(([lon, lat], i) => {
+      expect(result.points[i]).toMatchObject({ lon: 116.3913, lat: 39.9075, source: rows[i], line: i + 2 });
+      expect(coordinateInput(result.points[i])).toEqual({ lon, lat });
+      expect(splitCoordinatePair(`${lon} ${lat}`)).toEqual({ lon, lat });
+    });
+    expect(extractCoordinates(text, { ...geoDefaults, dedupe: 'on' }).removed).toBe(cases.length - 1);
+  });
+  it('respects hemisphere, range and grouping for unusual marks without guessing ordinary numeric data', () => {
+    const result = extractCoordinates([
+      '西經116⁰60´00˝，南緯39⁰54´27˝',
+      '39˚54ʹ60ʺＳ 116˚23ʹ28.68ʺＷ',
+      '39∘54‵27‶Ｓ 116∘23‵28.68‶Ｗ',
+    ].join('\n'), geoDefaults);
+    expect(result.issues).toHaveLength(2);
+    expect(result.points).toMatchObject([{ lon: -116.3913, lat: -39.9075, line: 3 }]);
+    for (const raw of [
+      '１１：２３：５０，１２：０１：２３', '1-2-3, 4-5-6', '1/2/3, 4/5/6', '1.2.3, 4.5.6',
+      '12\ufffd30\ufffd00,13\ufffd30\ufffd00', '12\ufffd30\ufffd00\ufffd 另一段 13\ufffd30\ufffd00\ufffd',
+      '116⁰23′28.68,39⁰54′27', '116°23′28″E\n\n39∘54‵27‶N', '116˚23ʹ28.68ʺＥ 39˚54ʹ27ʺＷ',
+    ]) expect(extractCoordinates(raw, geoDefaults).points, raw).toEqual([]);
+  });
   it('does not pair across prose/paragraphs, same-axis angles or unrelated numeric values', () => {
     for (const text of ['116°0′0″E\n\n39°0′0″N', '116°0′0″E 其他记录 39°0′0″N', '116°0′0″E, 117°0′0″E', '订单 116.3,39.9 电话 12345678', '会议 12:30:00 至 13:30:00']) expect(extractCoordinates(text, geoDefaults).points, text).toHaveLength(0);
     expect(extractCoordinates('记录 116°60′0″E,39°0′0″N', geoDefaults).issues.length).toBeGreaterThan(0);
@@ -85,6 +124,22 @@ describe('geographic coordinates', () => {
     expect(deduped.points).toHaveLength(2); expect(deduped.removed).toBe(1);
     expect(() => extractCoordinates('x'.repeat(300001), geoDefaults)).toThrow('300,000');
     expect(() => extractCoordinates((line + '\n').repeat(5001), geoDefaults)).toThrow('10,000');
+  });
+  it('extracts 5,000 mixed DMS pairs at the limit with original line numbers', () => {
+    const degrees = [...'°度º˚⁰ᵒᴼ∘○◦〇◯゜￮⸰˳oD*`'];
+    const minutes = [...'′分‘’‚‛ʼʹ´ˊˋʽʻˈˌ‵❛❜ꞌ＇'];
+    const seconds = [...'″秒“”„‟ʺ‶˝ˮ〃〝〞〟❝❞＂', '′′', '’ ’', '｀｀'];
+    const rows = Array.from({ length: 5000 }, (_, i) => {
+      const d = degrees[i % degrees.length];
+      const m = minutes[Math.floor(i / degrees.length) % minutes.length];
+      const s = seconds[(i + Math.floor(i / (degrees.length * minutes.length))) % seconds.length];
+      return `西經１１６${d}２３${m}２８．６８${s}，南緯３９${d}５４${m}２７${s}`;
+    });
+    const result = extractCoordinates(rows.join('\n'), geoDefaults);
+    expect(result.points).toHaveLength(rows.length);
+    expect(result.points.every(({ lon, lat, line, source }, i) =>
+      lon === -116.3913 && lat === -39.9075 && line === i + 1 && source === rows[i])).toBe(true);
+    expect(result.issues).toEqual([]);
   });
   it('copies clean columns, chosen order, DMS, CSV/TSV and headers without source data', () => {
     const points = [{ lon: 116.3913, lat: 39.9075, source: '秘密原文', line: 5 }, { lon: -0.5, lat: 0 }];

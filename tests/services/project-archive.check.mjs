@@ -416,6 +416,13 @@ integration('DevKit 间使用目标机本地目录和会话，原地生成后经
     );
     const preview = await center.request('preview', { ...rule, rootId: r.id });
     assert.equal(preview.files, 24);
+    assert.equal(preview.items.filter(item => item.parent === -1).length, projects.length);
+    assert.equal(preview.items.find(item => item.name === 'comm').bytes, 4 * Buffer.byteLength('comm'));
+    const smaller = await center.request('preview', {
+      ...rule, rootId: r.id, excludes: [...rule.excludes, { name: 'comm/example', scope: 'path' }],
+    });
+    assert.equal(smaller.bytes, preview.bytes - Buffer.byteLength('comm'));
+    assert.equal(smaller.files, 23);
     const job = await finish(center, { ...rule, rootId: r.id, outputPath: parent });
     assert.equal((await stat(job.saved)).size, job.products[0].size);
     assert.match(path.basename(job.saved), /^code-bak-前端项目-\d{14}\.zip$/);

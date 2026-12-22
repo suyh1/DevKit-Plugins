@@ -151,7 +151,7 @@
 | 进制转换（`radix`） | 十进制整数或带 0b、0o、0x 前缀的整数 |
 | Cron 表达式预览（`cron`） | 五字段 Unix Cron 表达式 |
 | IPv4 子网计算（`ipv4`） | IPv4 地址、CIDR 或点分子网掩码 |
-| 经纬度工具（`geo-coordinates`） | 经度、纬度数值对，或含方向和度分秒的坐标 |
+| 经纬度工具（`geo-coordinates`） | 输入 `116.5,39.9` 预填经纬度。粘贴度分秒坐标对会把原文带入「文本提取」，支持全角数字、异体符号和从 PDF 复制的私用区字符。无方向标识的坐标（如 `116º23´28.68˝，39˚54’27’’`）默认先经度后纬度，可在「坐标顺序与精度」中调整。 |
 | 时间区间集合（`intervals`） | 以斜杠分隔的两个带时区 ISO 时刻 |
 | 重复日程预览（`rrule`） | iCalendar RRULE 重复规则 |
 | GeoJSON 离线地图（`geojson-map`） | 含坐标或要素的 GeoJSON 对象或文件名，如 map.geojson |
@@ -204,7 +204,7 @@ HTTP(S) 链接指向可用的共享栏目时，会推荐该栏目并保留链接
 | 截图协作白板（`whiteboard`） | 输入「白板」或图片文件名，如 screenshot.png。图片仍可进入本机对比和压缩工具。 |
 | Nginx 配置（`nginx`） | server、upstream 配置块或 proxy_pass 指令 |
 | 服务管理（`jar`） | JAR、可执行程序或脚本路径，java -jar、npm run、python3 main.py 或 node server.mjs 启动命令；打开相应登记表单并带入入口、JVM 参数、npm 脚本或应用参数。输入“替换服务文件”“替换 JAR”“恢复服务备份”或“恢复 JAR 备份”打开服务列表，从中选择已登记实例 |
-| 远程主机与终端（`lan-hosts`） | 单个 IPv4 地址可带入 SSH 档案；SSH、SFTP、VNC、RDP、Telnet、FTP 和 FTPS 连接 URI（如 `vnc://[::1]:5901`、`sftp://dev@host:2222`）、`新建 VNC 会话`、`ssh -p 2222 dev@host` 或 `sftp -P 2222 dev@host` 打开对应的新建表单并预填地址、端口及适用的用户名。`SFTP 上传文件夹`、`SFTP 文件传输` 或 `FileZilla` 打开 SFTP 档案，连接后进入双栏文件工作区。`vnc desk.local:1` 按显示号预填 TCP 端口 5901。`rdp://desk.local:3390` 可预填远程桌面的自定义端口。双击已保存的主机可直接打开其协议会话，右键或点行末「…」可查看完整地址和管理操作。连接后选择「会话全屏」，可在上沿直接切换会话，也可用「全部会话」按名称、协议或地址查找，再用「工具」操作当前会话。进入会话后可传长文本；`vnc://desktop.local` 走桌面 VNC 的位图协商，`rdp://desktop.local` 的网页连接可使用已启用的会话中转盘。例如 `telnet switch.local 2323` 带入终端端口，`ftps://dev@nas/backups` 带入隐式 TLS 和起始目录，`COM3 115200`、`/dev/ttyUSB0`、`/dev/ttyAMA0` 或 `/dev/cu.usbserial-A10 9600` 带入桌面串口设备及波特率。CIDR 进入子网计算。 |
+| 远程主机与终端（`lan-hosts`） | 单个 IPv4 地址可带入 SSH 档案；SSH、SFTP、VNC、RDP、Telnet、FTP 和 FTPS 连接 URI（如 `vnc://[::1]:5901`、`sftp://dev@host:2222`）、`新建 VNC 会话`、`ssh -p 2222 dev@host` 或 `sftp -P 2222 dev@host` 打开对应的新建表单并预填地址、端口及适用的用户名。`FTP 上传文件夹`、`FTPS 下载文件夹`、`SFTP 上传文件夹` 和 `SFTP 文件传输` 打开各自的会话草稿，连接后进入双栏文件工作区。`FileZilla` 默认打开 SFTP 档案。`vnc desk.local:1` 按显示号预填 TCP 端口 5901。`rdp://desk.local:3390` 可预填远程桌面的自定义端口。双击已保存的主机可直接打开其协议会话，右键或点行末「…」可查看完整地址和管理操作。连接后选择「会话全屏」，可在上沿直接切换会话，也可用「全部会话」按名称、协议或地址查找，再用「工具」操作当前会话。进入会话后可传长文本；`vnc://desktop.local` 走桌面 VNC 的位图协商，`rdp://desktop.local` 的网页连接可使用已启用的会话中转盘。例如 `telnet switch.local 2323` 带入终端端口，`ftps://dev@nas/backups` 带入隐式 TLS 和起始目录，`COM3 115200`、`/dev/ttyUSB0`、`/dev/ttyAMA0` 或 `/dev/cu.usbserial-A10 9600` 带入桌面串口设备及波特率。CIDR 进入子网计算。 |
 | 数据库与缓存工作台（`db-workbench`） | SQLite 文件名（`.sqlite`/`.db`）、SQL 语句、`redis://`/`mysql://`/`postgres://` 连接串，或输入“数据库与缓存”“数据库连接”“Redis 客户端” |
 | 容器与 Compose 管理（`containers`） | `docker-compose.yml` 文件名、含 `services:` 与 `image:` 或 `build:` 的 Compose YAML、`docker compose` / `docker ps` / `podman logs` 命令或输入「容器与 Compose」「容器管理」 |
 | 定时任务调度中心（`cron-jobs`） | 五字段或带秒的六字段 Cron 表达式可带入新增任务的计划字段；也可输入“定时任务”“任务调度”打开列表 |

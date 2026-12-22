@@ -17,7 +17,7 @@ export function vncEndpoint(text: string) {
 }
 
 export function sessionSeed(text: string): Partial<HostDraft> | undefined {
-  if (/^(?:FileZilla|SFTP\s*(?:文件传输|上传文件夹?|下载文件夹?))$/i.test(text)) return { mode: 'sftp', port: defaultPort.sftp };
+  if (/^FileZilla$/i.test(text)) return { mode: 'sftp', port: defaultPort.sftp };
   const viewer = /^vnc\s+(.+)$/i.exec(text);
   const endpoint = viewer && vncEndpoint(viewer[1]);
   if (endpoint) return { mode: 'vnc', ...endpoint };
@@ -27,7 +27,8 @@ export function sessionSeed(text: string): Partial<HostDraft> | undefined {
   if (telnet) text = 'telnet://' + telnet[1] + (telnet[2] ? ':' + telnet[2] : '');
   if (/^(?:新建\s*)?(?:串口|serial)(?:\s*(?:会话|驱动))?$/i.test(text)) return { mode: 'serial', port: 0 };
   const intent = /^(?:新建\s*)?(ssh|sftp|vnc|rdp|telnet|ftp|ftps)(?:\s*(?:会话|连接))?$/i.exec(text)
-    ?? /^(vnc|rdp)\s*远程桌面$/i.exec(text) ?? /^(telnet)\s*终端$/i.exec(text) ?? /^(ftps?)\s*文件传输$/i.exec(text);
+    ?? /^(vnc|rdp)\s*远程桌面$/i.exec(text) ?? /^(telnet)\s*终端$/i.exec(text)
+    ?? /^(sftp|ftps?)\s*(?:文件传输|上传文件夹?|下载文件夹?)$/i.exec(text);
   if (intent) {
     if (intent[1].toLowerCase() === 'ftps') return { mode: 'ftp', port: 990, ftpSecurity: 'implicit' };
     const mode = intent[1].toLowerCase() as Exclude<HostDraft['mode'], 'serial' | 'share'>;

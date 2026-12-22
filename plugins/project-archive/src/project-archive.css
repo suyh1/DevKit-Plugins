@@ -604,6 +604,47 @@
 .ar-path small {
   max-width: 35%;
 }
+.ar-preview {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  container-type: inline-size;
+}
+.ar-preview .ar-picker-location, .ar-preview .ar-pager {
+  margin: 0;
+}
+.ar-preview .ar-picker-location code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ar-preview .ar-file-list {
+  padding: 4px;
+  max-height: min(36dvh, 23rem);
+  scroll-padding-block: 6px;
+}
+.ar-preview .ar-path {
+  padding-block: 5px;
+}
+.ar-preview .ar-path button.ar-link {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+}
+.ar-preview .ar-path .ar-link svg { color: inherit; fill: var(--tint); }
+.ar-preview .ar-path strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ar-preview .ar-path:hover, .ar-preview .ar-path:focus-within { background: var(--soft); }
+.ar-preview .ar-stats strong { font-size: clamp(14px, 3.4cqw, 20px); overflow-wrap: anywhere; }
+.ar-preview .ar-stats > div { padding-inline: clamp(5px, 2cqw, 12px); }
+@container (max-width: 410px) {
+  .ar-preview .segmented-control button, .ar-preview .ar-path button { padding-inline: 6px; }
+  .ar-preview .ar-path { gap: 5px; }
+}
 .ar-product > div,
 .ar-preset button:first-child,
 .ar-excludes .archive-row code,

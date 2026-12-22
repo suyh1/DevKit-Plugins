@@ -149,6 +149,14 @@ export const dependencies = { [target]: ['create'] }
 - **资料和功能扩展**。[资料包](../../plugins/linux-manual/build.mjs)按消费方约定提供只读文件。服务通过包读取接口访问本包签名文件或资料包的公开数据。扩展既有工作区时可显式声明 `workspaces: []`，如[终端工具](../../plugins/terminal-tools/plugin.json)通过 `features` 和 `featureViews` 挂到 `terminal.toolbar`。
 - **离线搜索**。在业务入口声明直接命令与示例。[搜索客户端](../../plugins/task-search/client/index.ts)负责识别和匹配，[语义 Worker](../../plugins/task-search/task-semantic.worker.ts)按 `catalog` 消息加载动作与向量，查询时返回对应请求 ID 和选中的动作。搜索不可用时，业务入口仍须能从目录打开。
 
+### 双栏文件会话
+
+文件驱动导出 `fileWorkbench = true` 后，支持该能力的主程序会复用双栏和传输队列。未声明时使用简版面板。会话内的 `transferFile(session, action, value, file, control)` 按顺序执行。
+
+- `file-list` 返回 `directory`、`parent` 和 `entries`。每项包含 `name`、`path`、`kind`，可附字节数 `size` 和毫秒时间戳 `modified`。收到 `complete: true` 时列出全部子项，确保递归传输完整。
+- `file-mkdir` 返回新目录路径，仅在 `merge: true` 时允许复用同名目录。`file-rename` 和 `file-remove` 校验子项名称，避免跟随链接递归操作。
+- `file-upload` 和 `file-download` 接收桌面路径或网页数据流。支持另存名称，未经 `overwrite: true` 确认时，遇到冲突返回状态码 409 和“目标已有同名文件”。通过可选的 `control.signal` 接收取消，通过 `control.progress(bytes)` 报告本文件的累计字节数。
+
 ## 主题与界面扩展
 
 这两类包只提供声明和 JSON 文件。不要添加服务、客户端脚本、任意 CSS 或远程资源。每个入口写明 `id`、`name` 和 `surfaces`。主题可以支持桌面 `desktop`、共享网页 `portal` 和独立快传页 `transfer`。只声明实际支持并验证的端。当前六个布局插槽仅在桌面端实现。
