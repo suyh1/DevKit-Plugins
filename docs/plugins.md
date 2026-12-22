@@ -226,7 +226,7 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install frontend-performance` · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)
 
-#### Geography and coordinates · v1.6.0
+#### Geography and coordinates · v1.6.1
 
 Extract DMS coordinates with unusual symbols, flag uncertain entries, convert coordinates, calculate offsets, distances and bearings, and view GeoJSON offline.
 
@@ -234,7 +234,7 @@ Extract DMS coordinates with unusual symbols, flag uncertain entries, convert co
 - **Input** Coordinates, WKT, Polyline or GeoJSON
 - **Result** Coordinate tables, converted geometry, maps and measurements
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install geography` · [geography-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-81e1226f7735/geography-1.6.0.devkit-plugin)
+- `devkit plugin install geography` · [geography-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-06ba54106d22/geography-1.6.1.devkit-plugin)
 
 #### Incident review · v1.5.1
 

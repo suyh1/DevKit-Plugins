@@ -50,9 +50,9 @@
     "release": "plugins-20261222-b203915e751a"
   },
   "geography": {
-    "version": "1.6.0",
-    "sha256": "e1c5e067f1c696496993f88812945c6ad34d295699d29986ab9b8a812e199207",
-    "release": "plugins-20261222-81e1226f7735"
+    "version": "1.6.1",
+    "sha256": "5ec054a03dbb975f71bf55c1774ca2084941a8156f39209722c9834962a4432d",
+    "release": "plugins-20261222-06ba54106d22"
   },
   "image-tools": {
     "version": "1.4.2",

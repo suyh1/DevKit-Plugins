@@ -226,7 +226,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install frontend-performance` · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)
 
-#### 地理与坐标 · v1.6.0
+#### 地理与坐标 · v1.6.1
 
 提取含特殊符号的度分秒坐标，标出待核对项，转换坐标系，计算圆周点、距离和方位，离线查看 GeoJSON。
 
@@ -234,7 +234,7 @@
 - **输入** 坐标文本、WKT、Polyline 或 GeoJSON
 - **结果** 坐标表、转换后的几何数据、地图和测量报告
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install geography` · [geography-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-81e1226f7735/geography-1.6.0.devkit-plugin)
+- `devkit plugin install geography` · [geography-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-06ba54106d22/geography-1.6.1.devkit-plugin)
 
 #### 故障复盘 · v1.5.1
 

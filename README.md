@@ -76,7 +76,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Join two local CSV or Parquet tables. Inspect columns and cardinality, filter, count or summarize numeric values and export CSV.
 - **Front-end performance analysis** · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)<br>
   Locate stack frames with source maps, analyze V8 CPU profiles and compare the size of two front-end builds. Compare Lighthouse reports.
-- **Geography and coordinates** · [geography-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-81e1226f7735/geography-1.6.0.devkit-plugin)<br>
+- **Geography and coordinates** · [geography-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-06ba54106d22/geography-1.6.1.devkit-plugin)<br>
   Extract DMS coordinates with unusual symbols, flag uncertain entries, convert coordinates, calculate offsets, distances and bearings, and view GeoJSON offline.
 - **Incident review** · [incident-blackbox-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/incident-blackbox-1.5.1.devkit-plugin)<br>
   Organize events, logs and snapshots, export incident reports or save them to an editable team knowledge base.
