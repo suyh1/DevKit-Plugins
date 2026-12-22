@@ -226,7 +226,7 @@ Locate stack frames with source maps, analyze V8 CPU profiles and compare the si
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install frontend-performance` · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)
 
-#### Geography and coordinates · v1.5.2
+#### Geography and coordinates · v1.6.0
 
 Extract DMS coordinates with unusual symbols, flag uncertain entries, convert coordinates, calculate offsets, distances and bearings, and view GeoJSON offline.
 
@@ -234,7 +234,7 @@ Extract DMS coordinates with unusual symbols, flag uncertain entries, convert co
 - **Input** Coordinates, WKT, Polyline or GeoJSON
 - **Result** Coordinate tables, converted geometry, maps and measurements
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install geography` · [geography-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/geography-1.5.2.devkit-plugin)
+- `devkit plugin install geography` · [geography-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-81e1226f7735/geography-1.6.0.devkit-plugin)
 
 #### Incident review · v1.5.1
 
@@ -760,7 +760,7 @@ Show the combined count of open tool tasks and workspace tabs in the status bar 
 
 ### Interaction
 
-#### Offline smart search · v1.6.1
+#### Offline smart search · v1.7.0
 
 Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 
@@ -768,7 +768,7 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
 - **Result** Suggested tools or shared actions
 - **Compatibility** Plugin API 2 · All desktop platforms
-- `devkit plugin install task-search` · [task-search-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/task-search-1.6.1.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-81e1226f7735/task-search-1.7.0.devkit-plugin)
 
 #### Advanced terminal · v1.5.1
 

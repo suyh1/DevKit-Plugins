@@ -25,9 +25,9 @@
     "release": "plugins-20261222-b203915e751a"
   },
   "task-search": {
-    "version": "1.6.1",
-    "sha256": "cddf50d9fabcb63b6f45099ceb60a2bd22cc49a5414814b6e84a0662ffc08e00",
-    "release": "plugins-20261222-1acd303d2832"
+    "version": "1.7.0",
+    "sha256": "0a4e228e415c1be97e50caa682aa7352021fe90c52236b3434610e6a125a822d",
+    "release": "plugins-20261222-81e1226f7735"
   },
   "code-format": {
     "version": "1.5.1",
@@ -50,9 +50,9 @@
     "release": "plugins-20261222-b203915e751a"
   },
   "geography": {
-    "version": "1.5.2",
-    "sha256": "c91c005d0ab4c1192df9e5b8e25667731f8acb657254d96541168c43ea2e0cb1",
-    "release": "plugins-20261222-1acd303d2832"
+    "version": "1.6.0",
+    "sha256": "e1c5e067f1c696496993f88812945c6ad34d295699d29986ab9b8a812e199207",
+    "release": "plugins-20261222-81e1226f7735"
   },
   "image-tools": {
     "version": "1.4.2",

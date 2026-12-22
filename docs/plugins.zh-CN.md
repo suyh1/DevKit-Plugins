@@ -226,7 +226,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install frontend-performance` · [frontend-performance-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-b203915e751a/frontend-performance-1.4.2.devkit-plugin)
 
-#### 地理与坐标 · v1.5.2
+#### 地理与坐标 · v1.6.0
 
 提取含特殊符号的度分秒坐标，标出待核对项，转换坐标系，计算圆周点、距离和方位，离线查看 GeoJSON。
 
@@ -234,7 +234,7 @@
 - **输入** 坐标文本、WKT、Polyline 或 GeoJSON
 - **结果** 坐标表、转换后的几何数据、地图和测量报告
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install geography` · [geography-1.5.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/geography-1.5.2.devkit-plugin)
+- `devkit plugin install geography` · [geography-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-81e1226f7735/geography-1.6.0.devkit-plugin)
 
 #### 故障复盘 · v1.5.1
 
@@ -760,7 +760,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 
 ### 交互与辅助
 
-#### 离线智能搜索 · v1.6.1
+#### 离线智能搜索 · v1.7.0
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -768,7 +768,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-1acd303d2832/task-search-1.6.1.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261222-81e1226f7735/task-search-1.7.0.devkit-plugin)
 
 #### 高级终端 · v1.5.1
 
