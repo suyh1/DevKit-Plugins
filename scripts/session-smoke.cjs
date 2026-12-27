@@ -172,13 +172,13 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     transparent[20] = 0;
     socket.write(transparent);
     await wait(cursor + ' === ' + JSON.stringify(dot));
-    const dockHidden = 'document.querySelector(".lan-dock-panel").inert && getComputedStyle(document.querySelector(".lan-dock-handle")).opacity === "0"';
+    const dockHidden = 'document.querySelector(".lan-dock-panel").inert && Number(getComputedStyle(document.querySelector(".lan-dock-handle")).opacity) > 0';
     await wait(dockHidden);
     const topCenter = await js('Math.round(innerWidth/2)');
     const zoom = window.webContents.getZoomFactor();
     const move = y => window.webContents.sendInputEvent({type:'mouseMove', x:Math.round(topCenter*zoom), y:Math.round(y*zoom)});
     if (!await js("matchMedia('(any-pointer: coarse)').matches")) {
-      assert.ok(await js('!!document.elementFromPoint(innerWidth/2, 2)?.closest(".lan-vnc-session")'), 'A hidden mouse handle passes the top edge through to VNC');
+      assert.ok(await js('!!document.elementFromPoint(innerWidth/2, 2)?.closest(".lan-vnc-session")'), 'The visible mouse handle passes the top edge through to VNC');
     }
     move(2); move(60);
     await new Promise(resolve => setTimeout(resolve, 240));
@@ -229,7 +229,12 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     await remote.checkClipboard(window, '.lan-vnc-screen canvas', {
       text: 'after oversized clipboard', selection, pasted: () => applications.at(-1) === 'after oversized clipboard',
     });
-    const terminalMode = 'document.querySelectorAll(".lan-vnc-session input[type=checkbox]")[1]';
+    const terminalMode = 'document.querySelector(".lan-vnc-menu input[type=checkbox]")';
+    const openTools = async () => {
+      await js('document.querySelector(".lan-vnc-menu summary").click()');
+      await wait('document.querySelector(".lan-vnc-menu .floating-details-panel")?.matches(":popover-open")');
+    };
+    await openTools();
     await js(terminalMode + '.click()');
     const restoreTerminalClipboard = await preserveClipboard();
     try {
@@ -240,6 +245,7 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
       assert.deepEqual(terminalChords, [67, 86]);
       assert.equal(connections, 1);
     } finally { await restoreTerminalClipboard(); }
+    await openTools();
     await js(terminalMode + '.click()');
     // Switching focus with a classic clipboard reply in flight must not drop the selection.
     const restoreUtf8 = await preserveClipboard();
@@ -268,15 +274,21 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
       // reconnect, lose the selected host or reset the user's filter.
       key('Enter');
       await wait(fixtureFocused);
+      const protocolFilter = 'document.activeElement.getAttribute("aria-label")==="协议筛选"';
+      const resetFilter = 'document.activeElement.getAttribute("aria-label")==="重置主机筛选"';
+      key('Tab', ['shift']);
+      await wait(protocolFilter);
       key('Tab', ['shift']);
       await wait('document.activeElement===' + search + ' && ' + search + '.checkVisibility()');
       assert.ok(await js('document.activeElement === document.querySelector(".lan-search input")'));
       await window.webContents.insertText('VNC fixture');
       await wait(search + '.value==="VNC fixture" && document.querySelectorAll(".lan-connection-select").length===1');
-      key('Tab');
-      await wait(fixtureFocused);
-      key('Tab', ['shift']);
-      await wait('document.activeElement===' + search);
+      key('Tab'); await wait(protocolFilter);
+      key('Tab'); await wait(resetFilter);
+      key('Tab'); await wait(fixtureFocused);
+      key('Tab', ['shift']); await wait(resetFilter);
+      key('Tab', ['shift']); await wait(protocolFilter);
+      key('Tab', ['shift']); await wait('document.activeElement===' + search);
       key('Tab', ['shift']);
       await wait('document.activeElement.matches(".lan-resume") && document.activeElement.checkVisibility()');
       key('Enter');
@@ -326,7 +338,12 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     for (let attempt = 0; attempt < 40 && !received(); attempt++) await new Promise(resolve => setTimeout(resolve, 25));
     assert.ok(keys.includes(0xffff));
     assert.deepEqual(keys.slice(-chord.length),chord);
-    await js('document.querySelector(".lan-vnc-session input[type=checkbox]").click()');
+    await click('.lan-vnc-session', '仅查看');
+    await openTools();
+    assert.ok(await js(terminalMode + '.disabled'));
+    assert.ok(await js(button('.lan-vnc-menu', '发送 Ctrl+Alt+Del') + '.disabled'));
+    key('Escape');
+    await wait('!document.querySelector(".lan-vnc-menu").open && document.activeElement.matches(".lan-vnc-screen canvas")');
     assert.ok(await js(button('.lan-vnc-session', '发送 Ctrl+Alt+Del') + '.disabled'));
     await js('document.querySelector(".lan-vnc-screen canvas").focus()');
     const readOnlyKeys = keys.length;
@@ -370,7 +387,7 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     for (let i = 0; i < 1001; i++) ftp.files.set('/incoming/item-' + i, Buffer.alloc(1));
     const consoleServer = createServer(socket => {
       sockets.add(socket); socket.on('close', () => sockets.delete(socket));
-      socket.write('Telnet session ready'); socket.pipe(socket);
+      socket.write('Telnet session ready\r\nLocal sample 03'); socket.pipe(socket);
     }).listen(0, '127.0.0.1');
     await once(consoleServer, 'listening');
     try {
@@ -381,25 +398,69 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
         if (port) fields['.lan-port input'] = String(port);
         await js('for (const [selector,value] of Object.entries(' + JSON.stringify(fields) + ')) { const field=document.querySelector(selector); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,value);field.dispatchEvent(new Event("input",{bubbles:true})); }');
         if (mode === 'serial') assert.equal(await js('!!document.querySelector(".lan-port input")'), false);
-        await click('.lan-host-form', '保存并连接');
+        await click('.lan-host-form', mode === 'ftp' ? '保存并连接' : '保存并打开终端');
         await wait('document.querySelector(".lan-terminal-tabs [aria-selected=true]")?.textContent.includes("fixture-' + mode + '")');
         if (mode === 'telnet') await wait('document.querySelector(".xterm-rows")?.textContent.includes("Telnet session ready")');
         if (mode === 'telnet') {
           const field='document.querySelector(\".lan-terminal-message input[aria-label=查找终端输出]\")';
-          await wait(field);
+          await wait(field+'?.checkVisibility()');
           const fill=query=>js('(()=>{const el='+field+'; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,'+JSON.stringify(query)+'); el.dispatchEvent(new Event("input",{bubbles:true}))})()');
           await fill('SESSION READY');
           await click('.lan-terminal-message','下一行');
-          await wait('document.querySelector(".lan-terminal-message [role=status]").textContent.includes("已定位到第")');
+          await wait('document.querySelector(".lan-terminal-message output").textContent.includes("终端第 1 行")');
           await wait('document.querySelector(".lan-terminal-message output")?.textContent.includes(" / ")');
           await fill('missing value');
           await click('.lan-terminal-message','上一行');
-          await wait('document.querySelector(".lan-terminal-message [role=status]").textContent.includes("没有匹配")');
-          await wait('document.querySelector(".lan-terminal-message output")?.textContent === "0 行"');
+          await wait('document.querySelector(".lan-terminal-message output")?.textContent === "没有匹配的行"');
           await click('.lan-terminal-message', '关闭查找');
           await wait('!' + field);
+          await wait('document.activeElement?.matches(".xterm-helper-textarea")');
           await click('.lan-terminal-message', '查找终端输出');
           await wait(field + '.value === ""');
+          await wait('document.activeElement === ' + field);
+          assert.equal(await js(`(async () => {
+            const input = ${field};
+            const next = document.querySelector('.lan-terminal-message .terminal-export');
+            input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
+            await Promise.resolve();
+            next.focus();
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return !input.isConnected && document.activeElement === next;
+          })()`), true, 'closing search must not redirect typing after focus moved');
+          await click('.lan-terminal-message', '查找终端输出');
+          await wait('document.activeElement === ' + field);
+          const folder = await mkdtemp(path.join(tmpdir(), 'devkit-terminal-'));
+          const filePath = path.join(folder, 'output.txt');
+          const showSaveDialog = electron.dialog.showSaveDialog;
+          try {
+            let opened = 0;
+            electron.dialog.showSaveDialog = async (_owner, { defaultPath }) => {
+              assert.equal(defaultPath, 'terminal.txt');
+              return { canceled: ++opened === 1, filePath };
+            };
+            const status = 'document.querySelector(".lan-terminal-message [role=status]")?.textContent';
+            for (const cancel of [true, false]) {
+              await fill('SESSION READY');
+              await click('.lan-terminal-message', '另存终端输出为 TXT');
+              await wait('document.querySelector(".terminal-save[open]")');
+              assert.ok(!await js('document.querySelector(".terminal-save").textContent.includes("Local sample")'));
+              await click('.terminal-save', '选择保存位置');
+              if (cancel) {
+                await wait(status + '==="已取消保存"');
+                await assert.rejects(readFile(filePath), {code:'ENOENT'});
+              } else {
+                await wait(status + '?.includes("已保存 output.txt")');
+                const saved = await readFile(filePath, 'utf8');
+                assert.match(saved, /Telnet session ready\nLocal sample 03/);
+                assert.equal(await js(status), '已保存 output.txt · ' + saved.split('\n').length + ' 行');
+              }
+            }
+            assert.equal(opened, 2);
+            console.log('Terminal TXT cancellation, private confirmation, full buffer and output line count passed.');
+          } finally {
+            electron.dialog.showSaveDialog = showSaveDialog;
+            await rm(folder, { recursive: true, force: true });
+          }
           await js('window.devkitPlugins.request("disable","terminal-tools")');
           await wait('!'+field);
           assert.ok(await js('document.querySelector(".xterm-rows").textContent.includes("Telnet session ready")'));
@@ -428,7 +489,11 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
             assert.ok(!await js('document.querySelector(".lan-file-session").textContent.includes("预演差异")'));
             await fill('本机路径', local, true);
             await wait(entry('本机','上传目录'));
-            await js(entry('目标','incoming') + '.click()');
+            await js(entry('目标','incoming') + '.focus()');
+            key('F10', ['shift']);
+            await wait('document.querySelector(".sftp-menu") && ' + entry('目标', 'incoming') + '.ariaSelected==="true"');
+            key('Escape');
+            await wait('document.activeElement === '+entry('目标','incoming'));
             await wait('!' + field('目标打开目录') + '.disabled');
             await js(field('目标打开目录') + '.click()');
             await wait('document.querySelector(".lan-file-session").textContent.includes("匹配 1004 项")');
@@ -450,6 +515,7 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
             await js(field('目标操作') + '.click()');
             await click('[aria-label=目标文件操作]', '加入传输队列');
             await wait('document.querySelector(".sftp-jobs")?.textContent.includes("图纸 归档")');
+            await wait('document.querySelector(".sftp-queue header").textContent.includes("上传 0 · 下载 1")');
             await click('.sftp-queue', '开始队列');
             await wait('document.querySelector(".sftp-queue")?.textContent.includes("成功 (1)")');
             assert.equal(await readFile(path.join(local, '图纸 归档', '目录中的说明.txt'), 'utf8'), 'nested');

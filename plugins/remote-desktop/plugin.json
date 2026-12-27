@@ -110,7 +110,7 @@
       "slot": "vnc",
       "kind": "display",
       "name": "VNC",
-      "detail": "控制远端屏幕",
+      "detail": "直连远端屏幕",
       "title": "远程屏幕",
       "port": 5900,
       "displayNumbers": 100,

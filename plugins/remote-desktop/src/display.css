@@ -9,20 +9,48 @@
 .lan-rdp-viewport { display: grid; place-items: center; height: min(72dvh, 920px); min-height: 180px; overflow: hidden; background: #101720; border-radius: 8px; touch-action: none; }
 .lan-rdp-viewport > div:focus { outline: none; }
 .lan-rdp-viewport > div:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-.lan-vnc-screen { height: clamp(230px, 58dvh, 850px); overflow: auto; background: #202428; }
-.lan-vnc-login { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px 14px; }
-.lan-vnc-login code { overflow-wrap: anywhere; }
-.lan-vnc-session .lan-terminal-message { flex-wrap: wrap; }
-.lan-vnc-session .lan-terminal-message label { display: inline-flex; align-items: center; gap: 5px; }
-:is(.lan-layout-expanded .lan-terminal-area, .lan-terminal-area:fullscreen) .lan-vnc-session {
-  display: flex; flex: 1; flex-direction: column; min-height: 0;
+.lan-vnc-session { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; }
+.lan-vnc-screen { min-height:176px; flex:1; overflow:auto; background:#202428; }
+.lan-vnc-login { width:min(430px, calc(100% - 24px)); display:grid; gap:12px; padding:18px; margin:12px auto;
+  background:var(--surface); border:1px solid var(--line); border-radius:14px; font-size:13px; }
+.lan-vnc-login h3 { font-size:15px; margin:0; overflow-wrap:anywhere; }
+.lan-vnc-login .lan-field { display:grid; gap:6px; min-width:0; }
+.lan-vnc-login :is(code,input) { overflow-wrap:anywhere; min-width:0; }
+.lan-vnc-login code { font:13px/1.6 var(--font-mono); user-select:all; }
+.lan-vnc-fingerprint { background:var(--soft); padding:10px 12px; border-radius:8px; }
+.lan-vnc-login footer, .lan-vnc-login .lan-vnc-remember { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.lan-vnc-login footer { justify-content:flex-end; }
+.lan-vnc-session .lan-vnc-tools { flex-wrap:wrap; gap:6px 10px; padding:6px 12px; }
+.lan-vnc-session .lan-vnc-tools > [role=status] { margin-inline-end:auto; min-width:0; }
+.lan-vnc-tools label { display:inline-flex; align-items:center; gap:6px; }
+.lan-vnc-scale { min-width:4ch; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; }
+.lan-vnc-menu .floating-details-panel { width:min(420px,calc(100vw - 24px)); }
+.lan-vnc-menu .lan-tool-group, .lan-vnc-menu .lan-tool-items { display:grid; gap:8px; justify-items:start; }
+.lan-vnc-menu .lan-tool-group { padding:8px 0; font-size:13px; }
+.lan-vnc-menu .lan-tool-label { display:block; font-weight:600; color:var(--muted); }
+.lan-vnc-menu .lan-tool-group + .lan-tool-group { border-top:1px solid var(--line); }
+:is(.lan-layout-expanded, .lan-terminal-area:fullscreen) .lan-vnc-screen { min-height:0; }
+.lan-session-clipboard { font-size:13px; padding:4px 8px; }
+.lan-session-clipboard summary { width:fit-content; cursor:pointer; color:var(--accent); padding:5px; }
+.lan-session-clipboard > div { display:grid; gap:10px; max-height:min(36dvh,350px); overflow:auto; padding:5px; }
+.lan-session-clipboard section { display:grid; gap:8px; grid-template-columns:minmax(140px,1fr) minmax(240px,auto); align-items:center; }
+.lan-session-clipboard section > div { display:flex; flex-wrap:wrap; gap:6px; align-items:center; max-width:280px; }
+.lan-session-clipboard [role=status]:not(:empty) { flex-basis:100%; overflow-wrap:anywhere; font-size:12px; }
+.lan-session-clipboard label { display:grid; gap:3px; }
+.lan-session-clipboard textarea { width:100%; min-width:0; resize:vertical; padding:6px 8px; border-radius:8px; font:13px/1.5 var(--font-ui); }
+.lan-rdp-account { display:grid; gap:12px; }
+.lan-rdp-account:has(> :nth-child(2)) { grid-template-columns:minmax(0,3fr) minmax(0,2fr); }
+.lan-rdp-account > * { min-width:0; }
+.lan-input-mode, .lan-gateway-tools small { color:var(--muted); font-size:12px; align-self:center; }
+.lan-inline-tools .lan-gateway-tools { gap:6px; }
+.lan-inline-tools .lan-gateway-tools .lan-tool-group { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+.lan-inline-tools .lan-gateway-tools .lan-tool-group + .lan-tool-group { padding-inline-start:10px; border-inline-start:1px solid var(--line); }
+@media(max-width:620px) {
+  .lan-session-clipboard section { grid-template-columns:minmax(0,1fr); }
+  .lan-session-clipboard section > div { max-width:none; }
+  .lan-inline-tools .lan-gateway-tools .lan-tool-group + .lan-tool-group { padding:0; border:0; }
+  .lan-rdp-account:has(> :nth-child(2)) { grid-template-columns:minmax(0,1fr); }
 }
-:is(.lan-layout-expanded, .lan-terminal-area:fullscreen) .lan-vnc-screen { flex: 1; min-height: 0; }
-.lan-session-clipboard { font-size: 12px; padding: 4px 14px; }
-.lan-session-clipboard summary { width: fit-content; cursor: pointer; }
-.lan-session-clipboard > div { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; max-height: 28dvh; overflow: auto; padding-block: 5px; }
-.lan-session-clipboard label { display: grid; flex: 1 1 145px; gap: 3px; }
-.lan-session-clipboard textarea { min-width: 0; width: 100%; resize: vertical; }
 .lan-rdp-view:fullscreen, .lan-rdp-view.lan-rdp-maximized { padding: 0; display: flex; flex-direction: column; background: var(--surface); }
 .lan-rdp-view.lan-rdp-maximized { position: fixed; inset: 0; z-index: 2; }
 .lan-rdp-view:is(:fullscreen,.lan-rdp-maximized) .lan-rdp-viewport { flex: 1; min-height: 0; border-radius: 0; }
@@ -75,4 +103,11 @@
   :root:not([data-display-mode=performance]) .lan-rdp-toolbar button[aria-pressed] {
     transition:background-color 120ms,box-shadow 120ms;
   }
+}
+.lan-rdp-dialog .lan-rdp-target { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; gap:8px 16px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--soft); font-size:13px; }
+.lan-rdp-target small,.lan-rdp-hint { color:var(--muted); font:12px/1.6 var(--font-ui); margin:0; }
+.lan-rdp-target code { font:13px/1.55 var(--font-mono); overflow-wrap:anywhere; user-select:all; }
+.lan-rdp-target strong { font-weight:500; }
+@media(min-height:640px) {
+  .lan-rdp-form:not([hidden]) > .lan-rdp-target { position:sticky; z-index:1; top:0; }
 }

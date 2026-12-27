@@ -9,7 +9,7 @@
     "devices"
   ],
   "primaryEntry": "protocols/serial",
-  "outcome": "为串口功能提供本机驱动，4 个平台包",
+  "outcome": "本机串口驱动，支持四平台",
   "icon": "server",
   "kind": "driver",
   "capability": "serial-driver-v1",
@@ -20,8 +20,8 @@
       "serial"
     ]
   },
-  "description": "为终端和协议调试提供本机串口支持，按运行主机的平台安装。",
-  "descriptionEn": "Enable local serial ports in the terminal and protocol lab. Match the host platform.",
+  "description": "为终端和协议调试启用串口，按主机平台安装。",
+  "descriptionEn": "Host serial driver for Terminal and Protocol Lab. Match your OS.",
   "entry": "主机清单 / 网络协议调试 → 串口",
   "entryEn": "Hosts / Protocol lab → Serial",
   "input": "串口设备与通信参数",
@@ -50,16 +50,17 @@
       "name": "串口",
       "detail": "使用运行主机的串口",
       "port": 0,
-      "title": "运行主机串口参数",
+      "title": "通信参数 · 交互终端",
       "addressHint": "COM3 或 /dev/ttyUSB0",
       "summary": {
         "key": "baudRate",
-        "unit": "baud"
+        "unit": "bit/s",
+        "format": "{baudRate} bit/s · {dataBits}{parity}{stopBits} · {flowControl} · {lineEnding}"
       },
       "fields": [
         {
           "key": "baudRate",
-          "label": "波特率",
+          "label": "波特率（bit/s）",
           "default": 115200,
           "min": 1,
           "max": 4000000
@@ -109,15 +110,18 @@
           "choices": [
             {
               "value": "none",
-              "label": "无"
+              "label": "无",
+              "short": "N"
             },
             {
               "value": "even",
-              "label": "偶校验"
+              "label": "偶校验",
+              "short": "E"
             },
             {
               "value": "odd",
-              "label": "奇校验"
+              "label": "奇校验",
+              "short": "O"
             }
           ]
         },
@@ -128,7 +132,7 @@
           "choices": [
             {
               "value": "none",
-              "label": "无"
+              "label": "无流控"
             },
             {
               "value": "hardware",
@@ -142,7 +146,7 @@
         },
         {
           "key": "lineEnding",
-          "label": "回车发送",
+          "label": "终端回车方式",
           "default": "cr",
           "choices": [
             {
@@ -161,7 +165,7 @@
         }
       ],
       "tips": [
-        "串口连接需要匹配本机的驱动和系统权限。在总览粘贴 COM3 115200 可带入新建表单。"
+        "需对应驱动和系统权限。在总览粘贴 COM3 115200 可预填。"
       ]
     }
   ]

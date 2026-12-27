@@ -70,7 +70,7 @@
         },
         {
           "key": "lineEnding",
-          "label": "回车发送",
+          "label": "回车方式",
           "default": "crlf",
           "choices": [
             {

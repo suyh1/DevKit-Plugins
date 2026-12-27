@@ -65,11 +65,11 @@
             },
             {
               "value": "explicit",
-              "label": "显式 TLS（FTPS）"
+              "label": "FTPS 显式 TLS"
             },
             {
               "value": "implicit",
-              "label": "隐式 TLS（FTPS）"
+              "label": "FTPS 隐式 TLS"
             }
           ],
           "identity": true,
@@ -83,7 +83,7 @@
           "label": "起始目录",
           "default": "",
           "maxLength": 2048,
-          "placeholder": "登录目录"
+          "placeholder": "留空使用登录目录"
         }
       ],
       "tips": [
