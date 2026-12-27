@@ -1,8 +1,8 @@
-
-export function Fields({options:o,option,text,choices:sheetNames}) {
+import type { FileControls } from '../../../tool-ui/tool-types';
+export function Fields({options:o,option,text,choices:sheetNames}: FileControls) {
   const offset = Math.max(0, parseInt(o.offset,10) || 0);
   const size = Math.min(5000, Math.max(1,parseInt(o.limit,10) || 500));
-  const jump = n => option('offset',String(Math.max(0,n)));
+  const jump = (n: number) => option('offset',String(Math.max(0,n)));
   return <div className="sqlite-browse">
     {sheetNames.length > 0 && <label>查看数据表
       <select value={o.sheet || sheetNames[0]} onChange={event=>{option('sheet',event.target.value);jump(0)}}>

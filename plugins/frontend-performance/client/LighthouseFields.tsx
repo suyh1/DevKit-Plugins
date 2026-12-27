@@ -1,4 +1,5 @@
-export function LighthouseFields({options,option}) {
+import type { FileControls } from '../../../tool-ui/tool-types';
+export function LighthouseFields({options,option}: FileControls) {
  return <div className="lighthouse-budgets">
  {Object.entries({lcp:'LCP（毫秒）',cls:'CLS（无量纲）',tbt:'TBT（毫秒）',size:'传输体积（字节）'}).map(([id,name])=>
  <details key={id} data-budget={!!(options[id]||options[id+'Delta'])}><summary>{name} · {options[id]||options[id+'Delta']?'已设置':'未设预算'}</summary>

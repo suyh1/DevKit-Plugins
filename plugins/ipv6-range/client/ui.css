@@ -1,0 +1,143 @@
+@import '../../../tool-ui/TaskSurface.css';
+.dk-surface.v6 .v6-columns {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+/* Retain the selected address beside its source while editing. A narrow
+   window needs the full row for an expanded, uncompressed address. */
+@container dk-surface (min-width: 981px) {
+  .dk-surface.v6 .v6-columns:has(.dk-show[aria-expanded='true']) > .dk-card {
+    position: sticky;
+    top: 1px;
+  }
+}
+@container dk-surface (max-width: 980px) {
+  .dk-surface.v6 .v6-columns > .dk-stack:has(.dk-show[aria-expanded='true']) {
+    display: contents;
+  }
+  .dk-surface.v6 .dk-source:has(.dk-show[aria-expanded='true']) {
+    grid-column: 1 / -1;
+  }
+}
+.dk-surface.v6 .v6-list {
+  max-height: min(59dvh, 648px);
+}
+.dk-surface.v6 .v6-row {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 6px;
+}
+.dk-surface.v6 .v6-row + .v6-row {
+  border-top: 1px solid var(--dk-edge);
+}
+.dk-surface.v6 .v6-row .dk-button {
+  font-size: 13px;
+  color: var(--muted);
+  flex: none;
+}
+.dk-surface.v6 [data-current] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+  color: var(--accent);
+}
+.dk-surface.v6 .v6-other {
+  color: var(--muted);
+  background: var(--soft);
+}
+.dk-surface.v6 .v6-select,
+.dk-surface.v6 .v6-fragment button {
+  width: 100%;
+  background: none;
+  color: inherit;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 10px 6px;
+  cursor: pointer;
+  text-align: left;
+}
+.dk-surface.v6 .v6-row:hover,
+.dk-surface.v6 .v6-fragment button:hover {
+  background: var(--tint);
+}
+.dk-surface.v6 .v6-select:focus-visible,
+.dk-surface.v6 .v6-fragment button:focus-visible {
+  outline-offset: -2px;
+}
+.dk-surface.v6 .v6-select small {
+  color: var(--error);
+  width: 100%;
+}
+.dk-surface.v6 .v6-select code,
+.dk-surface.v6 .v6-fragment code {
+  overflow-wrap: anywhere;
+}
+.dk-surface.v6 .v6-fragment {
+  border-top: 1px solid var(--dk-edge);
+  padding-block: 5px;
+}
+.dk-surface.v6 .v6-fragment button {
+  padding: 5px var(--dk-pad);
+  justify-content: start;
+  gap: 14px;
+}
+.dk-surface.v6 .v6-fragment small {
+  min-width: 4ch;
+  text-align: right;
+}
+.dk-surface.v6 .v6-total {
+  padding-block: 10px;
+}
+.dk-surface.v6 .v6-total code,
+.dk-surface.v6 .v6-total strong {
+  font: 600 24px/1.6 var(--dk-font);
+  display: block;
+  color: var(--accent);
+}
+.dk-surface.v6 .v6-total code[data-large] {
+  background: var(--soft);
+  color: var(--text);
+  font-size: 16px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+.dk-surface.v6 .v6-details {
+  padding: var(--dk-pad);
+  border-block: 1px solid var(--dk-edge);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: baseline;
+}
+.dk-surface.v6 .v6-details dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dk-surface.v6 .v6-details dd {
+  text-align: right;
+}
+@container dk-surface (max-width: 840px) {
+  .dk-surface.v6 .v6-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dk-surface.v6 .v6-list {
+    max-height: 43dvh;
+  }
+}
+@container dk-surface (max-width: 530px) {
+  .dk-surface.v6 .v6-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .dk-surface.v6 .v6-details dd {
+    text-align: left;
+    margin-bottom: 6px;
+  }
+  .dk-surface.v6 .v6-total code[data-large] {
+    font-size: 13px;
+  }
+}

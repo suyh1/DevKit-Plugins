@@ -1,24 +1,30 @@
 const assert = require('node:assert/strict');
 
 module.exports = async function toolPlugins(window, tools, install, waitFor, {navigation,audit,saveCase}) {
-  const js = code => window.webContents.executeJavaScript(code,true);
-  const {openTool,catalog} = navigation(window);
+  const js = async code => {
+    const error = new Error('Failed plugin UI action: ' + code.slice(0, 150));
+    try { return await window.webContents.executeJavaScript(code, true); }
+    catch (cause) { error.cause = cause; throw error; }
+  };
+  const {openTool,catalog,libraryIds} = navigation(window);
   const pane = '.task-pane:not([hidden])';
   const find = selector => 'document.querySelector(' + JSON.stringify(pane + ' ' + selector) + ')';
-  const sample = () => js('[...' + find('.editor-footer') + '.querySelectorAll("button")].find(b=>b.textContent.includes("示例")).click()');
+  const sample = () => require('./desktop/select-example.cjs')(window);
   const change = (action, id) => js('window.devkitPlugins.request(' + JSON.stringify(action) + ',' + JSON.stringify(id) + ')');
   const currentTab = () => js('document.querySelector(".task-tab.selected [role=tab]").id');
   const tab = id => 'document.getElementById(' + JSON.stringify(id) + ')';
   async function checkEntries(ids, visible) {
-    const cards = ids.map(id => `.home-catalog .tool-card[data-motion-key="${id}"]`);
-    await waitFor(`${JSON.stringify(cards)}.every(selector => !!document.querySelector(selector) === ${visible})`);
+    const directory = await libraryIds();
+    for (const id of ids) assert.equal(directory.includes(id), visible, 'Library entry ' + id);
     const entries = await catalog(true);
     for (const id of ids) assert.equal(entries.some(entry => entry.id === id), visible, 'Sidebar entry ' + id);
     assert.ok(entries.some(entry => entry.id === 'json'));
     return entries;
   }
   async function checkHidden(plugin, taskId) {
-    await waitFor('!' + tab(taskId) + ' && !!document.querySelector(".overview-workspace:not([hidden])")');
+    await waitFor(tab(taskId) + '?.closest(".task-tab")?.dataset.status === "paused" && !!' + find('.paused-task-status'));
+    assert.ok(!await js('!!' + find(':is(.input-card,.file-run-actions)')));
+    assert.ok(await js(find('.paused-draft footer') + '.textContent.includes("只读")'));
     await checkEntries(plugin.tools, false);
     if (plugin.id === 'code-format') {
       assert.equal(await js('[...document.querySelectorAll(".smart-open .smart-suggestion")].some(b => b.textContent.includes("前端代码格式化"))'), false);
@@ -34,17 +40,21 @@ module.exports = async function toolPlugins(window, tools, install, waitFor, {na
     }
   }
   async function resume(plugin, taskId) {
+    await waitFor(tab(taskId) + '?.closest(".task-tab")?.dataset.status === "ready"');
     await checkEntries(plugin.tools, true);
-    await waitFor('!!' + tab(taskId));
     await js(tab(taskId) + '.click()');
-    await waitFor(tab(taskId) + '?.getAttribute("aria-selected") === "true" && !!' + find('h1'));
+    await waitFor(tab(taskId) + '?.getAttribute("aria-selected") === "true" && !!' + find('h1') + ' && !' + find('.paused-task-status'));
   }
   async function checkFormatter(beforeRun) {
     const language = find('.field-language select');
-    const choose = async value => {
-      await js(`{ const el = ${language}; el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', {bubbles:true})); }`);
-      await waitFor(language + '.value === ' + JSON.stringify(value));
+    const select = async (field, value) => {
+      await waitFor(field + '?.checkVisibility() && !' + field + '.disabled');
+      await js(`{ const el = ${field}; el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('change', {bubbles:true})); }`);
+      await waitFor(field + '.value === ' + JSON.stringify(value));
     };
+    const choose = value => select(language, value);
+    const indent = find('select[aria-label="缩进"]');
+    const quotes = find('select[aria-label="JS 引号"]');
     const source = "const welcome=(name:string)=>{return 'Hello '+name}";
     const input = find('.input-card .cm-content');
     const run = async (button, expected) => {
@@ -64,31 +74,39 @@ module.exports = async function toolPlugins(window, tools, install, waitFor, {na
     await js(match + '.click()');
     await waitFor(input + '?.textContent === ' + JSON.stringify(source));
     assert.equal(await js(language + '.value'), 'typescript');
-    await js(find('button[aria-label="编辑器设置"]') + '.click()');
-    await waitFor('!!' + find('.json-editor-settings :popover-open'));
-    await js(find('.field-indent button[value="4"]') + '.click()');
-    await js(find('.field-quotes button[value="double"]') + '.click()');
-    await js(find('button[aria-label="编辑器设置"]') + '.click()');
+    await select(indent, '4');
+    await select(quotes, 'double');
     await beforeRun();
     assert.equal(await js(input + '.textContent'), source);
     assert.equal(await js(language + '.value'), 'typescript');
+    assert.equal(await js(indent + '.value'), '4');
+    assert.equal(await js(quotes + '.value'), 'double');
     await run(find('.run-button'), formatted);
     await audit(window, process.env.DEVKIT_TEST_OUTPUT)('code-format');
 
     const size = window.getSize();
     window.setContentSize(390, 844);
-    const mobile = find('.mobile-task-actions button:last-child');
+    const mobile = find('.rp-shortcuts .run-button');
+    const original = find('.rp-shortcuts button:first-child');
+    const exportMenu = find('.fmt-view .tr-transfer > summary');
+    const download = find('.fmt-view .tr-transfer button[title="导出结果文件"]');
     await waitFor('innerWidth < 600 && ' + mobile + '?.checkVisibility()');
     await choose('babel');
     await js(mobile + '.click()');
     await waitFor('!!' + find('.status-error'));
-    await js(find('.document-tabs button[value=input]') + '.click()');
+    await js(original + '.click()');
     await waitFor(input + '?.textContent === ' + JSON.stringify(source));
-    assert.ok(await js(find('button[aria-label="导出结果文件"]') + '.disabled'));
+    assert.ok(!await js('!!' + find('.tr-transfer')), 'A failed run cannot export stale output');
     await choose('typescript');
     await run(mobile, formatted);
+    await waitFor(exportMenu + '?.checkVisibility()');
+    await js(exportMenu + '.click()');
+    await waitFor(download + '?.checkVisibility() && !' + download + '.disabled');
+    assert.equal(await js(download + '.textContent.trim()'), '下载格式化代码');
+    await js(find('.fmt-view .tr-transfer .floating-details-close') + '.click()');
+    await waitFor('document.activeElement === ' + exportMenu + ' && !' + download + '.checkVisibility()');
     for (const [mode, expected] of [['babel', 'const users ='], ['css', 'display: flex;'], ['scss', 'opacity: 0.8;'], ['html', '    <h1>DevKit</h1>']]) {
-      await js(find('.document-tabs button[value=input]') + '.click()');
+      await js(original + '.click()');
       await choose(mode);
       await sample();
       await run(mobile, expected);
@@ -142,15 +160,25 @@ module.exports = async function toolPlugins(window, tools, install, waitFor, {na
       } else if (id === 'code-format') {
         await checkFormatter(beforeRun);
       } else {
-        await waitFor('!!' + find('.editor-footer button'));
+        await waitFor('!!' + find(':is(.editor-footer, .rp-commands, .doc-edit-tools, .rp-input-menu) button'));
         const localFiles = ['file-join', 'pdf-pages', 'screenshot-ocr'].includes(id);
         // Local handles are deliberately dropped on disable. Reload the
         // sample only after the plugin has been re-enabled in this case.
         if (localFiles) await beforeRun();
         await sample();
         if (!localFiles) await beforeRun();
+        if (id === 'file-join') {
+          await waitFor(['left.csv', 'right.csv'].map(name =>
+            find('.fj') + '?.textContent.includes(' + JSON.stringify(name) + ')').join(' && '));
+          assert.ok(await js('!' + button + '.disabled'), 'Join sample is ready to run');
+        }
         await js(button + '.click()');
-        await waitFor('!!' + find('.status-success'));
+        try {
+          await waitFor('!!' + find('.status-success'));
+        } catch (cause) {
+          const status = await js(find('[role=status]') + '?.className');
+          throw new Error('No successful result from ' + id + ' (status class: ' + status + ')', {cause});
+        }
         await require('./offline-tools-smoke.cjs')({ window, pane, id, js, waitFor, saveCase });
       }
       assert.equal(await js(find('h1') + '.textContent'),entries.find(e=>e.id===id).name);

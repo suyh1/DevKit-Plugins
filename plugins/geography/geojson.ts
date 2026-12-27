@@ -2,14 +2,16 @@ import geo from 'geographiclib-geodesic';
 import { csv, register, type Opt, type FileReport } from '../../sdk/tool';
 type Geometry = {
   type: string;
+  properties?: {name?:unknown; title?:unknown; 名称?:unknown};
   coordinates?: unknown;
   features?: Geometry[];
   geometry?: Geometry;
   geometries?: Geometry[];
 };
-export function shapes(input: string) {
-  const result: { type: string; paths: number[][][]; name: string }[] = [];
-  function visit(g: Geometry, name: string, depth=0) {
+export type Shape = { type: string; paths: number[][][]; name: string; title?: string };
+export function shapes(input: string, withTitles = false) {
+  const result: Shape[] = [];
+  function visit(g: Geometry, name: string, depth=0, title?:string) {
     if (depth > 64) throw Error('要素嵌套超过 64 层，请简化集合');
     if (!g) return;
     if (g.type === 'FeatureCollection') {
@@ -17,11 +19,12 @@ export function shapes(input: string) {
       return;
     }
     if (g.type === 'Feature') {
-      if (g.geometry) visit(g.geometry, name, depth+1);
+      const label=g.properties?.name??g.properties?.title??g.properties?.名称;
+      if (g.geometry) visit(g.geometry, name, depth+1, withTitles&&typeof label==='string'?label:title);
       return;
     }
     if (g.type === 'GeometryCollection') {
-      g.geometries?.forEach((f, i) => visit(f, name + '.' + (i + 1), depth+1));
+      g.geometries?.forEach((f, i) => visit(f, name + '.' + (i + 1), depth+1,title));
       return;
     }
     const c = g.coordinates as number[][][];
@@ -30,16 +33,16 @@ export function shapes(input: string) {
       case 'MultiLineString':
       case 'MultiPolygon':
         for (const [i, v] of c.entries())
-          visit({ type: g.type.slice(5), coordinates: v }, name + '.' + (i + 1),depth+1);
+          visit({ type: g.type.slice(5), coordinates: v }, name + '.' + (i + 1),depth+1,title);
         return;
       case 'Point':
-        result.push({ type: g.type, paths: [[c as unknown as number[]]], name });
+        result.push({ ...(title?{title}:{}), type: g.type, paths: [[c as unknown as number[]]], name });
         break;
       case 'LineString':
-        result.push({ type: g.type, paths: [c as unknown as number[][]], name });
+        result.push({ ...(title?{title}:{}), type: g.type, paths: [c as unknown as number[][]], name });
         break;
       case 'Polygon':
-        result.push({ type: g.type, paths: c, name });
+        result.push({ ...(title?{title}:{}), type: g.type, paths: c, name });
         break;
       default:
         throw Error('未知要素：' + g.type);

@@ -1,6 +1,7 @@
+import type { FileControls } from '../../../tool-ui/tool-types';
 import {parseColumns,encodeColumns} from '../columns';
 import {useState} from 'devkit:react';
-export function Fields({options:o,option,text,columnNames}) {
+export function Fields({options:o,option,text,columnNames}: FileControls) {
   const [columnFilter, setColumnFilter] = useState('');
   const selectedColumns = parseColumns(o.columns,columnNames);
   const needle = columnFilter.trim().toLocaleLowerCase();

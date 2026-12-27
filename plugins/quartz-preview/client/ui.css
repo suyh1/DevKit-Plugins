@@ -1,0 +1,164 @@
+@import '../../../tool-ui/TaskSurface.css';
+.dk-surface.qt .dk-command textarea {
+  height: 36px;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+  line-height: 22px;
+}
+.dk-surface.qt .qt-config {
+  flex-basis: 100%;
+}
+.dk-surface.qt .qt-config input {
+  width: 16ch;
+  font-family: var(--dk-font);
+}
+.dk-surface.qt .qt-config label:nth-child(2) input {
+  width: 24ch;
+}
+.dk-surface.qt .qt-config input[type='number'] {
+  width: 8ch;
+}
+.dk-surface.qt .qt-segments {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.dk-surface.qt .qt-segments .dk-button {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 9px;
+  background: var(--soft);
+  color: var(--text);
+}
+.dk-surface.qt .qt-segments .dk-button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.dk-surface.qt .qt-segments .dk-button code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dk-surface.qt .qt-help {
+  font-size: 13px;
+  color: var(--muted);
+  padding-block: 0;
+}
+.dk-surface.qt .qt-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px 10px;
+  text-align: center;
+  padding: var(--dk-pad);
+}
+.dk-surface.qt .qt-days > * {
+  font-family: var(--dk-font);
+  min-width: 0;
+  text-align: center;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+}
+.dk-surface.qt .qt-days .dk-button {
+  background: var(--tint);
+  color: var(--accent);
+}
+.dk-surface.qt .qt-days .dk-button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.dk-surface.qt .qt-selected {
+  background: var(--soft);
+  margin: 0 var(--dk-pad) var(--dk-pad);
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  display: grid;
+  gap: 12px;
+}
+.dk-surface.qt .qt-selected strong {
+  font-size: 18px;
+  color: var(--accent);
+}
+.dk-surface.qt .qt-results {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.dk-surface.qt .qt-times .dk-pane {
+  scroll-padding-top: 6px;
+  max-height: min(53dvh, 610px);
+}
+.dk-surface.qt .qt-times .qt-cells {
+  display: grid;
+  grid-template-columns: minmax(11ch, 1fr) minmax(5ch, 0.6fr) minmax(9ch, 0.9fr) minmax(14ch, 1.3fr);
+  gap: 12px;
+  padding: 9px var(--dk-pad);
+  font: 14px/1.45 var(--dk-font);
+  color: var(--text);
+}
+.dk-surface.qt .qt-times .qt-cells:not(:has(:nth-child(4))) {
+  grid-template-columns: minmax(11ch, 1fr) minmax(5ch, 0.6fr) minmax(9ch, 0.9fr);
+}
+.dk-surface.qt .qt-times .qt-label {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--soft);
+}
+.dk-surface.qt .qt-times details + details {
+  border-top: 1px solid var(--dk-edge);
+}
+.dk-surface.qt .qt-times summary:hover,
+.dk-surface.qt .qt-times [data-active] summary {
+  background: var(--tint);
+  color: var(--accent);
+}
+.dk-surface.qt .qt-times [data-active] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.dk-surface.qt .qt-times summary:focus-visible {
+  outline-offset: -2px;
+}
+.dk-surface.qt .qt-times details .dk-stack {
+  gap: 6px;
+}
+.dk-surface.qt .qt-times .qt-cells span:last-child {
+  text-align: right;
+}
+@container dk-surface (max-width:1050px) {
+  .dk-surface.qt .dk-command {
+    max-height: 44dvh;
+  }
+  .dk-surface.qt .qt-days {gap: 4px}
+  .dk-surface.qt .qt-times .dk-pane {max-height: 36dvh}
+  .dk-surface.qt .qt-times .qt-cells {gap: 6px;padding-block: 7px}
+  .dk-surface.qt .qt-config .dk-end {
+    margin-inline-start: 0;
+  }
+  .dk-surface.qt .qt-days > * {
+    min-height: 30px;
+  }
+}
+@container dk-surface (max-width:840px) {
+ .dk-surface.qt .qt-results { grid-template-columns: minmax(0,1fr) }
+}
+@container dk-surface (max-width:520px) {
+  .dk-surface.qt .qt-times .qt-cells,
+  .dk-surface.qt .qt-times .qt-cells:not(:has(:nth-child(4))) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.55fr) minmax(0, 1fr);
+    gap: 4px;
+    font-size: 13px;
+  }
+  .dk-surface.qt .qt-times .qt-cells span:nth-child(4) {
+    grid-column: 1/-1;
+    text-align: start;
+    color: var(--muted);
+  }
+  .dk-surface.qt .qt-days {
+    gap: 3px;
+  }
+  .dk-surface.qt .qt-days .dk-button {
+    padding: 2px;
+  }
+}

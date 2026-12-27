@@ -1,4 +1,5 @@
 import { compile, registerFunction, search, tokenize, TYPE_ANY } from '@jmespath-community/jmespath';
+import { origins } from './origins';
 import { register } from '../../sdk/tool';
 
 // Compare the source decimal value with the shortest JSON round trip. This
@@ -120,6 +121,7 @@ export function query(input: string, expr: string) {
         : '已返回单个值',
     preview: (Array.isArray(result) && result.length>20 ? JSON.stringify(result.slice(0,20),null,2) : out).slice(0,5000),
     message: '预览最多 20 条、5000 字符，完整结果可另存为 JSON。',
+    origins: origins(input,data,result,ast),
     export: out,
   };
 }

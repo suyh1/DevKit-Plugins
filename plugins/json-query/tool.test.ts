@@ -50,3 +50,19 @@ it('checks decimal round trips for exponents, expression literals and to_number 
   ]);
   expect(() => query('{"label":"do-not-echo","price":1.1e-323}', 'price')).toThrow(/^数字精度[^a-z]+$/);
 });
+
+it('links the original object, not a coincidentally equal string, after projection and sorting', () => {
+  const input =
+    '{\n "items": [\n  {"id":"001","price":7},\n  {"id":"001","price":168},\n  {"id":"002","price":117}\n ]\n}';
+  const match = query(input, 'items[?price > `100`].id');
+  expect(match.origins).toEqual([
+    { path: 'items[1].id', line: 4, detail: 'price = 168' },
+    { path: 'items[2].id', line: 5, detail: 'price = 117' },
+  ]);
+  expect(query(input, 'sort_by(items,&price)[].id').origins?.map((x) => x.line)).toEqual([3, 5, 4]);
+  expect(query(input, 'items[?price > `100`].id | [0]').origins?.[0].line).toBe(4);
+  expect(query(input, 'items[2].id').origins?.[0].path).toBe('items[2].id');
+  expect(query(input, 'length(items)').origins).toBeUndefined();
+  expect(query('{\n "i\\u0064":"001"\n}', 'id').origins?.[0].line).toBe(2);
+  expect(query('{"id":"001",\n "id":"002"}', 'id').origins?.[0].line).toBe(2);
+});

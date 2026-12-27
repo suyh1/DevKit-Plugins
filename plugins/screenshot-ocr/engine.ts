@@ -1,6 +1,6 @@
 /// <reference path="../../node_modules/onnxruntime-web/types.d.ts" />
 import { env, InferenceSession, Tensor } from 'onnxruntime-web/wasm';
-import { type Box, textBoxes, readingOrder, decode } from './layout';
+import { type Box, textBoxes, readingOrder, decode, lineBounds } from './layout';
 
 declare const OCR_DICTIONARIES: Record<string, string[]>;
 
@@ -92,11 +92,12 @@ export async function recognizeText(canvas: OffscreenCanvas, language: string, p
   progress?.('正在定位文字区域…');
   const rows = await detect(canvas);
   const lines: string[] = [];
-  const low: (Box & { label: string; confidence: number })[] = [];
+  const low: (Box & { label: string; confidence: number; line:number; column:number })[] = [];
+  const lineBoxes:Box[]=[];
   let sum = 0,
     count = 0;
   const model = language === 'eng' ? 'en' : 'ch';
-  if (!rows.length) return { text: '', confidence: 0, low };
+  if (!rows.length) return { text: '', confidence: 0, low, lineBoxes };
   progress?.('正在载入文字识别模型…');
   if (readerSession && readerSession.model !== model) {
     await readerSession.session.release();
@@ -109,6 +110,8 @@ export async function recognizeText(canvas: OffscreenCanvas, language: string, p
     for (const [i, row] of rows.entries()) {
       if (i % interval === 0) progress?.('正在识别第 ' + (i + 1) + ' 行，共 ' + rows.length + ' 行…');
       const parts: string[] = [];
+      const boxes:Box[]=[];
+      let column=0;
       for (const box of row) {
         const w = Math.min(2048, Math.ceil((48 * box.w) / box.h));
         const input = pixels(canvas, box, w, 48, Math.max(320, w), 48, false);
@@ -116,15 +119,20 @@ export async function recognizeText(canvas: OffscreenCanvas, language: string, p
           decode(output.data as Float32Array, output.dims[2], OCR_DICTIONARIES[model]));
         if (!line.text || line.sum / line.count < 0.5) continue;
         parts.push(line.text);
+        boxes.push(box);
         sum += line.sum;
         count += line.count;
         const confidence = Math.round((100 * line.sum) / line.count);
-        if (confidence < 90) low.push({ ...box, label: line.text, confidence });
+        if (confidence < 90) low.push({ ...box, label: line.text, confidence, line:lines.length+1, column });
+        column+=line.text.length+1;
       }
-      if (parts.length) lines.push(parts.join(' '));
+      if (parts.length) {
+        lines.push(parts.join(' '));
+        lineBoxes.push(lineBounds(boxes));
+      }
     }
   } finally {
     if (!retain) await reader.release();
   }
-  return { text: lines.join('\n'), confidence: count ? Math.round((100 * sum) / count) : 0, low };
+  return { text: lines.join('\n'), confidence: count ? Math.round((100 * sum) / count) : 0, low, lineBoxes };
 }

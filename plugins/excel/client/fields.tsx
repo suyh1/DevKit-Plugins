@@ -1,5 +1,5 @@
-
-export function Fields({options:o,option,choices:sheetNames}) {
+import type { FileControls } from '../../../tool-ui/tool-types';
+export function Fields({options:o,option,choices:sheetNames}: FileControls) {
   if(!sheetNames.length)return null;
   const current=o.sheet||sheetNames[0];
   return <div className="excel-sheet-controls">
@@ -13,7 +13,7 @@ export function Fields({options:o,option,choices:sheetNames}) {
   </div>
 }
 import {useId} from 'devkit:react';
-export function CompareFields({options,option,select,choices}) {
+export function CompareFields({options,option,select,choices}: FileControls) {
   const id=useId();
   return <>
     <label className="excel-compare-sheet">指定工作表（留空比较全部）<input list={id} value={options.sheet??''} onChange={e=>option('sheet',e.target.value)}/></label>

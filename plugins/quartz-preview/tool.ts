@@ -92,7 +92,9 @@ export function preview(input: string, o: Opt) {
       }
     }
   }
+  const changes: string[]=[];
   outer: for (const d of candidateDays()) {
+    if(d.offset!==d.endOf('day').offset)changes.push(d.toISODate()!);
     const rule = f[3] === '?' ? '星期 ' + f[5] : '日期 ' + f[3];
     const hit = ['日','一','二','三','四','五','六'][d.weekday % 7];
     const reason = rule + ' · 周' + hit + ' · ' + (
@@ -127,6 +129,7 @@ export function preview(input: string, o: Opt) {
     }
   }
   return {
+    basis:{zone,start:start.toISO(),changes},
     summary: zone + ' · ' + (rows.length ? rows.length + ' 次触发' : '搜索范围内无结果'),
     message:
       '搜索至 ' +
@@ -137,4 +140,9 @@ export function preview(input: string, o: Opt) {
     rows,
   };
 }
-register(['quartz-preview'], ({ input, options }) => JSON.stringify(preview(input, options)));
+register(['quartz-preview'], ({ input, options }) => {
+  const {basis,...result}=preview(input,options);
+  // The UI needs the resolved time base and offset transitions, but keep
+  // the existing downloadable JSON and its columns unchanged.
+  return JSON.stringify({...result,basis,export:JSON.stringify(result,null,2)});
+});

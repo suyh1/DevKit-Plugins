@@ -5,8 +5,10 @@ import { Workbench, slots } from './Workbench';
 const pool = reusableFileWorker((globalThis.navigator?.deviceMemory ?? 4) < 4 ? 0 : 20000);
 export const tools = {
   [meta.id]: {
+    directory: { section: 'files', position: 40, purpose: '离线识别截图中的文字' },
     timeoutMs: 90000,
     imageAction: '识别文字',
+    inlineControls: true,
     Workbench,
     async runClient(args) {
       const key = args.options.localKey;
@@ -21,12 +23,15 @@ export const tools = {
       slot.startedAt = undefined;
       slot.onProgress?.('正在处理图片…');
       const report = await fileWorker(meta, {
-        ...args, pool, slot: { file: slot.file, sample: slot.sample, bitmap },
+        ...args,
+        pool,
+        slot: { file: slot.file, sample: slot.sample, bitmap },
         options: { ...args.options, startedAt: String(startedAt) },
-        onProgress: text => slot.onProgress?.(text),
+        onProgress: (text) => slot.onProgress?.(text),
         assetUrl: () => args.assetUrl('worker.js'),
       }).finally(() => bitmap?.close());
-      if (args.signal.aborted || slots.get(key) !== slot || generation !== slot.generation) throw Error('任务已取消。');
+      if (args.signal.aborted || slots.get(key) !== slot || generation !== slot.generation)
+        throw Error('任务已取消。');
       slot.report = report;
       slot.dirty = false;
       return report.summary;

@@ -1,0 +1,179 @@
+@import '../../../tool-ui/TaskSurface.css';
+
+.dk-surface.jt select {
+  max-width: min(29ch, 38cqw);
+}
+.dk-surface.jt .jt-toolbar label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.dk-surface.jt .jt-zoom {
+  gap: 7px;
+}
+.dk-surface.jt .jt-zoom output {
+  min-width: 5ch;
+  text-align: center;
+}
+.dk-surface.jt .jt-zoom input {
+  width: clamp(72px, 10cqw, 140px);
+  margin: 0;
+  accent-color: var(--accent);
+}
+.dk-surface.jt .jt-zoom .dk-button {
+  min-width: 30px;
+  border-color: var(--dk-edge);
+  font-size: 17px;
+  padding: 3px;
+}
+.dk-surface.jt .jt-panel {
+  overflow: auto;
+  max-height: min(58dvh, 670px);
+  scroll-padding-block: 42px 10px;
+  --jt-fixed: clamp(230px, 29cqw, 408px);
+}
+.dk-surface.jt .jt-panel:focus-visible {
+  outline-offset: -2px;
+}
+.dk-surface.jt .jt-track-list {
+  width: calc((100% - var(--jt-fixed) - 24px) * var(--jt-zoom) + var(--jt-fixed) + 24px);
+  padding-right: 24px;
+}
+.dk-surface.jt :is(.jt-row, .jt-axis) {
+  display: grid;
+  grid-template-columns: var(--jt-fixed) minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  min-height: 41px;
+  font: inherit;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: none;
+  color: var(--text);
+  padding: 0;
+  gap: 0;
+  --jt-bg: var(--surface);
+  background: var(--jt-bg);
+  border-radius: 0;
+}
+.dk-surface.jt .jt-axis {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dk-surface.jt .jt-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8ch, max-content);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--jt-bg);
+  align-items: center;
+  gap: 12px;
+  padding: 7px 22px 7px var(--dk-pad);
+}
+.dk-surface.jt .jt-label > span:last-child {
+  text-align: right;
+  max-width: 13ch;
+}
+.dk-surface.jt .jt-label .dk-tag {
+  margin-inline-start: 6px;
+}
+.dk-surface.jt .jt-row {
+  cursor: pointer;
+  border-top: 1px solid var(--dk-edge);
+}
+.dk-surface.jt .jt-row:hover {
+  --jt-bg: var(--soft);
+}
+.dk-surface.jt .jt-row[aria-expanded='true'] {
+  --jt-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.dk-surface.jt .jt-row[aria-expanded='true'] .jt-label {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.dk-surface.jt .jt-row:focus-visible {
+  outline-offset: -2px;
+}
+.dk-surface.jt .jt-track {
+  position: relative;
+}
+.dk-surface.jt .jt-row .jt-track {
+  background: linear-gradient(to right, var(--dk-edge) 1px, transparent 1px) 0 0 / var(--jt-grid) 100%;
+  border-right: 1px solid var(--dk-edge);
+}
+.dk-surface.jt .jt-axis small {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.dk-surface.jt .jt-axis small:first-child {
+  transform: translateY(-50%);
+}
+.dk-surface.jt .jt-axis small:last-child:not(:first-child) {
+  transform: translate(-100%, -50%);
+}
+.dk-surface.jt .jt-span {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 16px;
+  border-radius: 4px;
+}
+.dk-surface.jt .jt-row[aria-expanded='true'] .jt-span {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.dk-surface.jt .jt-info dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(153px, 100%), 1fr));
+  gap: 10px;
+}
+.dk-surface.jt .jt-info dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dk-surface.jt .jt-info dd {
+  font-weight: 600;
+  margin-top: 2px;
+}
+.dk-surface.jt .jt-info:focus-visible {
+  outline-offset: -2px;
+}
+@container dk-surface (max-width:920px) {
+  .dk-surface.jt .jt-panel {
+    max-height: min(38dvh, 330px);
+  }
+  .dk-surface.jt .jt-toolbar {
+    gap: 6px;
+  }
+  .dk-surface.jt .jt-label {
+    padding-inline: 9px;
+    gap: 8px;
+  }
+  .dk-surface.jt .jt-axis small {
+    font-size: 12px;
+  }
+}
+@container dk-surface (max-width:650px) {
+  .dk-surface.jt .jt-panel {
+    --jt-fixed: clamp(154px, 41cqw, 225px);
+  }
+  .dk-surface.jt .jt-label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .dk-surface.jt .jt-label > span:last-child {
+    text-align: left;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .dk-surface.jt .jt-axis small:nth-child(even):not(:last-child) {
+    display: none;
+  }
+}

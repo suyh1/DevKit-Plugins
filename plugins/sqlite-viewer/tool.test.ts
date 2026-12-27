@@ -99,3 +99,34 @@ it('rejects oversized generated output rather than returning a partial CSV', () 
     rmSync(dir, {recursive: true, force: true});
   }
 });
+
+it('keeps the page independent of batch reads and describes NULL/BLOB without changing CSV', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'devkit-sqlite-batch-'));
+  const file = path.join(dir, 'tickets.sqlite');
+  try {
+    const db = new DatabaseSync(file);
+    db.exec(`CREATE TABLE tickets(id INTEGER PRIMARY KEY, name TEXT);
+      WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<250)
+      INSERT INTO tickets SELECT x,'Ticket '||x FROM n;
+      CREATE TABLE attachments(data BLOB);
+      INSERT INTO attachments(data) VALUES(NULL),(''),(X'610a');`);
+    db.close();
+    const bytes = Uint8Array.from(readFileSync(file)).buffer;
+    const initial=inspectSqlite(bytes,{limit:'100'});
+    expect(initial.details).toMatchObject({batch:{table:'tickets',offset:0,limit:100,scanned:100,limited:true}});
+    expect(initial.data?.split('\r\n')).toHaveLength(101);
+    const second=inspectSqlite(bytes,{offset:'100',limit:'100'});
+    expect(second.data?.split('\r\n')[1]).toBe('101,Ticket 101');
+    expect(second.details).toMatchObject({batch:{offset:100,limit:100,scanned:200,limited:true}});
+    const last=inspectSqlite(bytes,{offset:'200',limit:'100'});
+    expect(last.data?.split('\r\n')).toHaveLength(51);
+    expect(last.details).toMatchObject({batch:{offset:200,limit:100,scanned:250,limited:false}});
+    const matches=inspectSqlite(bytes,{query:'Ticket 24',limit:'4'});
+    expect(matches.details).toMatchObject({batch:{scanned:250,matched:11,limited:false}});
+    const blobs=inspectSqlite(bytes,{sheet:'attachments'});
+    expect(blobs.details).toMatchObject({batch:{kinds:['n','v','b']}});
+    expect(blobs.data).toEqual('data\r\n\r\n\r\nBLOB(2B: 0x610a)');
+  }finally{
+    rmSync(dir,{recursive:true,force:true});
+  }
+});

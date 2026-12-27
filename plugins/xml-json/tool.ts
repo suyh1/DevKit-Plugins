@@ -1,10 +1,5 @@
-import { SaxesParser } from 'saxes';
 import { register } from '../../sdk/tool';
-type Element = { kind: 'element'; name: string; attributes: Record<string, string>; children: Xml[] };
-type Xml =
-  | Element
-  | { kind: 'comment' | 'text' | 'cdata'; value: string }
-  | { kind: 'instruction'; target: string; value: string };
+import { parse, type Element, type Xml } from './document';
 const escape = (v: string) =>
   v
     .replaceAll('&', '&amp;')
@@ -12,38 +7,6 @@ const escape = (v: string) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll('\r', '&#13;');
-function parse(input: string) {
-  const stack: Element[] = [],
-    doc: Xml[] = [];
-  let count = 0;
-  const parser = new SaxesParser({ xmlns: true });
-  function push(n: Xml) {
-    if (++count > 30000 || stack.length >= 64) throw Error('结构超过 64 层或 3 万节点。');
-    (stack.at(-1)?.children ?? doc).push(n);
-  }
-  parser.on('doctype', () => {
-    throw Error('禁止 DTD 与实体声明。');
-  });
-  parser.on('opentag', (t) => {
-    const el: Element = {
-      kind: 'element',
-      name: t.name,
-      attributes: Object.fromEntries(Object.entries(t.attributes).map(([k, a]) => [k, a.value])),
-      children: [],
-    };
-    push(el);
-    stack.push(el);
-  });
-  parser.on('closetag', () => {
-    stack.pop();
-  });
-  parser.on('comment', (value) => push({ kind: 'comment', value }));
-  parser.on('text', (value) => push({ kind: 'text', value }));
-  parser.on('cdata', (value) => push({ kind: 'cdata', value }));
-  parser.on('processinginstruction', (e) => push({ kind: 'instruction', target: e.target, value: e.body }));
-  parser.write(input).close();
-  return doc;
-}
 function simple(node: Element): unknown {
   const grouped: Record<string, unknown> = Object.create(null);
   if (Object.keys(node.attributes).length) grouped['@'] = node.attributes;

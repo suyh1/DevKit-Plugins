@@ -202,5 +202,6 @@
     "worker.js",
     "duckdb.wasm"
   ],
-  "client": true
+  "client": true,
+  "styles": true
 }

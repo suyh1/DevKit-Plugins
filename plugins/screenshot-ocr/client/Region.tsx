@@ -8,7 +8,7 @@ function rectangle(start, end) {
     Math.abs(start[1] - end[1]),
   ];
 }
-export function Region({ slot, busy, o, change, mark }) {
+export function Region({ slot, busy, o, change, mark, measure }) {
   const file = slot.file;
   const [preview, setPreview] = useState(null);
   const [drag, setDrag] = useState(null);
@@ -28,6 +28,17 @@ export function Region({ slot, busy, o, change, mark }) {
     setPreview({ url, file });
     return () => URL.revokeObjectURL(url);
   }, [file]);
+  useEffect(() => {
+    function escape(e) {
+      if (e.key === 'Escape' && anchor.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        clear();
+      }
+    }
+    document.addEventListener('keydown', escape, true);
+    return () => document.removeEventListener('keydown', escape, true);
+  }, []);
   if (!file || preview?.file !== file) return null;
   const { url, width: w, height: h } = preview;
   const [x, y, width, height] = drag || (o.region ? o.region.split(/[,，]/).map(Number) : []);
@@ -46,15 +57,16 @@ export function Region({ slot, busy, o, change, mark }) {
   return (
     <div className="ocr-region">
       <div className="ocr-meta">
+        <strong>原图</strong>
         <span aria-live="polite">
           {preview.error
             ? '无法预览，请重新选择截图'
             : w
-              ? w +
-                ' × ' +
-                h +
-                ' 像素 · ' +
-                (valid ? '选区 ' + width + ' × ' + height : o.region ? '请检查选区坐标' : '拖动框选局部')
+              ? valid
+                ? '选区 ' + width + ' × ' + height
+                : o.region
+                  ? '请检查选区坐标'
+                  : '拖动框选局部'
               : '正在加载本机截图'}
         </span>
         {o.region && (
@@ -102,14 +114,15 @@ export function Region({ slot, busy, o, change, mark }) {
             draggable={false}
             className="ocr-image"
             onError={() => setPreview({ url, file, error: true })}
-            onLoad={(e) =>
+            onLoad={(e) => {
+              measure({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight });
               setPreview({
                 url,
                 file,
                 width: e.currentTarget.naturalWidth,
                 height: e.currentTarget.naturalHeight,
-              })
-            }
+              });
+            }}
           />
           {valid ? (
             <div

@@ -1,0 +1,85 @@
+@import '../../../tool-ui/TaskSurface.css';
+.dk-surface.fj .fj-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr) minmax(0, 1fr);
+  gap: var(--dk-gap);
+  align-items: start;
+}
+.dk-surface.fj .fj-key {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 10px 14px;
+  gap: 8px;
+}
+.dk-surface.fj .fj-key code {
+  white-space: pre-wrap;
+}
+.dk-surface.fj .fj-key .dk-caution {
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.dk-surface.fj .fj-connection {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  align-items: center;
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+}
+.dk-surface.fj .fj-connection code {
+  font-weight: 600;
+  white-space: pre-wrap;
+  max-width: 100%;
+  text-align: center;
+}
+.dk-surface.fj .fj-connection text {
+  font: 600 15px var(--font-ui);
+}
+.dk-surface.fj .fj-connection svg {
+  max-width: 100%;
+}
+.dk-surface.fj .fj-tools input {
+  width: 11rem;
+}
+.dk-surface.fj .fj-tools select {
+  max-width: min(100%, 18rem);
+}
+.dk-surface.fj .fj-impact {
+  padding: 14px var(--dk-pad);
+  font-size: 14px;
+}
+.dk-surface.fj .fj-cell {
+  white-space: pre-wrap;
+  max-height: 108px;
+  overflow: auto;
+  min-width: 90px;
+  max-width: 360px;
+  font-family: var(--dk-font);
+}
+@container dk-surface (max-width:995px) {
+  .dk-surface.fj .fj-sources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dk-surface.fj .fj-connection {
+    grid-row: 2;
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    padding-block: 8px;
+  }
+  .dk-surface.fj .fj-connection svg {
+    width: 64px;
+  }
+}
+@container dk-surface (max-width:600px) {
+  .dk-surface.fj .fj-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dk-surface.fj .fj-connection {
+    grid-row: 2;
+  }
+  .dk-surface.fj .fj-tools input {
+    width: 100%;
+  }
+}

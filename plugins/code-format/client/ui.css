@@ -1,0 +1,76 @@
+@import '../../../tool-ui/TextReports.css';
+.document-desk .fmt-view { flex-wrap:wrap; }
+.document-desk .fmt-pair { align-items:start; }
+.document-desk .fmt-pair .cm-line { font-size:15px; line-height:1.65; }
+:is(.document-desk, .result-preview) .fmt-fields {
+  display:grid;
+  grid-template-columns:4.5rem repeat(2,minmax(0,1fr)) minmax(9em,18%);
+  align-items:start;
+  gap:10px;
+  padding:8px 16px;
+  font-size:14px;
+  line-height:1.6;
+  border-bottom:1px solid var(--line);
+  overflow-wrap:anywhere;
+}
+:is(.document-desk, .result-preview) .fmt-fields:last-child {border-bottom:0}
+:is(.document-desk, .result-preview) .fmt-fields[aria-hidden] { background:var(--soft); color:var(--muted); font-size:13px; }
+:is(.document-desk, .result-preview) .fmt-fields[data-selected=true] {
+  background:var(--tint);
+  box-shadow:inset 3px 0 var(--accent);
+}
+:is(.document-desk, .result-preview) .fmt-fields > button {
+  padding:4px 7px;
+  font-family:var(--font-mono);
+  font-variant-numeric:tabular-nums;
+  justify-self:start;
+}
+:is(.document-desk, .result-preview) .fmt-line { min-width:0; }
+:is(.document-desk, .result-preview) .fmt-line > span { display:none; color:var(--muted); font-size:13px; }
+:is(.document-desk, .result-preview) .fmt-line pre {
+  font:14px/1.65 var(--font-mono);
+  margin:0;
+  padding-block:4px;
+  user-select:text;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  max-height:26dvh;
+  overflow:auto;
+}
+:is(.document-desk, .result-preview) .fmt-reason { padding-block:4px; color:var(--muted); }
+.document-desk .fmt-changes .tr-head b { color:var(--accent); font-size:13px; }
+.document-desk[data-narrow] .fmt-fields { padding:7px 12px; gap:4px 10px; grid-template-columns:auto minmax(0,1fr); }
+.document-desk[data-narrow] .fmt-fields[aria-hidden] { display:none; }
+.document-desk[data-narrow] .fmt-line {grid-column:1/-1;}
+.document-desk[data-narrow] .fmt-line > span {display:inline;}
+.document-desk[data-narrow] .fmt-reason { grid-area:1/2; align-self:center; }
+.document-desk[data-narrow] .fmt-view { gap:5px; }
+.document-desk[data-narrow] .fmt-view button { padding-inline:7px; }
+.document-desk:has(.fmt-pair) .rp-shortcuts .run-actions {margin-inline-start:auto;}
+
+.document-desk:has(.fmt-pair) .doc-settings > .options { flex:0 1 auto; width:auto; }
+.document-desk .fmt-view > select { max-width:12rem; }
+.document-desk .fmt-pair .doc-code .editor-body { min-height:62px; }
+.document-desk .fmt-pair .doc-code > footer { min-height:24px; padding-block:3px; }
+
+/* Earlier hosts embed the difference view inside their result editor. */
+.result-preview .fmt-changes {
+  container: fmt-preview / inline-size;
+  min-width:0;
+}
+.result-preview .fmt-changes .tr-head,
+.result-preview .fmt-changes .rp-line {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px;
+}
+.result-preview .fmt-changes .tr-head {
+  justify-content:space-between; padding:8px 12px;
+}
+.result-preview .fmt-changes .tr-head h2 { font-size:16px; }
+.result-preview .fmt-changes .tr-head small { color:var(--muted); }
+@container fmt-preview (max-width:700px) {
+  .result-preview .fmt-fields { padding:7px 12px; gap:4px 10px; grid-template-columns:auto minmax(0,1fr); }
+  .result-preview .fmt-fields[aria-hidden] { display:none; }
+  .result-preview .fmt-line { grid-column:1/-1; }
+  .result-preview .fmt-line > span { display:inline; }
+  .result-preview .fmt-reason { grid-area:1/2; align-self:center; }
+}

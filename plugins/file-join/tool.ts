@@ -178,7 +178,14 @@ export async function join(a: File, b: File, o: Opt) {
           )
         ).toArray()[0];
         if (Number(stats.n) > 200000) throw Error('单表超过 20 万行。');
+        // Keep key examples as their original strings even in integer mode.
+        const sample = (await c.query('SELECT ' + k + ' AS raw_key FROM ' + t + ' LIMIT 2')).toArray();
+        const info = {
+          key:field || cols[0], rows:Number(stats.n),duplicates:Number(stats.d),empty:Number(stats.z),
+          values:sample.map(row=>row.raw_key == null ? null : String(row.raw_key).slice(0,200)),
+        };
         return {
+          info,
           label: f.name + ' · ' + stats.n + ' 行 · 重复键行 ' + stats.d + ' · 空键 ' + stats.z,
           key: k,
           digest,
@@ -221,11 +228,17 @@ export async function join(a: File, b: File, o: Opt) {
             (leftJoin ? 1 : 0) +
             ')),0)::BIGINT AS pairs,' +
             (leftJoin ? ' count(*)' : ' count(y.n)') + ' AS keys_matched,' +
+            ' coalesce(sum(case when y.n is null then x.n else 0 end),0)::BIGINT AS unmatched,' +
+            ' coalesce(sum(x.n * greatest(coalesce(y.n,1)-1,0)),0)::BIGINT AS additional,' +
             ' coalesce(max(y.n),0) AS fanout FROM x LEFT JOIN y ON x.k' +
             match +
             'y.k',
         )
       ).toArray()[0];
+      const details = {
+        left:left.info,right:right.info, pairs:Number(estimate.pairs),groups:Number(estimate.keys_matched),
+        unmatched:Number(estimate.unmatched),additional:Number(estimate.additional), fanout:Number(estimate.fanout),
+      };
       const expansion =
         Number(estimate.fanout) > 1
           ? '注意，单条左表记录最多匹配 ' + estimate.fanout + ' 条右表记录，联接可能增加行数。 '
@@ -242,12 +255,12 @@ export async function join(a: File, b: File, o: Opt) {
         if(countOnly)checkSize(BigInt(estimate.keys_matched),2);
         else checkSize(BigInt(estimate.pairs), left.cols.length + right.cols.length);
       } catch (e) {
-        return { summary: overview + String(e), rows, columns, blocked: true };
+        return { summary: overview + String(e), rows, columns, details, blocked: true };
       }
       if (aggregating && !o.metric)
-        return { summary: overview + '请在右表数值列中选择字段。', rows, columns, blocked: true };
+        return { summary: overview + '请在右表数值列中选择字段。', rows, columns, details, blocked: true };
       const metric = aggregating ? aggregation(o.aggregate, right.cols, o.metric) : '';
-      if (o.confirm !== 'yes') return { summary: overview, rows, columns, plan };
+      if (o.confirm !== 'yes') return { summary: overview, rows, columns, plan, details };
       if (o.proof !== plan) throw Error('文件内容已更改，请重新核对联接计划。');
       const projected = (name: 'l' | 'r', cols: string[]) =>
         cols.map((col, i) => name + '.' + key(cols, col) + ' AS ' + name + i);
@@ -318,6 +331,7 @@ export async function join(a: File, b: File, o: Opt) {
         summary:
           '生成 ' + result.numRows + ' 行 · 预览前 ' + preview.length + ' 行 · 另存包含全部结果',
         name: 'join.csv',
+        details:{...details,actual:result.numRows},
         columns,
         blob: new Blob(['\uFEFF', text], { type: 'text/csv' }),
         headers,

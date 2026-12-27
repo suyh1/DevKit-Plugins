@@ -1,3 +1,4 @@
+import { Diagram } from './Diagram';
 import {DiagramPreview} from './report';
 
 type Mermaid = {
@@ -25,7 +26,9 @@ function renderer(assetUrl: (name:string)=>string) {
           startOnLoad: false,
           securityLevel: 'strict',
           suppressErrorRendering: true,
-          flowchart: { htmlLabels: false },
+          // Dagre honors the node and rank spacing for flowcharts only.
+          flowchart: { htmlLabels: false, layout: 'dagre', minNodeWidth: 64, padding: 10,
+            rankSpacing: 72, nodeSpacing: 240 },
           maxTextSize: 100000,
           maxEdges: 500,
         });
@@ -66,6 +69,8 @@ export async function renderDiagram(source: string, assetUrl: (name:string)=>str
 }
 
 export const tools = {
-  'mermaid-diagram': { Report:DiagramPreview, dispose:releaseDiagramEngine,
-    runClient:({input,assetUrl,signal})=>renderDiagram(input,assetUrl,signal) }
+  'mermaid-diagram': { directory: { section: 'layout', position: 50, purpose: '预览 Mermaid 文本图表' }, Document:Diagram, Report:DiagramPreview, dispose:releaseDiagramEngine,
+    runClient:({input,assetUrl,signal}:{
+      input:string;assetUrl:(name:string)=>string;signal:AbortSignal;
+    })=>renderDiagram(input,assetUrl,signal) }
 };

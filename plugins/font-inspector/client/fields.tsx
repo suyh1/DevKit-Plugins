@@ -1,10 +1,11 @@
+import type { FileControls } from '../../../tool-ui/tool-types';
 import {useEffect,useState} from 'devkit:react';
-export function Fields({text}) {
+export function Fields({text}: FileControls) {
   return (<>
                 {text('previewText', '自定义预览样字', 'DevKit 开发者工具箱 0123456789 AaBbCc')}
               </>);
 }
-export function Preview({file,options:o}){
+export function Preview({file,options:o}: FileControls){
   const [fontFamily, setFontFamily] = useState('');
   const [size, resize] = useState(32), [weight, setWeight] = useState(400);
   const [expanded,expand]=useState(false);
@@ -14,7 +15,7 @@ export function Preview({file,options:o}){
     if (!file || typeof FontFace === 'undefined') { setFontFamily(''); return; }
     const name = `devkit-font-preview-${Date.now()}`;
     let active = true;
-    let loaded = null;
+    let loaded: FontFace | null = null;
     try {
       void file.arrayBuffer().then(bytes => new FontFace(name, bytes).load()).then((f) => {
         if (!active) return;

@@ -1,3 +1,4 @@
+@import '../../../tool-ui/FileReports.css';
 :is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .file-layout { grid-template-columns:minmax(0,1fr); }
 :is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .file-layout > section { grid-template-columns:minmax(0,1fr); }
 :is([data-file-tool="sqlite-inspect"], [data-file-tool$="/sqlite-inspect"]) .file-output-panel:has(.file-result-empty):not(:has(.file-options > *, .font-sample, .file-error, [role=status])) { display:none; }
@@ -16,3 +17,64 @@
 .sqlite-browse > div { padding-block:8px; border-block:1px solid var(--line); }
 .sqlite-browse > div span { color:var(--accent); font-weight:600; font-variant-numeric:tabular-nums; }
 .sqlite-browse small { line-height:1.6; overflow-wrap:anywhere; }
+
+.fr-desk .sqlv-desk { --fr-panel:278px; }
+.fr-desk .sqlv-objects { padding:var(--fr-pad); display:grid; gap:5px; grid-template-columns:minmax(0,1fr); }
+.fr-desk .sqlv-tables h2 { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:16px; margin:0 0 12px; }
+.fr-desk .sqlv-tables > div { max-height:43dvh; overflow:auto; margin-block-end:7px; }
+.fr-desk .sqlv-objects button {
+  width:100%; justify-content:space-between; text-align:start; height:auto; min-height:36px;
+  padding:6px 9px; gap:9px; white-space:normal; overflow-wrap:anywhere;
+}
+.fr-desk .sqlv-tables .text-button {
+ display:grid; grid-template-columns:minmax(0,1fr) max-content; min-width:0;
+}
+.fr-desk .sqlv-tables .text-button b {
+ text-align:start; white-space:normal; min-width:0; overflow-wrap:anywhere;
+}
+.fr-desk .sqlv-objects input { width:100%; min-width:0; margin-bottom:9px; }
+.fr-desk .sqlv-select { display:none; }
+.fr-desk .sqlv-objects button span { white-space:nowrap; font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums; }
+.fr-desk .sqlv-desk button[aria-pressed=true] { background:var(--tint); color:var(--accent); }
+.fr-desk .sqlv-meta,
+.fr-desk .sqlv-objects small { color:var(--muted); font-size:13px; line-height:1.6; }
+.fr-desk .sqlv-view { min-width:0; }
+.fr-desk .sqlv-view h2 { overflow-wrap:anywhere; }
+.fr-desk .sqlv-view .fr-records {
+  border:0; box-shadow:none; border-radius:0; background:none; padding:0;
+}
+.fr-desk .sqlv-view .file-run-actions { margin:0; }
+.fr-desk .sqlv-view .fr-actions { margin-inline-start:auto; }
+.fr-desk .sqlv-view .fr-actions button { white-space:nowrap; }
+.fr-desk .sqlv-batch { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:13px; flex-wrap:wrap; }
+.fr-desk .sqlv-batch span { white-space:nowrap; }
+.fr-desk .sqlv-view :is(nav,.sqlv-batch) button { font-size:13px; min-height:30px; height:auto; padding:4px 8px; }
+.fr-desk .sqlv-view nav { border-radius:9px; background:var(--soft); padding:3px; gap:3px; }
+.fr-desk .sqlv-definition { display:grid; gap:9px; min-width:0; padding:var(--fr-pad); overflow-wrap:anywhere; }
+.fr-desk .sqlv-definition p { line-height:1.65; }
+.fr-desk .sqlv-definition summary { cursor:pointer; color:var(--accent); padding:6px 0; }
+.fr-desk .sqlv-definition pre {
+ background:var(--soft); margin-block-start:4px; border-radius:9px; white-space:pre-wrap; user-select:text;
+ overflow-wrap:anywhere; padding:12px; line-height:1.6;
+}
+@container plugin-file (max-width:1200px) {
+  .fr-desk .sqlv-desk { --fr-panel:235px; }
+  .fr-desk .sqlv-objects button { gap:6px; padding-inline:6px; }
+  .fr-desk .sqlv-view .fr-range input { width:4.2rem; }
+}
+@container plugin-file (max-width:930px) {
+  .fr-desk .sqlv-objects { display:flex; align-items:center; flex-wrap:wrap; padding-block:6px; }
+  .fr-desk .sqlv-tables { display:none; }
+  .fr-desk .sqlv-select { display:block; min-width:0; flex:1 1 8em; max-width:100%; text-overflow:ellipsis; }
+  .fr-desk .sqlv-objects button { width:auto; }
+  .fr-desk .sqlv-view h2 { max-width:45%; }
+  .fr-desk .sqlv-view :is(.fr-controls,.sqlv-batch) { gap:4px; }
+  .fr-desk .sqlv-view button { padding:5px 8px; }
+  .fr-desk .sqlv-view .fr-actions .secondary-button { padding-inline:7px; }
+}
+
+
+@container plugin-file (max-width:930px) {
+  .fr-desk .sqlv-objects, .fr-desk .sqlv-view :is(.fr-controls,.fr-footer){padding-block:4px}
+  .fr-desk .sqlv-view .fr-scroll td {padding-block:2px}
+}

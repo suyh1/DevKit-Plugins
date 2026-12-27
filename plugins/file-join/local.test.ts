@@ -49,3 +49,24 @@ it('preserves filtered text keys, nullable matches and metric aggregates',async(
     expect(totals.preview).toEqual([['1','4','10']]);
   }finally{vi.unstubAllGlobals()}
 },30000);
+
+it('reports plan evidence for each side and the confirmed output without rewriting leading zeros', async () => {
+  vi.stubGlobal('Worker', class { terminate() {} });
+  try {
+    const left = new File(['key,name\n001,A\n002,B\n,C'], 'left.csv');
+    const right = new File(['job,amount\n001,2\n001,3'], 'right.csv');
+    const options = { leftKey: 'key', rightKey: 'job', keyType: 'text', kind: 'inner', aggregate: 'rows' };
+    const checked = await join(left, right, options);
+    expect(checked.details).toMatchObject({
+      left: { rows: 3, key: 'key', values: ['001','002'], empty: 1, duplicates: 0 },
+      right: { rows: 2, key: 'job', values: ['001','001'], empty: 0, duplicates: 1 },
+      unmatched: 2, additional: 1, pairs: 2, fanout: 2,
+    });
+    const final = await join(left, right, { ...options, confirm: 'yes', proof: checked.plan! });
+    expect(final.details).toMatchObject({ ...checked.details, actual: 2 });
+    const filtered = await join(left, right, { ...options, kind: 'left', filterKey:'key', value:'002' });
+    expect(filtered.details).toMatchObject({ unmatched: 1, additional: 0, pairs: 1 });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}, 30000);

@@ -55,7 +55,7 @@ function ScanIllustration() {
   );
 }
 
-export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotice }) {
+export function Workbench({ headingActions, initialImage, task, onEdit, onRun, onCancel, onNotice }) {
   const root = useRef(null),
     picker = useRef(null);
   const slot = useRef({ sequence: 0 }).current;
@@ -64,6 +64,7 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
   const [problem, warn] = useState(''),
     [pending, setPending] = useState(null);
   const [mark, highlight] = useState(null);
+  const [dimensions, measure] = useState(null);
   const [capturing, setCapturing] = useState(false);
   const [progress, setProgress] = useState('');
   const busy = task.status === 'running';
@@ -108,8 +109,23 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
   }
   function protect(action) {
     if (slot.dirty) {
+      const editor = root.current.querySelector('.ocr-editor');
+      if (editor)
+        slot.returnTo = { start: editor.selectionStart, end: editor.selectionEnd, top: editor.scrollTop };
       setPending(() => action);
     } else action();
+  }
+  function retain() {
+    const before = document.activeElement;
+    setPending(null);
+    requestAnimationFrame(() => {
+      const editor = root.current?.querySelector('.ocr-editor');
+      const saved = slot.returnTo;
+      if (!editor || !saved || (document.activeElement !== document.body && document.activeElement !== before)) return;
+      editor.focus();
+      editor.setSelectionRange(saved.start, saved.end);
+      editor.scrollTop = saved.top;
+    });
   }
   function replace(next, sample = false, bitmap = undefined, startedAt = undefined) {
     slot.startedAt = startedAt;
@@ -119,11 +135,13 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
     slot.generation = slot.sequence;
     Object.assign(slot, { file: next, report: null, dirty: false, sample, auto: !!next && !sample });
     expand(false);
+    measure(null);
     change(sample ? form.defaults : { region: '' });
     root.current.scrollTop = 0;
   }
   async function capture() {
     if (busy || pending || slot.capturing) return;
+    const trigger = document.activeElement;
     const seq = ++slot.sequence;
     warn('');
     setCapturing(true);
@@ -137,6 +155,9 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
     } finally {
       slot.capturing = false;
       setCapturing(false);
+      requestAnimationFrame(() => {
+        if (seq === slot.sequence && document.activeElement === document.body) trigger?.focus();
+      });
     }
   }
   async function importFiles(files) {
@@ -149,13 +170,17 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
       const startedAt = performance.timeOrigin + performance.now();
       validateFile(next);
       // Never decode several large imports at once. Only the newest waiting choice survives.
-      if(slot.decoding)await slot.decoding.catch(()=>{});
-      if(seq!==slot.sequence || slots.get(task.id)!==slot)return;
-      const decoding=slot.decoding=createImageBitmap(next);
+      if (slot.decoding) await slot.decoding.catch(() => {});
+      if (seq !== slot.sequence || slots.get(task.id) !== slot) return;
+      const decoding = (slot.decoding = createImageBitmap(next));
       let bitmap;
-      try { bitmap=await decoding; }
-      catch { throw Error('无法打开这张图片，请检查文件后重试。'); }
-      finally { if(slot.decoding===decoding)slot.decoding=undefined; }
+      try {
+        bitmap = await decoding;
+      } catch {
+        throw Error('无法打开这张图片，请检查文件后重试。');
+      } finally {
+        if (slot.decoding === decoding) slot.decoding = undefined;
+      }
       try {
         validateSize(bitmap);
         if (seq !== slot.sequence || slots.get(task.id) !== slot) return;
@@ -199,6 +224,21 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
     document.addEventListener('paste', paste);
     return () => document.removeEventListener('paste', paste);
   });
+  async function pasteImage() {
+    if (busy || capturing || pending) return;
+    const seq = ++slot.sequence;
+    try {
+      const contents = await navigator.clipboard.read();
+      if (seq !== slot.sequence) return;
+      const image = contents.find((item) => item.types.some((type) => formats.includes(type)));
+      if (!image) return warn('剪贴板里没有图片，请先复制图片再粘贴。');
+      const type = image.types.find((type) => formats.includes(type));
+      const blob = await image.getType(type);
+      if (seq === slot.sequence) await importFiles([new File([blob], '剪贴板.' + type.split('/')[1], { type })]);
+    } catch {
+      if (seq === slot.sequence) warn('请按 ' + modShortcut('V') + ' 粘贴图片，或选择本机图片。');
+    }
+  }
   function run() {
     ++slot.sequence;
     warn('');
@@ -257,13 +297,20 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
       {file ? '更换图片' : '选择图片'}
     </button>
   );
+  const pasteButton = (
+    <button type="button" className="ocr-link" disabled={busy || capturing} onClick={pasteImage}>
+      粘贴图片
+    </button>
+  );
   const feedback = problem || (status === 'error' ? task.error : '');
   const message = busy
     ? progress || '正在本机识别…'
     : status === 'cancelled'
       ? '已停止，可重新识别'
       : status === 'success' && report
-        ? report.summary
+        ? report.text
+          ? (report.note || '') + '识别耗时 ' + report.elapsed + ' ms'
+          : report.summary
         : report
           ? '设置已更改，重新识别后更新文字'
           : slot.sample
@@ -307,31 +354,14 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
           if (files.length) void importFiles(files);
         }}
       />
-      {pending && (
-        <div className="ocr-confirm" role="alert">
-          <strong>继续操作会覆盖已校对的文字。</strong>
-          <button className="secondary-button" autoFocus onClick={() => setPending(null)}>
-            保留校对
-          </button>
-          <button
-            className="secondary-button"
-            onClick={() => {
-              setPending(null);
-              pending();
-            }}
-          >
-            确认替换
-          </button>
-        </div>
-      )}
       {feedback && (
         <div role="alert" className="ocr-warning">
           {feedback}
         </div>
       )}
-      <div inert={!!pending || capturing}>
+      <div>
         {!file ? (
-          <div className="ocr-empty">
+          <div className="ocr-empty" inert={capturing}>
             <div
               className="ocr-drop"
               tabIndex={0}
@@ -353,6 +383,8 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
             <div className="ocr-start">
               {screenShot}
               {select}
+              {pasteButton}
+              {headingActions}
               <span className="editor-footer">
                 <button disabled={busy} onClick={() => replace(sampleImage(), true)}>
                   <FlaskConical size={15} />
@@ -366,73 +398,59 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
           </div>
         ) : (
           <>
-            <div className="ocr-bar">
-              <SegmentedControl
-                label="识别语言"
-                disabled={busy}
-                options={languages}
-                value={options.language}
-                onChange={(language) => change({ language })}
-              />
-              <button className="ocr-link" aria-expanded={advanced} onClick={() => expand(!advanced)}>
-                高级设置 {advanced ? '−' : '+'}
-              </button>
-              <MotionButton
-                key={busy ? 'stop' : 'run'}
-                className="run-button"
-                onClick={busy ? onCancel : () => protect(run)}
-              >
-                {busy ? '停止' : options.region ? '识别选区' : report ? '重新识别' : form.action}
-              </MotionButton>
-            </div>
-            {advanced && (
-              <div className="ocr-advanced">
-                {form.fields.slice(1).map(({ key, label, entries }) => {
-                  const props = {
-                    disabled: busy,
-                    value: options[key],
-                    'aria-label': label,
-                    onChange: (e) => change({ [key]: e.target.value }),
-                  };
-                  return (
-                    <label key={key}>
-                      {label}
-                      {entries ? (
-                        <select {...props}>
-                          {entries.map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input {...props} placeholder="例如 20,30,400,180" />
-                      )}
-                    </label>
-                  );
-                })}
+            <div className="ocr-bar" inert={!!pending || capturing}>
+              <div className="ocr-origin">
+                <FileImage size={17} />
+                <span title={file.name}>{file.name}</span>
+                {dimensions && (
+                  <small>
+                    {dimensions.width} × {dimensions.height}
+                  </small>
+                )}
               </div>
-            )}
-            <div className="devkit-bento ocr-panes">
-              <div className="ocr-source">
-                <div className="ocr-heading">
-                  <strong>
-                    <FileImage size={17} />
-                    原图
-                  </strong>
-                  {screenShot}
-                  {select}
-                  <button
-                    className="ocr-link"
-                    aria-label="移除图片"
-                    title="移除图片"
-                    disabled={busy}
-                    onClick={() => protect(() => replace(null))}
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-                <Region {...{ slot, busy, change, mark }} o={options} />
+              {select}
+              {pasteButton}
+              {screenShot}
+              <button
+                type="button"
+                className="ocr-link"
+                aria-label="移除图片"
+                title="移除图片"
+                disabled={busy}
+                onClick={() => protect(() => replace(null))}
+              >
+                <X size={16} />
+              </button>
+              <div className="ocr-mode">
+                <SegmentedControl
+                  label="识别语言"
+                  disabled={busy}
+                  options={languages}
+                  value={options.language}
+                  onChange={(language) => change({ language })}
+                />
+                <button
+                  type="button"
+                  className="ocr-link"
+                  aria-expanded={advanced}
+                  onClick={() => expand(!advanced)}
+                >
+                  高级设置 {advanced ? '−' : '+'}
+                </button>
+                {headingActions}
+              </div>
+              <div className="ocr-stage">
+                <span className={'ocr-state status-' + status} role="status">
+                  {message}
+                </span>
+                <MotionButton className="run-button" onClick={busy ? onCancel : () => protect(run)}>
+                  {busy ? '停止' : options.region ? '识别选区' : report ? '重新识别' : form.action}
+                </MotionButton>
+              </div>
+            </div>
+            <div className="ocr-panes">
+              <div className="ocr-source" inert={!!pending || capturing}>
+                <Region {...{ slot, busy, change, mark, measure }} o={options} />
                 <ShotActions
                   key={slot.generation + options.region}
                   file={file}
@@ -441,11 +459,74 @@ export function Workbench({ initialImage, task, onEdit, onRun, onCancel, onNotic
                 />
               </div>
               <div className="ocr-result">
-                <Preview key={slot.generation} {...{ report, slot, busy, onNotice, mark, highlight }} />
-                <div className={'ocr-foot status-' + status} role="status">
-                  {message}
+                {pending && (
+                  <div
+                    className="ocr-confirm"
+                    role="alert"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        retain();
+                      }
+                    }}
+                  >
+                    <strong>继续操作会覆盖已校对的文字。</strong>
+                    <button type="button" className="secondary-button" autoFocus onClick={retain}>
+                      保留校对
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => {
+                        setPending(null);
+                        pending();
+                      }}
+                    >
+                      确认替换
+                    </button>
+                  </div>
+                )}
+                <div inert={!!pending || capturing}>
+                  <Preview key={slot.generation} {...{ report, slot, busy, onNotice, mark, highlight }} />
                 </div>
               </div>
+            </div>
+            <div className="ocr-controls" inert={!!pending || capturing}>
+              <span>
+                识别范围 <b>{options.region ? '选区' : '整张'}</b>
+              </span>
+              {form.fields.slice(2).map(({ key, label, entries }) => (
+                <label key={key}>
+                  {label}
+                  <select
+                    disabled={busy}
+                    value={options[key]}
+                    aria-label={label}
+                    onChange={(e) => change({ [key]: e.target.value })}
+                  >
+                    {entries.map(([value, text]) => (
+                      <option key={value} value={value}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              {advanced && (
+                <label className="ocr-advanced">
+                  {form.fields[1].label}
+                  <input
+                    type="text"
+                    disabled={busy}
+                    aria-label={form.fields[1].label}
+                    value={options.region}
+                    onChange={(e) => change({ region: e.target.value })}
+                    placeholder="例如 20,30,400,180"
+                  />
+                </label>
+              )}
+              <span className="ocr-keyhint">拖入或按 {shortcut} 替换</span>
             </div>
           </>
         )}

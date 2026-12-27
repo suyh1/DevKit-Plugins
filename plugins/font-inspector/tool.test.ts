@@ -118,5 +118,13 @@ it('counts all Latin extension code points against the actual inclusive range',a
  const data=new ArrayBuffer(68), b=new DataView(data);
  for(const [i,n] of [[0,65536],[12,0x636d6170],[20,28],[24,40],[36,12],[44,28],[52,1],[56,0x00a0],[60,0x024f],[64,1]])b.setUint32(i,n);
  for(const [i,n] of [[4,1],[6,16],[30,1],[32,3],[34,10],[40,12]])b.setUint16(i,n);
- expect((await inspectFont(data,'sample.ttf')).rows).toContain('432 / 432 (100.0%)');
+ const report = await inspectFont(data, 'sample.ttf');
+ expect(report.rows).toContain('432 / 432 (100.0%)');
+ expect(report.details).toEqual({ ranges: [[0x00a0, 0x024f]] });
+ // Unknown platform or truncated length retains statistics, but cannot justify a missing-glyph marker.
+ b.setUint16(32, 1);
+ expect((await inspectFont(data, 'legacy.ttf')).details).toEqual({ ranges: undefined });
+ b.setUint16(32, 3);
+ b.setUint32(44, 16);
+ expect((await inspectFont(data, 'partial.ttf')).details).toEqual({ ranges: undefined });
 });

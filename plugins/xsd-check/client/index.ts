@@ -1,11 +1,13 @@
 import { createReview } from '../../../tool-ui/Review';
 import meta from '../plugin.json';
+import { Preview } from './Preview';
 
 function runClient({ input, options, assetUrl, signal }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(Error('校验已取消。'));
-    if(!options.target?.trim() || options.target.length>150000)return reject(Error('请输入 15 万字符内的 XSD。'));
-    if(!input.trim() || input.length>500000)return reject(Error('请输入 50 万字符内的 XML。'));
+    if (!options.target?.trim() || options.target.length > 150000)
+      return reject(Error('请输入 15 万字符内的 XSD。'));
+    if (!input.trim() || input.length > 500000) return reject(Error('请输入 50 万字符内的 XML。'));
     const worker = new Worker(assetUrl('worker.js'), { type: 'module' });
     const stop = () => {
       clearTimeout(timeout);
@@ -33,4 +35,4 @@ function runClient({ input, options, assetUrl, signal }) {
     worker.postMessage({ id: meta.id, input, options });
   });
 }
-export const tools = { [meta.id]: { Workbench: createReview(meta), runClient } };
+export const tools = { [meta.id]: { directory: { section: 'code', position: 53, purpose: '按 XSD 验证 XML 文档' }, inlineControls: true, Workbench: createReview(meta, Preview), runClient } };

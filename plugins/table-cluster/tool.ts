@@ -1,11 +1,6 @@
 import Papa from 'papaparse';
 import { register, type Opt } from '../../sdk/tool';
-function key(s: string, o: Opt) {
-  if (o.width !== 'no') s = s.replace(/[！-～　]/g, (c) => c.normalize('NFKC'));
-  if (o.space !== 'no') s = s.trim().replace(/\s+/g, ' ');
-  if (o.case !== 'no') s = s.toLowerCase();
-  return s;
-}
+import { normalize } from './rules';
 export function cluster(input: string, o: Opt) {
   if (input.length > 800000) throw Error('单表上限 80 万字符。');
   const table = Papa.parse<string[]>(input, { delimitersToGuess: [',', '\t'], skipEmptyLines: false });
@@ -30,7 +25,7 @@ export function cluster(input: string, o: Opt) {
     if (line.length === 1 && line[0] === '') continue;
     if (line.length !== data[0].length) throw Error('第 ' + (i + 1) + ' 条记录的列数与首行不同。');
     const raw = line[col],
-      k = key(raw, o);
+      k = normalize(raw, o);
     if (!k || /^\d+$/.test(k.trim()) || /^0\d/.test(k.trim())) continue;
     const group = buckets.get(k) ?? new Map<string, number[]>();
     const list = group.get(raw) ?? [];

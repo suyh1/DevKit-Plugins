@@ -1,3 +1,4 @@
+import type { ReportData } from '../../../tool-ui/tool-types';
 import { threadKey } from '../pairs';
 import {copyText} from 'devkit:motion-primitives';
 import {useLayoutEffect, useMemo, useRef, useState} from 'devkit:react';
@@ -128,7 +129,7 @@ export function MysqlTree({text,source}:{text:string;source?:string}){
  </MotionDetails>;
 }
 
-function CopyStatement({value,label='复制语句'}) {
+function CopyStatement({value,label='复制语句'}: {value:string;label?:string}) {
   const [message,show]=useState('');
   return <><button className="secondary-button" type="button" onClick={()=>
     void copyText(value).then(()=>show('已复制')).catch(()=>show('复制失败，请选择文本手动复制'))}>{label}</button>
@@ -175,7 +176,7 @@ export function DialectReview({source,text}:{source:string;text:string}) {
   </section>;
 }
 
-export function DdlReview({text,options}) {
+export function DdlReview({text,options}: ReportData) {
   const [level,setLevel]=useState(''), [limit,more]=useState(40);
   const rollback=options.outputMode==='rollback';
   const rows=useMemo(()=>rollback?[]:parseCsv(text,',',true,Number.MAX_SAFE_INTEGER).slice(1),[text,rollback]);

@@ -1,0 +1,26 @@
+@import '../../../tool-ui/TaskSurface.css';
+
+.dk-surface.xsd .xsd-scope summary {
+  padding-inline: 0;
+}
+.dk-surface.xsd .xsd-scope dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 14px;
+}
+.dk-surface.xsd .xsd-scope dd {
+  color: var(--text);
+}
+.dk-surface.xsd .dk-diagnoses .dk-problem > * {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.dk-surface.xsd .dk-diagnoses .xsd-line code {
+  min-width: 0;
+  white-space: pre-wrap;
+  font-weight: 600;
+  color: var(--success);
+}
+.dk-surface.xsd .dk-diagnoses .xsd-line code:first-of-type {
+  color: var(--error);
+}

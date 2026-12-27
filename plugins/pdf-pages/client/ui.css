@@ -1,0 +1,73 @@
+@import '../../../tool-ui/TaskSurface.css';
+.dk-surface.pdf-sort .pdf-thumbnails {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr));
+  align-content: start;
+  gap: 10px;
+  padding: 4px var(--dk-pad) 14px;
+  max-height: min(64dvh, 660px);
+  scroll-padding: 10px;
+}
+.dk-surface.pdf-sort .pdf-thumbnail {
+  background: none;
+  color: var(--text);
+  border: 2px solid transparent;
+  padding: 7px;
+  min-width: 0;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  align-content: start;
+  white-space: normal;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.dk-surface.pdf-sort .pdf-thumbnail:hover {
+  background: var(--soft);
+}
+.dk-surface.pdf-sort .pdf-thumbnail[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.dk-surface.pdf-sort .pdf-paper {
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.dk-surface.pdf-sort .pdf-paper canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-width: 0;
+  min-height: 0;
+}
+.dk-surface.pdf-sort .dk-foot strong {
+  color: var(--text);
+}
+@container dk-surface (max-width:1160px) {
+  .dk-surface.pdf-sort .pdf-thumbnails {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 174px), 1fr));
+    gap: 6px;
+    max-height: 52dvh;
+  }
+}
+@container dk-surface (max-width:570px) {
+  .dk-surface.pdf-sort .pdf-thumbnails {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 127px), 1fr));
+    max-height: 42dvh;
+  }
+  .dk-surface.pdf-sort .pdf-thumbnail {
+    font-size: 12px;
+    padding: 4px;
+  }
+}

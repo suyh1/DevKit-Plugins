@@ -71,6 +71,8 @@ async function recognize({ file, options: o, bitmap: decoded, reportProgress }: 
         rows: '',
         text: '',
         low: [],
+        lineBoxes: [],
+        confidence:0,
         region,
         original,
       };
@@ -81,7 +83,7 @@ async function recognize({ file, options: o, bitmap: decoded, reportProgress }: 
     bitmap.close();
   }
   const progress = reportProgress ? (message: string) => self.postMessage({ progress: message }) : undefined;
-  const { text, confidence, low } = await recognizeText(canvas, o.language, progress);
+  const { text, confidence, low, lineBoxes } = await recognizeText(canvas, o.language, progress);
   const elapsed = Math.round(performance.timeOrigin + performance.now() - start);
   return {
     summary: text
@@ -90,6 +92,10 @@ async function recognize({ file, options: o, bitmap: decoded, reportProgress }: 
     rows: text,
     text,
     low,
+    lineBoxes,
+    confidence,
+    elapsed,
+    note,
     region,
     original,
   };

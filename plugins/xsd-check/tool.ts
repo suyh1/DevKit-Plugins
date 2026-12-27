@@ -7,8 +7,7 @@ const schemaNs = 'http://www.w3.org/2001/XMLSchema';
 function preflight(s: string, schema: boolean) {
   if (!s.trim() || s.length > (schema ? 150000 : 500000))
     throw new Unsupported(schema ? '请输入 15 万字符内的 XSD。' : '请输入 50 万字符内的 XML。');
-  if (s.includes('\0') || /<!DOCTYPE|<!ENTITY/i.test(s))
-    throw new Unsupported('禁用 DTD、实体声明和空字符。');
+  if (s.includes('\0') || /<!DOCTYPE|<!ENTITY/i.test(s)) throw new Unsupported('禁用 DTD、实体声明和空字符。');
   const doc = XmlDocument.fromString(s, {
     option: ParseOption.XML_PARSE_NO_XXE | ParseOption.XML_PARSE_NONET,
   });
@@ -49,7 +48,18 @@ function preflight(s: string, schema: boolean) {
     throw error;
   }
 }
-export function verify(xml: string, xsd: string) {
+type ReviewContext = {
+  target?: string;
+  element?: string;
+  namespace?: string;
+  declared?: boolean;
+  definitions?: { name: string; type: string; line: number }[];
+  diagnostics: string[];
+  total?: number;
+  unsupported?: boolean;
+};
+
+function validate(xml: string, xsd: string, context?: ReviewContext) {
   let step = 'XSD',
     schema: XmlDocument | undefined,
     validator: XsdValidator | undefined,
@@ -63,6 +73,7 @@ export function verify(xml: string, xsd: string) {
     const target = String(schema.eval('string(/*/@targetNamespace)'));
     scope = 'XSD 1.0 · 无外部依赖 · 目标命名空间 ' + (target || '无') + ' · ';
     validator = XsdValidator.fromDoc(schema);
+    if (context) context.target = target;
     step = 'XML';
     input = preflight(xml, false);
     scope +=
@@ -71,25 +82,46 @@ export function verify(xml: string, xsd: string) {
       ' · 命名空间 ' +
       (String(input.eval('namespace-uri(/*)')) || '无') +
       ' · ';
+    if (context) {
+      const ns = { xs: schemaNs };
+      context.element = String(input.eval('local-name(/*)'));
+      context.namespace = String(input.eval('namespace-uri(/*)'));
+      context.declared = schema
+        .find('/*/xs:element[@name]', ns)
+        .some((node) => node.get('@name')?.content === context.element);
+      context.definitions = schema.find('//xs:element[@name]', ns).map((node) => ({
+        name: node.get('@name')?.content ?? '',
+        type: node.get('@type')?.content ?? '',
+        line: node.line,
+      }));
+    }
     validator.validate(input);
   } catch (e) {
     unsupported = e instanceof Unsupported;
     total = e instanceof XmlLibError ? e.details.length : 1;
     if (e instanceof XmlLibError && e.details.length) {
-      for (const d of e.details.slice(0, 80))
-        rows.push([step, d.line, d.col, d.xpath ?? '', d.message.trim().slice(0, 240)]);
+      let remaining = 500000;
+      for (const d of e.details.slice(0, 80)) {
+        const raw = d.message.trim();
+        rows.push([step, d.line, d.col, d.xpath ?? '', raw.slice(0, 240)]);
+        if (context) {
+          // Keep the existing bounded export. Full messages belong only to
+          // the current validation view, with a shared in-memory limit.
+          const detail = raw.length <= remaining ? raw : raw.slice(0, 240) + '…';
+          context.diagnostics.push(detail);
+          remaining -= detail.length;
+        }
+      }
     } else
-      rows.push([
-        step,
-        0,
-        0,
-        '',
-        e instanceof Error ? e.message : '离线引擎异常，请缩小文档或检查插件资源。',
-      ]);
+      rows.push([step, 0, 0, '', e instanceof Error ? e.message : '离线引擎异常，请缩小文档或检查插件资源。']);
   } finally {
     input?.dispose();
     validator?.dispose();
     schema?.dispose();
+  }
+  if (context) {
+    context.total = Math.max(total, rows.length);
+    context.unsupported = unsupported;
   }
   return {
     summary: unsupported
@@ -109,4 +141,12 @@ export function verify(xml: string, xsd: string) {
     secondaryName: 'XSD',
   };
 }
-register(['xsd-check'], ({ input, options }) => JSON.stringify(verify(input, options.target ?? '')));
+export function verify(xml: string, xsd: string) {
+  return validate(xml, xsd);
+}
+export function review(xml: string, xsd: string) {
+  const context: ReviewContext = { diagnostics: [] };
+  const report = validate(xml, xsd, context);
+  return { ...report, context, export: JSON.stringify(report, null, 2) };
+}
+register(['xsd-check'], ({ input, options }) => JSON.stringify(review(input, options.target ?? '')));

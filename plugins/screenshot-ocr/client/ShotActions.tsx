@@ -21,6 +21,9 @@ export function ShotActions({ file, region, onNotice }) {
         onNotice('已复制' + subject + '图片', 'success');
       }
     } catch {
+      setReceipt(
+        save ? '另存' + subject + '失败，请检查选区或更换保存位置。' : '无法复制' + subject + '，请另存 PNG。',
+      );
       onNotice(
         save ? '无法保存图片，请检查选区或更换保存位置。' : '复制图片失败，请检查选区或另存 PNG。',
         'error',

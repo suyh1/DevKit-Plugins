@@ -30,3 +30,13 @@ it('skips excluded years without losing leap days at the eight-year boundary',()
  expect(run('0 0 0 29 FEB ? 2032','2024-03-01')).toBe('2032-02-29 00:00:00');
  expect(run('0 0 0 1 JAN ? 2199')).toBeUndefined();
 });
+
+it('resolves the second Friday in UTC and flags only matching days with an offset change',()=>{
+ const day=preview('0 30 9 ? * FRI#2',{zone:'UTC',start:'2026-12-25T00:00:00',count:'48'});
+ expect(day.rows).toHaveLength(48);
+ expect(day.rows[0].slice(0,3)).toEqual(['2027-01-08 09:30:00','+00:00',1799400600000]);
+ expect(day.basis.changes).toEqual([]);
+ const dst=preview('0 30 1 * * ?',{zone:'America/New_York',start:'2024-11-01',count:'6'});
+ expect(dst.basis.changes).toEqual(['2024-11-03']);
+ expect(dst.rows[2][3]).toContain('取较晚一次');
+});

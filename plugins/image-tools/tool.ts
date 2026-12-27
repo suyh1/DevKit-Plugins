@@ -1,10 +1,11 @@
 import { cleanJpeg } from './jpeg-privacy';
+import { traceDifference, type DiffDetails } from './contour';
 import pixelmatch from 'pixelmatch';
 import JSZip from 'jszip';
 import { register, type Opt } from '../../sdk/tool';
-import {faviconSizes,icoSizes,manifestSizes,touchSize} from './sizes';
+import {faviconSizes,icoSizes,iconFilename,iconLinks,iconManifest,type IconDetails} from './sizes';
 export {faviconSizes};
-export type ImageReport = { selected?: number; summary: string; files: { name: string; blob: Blob }[]; text?: string };
+export type ImageReport = { details?: DiffDetails | IconDetails; selected?: number; summary: string; files: { name: string; blob: Blob }[]; text?: string };
 function processingCanvas(w: number, h: number) {
   if (!w || !h || w * h > 24_000_000) throw Error('单幅图片上限为 2400 万像素');
   return new OffscreenCanvas(w, h);
@@ -65,9 +66,16 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
     const result = processingCanvas(w,h);
     const count = compareBands(source.getContext('2d')!,other.getContext('2d')!,result.getContext('2d')!,
       w,h,Number(o.tolerance ?? 0.1),o.aa==='on');
+    const heatmap = await encode(result);
+    const details:DiffDetails = {width:w,height:h,different:count};
+    if(count){
+      traceDifference(result.getContext('2d')!,w,h);
+      details.edge = await encode(result);
+    }
     return {
+      details,
       summary: count.toLocaleString() + ' 个不同像素 · ' + ((count / (w * h)) * 100).toFixed(4) + '%',
-      files: [{ name: 'diff.png', blob: await encode(result) }],
+      files: [{ name: 'diff.png', blob: heatmap }],
     };
   }
   if (id === 'image-compress') {
@@ -94,15 +102,18 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
   }
   const zip = new JSZip(),
     images = new Map<number, Uint8Array<ArrayBuffer>>();
+  const details: IconDetails = { icons: {} };
   for (const size of faviconSizes) {
     const c = processingCanvas(size, size),
       ctx = c.getContext('2d')!,
       ratio = size / Math.max(w, h);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(source, (size - w * ratio) / 2, (size - h * ratio) / 2, w * ratio, h * ratio);
-    const data = new Uint8Array(await (await encode(c)).arrayBuffer());
+    const preview = await encode(c);
+    details.icons[size] = preview;
+    const data = new Uint8Array(await preview.arrayBuffer());
     images.set(size, data);
-    zip.file('icon-' + size + '.png', data);
+    zip.file(iconFilename(size), data);
   }
   const sizes = icoSizes,
     head = new Uint8Array(6 + 16 * sizes.length),
@@ -130,21 +141,11 @@ export async function imageReport(id: string, file: File, o: Opt, right?: File):
     offset += x.length;
   }
   zip.file('favicon.ico', ico);
-  zip.file(
-    'site.webmanifest',
-    JSON.stringify(
-      {
-        name: o.name || '应用',
-        icons: manifestSizes.map((n) => ({ src: 'icon-' + n + '.png', sizes: n + 'x' + n, type: 'image/png' })),
-      },
-      null,
-      2,
-    ),
-  );
-  const text =
-    '<link rel="icon" href="favicon.ico">\n<link rel="apple-touch-icon" href="icon-'+touchSize+'.png">\n<link rel="manifest" href="site.webmanifest">';
+  zip.file('site.webmanifest', iconManifest(o.name));
+  const text = iconLinks();
   zip.file('links.html', text);
   return {
+    details,
     summary: faviconSizes.length + ' 种 PNG 尺寸 · '+sizes.length+' 尺寸 ICO · Web Manifest',
     files: [{ name: 'site-icons.zip', blob: await zip.generateAsync({ type: 'blob' }) }],
     text,

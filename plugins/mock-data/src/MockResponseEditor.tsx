@@ -1,5 +1,5 @@
 import { TextArea } from 'devkit:v1/TextControl';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode, type CSSProperties } from 'react';
 import { Braces, RefreshCw } from 'lucide-react';
 import { collab } from 'devkit:v1/collaboration';
 import { resolveSchemaObject } from '../schema-reference.mjs';
@@ -46,31 +46,32 @@ function bindRequestField(text: string, schema: boolean, source: string, key: st
   } else {
     if (Array.isArray(document)) target = document[0];
     else if (Array.isArray(document?.items)) target = document.items[0];
-    if (!target || typeof target !== 'object' || Array.isArray(target))
-      throw new Error('请在模板中放入一个对象，或直接编辑占位符。');
+    if (!target || typeof target !== 'object' || Array.isArray(target)) throw new Error('请在模板中放入一个对象，或直接编辑占位符。');
   }
   Object.defineProperty(target, dest, { value, enumerable: true, configurable: true });
   return JSON.stringify(document, null, 2);
 }
 
-function Preview({
-  body,
-  count,
-  schema,
-  context,
-}: {
-  body: string;
-  count: number;
-  schema: boolean;
-  context: string;
-}) {
+function FixedPreview({ text, json }: { text: string; json: boolean }) {
+  let value = text;
+  if (json) {
+    try {
+      value = JSON.stringify(JSON.parse(text), null, 2);
+    } catch {
+      return <p role="alert">JSON 尚不完整，请返回编辑。</p>;
+    }
+  }
+  return <CodeEditor label="预览响应" language={json ? 'json' : 'text'} value={value} readOnly wrap />;
+}
+
+function Preview({ body, count, schema, context }: { body: string; count: number; schema: boolean; context: string }) {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ json?: string; error?: string }>();
   useEffect(() => {
     let current = true;
     async function generate() {
       try {
-        const data = await collab<{ json:string }>('mock', 'preview', { body, count, schema, context });
+        const data = await collab<{ json: string }>('mock', 'preview', { body, count, schema, context });
         if (current) setResult(data);
       } catch (error) {
         if (current) setResult({ error: (error as Error).message });
@@ -102,12 +103,14 @@ function Preview({
 export default function MockResponseEditor({
   scenario,
   path,
+  publish,
   fields = [],
   disabled,
   change,
 }: {
   scenario: ResponseBody & { status: number };
   path: string;
+  publish: ReactNode;
   fields?: FieldHint[];
   disabled: boolean;
   change: (values: Partial<ResponseBody>) => void;
@@ -122,22 +125,18 @@ export default function MockResponseEditor({
     [field, setField] = useState('');
   const [fieldError, setFieldError] = useState('');
   const suggestionsId = useId();
-  const params = Array.from(
-    path.matchAll(/(?:^|\/)(?::(\w+)|\{(\w+)\})(?=\/|$)/g),
-    (match) => match[1] || match[2],
-  );
+  const params = Array.from(path.matchAll(/(?:^|\/)(?::(\w+)|\{(\w+)\})(?=\/|$)/g), (match) => match[1] || match[2]);
   const context =
     requestDraft ??
-    JSON.stringify(
-      { path: Object.fromEntries(params.map((key) => [key, '42'])), query: {}, header: {}, body: {} },
-      null,
-      2,
-    );
+    JSON.stringify({ path: Object.fromEntries(params.map((key) => [key, '42'])), query: {}, header: {}, body: {} }, null, 2);
   const template = scenario.template ?? defaultGeneration.template;
   const count = scenario.count ?? defaultGeneration.count;
   const hasBody = ![204, 205, 304].includes(scenario.status);
+  const text = schema ? schemaText : generated ? template : scenario.body;
+  const lineCount = text.split('\n').length;
+  const preview = view === 'preview';
   return (
-    <section className="mock-response-editor">
+    <section className="mock-response-editor" style={{ '--mock-lines': Math.max(4, Math.min(24, lineCount)) } as CSSProperties}>
       <div className="mock-response-bar">
         <strong>
           <Braces size={16} />
@@ -156,11 +155,7 @@ export default function MockResponseEditor({
           onChange={(format) => {
             setView('template');
             change(
-              format === 'generated'
-                ? { format, template, count }
-                : format === 'schema'
-                  ? { format, schema: schemaText }
-                  : { format },
+              format === 'generated' ? { format, template, count } : format === 'schema' ? { format, schema: schemaText } : { format },
             );
           }}
         />
@@ -199,40 +194,35 @@ export default function MockResponseEditor({
         </div>
       )}
       <div className="mock-code-panel">
-        <div>
-          {dynamic ? (
-            <SegmentedControl
-              label="生成视图"
-              value={view}
-              onChange={setView}
-              options={[
-                { value: 'template', label: schema ? '响应 Schema' : 'JSON 模板' },
-                { value: 'preview', label: '预览响应' },
-              ]}
-            />
-          ) : (
-            <strong>{scenario.format === 'json' ? 'JSON' : '纯文本'}</strong>
-          )}
-          <small>{dynamic ? '主机按请求生成，预览不保存' : scenario.body.split('\n').length + ' 行'}</small>
-        </div>
-        {dynamic && view === 'preview' ? (
-          hasBody ? (
-            <Preview body={schema ? schemaText : template} count={count} schema={schema} context={context} />
-          ) : (
+        {preview ? (
+          !hasBody ? (
             <p>HTTP {scenario.status} 响应没有正文。</p>
+          ) : dynamic ? (
+            <Preview body={text} count={count} schema={schema} context={context} />
+          ) : (
+            <FixedPreview text={text} json={scenario.format === 'json'} />
           )
         ) : (
           <CodeEditor
             label={schema ? '响应 Schema' : generated ? 'JSON 模板' : '响应正文'}
             language={scenario.format === 'text' ? 'text' : 'json'}
             readOnly={disabled}
-            value={schema ? schemaText : generated ? template : scenario.body}
-            onChange={(value) =>
-              change(schema ? { schema: value } : generated ? { template: value } : { body: value })
-            }
+            value={text}
+            onChange={(value) => change(schema ? { schema: value } : generated ? { template: value } : { body: value })}
             wrap
           />
         )}
+      </div>
+      <div className="mock-editor-footer">
+        {publish}
+        <button
+          type="button"
+          className="mock-preview-button"
+          aria-pressed={preview}
+          onClick={() => setView(preview ? 'template' : 'preview')}
+        >
+          {preview ? (schema ? '响应 Schema' : generated ? 'JSON 模板' : '返回编辑') : '预览响应'}
+        </button>
       </div>
       {dynamic && (
         <details className="mock-fields-help">
@@ -269,14 +259,11 @@ export default function MockResponseEditor({
               />
             </label>
             <datalist id={suggestionsId}>
-              {[
-                ...new Set([
-                  ...(source === 'path' ? params : []),
-                  ...fields.filter((f) => f.source === source).map((f) => f.key),
-                ]),
-              ].map((key) => (
-                <option key={key}>{key}</option>
-              ))}
+              {[...new Set([...(source === 'path' ? params : []), ...fields.filter((f) => f.source === source).map((f) => f.key)])].map(
+                (key) => (
+                  <option key={key}>{key}</option>
+                ),
+              )}
             </datalist>
             <button
               type="button"
@@ -305,10 +292,7 @@ export default function MockResponseEditor({
       {generated && (
         <details className="mock-fields-help">
           <summary>可用字段与列表规则</summary>
-          <p>
-            把占位符作为完整的字符串值。普通 JSON
-            值原样返回。根数组或根对象下的数组只有一个元素时，按列表条数重复生成。
-          </p>
+          <p>把占位符作为完整的字符串值。普通 JSON 值原样返回。根数组或根对象下的数组只有一个元素时，按列表条数重复生成。</p>
           <div>
             {mockFieldNames.map((name) => (
               <code key={name}>{'{{' + name + '}}'}</code>

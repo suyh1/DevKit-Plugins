@@ -1,0 +1,94 @@
+@import '../../../tool-ui/TaskSurface.css';
+
+.dk-surface.xj .xj-mode {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--soft);
+}
+.dk-surface.xj .xj-mode .dk-button {
+  min-height: 29px;
+  padding-inline: 14px;
+}
+.dk-surface.xj .xj-mode .dk-button:not([aria-pressed='true']) {
+  color: var(--muted);
+}
+.dk-surface.xj .xj-mode .dk-button[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--dk-edge);
+  box-shadow: 0 1px 4px #0001;
+}
+.dk-surface.xj .xj-compare.dk-split.xj-from-xml {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+}
+.dk-surface.xj .xj-compare.dk-split.xj-to-xml {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+}
+.dk-surface.xj .xj-tree {
+  max-height: min(60dvh, 680px);
+  padding: 5px;
+}
+.dk-surface.xj .xj-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  padding-inline-start: min(calc(var(--indent) * 17px), 20%);
+  border-radius: 5px;
+  min-height: 29px;
+  border-bottom: 1px solid var(--dk-edge);
+}
+.dk-surface.xj .xj-row[data-selected] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.dk-surface.xj .xj-row .xj-disclose {
+  padding: 2px;
+  min-width: 26px;
+  min-height: 28px;
+  line-height: 1.2;
+  font-size: 16px;
+}
+.dk-surface.xj .xj-row .xj-item {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: start;
+  align-items: center;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: none;
+  padding: 1px 6px;
+  min-height: 28px;
+  border-radius: 3px;
+}
+.dk-surface.xj .xj-row .xj-item[aria-pressed='true'] {
+  color: var(--text);
+  background: transparent;
+  border-color: transparent;
+}
+.dk-surface.xj .xj-row .xj-item:not([aria-pressed='true']):hover {
+  background: var(--soft);
+}
+.dk-surface.xj .xj-item strong {
+  font: 600 14px/1.5 var(--dk-font);
+}
+.dk-surface.xj .xj-attr {
+  color: var(--accent);
+}
+.dk-surface.xj .xj-hint {
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-surface.xj .xj-limit {
+  display: block;
+  padding-top: 0;
+}
+.dk-surface.xj .xj-note b {
+  color: var(--text);
+}

@@ -4,13 +4,18 @@ import {
   validate,
   validateSchema,
   Kind,
-  Source, Lexer, TokenKind,
+  Source,
+  Lexer,
+  TokenKind,
   visit,
   GraphQLError,
   type DocumentNode,
+  type GraphQLSchema,
+  isObjectType,
+  isInterfaceType,
 } from 'graphql';
 import { register } from '../../sdk/tool';
-export function check(doc: string, sdl = '', operation = '') {
+function analyze(doc: string, sdl = '', operation = '', indexed?: (schema: GraphQLSchema) => void) {
   const rows: (string | number)[][] = [];
   function error(e: unknown, name: string, code: string) {
     if (!(e instanceof Error)) throw e;
@@ -22,15 +27,16 @@ export function check(doc: string, sdl = '', operation = '') {
   }
   function read(text: string, label: string) {
     if (text.length > 300000) throw Error('每份文档最多 30 万字符。');
-    const source=new Source(text,label);
+    const source = new Source(text, label);
     // Bound nesting before the recursive parser. Lexer skips comments and quoted braces.
-    const lexer=new Lexer(source);
-    let nesting=0,tokens=0;
-    for(let token=lexer.advance();token.kind!==TokenKind.EOF;token=lexer.advance()){
-      if(++tokens>16000)throw Error('文档最多 16000 个令牌。');
-      if(token.kind==='{'||token.kind==='('||token.kind==='['){
-        if(++nesting>96)throw Error('嵌套或片段过多。');
-      } else if(token.kind==='}'||token.kind===')'||token.kind===']')nesting--;
+    const lexer = new Lexer(source);
+    let nesting = 0,
+      tokens = 0;
+    for (let token = lexer.advance(); token.kind !== TokenKind.EOF; token = lexer.advance()) {
+      if (++tokens > 16000) throw Error('文档最多 16000 个令牌。');
+      if (token.kind === '{' || token.kind === '(' || token.kind === '[') {
+        if (++nesting > 96) throw Error('嵌套或片段过多。');
+      } else if (token.kind === '}' || token.kind === ')' || token.kind === ']') nesting--;
     }
     const content = parse(source, { maxTokens: 16000 });
     let depth = 0,
@@ -54,11 +60,11 @@ export function check(doc: string, sdl = '', operation = '') {
     if (ops.length !== 1) throw Error('找不到唯一的已选操作。');
     const wanted = new Set<string>();
     const fragments = document.definitions.filter((d) => d.kind === Kind.FRAGMENT_DEFINITION);
-    const byName = new Map<string,typeof fragments>();
-    for(const f of fragments){
-      const group=byName.get(f.name.value)??[];
+    const byName = new Map<string, typeof fragments>();
+    for (const f of fragments) {
+      const group = byName.get(f.name.value) ?? [];
       group.push(f);
-      byName.set(f.name.value,group);
+      byName.set(f.name.value, group);
     }
     const pending = ops.slice();
     while (pending.length) {
@@ -67,7 +73,7 @@ export function check(doc: string, sdl = '', operation = '') {
           const name = node.name.value;
           if (!wanted.has(name)) {
             wanted.add(name);
-            pending.push(...(byName.get(name)??[]));
+            pending.push(...(byName.get(name) ?? []));
           }
         },
       });
@@ -84,6 +90,7 @@ export function check(doc: string, sdl = '', operation = '') {
     try {
       const schema = buildASTSchema(read(sdl, 'SDL'));
       const invalid = validateSchema(schema);
+      if (!invalid.length) indexed?.(schema);
       for (const e of invalid.slice(0, 100)) error(e, 'SDL', '类型构建');
       if (query && !invalid.length)
         for (const e of validate(schema, query, undefined, { maxErrors: 99 })) error(e, '操作', '操作验证');
@@ -103,6 +110,38 @@ export function check(doc: string, sdl = '', operation = '') {
     secondaryName: 'SDL',
   };
 }
+export function check(doc: string, sdl = '', operation = '') {
+  return analyze(doc, sdl, operation);
+}
+
+// The navigation index stays in the workbench. Reports retain the original
+// diagnostic shape and never contain schema descriptions or default values.
+export function review(doc: string, sdl = '', operation = '') {
+  let schema: GraphQLSchema | undefined;
+  const report = analyze(doc, sdl, operation, (validated) => {
+    schema = validated;
+  });
+  const definitions: Record<string, { line: number; fields: { signature: string; line: number }[] }> =
+    Object.create(null);
+  if (schema) {
+    for (const row of report.rows) {
+      const name = /Cannot query field "[^"]+" on type "([^"]+)"/.exec(String(row[4]))?.[1];
+      if (!name || definitions[name]) continue;
+      const owner = schema.getType(name);
+      if (!isObjectType(owner) && !isInterfaceType(owner)) continue;
+      const fields = Object.values(owner.getFields()).map((field) => {
+        const args = field.args.map((arg) => arg.name + ': ' + arg.type).join(', ');
+        return {
+          signature: field.name + (args ? '(' + args + ')' : '') + ': ' + field.type,
+          line: field.astNode?.loc?.startToken.line ?? 0,
+        };
+      });
+      definitions[name] = { line: owner.astNode?.loc?.startToken.line ?? 0, fields };
+    }
+  }
+  return { ...report, definitions, export: JSON.stringify(report, null, 2) };
+}
+
 register(['graphql-check'], ({ input, options }) =>
-  JSON.stringify(check(input, options.target, options.operation)),
+  JSON.stringify(review(input, options.target, options.operation)),
 );

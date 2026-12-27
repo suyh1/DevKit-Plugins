@@ -47,3 +47,15 @@ it('does not put a giant manifest in the summary',async()=>{
  expect(report.summary).toContain('4096');
  expect(report.summary.length).toBeLessThan(4500);
 });
+
+it('extracts only main attributes, preserving duplicate names and the archive export',async()=>{
+ const zip=new JSZip();
+ zip.file('META-INF/MANIFEST.MF','Manifest-Version: 1.0\r\nMain-Class: sample.\r\n App\r\n\r\nName: ignored\r\nMain-Class: bogus.Main\r\n');
+ zip.file('a/part-0.json','{}');
+ zip.file('b/part-0.json','{}');
+ zip.file('lib/demo.jar','opaque');
+ const result=await inspectJar(new File([await zip.generateAsync({type:'uint8array'})],'sample.jar'));
+ expect(result.details).toMatchObject({main:'sample.App',version:'1.0',nested:1,duplicates:1,truncated:false});
+ expect(result.rows).toContain('a/part-0.json,2,2,a3a6bf43,资源,2');
+ expect(result.rows.split('\r\n')).toHaveLength(5);
+});

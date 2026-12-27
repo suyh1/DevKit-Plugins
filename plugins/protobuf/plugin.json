@@ -107,5 +107,6 @@
       }
     }
   ],
+  "styles": true,
   "client": true
 }

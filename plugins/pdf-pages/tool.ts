@@ -1,26 +1,7 @@
 import { PDFDocument, PDFDict, PDFArray, PDFName, degrees } from 'pdf-lib';
 import { register } from '../../sdk/tool';
-export function parsePages(raw: string, a: number, b: number) {
-  const order: { file: 'A' | 'B'; page: number; angle: number }[] = [];
-  const seen = new Set<string>();
-  if (raw.length > 4000) throw Error('页码表达式过长。');
-  for (const part of (raw.trim() || 'A:1-' + a).toUpperCase().split(/[,，]/)) {
-    const match = /^(?:([AB]):)?([1-9]\d{0,3})(?:-([1-9]\d{0,3}))?(?:@(0|90|180|270))?$/.exec(part.trim());
-    if (!match) throw Error('页码格式无效，例如 A:3-1,B:2@90。');
-    const file = match[1] === 'B' ? 'B' : 'A',
-      start = Number(match[2]),
-      end = Number(match[3] || match[2]);
-    if (Math.max(start, end) > (file === 'A' ? a : b)) throw Error(file + ' 文件的页码越界或未选择该文件。');
-    for (let i = start; ; i += end > start ? 1 : -1) {
-      if (seen.has(file + i)) throw Error('页码重复，请核对 ' + file + ' 第 ' + i + ' 页。');
-      if (order.length >= 250) throw Error('每次最多输出 250 页。');
-      order.push({ file, page: i, angle: Number(match[4] ?? 0) });
-      seen.add(file + i);
-      if (i === end) break;
-    }
-  }
-  return order;
-}
+import { parsePages } from './order';
+export { parsePages } from './order';
 async function read(file: File) {
   if (file.size > 24 * 1024 * 1024) throw Error('每份 PDF 最多 24 MiB。');
   const doc = await PDFDocument.load(await file.arrayBuffer(), {
@@ -77,6 +58,7 @@ export async function arrange(a: File, b: File | undefined, expression: string) 
   if (bytes.length > 64000000) throw Error('输出大于 64 MB，请缩小页码范围。');
   return {
     summary: '合计 ' + order.length + ' 页，另存前请核对顺序和方向。',
+    counts: {A:left.getPageCount(), B:right?.getPageCount()??0},
     rows: JSON.stringify(order),
     name: 'pages.pdf',
     blob: new Blob([Uint8Array.from(bytes)], { type: 'application/pdf' }),

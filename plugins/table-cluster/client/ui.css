@@ -1,0 +1,130 @@
+@import '../../../tool-ui/TaskSurface.css';
+
+.dk-surface.cluster .cluster-rules {
+  flex-basis: 100%;
+  border-top: 1px solid var(--dk-edge);
+  padding-top: 8px;
+}
+.dk-surface.cluster .cluster-column input.dk-mono {
+  width: 10ch;
+}
+.dk-surface.cluster .cluster-column :is(small, span) {
+  max-width: 20ch;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dk-surface.cluster .cluster-queue {
+  padding: 6px;
+}
+.dk-surface.cluster .cluster-queue > button,
+.dk-surface.cluster .cluster-choices > label {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) minmax(0, 0.9fr) max-content 5em;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  height: auto;
+}
+.dk-surface.cluster .cluster-queue > button:hover,
+.dk-surface.cluster .cluster-choices > label:hover {
+  background: var(--soft);
+}
+.dk-surface.cluster .cluster-queue > button[aria-pressed='true'],
+.dk-surface.cluster .cluster-choices > label:has(:checked) {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent), transparent 50%);
+}
+.dk-surface.cluster .cluster-queue > button[aria-pressed='true'] b,
+.dk-surface.cluster .cluster-choices > label span:last-child {
+  color: var(--accent);
+}
+.dk-surface.cluster .cluster-queue > button span:last-child {
+  text-align: center;
+  justify-self: end;
+}
+.dk-surface.cluster .cluster-queue .cluster-value {
+  font-weight: 600;
+}
+.dk-surface.cluster .cluster-value mark {
+  border-radius: 2px;
+  background: var(--warning-tint);
+  color: var(--warning);
+  font-size: 0.9em;
+}
+.dk-surface.cluster .cluster-choices {
+  padding: 6px;
+  max-height: min(43vh, 370px);
+}
+.dk-surface.cluster .cluster-choices > label {
+  grid-template-columns: auto minmax(0, 1fr) max-content minmax(0, 0.7fr);
+}
+.dk-surface.cluster .cluster-choices > label span:last-child {
+  text-align: end;
+}
+.dk-surface.cluster .cluster-records {
+  table-layout: fixed;
+  border-top: 1px solid var(--dk-edge);
+}
+.dk-surface.cluster .cluster-records :is(th, td):first-child {
+  width: 14%;
+}
+.dk-surface.cluster .cluster-records td {
+  padding-block: 8px;
+}
+.dk-surface.cluster .dk-source > small {
+  display: block;
+}
+.dk-surface.cluster .cluster-export small {
+  margin-right: auto;
+}
+@container dk-surface (min-width:1090px) {
+  .dk-surface.cluster .cluster-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+}
+@container dk-surface (max-width:1089px) {
+  .dk-surface.cluster .cluster-queue > button,
+  .dk-surface.cluster .cluster-choices > label {
+    padding: 8px;
+    gap: 8px;
+  }
+  .dk-surface.cluster .cluster-column {
+    gap: 6px;
+  }
+  .dk-surface.cluster .cluster-rules small {
+    margin-inline-end: auto;
+  }
+  .dk-surface.cluster .cluster-queue {
+    max-height: 260px;
+    overflow: auto;
+  }
+  .dk-surface.cluster .cluster-queue > button {
+    grid-template-columns: 2ch minmax(0, 1fr) minmax(0, 0.8fr) auto auto;
+  }
+}
+@container dk-surface (max-width:600px) {
+  .dk-surface.cluster .cluster-records :is(td, th) {
+    padding: 6px 3px;
+    font-size: 13px;
+  }
+  .dk-surface.cluster .cluster-records :is(td, th):first-child {
+    width: 4em;
+  }
+  .dk-surface.cluster .cluster-queue > button {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .dk-surface.cluster .cluster-queue > button > span:first-of-type {
+    grid-area: 2/2/3/5;
+  }
+}

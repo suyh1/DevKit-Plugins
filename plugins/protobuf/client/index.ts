@@ -1,8 +1,12 @@
+import { Protocol } from './Protocol';
+import { changePayload } from '../locations';
 import Changes from './Changes';
 import type {Opt} from '../../../sdk/tool';
 export const tools={
   'proto-diff':{
+    directory: { section: 'code', position: 52, purpose: '对比 Protobuf 定义或编解码' },
     Report:Changes,
+    Document:Protocol,
     reportOptions({mode}:Opt) {
       if (mode!=='encode' && mode!=='decode') return {};
       const encode=mode==='encode';
@@ -15,12 +19,6 @@ export const tools={
         sampleOptions:{messageType:'',target:encode?'{"name":"Ada","age":42}':'CgNBZGEQKg=='},
       };
     },
-    changeOption(previous:Opt,key:string,value:string,result?:string) {
-      if(key!=='mode'||previous.mode===value)return;
-      const from=previous.mode;
-      const inverse=(from==='encode'&&value==='decode')||(from==='decode'&&value==='encode');
-      return {['draft-'+from]:previous.target,['draft-'+value]:'',
-        target:previous['draft-'+value]||(inverse&&result)||'',targetFileName:'',targetEncoding:''};
-    }
+    changeOption: changePayload,
   }
 };

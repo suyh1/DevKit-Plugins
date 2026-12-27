@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { fileWorker, reusableFileWorker } from '../../tool-ui/LocalFiles';
 
+vi.mock('devkit:icons', () => ({}));
 vi.mock('devkit:react', () => ({}));
 vi.mock('devkit:Motion', () => ({}));
 vi.mock('devkit:files', () => ({}));

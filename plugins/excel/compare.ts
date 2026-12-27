@@ -1,9 +1,10 @@
+import {decimalDigits,type ComparisonInfo} from './display';
 import ExcelJS from 'exceljs';
 import { csv, type FileReport, type Opt } from '../../sdk/tool';
 import { archiveEntries } from './archive';
 
 type Sheet = { state: string; merges: Set<string>; cells: Map<string, Cell> };
-type Cell = { formula?: string; value: string };
+type Cell = { formula?: string; value: string; places:number };
 const valueOf = (x: unknown) => x === undefined || x === null ? '' : x instanceof Date ? '日期 '+x.toISOString() : JSON.stringify(x);
 function safe(x: string) {
   return /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(x) ? "'" + x : x;
@@ -26,7 +27,8 @@ export async function compareExcel(left: File, right: File | undefined, options:
         if (c.type === ExcelJS.ValueType.Merge) return;
         if (--cellsLeft < 0) throw Error('双簿超过 30 万个非空单元格，请指定一张表或拆分工作簿。');
         const formula = c.formula;
-        cells.set(c.address, { formula, value: valueOf(formula ? c.result : c.value) });
+        const raw=formula?c.result:c.value;
+        cells.set(c.address, { formula, value: valueOf(raw), places: typeof raw==='number'?decimalDigits(c.numFmt):0 });
       }));
     }
     return sheets;
@@ -35,6 +37,7 @@ export async function compareExcel(left: File, right: File | undefined, options:
   const names=[...new Set([...a.keys(), ...b.keys()])];
   if (!names.length || (options.sheet && !names.includes(options.sheet))) throw Error('工作表不存在，请核对名称。');
   const counts = new Map<string,number>();
+  const decimals:number[]=[];
   const header = ['工作表','坐标','变化','基准','待查','基准公式','待查公式','缓存状态'];
   const lines=[csv([header])];
   // Four concise fields let FileWorkbench show the values inline. Keep the full eight export columns.
@@ -50,6 +53,7 @@ export async function compareExcel(left: File, right: File | undefined, options:
       const line=csv([[name,address,kind,before,after,f,g,cache].map(safe)]);
       if ((size+=line.length)>12_000_000) throw Error('差异超过输出上限，请按表名或变化类型缩小范围。');
       lines.push(line);
+      decimals.push(Math.max(l?.cells.get(address)?.places??0,r?.cells.get(address)?.places??0));
       if(preview.length<=500)preview.push(csv([[
         name+' · '+address,kind,display(f,before),display(g,after)
       ].map(safe)]));
@@ -73,7 +77,9 @@ export async function compareExcel(left: File, right: File | undefined, options:
     for (const address of r.cells.keys()) if (!l.cells.has(address)) compare(address);
   }
   const hidden = names.filter(n=>[a.get(n),b.get(n)].some(s=>s && s.state!=='visible'));
+  const details: ComparisonInfo={counts:Object.fromEntries(counts),hidden,rows:lines.length-1,decimals};
   return {
+    details,
     summary: [Array.from(counts,([k,n])=>k+' '+n).join(' · ')||'范围内未发现差异',
       '当前筛选 '+(lines.length-1)+' 条，预览前 500 条。按坐标比较，不重算公式。',
       '任一工作簿中的隐藏表：'+(hidden.join('、')||'无')].join('\n'),

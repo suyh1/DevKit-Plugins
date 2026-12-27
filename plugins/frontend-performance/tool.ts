@@ -1,3 +1,4 @@
+import {totals,type ProfileNode as Frame} from './profile-model';
 import { csv, register, type Opt } from '../../sdk/tool';
 import { TraceMap, originalPositionFor, sourceContentFor } from '@jridgewell/trace-mapping';
 
@@ -56,11 +57,6 @@ export function sourceMap(input: string, o: Opt, limit = 40_000_000) {
   }
   return report.finish();
 }
-type Frame = {
-  id: number;
-  callFrame: { functionName: string; url?: string; lineNumber?: number };
-  children?: number[];
-};
 export function profile(input: string, o: Opt, limit = 40_000_000) {
   const data = JSON.parse(input),
     nodes = new Map<number, Frame>(),
@@ -72,7 +68,6 @@ export function profile(input: string, o: Opt, limit = 40_000_000) {
   const samples: number[] = data.samples ?? [],
     deltas: number[] = data.timeDeltas ?? [];
   if (!samples.length || samples.length !== deltas.length) throw Error('需要对应的 samples 和 timeDeltas');
-  const cumulative=new Map<number,number>();
   const sums = new Map<number, number>(),
     timeline = o.mode === 'timeline' ? reportCsv(['起点 ms', '时长 ms', '调用栈', '节点'], limit) : null,
     paths = new Map<number, string>();
@@ -107,23 +102,7 @@ export function profile(input: string, o: Opt, limit = 40_000_000) {
     if (last !== undefined) timeline.add([runStart / 1000, (us - runStart) / 1000, stack(last), last]);
     return timeline.finish();
   }
-  // Fold each child into its parent exactly once. Broken parent cycles cannot yield reliable totals.
-  const remaining = new Map<number, number>();
-  for (const id of nodes.keys()) {
-    cumulative.set(id, sums.get(id) ?? 0);
-    const parent = parents.get(id);
-    if (parent !== undefined) remaining.set(parent, (remaining.get(parent) ?? 0) + 1);
-  }
-  const ready = Array.from(nodes.keys()).filter(id => !remaining.has(id));
-  for (const id of ready) {
-    const parent = parents.get(id);
-    if (parent === undefined) continue;
-    cumulative.set(parent, cumulative.get(parent)! + cumulative.get(id)!);
-    const n = remaining.get(parent)! - 1;
-    remaining.set(parent, n);
-    if (!n) ready.push(parent);
-  }
-  if (ready.length !== nodes.size) throw Error('调用树含循环引用，请检查采样文件');
+  const cumulative=totals(nodes,parents,sums);
   const report = reportCsv(['函数', '自身毫秒', '占比', '调用栈', '源码','累计毫秒'],limit);
   for (const [id,n] of [...sums].sort((a,b)=>b[1]-a[1])) {
     const f = nodes.get(id)!.callFrame;
@@ -199,16 +178,19 @@ function preview(text: string, limit: number) {
   }
   return text;
 }
-import {lighthouse} from './lighthouse';
+import {lighthouse,compareLighthouse} from './lighthouse';
 const handlers = { 'lighthouse-compare':lighthouse, 'source-map': sourceMap, 'cpu-profile': profile, 'bundle-size': bundles };
 export async function analyze(id: string, input: string, options: Opt, file?: File, right?: File) {
   const run = handlers[id as keyof typeof handlers];
   const opts = right ? { ...options, target: await right.text() } : options;
   if (id === 'bundle-size' && !opts.target?.trim()) throw Error('请补充新版构建统计');
   if (id === 'source-map' && !opts.target?.trim()) throw Error('请补充异常堆栈');
+  if (file && id==='lighthouse-compare') {
+    const {data:rows,details}=compareLighthouse(await file.text(),opts);
+    return {summary:'Lighthouse · 一次采样不代表长期趋势。环境不一致或缺少必要字段时不判定退化。',rows,details,ext:'csv'};
+  }
   const data = run(file ? await file.text() : input, opts, file ? 40_000_000 : 4_000_000);
   if (!file) return data;
-  if(id==='lighthouse-compare')return {summary:'Lighthouse · 一次采样不代表长期趋势。环境不一致或缺少必要字段时不判定退化。',rows:data,ext:'csv'};
   if (data.length > 40_000_000) throw Error('报告超过 4000 万字符，请减少采样范围或选择汇总视图');
   const rows = preview(data, 501);
   return {

@@ -53,5 +53,6 @@
       "icon": "FileDiff"
     }
   ],
-  "client": true
+  "client": true,
+  "styles": true
 }

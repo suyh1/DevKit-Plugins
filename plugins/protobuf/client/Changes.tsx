@@ -1,7 +1,8 @@
+import type { ReportData } from '../../../tool-ui/tool-types';
 import {useMemo,useState} from 'devkit:react';
 import {parseCsv} from 'devkit:practical';
 
-export default function Changes({text,options}) {
+export default function Changes({text,options}: ReportData) {
   const [name, select]=useState(''), [page, move]=useState(0);
   const groups=useMemo(()=>{
     const groups=new Map<string,string[][]>();

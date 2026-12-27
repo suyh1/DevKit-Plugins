@@ -2,7 +2,7 @@ import { csv, type Opt } from '../../sdk/tool';
 
 type Dialect = 'mysql' | 'postgresql' | 'oracle' | 'dm8' | 'kingbase' | 'sqlite';
 
-function splitStatements(sql: string, separator = ';'): string[] {
+export function splitStatements(sql: string, separator = ';'): string[] {
   const out: string[] = [];
   let cur = '';
   let quote = '';
@@ -50,7 +50,7 @@ function splitStatements(sql: string, separator = ';'): string[] {
   return out;
 }
 
-function parseOldColumns(ddl: string) {
+export function parseOldColumns(ddl: string) {
   type Columns = Map<string, string>;
   const tables = new Map<string, Columns | null>();
   const shortNames = new Map<string, Columns | null>();

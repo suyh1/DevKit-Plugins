@@ -20,6 +20,7 @@ function environment(input:string) {
   if(!['http:','https:'].includes(url.protocol)) throw Error('仅支持网页 URL 报告。');
   const throttle=config.throttling;
   return {audits:Object.fromEntries(fields.map(([,id])=>[id,data.audits[id]])), safeUrl:url.origin+url.pathname,
+    version:/^\d+\.\d+\.\d+/.exec(data.lighthouseVersion)?.[0]??'未标明',
     checks:{
       '主版本':/^\d+\./.test(data.lighthouseVersion)?data.lighthouseVersion.split('.')[0]:'',
       '最终 URL':url.href,
@@ -44,7 +45,7 @@ function value(audit:{scoreDisplayMode?:string;numericUnit?:string;numericValue?
 }
 const round=(n:number)=>Number(n.toFixed(6));
 const protect=(s:string)=>/^[\s]*[=+@-]/.test(s)?"'"+s:s;
-export function lighthouse(input:string,options:Opt){
+export function compareLighthouse(input:string,options:Opt){
   if(!options.target?.trim())throw Error('请补充待查报告。');
   const a=environment(input),b=environment(options.target);
   const issues=Object.entries(a.checks).filter(([k,x])=>!x||x!==b.checks[k as keyof typeof b.checks]).map(([k])=>k);
@@ -66,5 +67,14 @@ export function lighthouse(input:string,options:Opt){
     rows.push([name,label,x,y,delta,ratio,max,tolerance,verdict.join(' · ')||(max===undefined&&tolerance===undefined?'未设预算':'未超限'),
       issues.join('、'),protect(field),a.safeUrl,b.safeUrl]);
   }
-  return csv(rows);
+  // Expose only the already redacted path and normalized display labels.
+  // Never copy URL credentials, fragments, or raw comparison fields into UI metadata.
+  const summary=(v:ReturnType<typeof environment>)=>({
+    url:v.safeUrl, version:v.version, device:v.checks['设备']==='mobile'?'移动设备':v.checks['设备']==='desktop'?'桌面设备':'设备未标明'
+  });
+  return {data:csv(rows),details:{baseline:summary(a),candidate:summary(b),issues}};
+}
+export type LighthouseView=ReturnType<typeof compareLighthouse>['details'];
+export function lighthouse(input:string,options:Opt){
+  return compareLighthouse(input,options).data;
 }

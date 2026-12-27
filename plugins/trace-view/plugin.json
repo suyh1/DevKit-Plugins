@@ -39,11 +39,12 @@
       "fields": [],
       "defaults": {},
       "aliases": ["Trace", "Jaeger", "Span"],
-      "sample": "{\"data\":[{\"traceID\":\"01\",\"processes\":{\"p\":{\"serviceName\":\"orders\"}},\"spans\":[{\"traceID\":\"01\",\"spanID\":\"a\",\"processID\":\"p\",\"operationName\":\"POST orders\",\"startTime\":10000,\"duration\":6000,\"references\":[]},{\"traceID\":\"01\",\"spanID\":\"b\",\"processID\":\"p\",\"operationName\":\"validate\",\"startTime\":11000,\"duration\":1200,\"references\":[{\"refType\":\"CHILD_OF\",\"spanID\":\"a\",\"traceID\":\"01\"}]}]}]}",
+      "sample": "{\"data\":[{\"traceID\":\"01\",\"processes\":{\"p\":{\"serviceName\":\"orders\"}},\"spans\":[{\"traceID\":\"01\",\"spanID\":\"a\",\"processID\":\"p\",\"operationName\":\"POST orders\",\"startTime\":10000,\"duration\":6000,\"references\":[]},{\"traceID\":\"01\",\"spanID\":\"b\",\"processID\":\"p\",\"operationName\":\"validate\",\"startTime\":10900,\"duration\":1200,\"references\":[{\"refType\":\"CHILD_OF\",\"spanID\":\"a\",\"traceID\":\"01\"}]}]}]}",
       "commands": ["Jaeger 调用链查看", "Jaeger Trace Viewer"],
       "examples": ["查看调用链"],
       "icon": "FileDiff"
     }
   ],
-  "client": true
+  "client": true,
+  "styles": true
 }

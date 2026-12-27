@@ -106,15 +106,20 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
   await beforeRun?.();
   await js(root + ".querySelector('.file-run-actions .run-button').click()");
   for (let i = 0; i < 220; i++) {
+    if (id === 'excel-inspect' && await js(root + ".querySelector('.xlsx-modes button:nth-child(2):enabled')?.getAttribute('aria-pressed')==='false'")) {
+      await js(root + ".querySelector('.xlsx-modes button:nth-child(2)').click()");
+    }
     const text = await js(root + '.innerText');
-    if (text.includes(expected)) {
+    const waitingForCopy = id === 'jpeg-privacy' && await js(
+      root + '.querySelector(".im-desk") !== null && !' + root + '.querySelector(".im-save:enabled")');
+    if (text.includes(expected) && !waitingForCopy) {
       // Released viewers predate logical column support. Exercise the
       // regression against the selected development package in the real worker.
       if (id === 'sqlite-inspect' && process.env.DEVKIT_DEV_SESSION) {
         const rows = await js('[...' + root + '.querySelectorAll("section[aria-label=行数据] tr")].map(row=>[...row.cells].map(cell=>cell.textContent))');
         assert.deepEqual(rows, [['id', 'price', 'gross', 'name', 'flag'], ['1', '42', '84', 'widget', '3']]);
         const file = await saveCase(window, 'sqlite', () =>
-          js('[...' + root + '.querySelectorAll("button")].find(b=>b.textContent==="下载结果").click()'));
+          js('[...' + root + '.querySelectorAll("button")].find(b=>b.textContent==="下载结果"||b.textContent.includes("当前批 CSV")).click()'));
         const csv = await require('node:fs/promises').readFile(file, 'utf8');
         assert.equal(csv.trim().replace(/\r\n/g, '\n'), 'id,price,gross,name,flag\n1,42,84,widget,3');
       }
@@ -122,7 +127,23 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
         await new Promise(resolve => setTimeout(resolve, 60));
         continue;
       }
-      if (['favicon-kit', 'pixel-diff', 'image-compress'].includes(id)) {
+      if (id === 'font-inspect' && await js(root + '.querySelector(".ft-info") !== null')) {
+        const controls = await js(`(() => {
+          const surface = ${root};
+          const style = getComputedStyle(surface.querySelector(".ft-preview .fr-controls"));
+          return [
+            style.borderBottomWidth, style.gap,
+            getComputedStyle(surface.querySelector(".ft-info > p")).paddingTop,
+            getComputedStyle(surface.querySelector(".ft-metrics dd")).marginTop,
+          ];
+        })()`);
+        assert.deepEqual(controls, ['0px', '8px', '4px', '3px'], 'Shared file styles must preserve the specimen controls');
+        const preview = await js('[...' + root + '.querySelectorAll(".font-preview-waterfall p")].map(p=>[p.textContent,p.querySelector("u")?.textContent])');
+        assert.ok([4, 6, 8].includes(preview.length));
+        assert.ok(preview.every(([text]) => text.includes('012345')));
+        if (process.platform === 'linux') assert.equal(preview[0][1], '开发工具');
+      }
+      if (['favicon-kit', 'pixel-diff', 'image-compress', 'jpeg-privacy'].includes(id)) {
         const { dialog } = require('electron');
         const fs = require('node:fs/promises'), path = require('node:path');
         const folder = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'devkit-image-export-'));
@@ -134,7 +155,7 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
             name = options.defaultPath;
             return { canceled: false, filePath };
           };
-          await js('[...' + root + '.querySelectorAll("button")].find(b=>["下载结果", "下载所选版本", "下载图标 ZIP"].includes(b.textContent.trim())).click()');
+          await js('[...' + root + '.querySelectorAll("button")].find(b=>["下载结果", "下载所选版本", "下载图标 ZIP", "另存清理副本", "下载差异热图"].includes(b.textContent.trim())).click()');
           for (let retry = 0; retry < 100; retry++) {
             try { bytes = await fs.readFile(filePath); break; }
             catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -156,8 +177,26 @@ module.exports = async (window, pane, id, beforeRun, saveCase) => {
             assert.equal(icon.readUInt32BE(icon.readUInt32LE(18 + i * 16)), 0x89504e47);
           }
           const manifest = JSON.parse(await archive.file('site.webmanifest').async('string'));
+          assert.deepEqual(manifest.icons.map(item => item.sizes), ['192x192', '512x512']);
           for (const entry of manifest.icons) assert.ok(archive.file(entry.src));
-        } else if (id === 'pixel-diff') assert.equal(bytes.readUInt32BE(0), 0x89504e47);
+          for (const size of [16, 32, 48, 180, 192, 512]) {
+            const png = await archive.file('icon-' + size + '.png').async('nodebuffer');
+            assert.equal(png.readUInt32BE(16), size);
+            assert.equal(png.readUInt32BE(20), size);
+          }
+          const links = await archive.file('links.html').async('string');
+          for (const [, src] of links.matchAll(/href="([^"]+)"/g)) assert.ok(archive.file(src));
+        } else if (id === 'pixel-diff') {
+          assert.equal(name, 'diff.png');
+          assert.equal(bytes.readUInt32BE(0), 0x89504e47);
+          assert.equal(bytes.readUInt32BE(16), 1);
+          assert.equal(bytes.readUInt32BE(20), 1);
+        } else if (id === 'jpeg-privacy') {
+          assert.equal(name, 'photo-已清理.jpg');
+          assert.equal(bytes.readUInt16BE(0), 0xffd8);
+          assert.ok(!bytes.includes(Buffer.from('Exif\0\0')));
+          assert.deepEqual(require('electron').nativeImage.createFromBuffer(bytes).getSize(), {width: 8, height: 8});
+        }
         else {
           assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
           assert.equal(name, 'quality-80.webp');

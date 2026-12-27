@@ -54,5 +54,6 @@
     }
   ],
   "webAssets": ["preview.mjs", "pdf.worker.mjs"],
-  "client": true
+  "client": true,
+  "styles": true
 }

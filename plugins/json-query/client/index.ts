@@ -1,4 +1,4 @@
 import { createReview } from '../../../tool-ui/Review';
 import meta from '../plugin.json';
-import { withExamples } from './Details';
-export const tools = { [meta.id]: { Workbench: withExamples(createReview(meta)) } };
+import { Preview } from './Preview';
+export const tools = { [meta.id]: { directory: { section: 'format', position: 25, purpose: '用 JMESPath 按条件查询 JSON' }, inlineControls: true, Workbench: createReview(meta, Preview) } };

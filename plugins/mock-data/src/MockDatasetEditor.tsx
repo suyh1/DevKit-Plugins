@@ -24,7 +24,7 @@ export default function MockDatasetEditor({
   saved: boolean;
   disabled: boolean;
   change: (value: Dataset) => void;
-  reset: () => void;
+  reset?: () => void;
 }) {
   return (
     <section className="mock-response-editor">
@@ -57,7 +57,11 @@ export default function MockDatasetEditor({
             onChange={(e) => change({ ...dataset, count: Number(e.target.value) })}
           />
         </label>
-        {saved && !disabled && <button onClick={reset}>恢复初始数据</button>}
+        {saved && reset && (
+          <button disabled={disabled} onClick={reset}>
+            恢复初始数据
+          </button>
+        )}
       </div>
       <label className="collab-check">
         <input

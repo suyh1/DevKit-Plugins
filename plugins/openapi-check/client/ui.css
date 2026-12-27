@@ -1,0 +1,85 @@
+@import '../../../tool-ui/TaskSurface.css';
+
+.dk-surface.oa .dk-command > .run-button {
+  margin-inline-start: 0;
+}
+.dk-surface.oa .oa-report .dk-pane {
+  max-height: min(67dvh, 736px);
+  overscroll-behavior: contain;
+}
+.dk-surface.oa .oa-route {
+  padding: 14px var(--dk-pad) 6px;
+}
+.dk-surface.oa .oa-route h3 {
+  font: 600 14px/1.5 var(--dk-font);
+}
+.dk-surface.oa .oa-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 4px var(--dk-pad) 7px;
+  gap: 2px 8px;
+  border-bottom: 1px solid var(--dk-edge);
+}
+.dk-surface.oa .oa-row[data-active] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.dk-surface.oa .oa-row .dk-button {
+  padding: 2px 0;
+  min-height: 24px;
+  white-space: normal;
+  text-align: start;
+}
+.dk-surface.oa .oa-row .oa-issue {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  line-height: 1.45;
+  color: var(--text);
+}
+.dk-surface.oa .oa-issue[aria-pressed='true'] {
+  background: none;
+  color: var(--text);
+  border-color: transparent;
+}
+.dk-surface.oa .oa-row .oa-issue:hover {
+  text-decoration: underline;
+}
+.dk-surface.oa .oa-issue .dk-tag {
+  font: 600 12px/1.5 var(--dk-font);
+}
+.dk-surface.oa .oa-team {
+  color: var(--accent);
+  background: var(--soft);
+}
+.dk-surface.oa .oa-pointer,
+.dk-surface.oa .oa-row details,
+.dk-surface.oa .oa-row .dk-muted {
+  grid-column: 1/-1;
+}
+.dk-surface.oa .oa-pointer {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.dk-surface.oa .oa-row summary {
+  padding: 1px 0;
+  font-size: 13px;
+}
+@container dk-surface (min-width:800px) {
+  .dk-surface.oa .dk-split {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+}
+
+.dk-surface.oa .oa-report[data-dense] .oa-route {
+  padding-block: 9px 3px;
+}
+.dk-surface.oa .oa-report[data-dense] .oa-row {
+  padding-block: 2px 4px;
+  row-gap: 0;
+}
+.dk-surface.oa .oa-report[data-dense] .oa-row .dk-button {
+  padding-block: 1px;
+}

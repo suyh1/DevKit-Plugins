@@ -37,3 +37,12 @@ it('explains differences in hidden URL parts without disclosing values',()=>{
  expect(report).toContain('隐藏网址字段不同');
  expect(report).not.toContain('secret');
 });
+
+it('does not pass URL credentials or query values to the client',async()=>{
+ const {compareLighthouse}=await import('./lighthouse');
+ const report=compareLighthouse(sample(2300),{target:sample(3250),lcp:'2500'});
+ expect(report.data).toEqual(lighthouse(sample(2300),{target:sample(3250),lcp:'2500'}));
+ expect(report.details.baseline).toEqual({url:'https://example.com/a',version:'12.3.0',device:'移动设备'});
+ expect(report.details.issues).toEqual([]);
+ expect(JSON.stringify(report)).not.toContain('secret');
+});

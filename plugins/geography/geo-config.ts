@@ -1,9 +1,10 @@
 import type { Opt as Options } from '../../sdk/tool';
 
-export type GeoMode = 'convert' | 'circle' | 'extract';
+export type GeoMode = 'convert' | 'circle' | 'extract' | 'inverse';
 export const geoDefaults: Options = {
   mode: 'convert', lon: '', lat: '', centerLon: '', centerLat: '', radius: '1000', unit: 'm',
   algorithm: 'ellipsoid', direction: 'north', decimals: '6', seconds: '2', order: 'lon-lat',
+  sourcePair: '', targetPair: '', columns: 'both',
   inputOrder: 'lon-lat', style: 'symbols', dedupe: 'off', representation: 'decimal', delimiter: 'comma', headers: 'off',
 };
 export const geoSample = [
@@ -14,7 +15,7 @@ export const geoSample = [
   '点位 E：东经181度0分0秒，北纬39度0分0秒',
 ].join('\n');
 export const geoChoices: Record<string, readonly string[]> = {
-  mode: ['convert', 'circle', 'extract'], unit: ['m', 'km'], algorithm: ['ellipsoid', 'sphere'],
+  mode: ['convert', 'circle', 'extract', 'inverse'], columns: ['both','lon','lat'], unit: ['m', 'km'], algorithm: ['ellipsoid', 'sphere'],
   direction: ['north', 'east', 'south', 'west', 'all'], order: ['lon-lat', 'lat-lon'], inputOrder: ['lon-lat', 'lat-lon'],
   style: ['symbols', 'chinese'], dedupe: ['off', 'on'], representation: ['decimal', 'dms'], delimiter: ['comma', 'tab'], headers: ['off', 'on'],
 };
@@ -25,6 +26,7 @@ export function validateGeoOptions(options: Options): Options {
     if (!/^\d+$/.test(value[key]) || Number(value[key]) > max) throw new Error(`精度 ${key} 超出范围。`);
   }
   for (const key of ['lon', 'lat', 'centerLon', 'centerLat', 'radius']) if (typeof value[key] !== 'string' || value[key].length > 200) throw new Error('坐标或半径输入过长。');
+  if (typeof value.sourcePair !== 'string' || typeof value.targetPair !== 'string') throw Error('请输入起点和终点。');
   return value;
 }
 // Only computational inputs participate; display changes can reformat the same precise result.
@@ -32,5 +34,6 @@ export function geoSignature(input: string, options: Options): string {
   const o = { ...geoDefaults, ...options };
   return JSON.stringify(o.mode === 'convert' ? [o.mode, o.lon, o.lat] : o.mode === 'circle'
     ? [o.mode, o.centerLon, o.centerLat, o.radius, o.unit, o.algorithm, o.direction]
+    : o.mode === 'inverse' ? [o.mode, o.sourcePair, o.targetPair]
     : [o.mode, input, o.inputOrder, o.dedupe]);
 }

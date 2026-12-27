@@ -1,0 +1,65 @@
+@import '../../../tool-ui/TaskSurface.css';
+.dk-surface.lp .dk-split:has(> .dk-source .dk-show[aria-expanded='true']) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dk-surface.lp .lp-pattern pre,
+.dk-surface.lp .lp-sample code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  color: var(--text);
+}
+.dk-surface.lp .lp-sample {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  background: var(--soft);
+  border-radius: 9px;
+  padding: 8px;
+}
+.dk-surface.lp .lp-sample code {
+  flex: 1 1 230px;
+  min-width: 0;
+  padding-block: 5px;
+}
+.dk-surface.lp .lp-samples {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+  align-items: start;
+  gap: 8px;
+  padding-top: 0;
+}
+.dk-surface.lp .lp-pattern pre {
+  margin-block: 10px;
+  overflow: auto;
+  max-height: 30dvh;
+}
+.dk-surface.lp .lp-pattern .dk-head h2 {
+  font-size: 15px;
+  max-height: 8em;
+  overflow: auto;
+}
+.dk-surface.lp .dk-table .dk-button {
+  color: inherit;
+  font: 14px/1.55 var(--dk-font);
+}
+.dk-surface.lp .dk-table tr[data-active] .dk-button {
+  color: var(--accent);
+}
+.dk-surface.lp .dk-table .dk-number {
+  width: 86px;
+}
+.dk-surface.lp .dk-table td .dk-tag {
+  white-space: nowrap;
+}
+.dk-surface.lp .lp-content {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+@container dk-surface (max-width:980px) {
+  .dk-surface.lp .lp-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dk-surface.lp .lp-content .dk-pane {
+    max-height: 40dvh;
+  }
+}

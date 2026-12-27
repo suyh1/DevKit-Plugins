@@ -1,6 +1,6 @@
 import { crop, screenshotName, originalBox, validateFile, validateSize } from './image';
 import { expect, it } from 'vitest';
-import { decode, readingOrder, textBoxes } from './layout';
+import { decode, readingOrder, textBoxes, lineBounds } from './layout';
 import { fit, preparePixels } from './tool';
 it('limits the recognition rectangle and does not silently clip invalid coordinates', () => {
   expect(crop(300, 200, '5,6,10,20')).toEqual({ x: 5, y: 6, w: 10, h: 20 });
@@ -74,4 +74,10 @@ it('decodes CTC blanks, repeated digits, spaces and Chinese without counting pad
 
 it('names screenshots using the local calendar and a filesystem-safe time', () => {
   expect(screenshotName(new Date(2026, 0, 2, 3, 4, 5))).toBe('截图-20260102-030405.png');
+});
+
+it('maps a multi-column line into the selected area of a scaled screenshot',()=>{
+ const box=lineBounds([{x:14,y:32,w:55,h:20},{x:108,y:30,w:42,h:18}]);
+ expect(box).toEqual({x:14,y:30,w:136,h:22});
+ expect(originalBox(box,{x:300,y:100,w:180,h:90},{x:300,y:100,w:360,h:180})).toEqual({x:328,y:160,w:272,h:44});
 });

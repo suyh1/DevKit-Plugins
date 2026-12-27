@@ -1,13 +1,14 @@
 import geographic from 'geographiclib-geodesic';
 import DMS from 'geographiclib-dms';
-import type { Opt as Options } from '../../sdk/tool';
+import { csv, type Opt as Options } from '../../sdk/tool';
 import { geoSignature, validateGeoOptions } from './geo-config';
 import type { GeoMode } from './geo-config';
 import { angleToken, dmsCandidates, dmsField, normal, role } from './dms-candidates';
 
 export type GeoPoint = { lon: number; lat: number; rawLon?: string; rawLat?: string; source?: string; line?: number; direction?: string };
 export type GeoIssue = { source: string; line: number; reason: string };
-export type GeoResult = { mode: GeoMode; signature: string; points: GeoPoint[]; issues: GeoIssue[]; removed: number };
+export type Inverse = { meters: number; bearing: number | null };
+export type GeoResult = { distance?: Inverse; mode: GeoMode; signature: string; points: GeoPoint[]; issues: GeoIssue[]; removed: number };
 type Angle = { value: number; axis?: 'lon' | 'lat' };
 // Accept the complete finite Number representation used by internal point transfers.
 // The anchored grammar excludes angle expressions; length and geographic ranges are checked separately.
@@ -184,12 +185,29 @@ export async function circlePoint(center: GeoPoint, distance: number, bearing: n
   const lon = lambda + Math.atan2(Math.sin(theta) * Math.sin(delta) * Math.cos(phi), Math.cos(delta) - Math.sin(phi) * Math.sin(lat));
   return { lon: ((lon / rad + 540) % 360) - 180, lat: lat / rad };
 }
+export function measurePair(input: string, target: string): Inverse {
+  const a = parseCoordinatePair(input), b = parseCoordinatePair(target);
+  const { s12, azi1 } = geographic.Geodesic.WGS84.Inverse(a.lat, a.lon, b.lat, b.lon);
+  if (!Number.isFinite(s12)) throw Error('无效经纬度');
+  return { meters: s12!, bearing: s12 ? (azi1! + 360) % 360 : null };
+}
+
+export function distanceCells({ meters, bearing }: Inverse) {
+  return [meters.toFixed(3), (meters / 1000).toFixed(6), bearing == null ? '重合点，无方位' : bearing.toFixed(6)];
+}
+
+export const distanceLabels = ['距离（米）', '距离（公里）', '初始方位（度）'];
+export function distanceCsv(value: Inverse) {
+  return csv([distanceLabels, distanceCells(value)]);
+}
+
 export async function geographyTransform(input: string, incoming: Options): Promise<string> {
   const o = validateGeoOptions(incoming), result: GeoResult = { mode: o.mode as GeoMode, signature: geoSignature(input, o), points: [], issues: [], removed: 0 };
   if (o.mode === 'convert') {
     const fields = { lon: o.lon, lat: o.lat };
     result.points = [{ lon: parseCoordinate(fields.lon, 'lon'), lat: parseCoordinate(fields.lat, 'lat'), rawLon: fields.lon, rawLat: fields.lat }];
   }
+  else if (o.mode === 'inverse') result.distance = measurePair(o.sourcePair, o.targetPair);
   else if (o.mode === 'extract') Object.assign(result, extractCoordinates(input, o));
   else {
     const center = { lon: parseCoordinate(o.centerLon, 'lon'), lat: parseCoordinate(o.centerLat, 'lat') };
@@ -202,12 +220,17 @@ export async function geographyTransform(input: string, incoming: Options): Prom
 export function readGeoCache(output: string): Partial<Record<GeoMode, GeoResult>> {
   try {
     const value = JSON.parse(output), cache: Partial<Record<GeoMode, GeoResult>> = {};
-    for (const mode of ['convert', 'circle', 'extract'] as const) {
+    for (const mode of ['convert', 'circle', 'extract', 'inverse'] as const) {
       const r = value?.[mode];
       if (r?.mode !== mode || typeof r.signature !== 'string' || r.signature.length > 2_000_000 || !Number.isInteger(r.removed) || r.removed < 0 || !Array.isArray(r.points) || r.points.length > 5000 || !Array.isArray(r.issues) || r.issues.length > 10000) continue;
       if (!r.points.every((p: GeoPoint) => p && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180 && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && (p.source === undefined || typeof p.source === 'string') && (p.line === undefined || Number.isInteger(p.line)) && (p.direction === undefined || typeof p.direction === 'string'))) continue;
       if (!r.points.every((p: GeoPoint) => [p.rawLon, p.rawLat].every(raw => raw === undefined || typeof raw === 'string' && raw.length <= 200))) continue;
       if (!r.issues.every((p: GeoIssue) => p && typeof p.source === 'string' && typeof p.reason === 'string' && Number.isInteger(p.line))) continue;
+      if (mode === 'inverse') {
+        const d = r.distance;
+        if (!d || !Number.isFinite(d.meters) || d.meters < 0 ||
+          (d.meters === 0 ? d.bearing !== null : !Number.isFinite(d.bearing) || d.bearing < 0 || d.bearing >= 360)) continue;
+      }
       cache[mode] = r;
     }
     return cache;

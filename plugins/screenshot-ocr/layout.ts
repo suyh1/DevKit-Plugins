@@ -92,3 +92,11 @@ export function decode(scores: Float32Array, classes: number, dict: string[]) {
   }
   return { text: text.trim(), sum, count };
 }
+
+// Use only accepted fragments, in the resized crop's coordinate space.
+// The client maps this line back into the original image like a single word.
+export function lineBounds(boxes:Box[]):Box {
+ const x=Math.min(...boxes.map(b=>b.x));
+ const y=Math.min(...boxes.map(b=>b.y));
+ return {x,y,w:Math.max(...boxes.map(b=>b.x+b.w))-x,h:Math.max(...boxes.map(b=>b.y+b.h))-y};
+}

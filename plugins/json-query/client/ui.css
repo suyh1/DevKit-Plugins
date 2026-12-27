@@ -1,0 +1,106 @@
+@import '../../../tool-ui/TaskSurface.css';
+.dk-surface.jq .jq-examples[open] {
+  order: 5;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.dk-surface.jq .jq-examples[open] summary {
+  display: list-item;
+}
+.dk-surface.jq .jq-examples code {
+  font-size: 13px;
+}
+.dk-surface.jq .jq-value {
+  padding: 12px var(--dk-pad);
+  background: var(--soft);
+  margin: var(--dk-pad);
+  border-radius: 10px;
+}
+.dk-surface.jq .jq-hit,
+.dk-surface.jq .jq-value > code {
+  display: block;
+  font: 600 clamp(18px, 1.55vw, 30px) / 1.55 var(--dk-font);
+  text-align: left;
+  padding: 6px 0;
+  color: var(--success);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.dk-surface.jq .jq-value > code {
+  cursor: text;
+}
+.dk-surface.jq .jq-code {
+  overflow: auto;
+  min-width: 0;
+  padding-bottom: 12px;
+  max-height: 52dvh;
+  counter-reset: line;
+}
+.dk-surface.jq .jq-code span {
+  display: block;
+  min-width: max-content;
+  padding-inline-end: 14px;
+}
+.dk-surface.jq .jq-code span:before {
+  content: attr(data-line);
+  display: inline-block;
+  min-width: 4ch;
+  text-align: right;
+  padding-inline: 8px 14px;
+  color: var(--subtle);
+  font-size: 13px;
+  user-select: none;
+}
+.dk-surface.jq .jq-code [data-active] {
+  background: var(--tint);
+}
+.dk-surface.jq .dk-table :is(th, td) {
+  padding: 5px 12px;
+}
+.dk-surface.jq .dk-table .dk-button {
+  font-family: var(--dk-font);
+  overflow-wrap: anywhere;
+}
+.dk-surface.jq .dk-table td:last-child .dk-button {
+  color: var(--success);
+}
+.dk-surface.jq .dk-table td code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dk-surface.jq .jq-result .dk-pane {
+  max-height: min(65dvh, 704px);
+}
+.dk-surface.jq .jq-result input[type='search'],
+.dk-surface.jq .jq-find input[type='search'] {
+  width: 144px;
+}
+.dk-surface.jq .jq-find {
+  justify-self: start;
+}
+@container dk-surface (max-width:1050px) {
+  .dk-surface.jq .dk-command > label {
+    flex-basis: 100%;
+  }
+  .dk-surface.jq .dk-command .jq-examples:not([open]) {
+    margin-inline-end: auto;
+  }
+  .dk-surface.jq .dk-table :is(th, td) {
+    padding: 6px;
+  }
+}
+@container dk-surface (max-width:530px) {
+  .dk-surface.jq .dk-command > label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dk-surface.jq .dk-command {
+    max-height: 48dvh;
+  }
+}

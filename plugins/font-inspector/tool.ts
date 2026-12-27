@@ -95,9 +95,20 @@ function parseCmapCoverage(table: Uint8Array) {
     if (fmt === 12) { bestOffset = off; bestFormat = 12; break; }
     if (fmt === 4 && bestFormat !== 12) { bestOffset = off; bestFormat = 4; }
   }
+  // A missing-codepoint marker requires a complete, recognized Unicode
+  // subtable. Keep the original statistical rows independent of this hint.
+  let verified=false;
+  for(let i=0;i<numTables;i++){
+    const pos=4+i*8;
+    if(pos+8>table.length)break;
+    const platform=view.getUint16(pos),encoding=view.getUint16(pos+2);
+    if(view.getUint32(pos+4)===bestOffset&&(platform===0||(platform===3&&(encoding===1||encoding===10))))verified=true;
+  }
   const ranges: [number, number][] = [];
   if (bestFormat === 12 && bestOffset >= 0 && bestOffset + 16 <= table.length) {
     const numGroups = view.getUint32(bestOffset + 12, false);
+    const length=view.getUint32(bestOffset+4);
+    verified=verified&&bestOffset+length<=table.length&&length>=16+12*numGroups;
     for (let i = 0; i < numGroups; i++) {
       const off = bestOffset + 16 + i * 12;
       if (off + 12 > table.length) break;
@@ -105,6 +116,8 @@ function parseCmapCoverage(table: Uint8Array) {
     }
   } else if (bestFormat === 4 && bestOffset >= 0 && bestOffset + 14 <= table.length) {
     const segCount = view.getUint16(bestOffset + 6, false) / 2;
+    const length=view.getUint16(bestOffset+2);
+    verified=verified&&Number.isInteger(segCount)&&bestOffset+length<=table.length&&length>=16+8*segCount;
     const endBase = bestOffset + 14;
     const startBase = endBase + segCount * 2 + 2;
     for (let i = 0; i < segCount; i++) {
@@ -135,6 +148,7 @@ function parseCmapCoverage(table: Uint8Array) {
   const totalCodepoints = ranges.reduce((sum, [a, b]) => sum + Math.max(0, b - a + 1), 0);
   return {
     totalCodepoints,
+    ranges:verified&&ranges.length>0&&ranges.length<=65_536?ranges:undefined,
     blocks: [
       ['基础拉丁文 (ASCII)', countIn(0x0020, 0x007e), 0x007e - 0x0020 + 1],
       ['拉丁扩展 (Latin-1/Ext)', countIn(0x00a0, 0x024f), 0x024f - 0x00a0 + 1],
@@ -292,9 +306,11 @@ export async function inspectFont(bytes: ArrayBuffer, filename: string): Promise
   rows.push(['OpenType', `特性标签 (${uniqueFeatures.length})`, uniqueFeatures.join(', ') || '无']);
 
   let codepoints = 0;
+  let ranges: [number, number][] | undefined;
   if (tables.has('cmap')) {
     const cov = parseCmapCoverage(tables.get('cmap')!);
     codepoints = cov.totalCodepoints;
+    ranges = cov.ranges;
     rows.push(['字符覆盖', '映射 Unicode 码点总数', codepoints]);
     for (const [label, hit, total] of cov.blocks) {
       rows.push(['字符覆盖', label, `${hit.toLocaleString()} / ${total.toLocaleString()} (${((hit / total) * 100).toFixed(1)}%)`]);
@@ -304,6 +320,7 @@ export async function inspectFont(bytes: ArrayBuffer, filename: string): Promise
   return {
     summary: `${family}${subfamily ? ' · ' + subfamily : ''} · ${formatLabel} · ${numGlyphs.toLocaleString()} 字形 · ${codepoints.toLocaleString()} Unicode 码点 · ${(raw.length / 1024).toFixed(1)} KiB`,
     rows: csv(rows),
+    details: { ranges },
   };
 }
 

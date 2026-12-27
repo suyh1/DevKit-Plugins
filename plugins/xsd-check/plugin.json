@@ -53,5 +53,6 @@
     }
   ],
   "webAssets": ["worker.js"],
-  "client": true
+  "client": true,
+  "styles": true
 }

@@ -1,0 +1,33 @@
+@import '../../../tool-ui/TaskSurface.css';
+
+.dk-surface.gql .dk-command input.dk-mono {
+  width: 17ch;
+  min-width: 0;
+}
+.dk-surface.gql .gql-fields {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  overflow: auto;
+  max-height: min(26dvh, 220px);
+}
+.dk-surface.gql .gql-fields .dk-button {
+  background: var(--soft);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  text-align: start;
+  min-width: 0;
+}
+.dk-surface.gql .gql-fields code {
+  color: var(--success);
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.dk-surface.gql .gql-fields .dk-button:hover {
+  text-decoration: underline;
+}
+.dk-surface.gql .dk-detail summary {
+  padding-left: 0;
+}

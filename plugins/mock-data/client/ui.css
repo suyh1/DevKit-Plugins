@@ -1,0 +1,279 @@
+/* The tool and the shared API workspace ship in one stylesheet. */
+.mock-detail,
+.mock-editors,
+.mock-stale,
+.mock-views,
+.mock-batch {
+  min-width: 0;
+}
+.mock-stale {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.document-desk:has(.mock-editors) .rp-settings .options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  padding: 0;
+}
+.document-desk:has(.mock-editors) .rp-settings .option {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.document-desk:has(.mock-editors) .rp-settings .field-seed input {
+  width: clamp(110px, 10cqw, 176px);
+}
+.document-desk:has(.mock-editors) .rp-settings .field-count {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.document-desk:has(.mock-editors) .field-count .number-stepper {
+  width: 124px;
+}
+.document-desk:has(.mock-editors) .field-count input {
+  font-variant-numeric: tabular-nums;
+}
+.mock-views {
+  font-size: 14px;
+  gap: 8px;
+}
+.mock-views .primary-button,
+.mock-views .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mock-detail {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.mock-detail[data-expanded='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mock-detail pre,
+.mock-identity,
+.mock-detail dl,
+.mock-batch table {
+  user-select: text;
+}
+.mock-record header {
+  justify-content: space-between;
+}
+.mock-record .mock-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.mock-record .mock-picker .icon-button {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+}
+.mock-record .mock-picker input.text-control {
+  appearance: textfield;
+  text-align: center;
+  width: 7ch;
+  min-width: 0;
+  height: 33px;
+  padding: 4px;
+}
+.mock-picker input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.mock-picker input[type='range'] {
+  min-width: 75px;
+  width: clamp(105px, 12cqw, 220px);
+  height: 30px;
+  accent-color: var(--accent);
+}
+.mock-identity {
+  padding: 12px var(--rp-pad, 16px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mock-identity > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--tint);
+}
+.mock-identity strong {
+  font-size: 19px;
+}
+.mock-identity > div > div {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.mock-identity > div > div > span:first-child {
+  margin-right: 6px;
+}
+.mock-detail dl {
+  display: grid;
+  max-height: min(46dvh, 552px);
+  overflow: auto;
+  scroll-padding-block: 6px;
+  margin: 0;
+  padding: 0 var(--rp-pad, 16px);
+}
+.mock-detail dl > div {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(90px, 30%) minmax(0, 1fr);
+  gap: 18px;
+  padding: 10px 0;
+  font: 14px/1.55 var(--font-mono);
+  border-top: 1px solid var(--line);
+}
+.mock-detail dt,
+.mock-absent {
+  color: var(--muted);
+}
+.mock-detail dd {
+  margin: 0;
+  text-align: right;
+  white-space: pre-wrap;
+}
+.mock-detail details {
+  text-align: left;
+}
+.mock-detail summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.mock-detail pre {
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-height: 36dvh;
+  margin: 0;
+  padding: 6px;
+}
+.mock-flag {
+  display: inline-block;
+  color: var(--muted);
+  border-radius: 6px;
+  background: var(--soft);
+  padding: 1px 7px;
+  font: 13px/1.55 var(--font-mono);
+}
+.mock-flag[data-positive='true'] {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+}
+.mock-batch {
+  font-size: 14px;
+}
+.mock-batch .text-control {
+  width: min(54cqw, 240px);
+  height: 34px;
+}
+.mock-record-scroll {
+  overflow: auto;
+  max-height: clamp(230px, 100dvh - 436px, 578px);
+  scroll-padding-block-start: 42px;
+}
+.mock-batch table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  text-align: start;
+  table-layout: fixed;
+}
+.mock-batch :is(th, td) {
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 14px;
+  height: 40px;
+  line-height: 1.5;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mock-batch tbody tr:last-child > * {
+  border: 0;
+}
+.mock-batch th {
+  position: sticky;
+  font-weight: 500;
+  z-index: 1;
+  background: var(--surface);
+}
+.mock-batch thead th {
+  top: 0;
+  z-index: 2;
+  background: var(--soft);
+  font-size: 13px;
+  color: var(--muted);
+}
+.mock-batch th:first-child {
+  left: 0;
+}
+.mock-batch thead th:first-child {
+  z-index: 3;
+}
+.mock-batch tbody tr {
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.mock-batch tbody tr:is([data-current='true'], :hover, :focus-within) > * {
+  background: var(--tint);
+}
+.mock-batch tr[data-current='true'] > th {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.mock-batch td span:not(.mock-flag) {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mock-batch footer select {
+  width: auto;
+  min-width: 7ch;
+}
+@container report (max-width:960px) {
+  .mock-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mock-record-scroll {
+    max-height: 51dvh;
+  }
+  .mock-batch :is(th, td) {
+    padding-inline: 9px;
+  }
+}
+@container report (max-width:480px) {
+  .mock-record .mock-picker {
+    gap: 4px;
+  }
+  .mock-picker input[type='range'] {
+    order: 3;
+    width: 100%;
+  }
+  .mock-detail dl > div {
+    grid-template-columns: minmax(70px, 28%) minmax(0, 1fr);
+    gap: 10px;
+  }
+}

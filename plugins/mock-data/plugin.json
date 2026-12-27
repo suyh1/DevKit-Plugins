@@ -66,8 +66,8 @@
       "group": "tools",
       "id": "mock-data",
       "name": "批量 Mock 数据",
-      "description": "从 JSON 示例或常用 Schema 子集生成 1–1,000 份中文测试数据，支持字段规则、固定随机种子和 JSON/CSV 导出。纯本地生成，不是完整 Schema 校验器；规则优先于样本/Schema，最多 100,000 节点、20 层。",
-      "sample": "{\"id\":1,\"name\":\"张三\",\"email\":\"demo@example.com\",\"city\":\"北京\",\"active\":true}",
+      "description": "用 JSON 示例或 Schema 子集在本地生成 1–1,000 条中文数据，导出 JSON 或 CSV。字段规则优先。最多 100,000 节点、20 层，仅支持部分 Schema 约束。",
+      "sample": "{\n  \"id\": 1,\n  \"name\": \"张三\",\n  \"email\": \"demo@example.com\",\n  \"city\": \"北京\",\n  \"active\": true\n}",
       "input": "JSON 示例 / Schema",
       "output": "批量测试数据",
       "action": "生成 Mock 数据",
@@ -139,7 +139,7 @@
         "seed",
         "schema"
       ],
-      "hint": "从示例或 Schema 常用子集生成中文数据；同一种子及参数可复现。字段规则使用点分路径，数组元素用 []，例如 {\"id\":\"sequence\",\"name\":\"name\",\"age\":{\"kind\":\"integer\",\"min\":18,\"max\":65}}。规则优先，示例数组取首项作为模板。"
+      "hint": "模板最多 30 万字符，规则最多 3 万字符。相同种子和参数可复现整批记录。字段路径用点号分隔，数组元素用 []，例如 {\"id\":\"sequence\",\"name\":\"name\",\"age\":{\"kind\":\"integer\",\"min\":18,\"max\":65}}。示例数组取首项作为模板。"
     },
     {
       "group": "workspaces",
@@ -236,6 +236,7 @@
     }
   ],
   "client": true,
+  "styles": true,
   "configGuide": [
     {
       "folder": "collaboration",
