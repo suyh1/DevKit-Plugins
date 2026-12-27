@@ -1,3 +1,4 @@
+import { clientStyles } from './client-styles.mjs';
 import { declaration } from './taxonomy.mjs';
 import { matchesAdapter, serviceActions, validateVariants, themePreview, validateLayout } from '../sdk/plugin-contract-v2.mjs';
 import { buildClient } from './build-client.mjs';
@@ -43,7 +44,7 @@ async function buildPackages(directory) {
     if (spec.client) {
       files = { ...files, 'client.js': await buildClient(spec.id) };
       metadata.client = true;
-      if (spec.styles) files['ui.css'] = (await readFile(path.join(root, 'plugins', spec.id, 'client/ui.css'), 'utf8')).replaceAll('\r\n', '\n');
+      if (spec.styles) files['ui.css'] = await clientStyles(root, spec.id, files['ui.css']);
     }
     if (spec.service) {
       const { source, digest } = await buildService(spec.id);

@@ -14,6 +14,8 @@ export function csv(rows: unknown[][]) {
 export type FileReport = {
   summary: string;
   rows: string;
+  /** Optional, structured display data for the owning client. Never replaces the export. */
+  details?: unknown;
   data?: string;
   ext?: string;
   blob?: Blob;

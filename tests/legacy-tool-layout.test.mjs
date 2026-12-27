@@ -233,11 +233,14 @@ test('an error replaces the old result, and a large preview keeps only the curre
   t.after(() => window.close());
   const body = window.document.body;
   const { Workbench } = (await client('graphql-check'))['graphql-check'];
-  const rows = Array.from({length:3000}, (_, i) => [i + 1, '字段-' + i]);
+  const rows = Array.from({length:3000}, (_, i) =>
+    ['操作', '操作验证', i + 1, 5, 'Cannot query field "field' + i + '" on type "Query".']);
   const task = { id:'a', input:'example', options:{}, status:'success',
-    output: JSON.stringify({summary:'查询结果', columns:['行号', '字段'], rows, lineColumn:0}) };
+    output: JSON.stringify({summary:'查询结果', columns:['文档','阶段','行','列','原因'], rows, lineColumn:2}) };
   body.innerHTML = render(Workbench, { task });
   assert.equal(body.querySelectorAll('tbody tr').length, 30);
+  assert.match(body.querySelector('tbody tr').textContent, /field0.*Query.*第 1 行.*第 5 列/);
+  assert.doesNotMatch(body.querySelector('tbody').textContent, /field30/);
   assert.equal(body.querySelectorAll('th[scope=col]').length, 2);
   assert.equal(body.querySelector('th').style.position, 'sticky');
   assert.match(body.textContent, /3000 条 · 第 1\/100 页/);

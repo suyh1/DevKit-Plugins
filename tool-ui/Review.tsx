@@ -1,356 +1,391 @@
-import { TaskSurface, TaskStatus, sourcePanel, tableHeader } from './TaskSurface';
-import { useState, useEffect, useMemo, useRef } from 'devkit:react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'devkit:react';
 import { saveText, readText } from 'devkit:files';
-import { MotionButton } from 'devkit:Motion';
 import { copyText } from 'devkit:motion-primitives';
+import { TaskStatus, Sample, Execute, Pick, FileName, goTo } from './TaskSurface';
 
-// This is compiled into the owning plugin, never shared at runtime.
-export function createReview(meta, Details?) {
+// Only the visible line numbers are painted, even for multi-megabyte imports.
+// Keep a native textarea for IME, selection, undo, horizontal scrolling and paste.
+function Editor({ label, value, change, busy, area, rows, extraLine, placeholder, selection, back }) {
+  const [scroll, setScroll] = useState(0);
+  const lines = useMemo(() => 1 + (value.match(/\n/g)?.length ?? 0), [value]);
+  const offset = Math.floor(scroll / 24);
+  const numbers = Array.from(
+    { length: Math.min(32, Math.max(0, lines - offset)) },
+    (_, i) => i + 1 + offset,
+  ).join('\n');
+  return (
+    <div className="dk-code">
+      <div
+        className="dk-gutter"
+        style={{ minWidth: Math.max(5, String(lines).length + 2) + 'ch' }}
+        aria-hidden="true"
+      >
+        <div style={{ top: 10 + offset * 24 - scroll }}>{numbers}</div>
+      </div>
+      {selection?.line > 0 && (
+        <span
+          aria-hidden="true"
+          className="dk-highlight"
+          style={{ top: 10 + (selection.line - 1) * 24 - scroll }}
+        />
+      )}
+      <textarea
+        ref={area}
+        aria-label={label}
+        spellCheck={false}
+        readOnly={busy}
+        wrap="off"
+        rows={Math.min(rows, value ? lines + Number(extraLine) : 4)}
+        placeholder={placeholder}
+        onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
+        value={value}
+        onChange={(e) => change(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && selection && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.stopPropagation();
+            back();
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+function selectSource(el, line, column, length) {
+  if (!el) return;
+  const value = el.value;
+  let start = 0;
+  for (let i = 1; i < line; i++) {
+    start = value.indexOf('\n', start) + 1;
+    if (!start) return;
+  }
+  let end = value.indexOf('\n', start);
+  if (end < 0) end = value.length;
+  if (column) start = Math.min(end, start + column - 1);
+  if (length) end = Math.min(end, start + length);
+  goTo(el, 'center');
+  el.setSelectionRange(start, end);
+  const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+  const target = Math.max(0, (line - 3) * lineHeight);
+  el.scrollTop = target;
+  if (!column) el.scrollLeft = 0;
+  // A shorter window may push the selected line outside a previously fitting
+  // textarea. Keep it visible without changing the caret or manual scrolling.
+  if (typeof ResizeObserver === 'undefined') return;
+  let height = el.clientHeight;
+  let width = el.clientWidth;
+  const observer = new ResizeObserver(() => {
+    const next = el.clientHeight;
+    const resized = next !== height || width !== el.clientWidth;
+    if (resized && next && document.activeElement === el && el.selectionStart === start) {
+      const bottom = 10 + line * lineHeight - el.scrollTop;
+      if (bottom > 0 && bottom <= height + 1) {
+        if (bottom > next) el.scrollTop = target;
+        el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      }
+    }
+    height = next;
+    width = el.clientWidth;
+  });
+  observer.observe(el);
+  return () => observer.disconnect();
+}
+
+export function createReview(meta, View) {
   const d = meta.desktop[0];
-  return function Workbench({ task, onEdit, onRun, onCancel, onNotice }) {
+  return function Workbench({ task, onEdit, onRun, onCancel, onNotice, headingActions, relatedWorkspaces }) {
     const o = { ...d.defaults, ...task.options },
       busy = task.status === 'running';
     const [pending, setPending] = useState(''),
-      [page, setPage] = useState(0),
-      [q, filter] = useState(''),
-      [saved, setSaved] = useState('');
+      [saved, setSaved] = useState(''),
+      [secondName, setSecondName] = useState('');
     const first = useRef(null),
       other = useRef(null),
-      stamps = useRef([0,0]),
-      reading = useRef(['','']),
-      draft = useRef(null),
-      positions = useRef(new WeakMap());
-    draft.current={input:task.input,options:o,fileName:task.fileName};
+      stamps = useRef([0, 0]),
+      reading = useRef(['', '']),
+      draft = useRef(null);
+    const [selection, setSelection] = useState(null);
+    const origin = useRef(null),
+      version = useRef(0);
+    draft.current = { input: task.input, options: o, fileName: task.fileName };
     const result = useMemo(() => {
       if (task.status !== 'success') return;
       try {
         return JSON.parse(task.output);
       } catch {
-        return undefined;
+        return;
       }
     }, [task.status, task.output]);
-    const records = useMemo(() => {
-      const needle = q.trim().toLowerCase();
-      const rows = result?.rows ?? [];
-      return needle ? rows.filter((row) => row.some((x) => String(x).toLowerCase().includes(needle))) : rows;
-    }, [result, q]);
-    useEffect(() => {
-      setPage(0);
-      filter('');
-      setSaved('');
-    }, [result]);
     useEffect(
       () => () => {
         stamps.current[0]++;
         stamps.current[1]++;
+        version.current++;
       },
       [task.id],
     );
-    function updatePending(){
-      const names=reading.current.filter(Boolean);
-      setPending(names.length?'正在读取 '+names.join('、'):'');
+    useEffect(() => {
+      setSelection(null);
+      setSaved('');
+      version.current++;
+    }, [result]);
+    useEffect(() => {
+      if (selection)
+        return selectSource(
+          (selection.second ? other : first).current,
+          selection.line,
+          selection.column,
+          selection.length,
+        );
+    }, [selection]);
+    // A compact result may have placed its editor in another card. When an
+    // edit invalidates that result, keep typing at the original caret.
+    const caret = useRef(null);
+    useLayoutEffect(() => {
+      if (!caret.current) return;
+      const { field, previous, start, end, top, left } = caret.current;
+      caret.current = null;
+      const input = field.current;
+      if (!input || input === previous) return;
+      goTo(input, 'nearest');
+      input.setSelectionRange(start, end);
+      input.scrollTop = top;
+      input.scrollLeft = left;
+    }, [task.input, o.target, result]);
+    function replaceText(second, text) {
+      const field = second ? other : first;
+      const el = field.current;
+      if (result && el && document.activeElement === el)
+        caret.current = {
+          field,
+          previous: el,
+          start: el.selectionStart,
+          end: el.selectionEnd,
+          top: el.scrollTop,
+          left: el.scrollLeft,
+        };
+      if (second) option('target', text);
+      else edit({ input: text, fileName: '' }, 0);
     }
-    const edit = (v, side = -1) => {
-      for(const i of [0,1])if(side===-1||side===i){
-        stamps.current[i]++;
-        reading.current[i]='';
-      }
+    function updatePending() {
+      const names = reading.current.filter(Boolean);
+      setPending(names.length ? '正在读取 ' + names.join('、') : '');
+    }
+    function edit(v, side = -1) {
+      if (busy) return;
+      for (const i of [0, 1])
+        if (side === -1 || side === i) {
+          stamps.current[i]++;
+          reading.current[i] = '';
+        }
+      if (side < 0 || side === 1) setSecondName('');
       updatePending();
-      draft.current={...draft.current,...v};
+      draft.current = { ...draft.current, ...v };
       onEdit({ ...draft.current, status: 'idle', output: '', error: '' });
-    };
-    const option = (key, value) => edit({ options: { ...draft.current.options, [key]: value } },key==='target'?1:2);
+    }
+    function option(key, value) {
+      edit({ options: { ...draft.current.options, [key]: value } }, key === 'target' ? 1 : 2);
+    }
     async function load(file, second) {
       if (!file || busy) return;
-      const side=second?1:0;
-      const version=++stamps.current[side];
-      reading.current[side]=file.name;
+      const side = second ? 1 : 0,
+        stamp = ++stamps.current[side];
+      reading.current[side] = file.name;
       updatePending();
       try {
         const { text } = await readText(file);
-        if (stamps.current[side] !== version) return;
-        if (second) option('target', text);
-        else edit({ input: text, fileName: file.name },0);
+        if (stamps.current[side] !== stamp) return;
+        if (second) {
+          option('target', text);
+          setSecondName(file.name);
+        } else edit({ input: text, fileName: file.name }, 0);
       } catch (e) {
-        if (stamps.current[side] === version) onNotice(String(e), 'error');
+        if (stamps.current[side] === stamp) onNotice(String(e), 'error');
       } finally {
-        if (stamps.current[side] === version){
-          reading.current[side]='';
+        if (stamps.current[side] === stamp) {
+          reading.current[side] = '';
           updatePending();
         }
       }
     }
-    function locate(line, secondary = false) {
-      const el = (secondary ? other : first).current;
-      if (!el || !line) return;
-      let index=positions.current.get(el);
-      const value=el.value;
-      if(!index || index.value!==value){
-        const starts=[0];
-        for(let at=value.indexOf('\n');at>=0;at=value.indexOf('\n',at+1))starts.push(at+1);
-        index={value,starts};
-        positions.current.set(el,index);
-      }
-      const start=index.starts[line-1];
-      if(start===undefined)return;
-      el.focus();
-      el.setSelectionRange(start,(index.starts[line]??value.length+1)-1);
-      el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight));
-      el.scrollLeft = 0;
+    function locate(line = 1, second = false, column, length, onReturn) {
+      origin.current = document.activeElement;
+      setSelection({ line, second, column, length, onReturn });
     }
-    function source(label, second = false) {
+    function back() {
+      const el = origin.current;
+      const before = document.activeElement;
+      selection?.onReturn?.();
+      setSelection(null);
+      requestAnimationFrame(() => {
+        if (!el?.isConnected || el.closest('[hidden],[inert]')) return;
+        if (document.activeElement === document.body || document.activeElement === before) goTo(el);
+      });
+    }
+    function pick(second = false, text = '导入', accept) {
+      return (
+        <Pick
+          label={'导入' + (second ? d.analysis.second : d.input)}
+          busy={busy}
+          accept={accept}
+          onPick={(file) => load(file, second)}
+        >
+          {text}
+        </Pick>
+      );
+    }
+    function source({
+      second = false,
+      title,
+      rows = 23,
+      extraLine = false,
+      collapsed = false,
+      showPick = true,
+      placeholder = '在此粘贴，或拖入文件',
+      tools,
+      hint,
+      under,
+      footer,
+    } = {}) {
+      const label = second ? d.analysis.second : d.input;
+      const value = second ? (o.target ?? '') : task.input;
+      const selected = selection?.second === second ? selection : null;
+      const active = !collapsed || !!selected;
       return (
         <section
           key={label}
-          style={sourcePanel}
+          className="dk-source dk-card"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             void load(e.dataTransfer.files[0], second);
           }}
         >
-          <div style={bar}>
-            <strong>{label}</strong>
-            <label className="secondary-button" style={{ maxWidth: '100%', flexWrap: 'wrap' }}>
-              <input
-                type="file"
-                aria-label={'导入' + label}
-                style={{ width: '100%', maxWidth: 185, minWidth: 0 }}
-                disabled={busy}
-                onChange={(e) => {
-                  void load(e.target.files?.[0], second);
-                  e.target.value = '';
-                }}
-              />
-            </label>
+          <div className={'dk-bar ' + (active ? 'dk-head' : 'dk-line')}>
+            <h2>{title ?? label}</h2>
+            <FileName name={second ? secondName : task.fileName} />
+            {hint}
+            <span className="dk-end" />
+            {tools}
+            {collapsed && (
+              <button
+                type="button"
+                className="dk-button dk-show"
+                aria-expanded={active}
+                onClick={() => (selected ? back() : locate(1, second))}
+              >
+                {selected ? '收起原文' : '编辑原文'}
+              </button>
+            )}
+            {selected && (
+              <button type="button" className="secondary-button" onClick={back}>
+                返回当前结果
+              </button>
+            )}
+            {showPick && pick(second)}
           </div>
-          <textarea
-            style={{
-              ...box,
-              width: '100%',
-              fontFamily: 'var(--font-mono)',
-              lineHeight: '21px',
-              resize: 'vertical',
-              minHeight: 100,
-            }}
-            ref={second ? other : first}
-            aria-label={label}
-            spellCheck={false}
-            rows={6}
-            wrap={result?.lineColumn!==undefined||Details?'off':'soft'}
-            readOnly={busy}
-            placeholder="粘贴文字或拖入文件"
-            value={second ? (o.target ?? '') : task.input}
-            onChange={(e) =>
-              second ? option('target', e.target.value) : edit({ input: e.target.value, fileName: '' },0)
-            }
-          />
+          <div hidden={!active}>
+            <Editor
+              {...{
+                value,
+                label,
+                placeholder,
+                busy,
+                rows,
+                extraLine,
+                back,
+                selection: selected,
+                area: second ? other : first,
+              }}
+              change={(text) => replaceText(second, text)}
+            />
+          </div>
+          {!active && under}
+          {footer}
         </section>
       );
     }
     async function save(content, name) {
+      const serial = ++version.current;
       try {
         const path = await saveText(typeof content === 'function' ? content() : content, name, onNotice);
-        if (path) setSaved(path);
+        if (serial === version.current) setSaved(path);
       } catch (e) {
         onNotice('另存失败，可重试。' + String(e), 'error');
       }
     }
+    async function copy(content) {
+      try {
+        await copyText(typeof content === 'function' ? content() : content);
+        onNotice('已复制', 'success');
+      } catch {
+        onNotice('无法复制，可另存结果', 'error');
+      }
+    }
     const ext = result?.extension ?? 'json',
       output = () => result.export ?? JSON.stringify(result, null, 2);
-    const max = Math.max(0, Math.ceil(records.length / 30) - 1),
-      index = Math.min(page, max);
-    return (
-      <TaskSurface actions={<>
-          <MotionButton className="run-button" style={{marginInlineStart:0}} disabled={!!pending} onClick={busy ? onCancel : onRun}>
-            {busy ? '停止' : d.action}
-          </MotionButton>
-          <div
-            className="editor-footer"
-            style={{ border: 0, padding: 0, display: 'inline-flex', minWidth: 'max-content', flex: 'none' }}
-          >
-            <button
-              style={{ minWidth: 'max-content', whiteSpace: 'nowrap', paddingInline: 10, fontSize: 'inherit' }}
-              className="secondary-button"
-              disabled={busy}
-              onClick={() => edit({ input: d.sample, options: { ...d.defaults }, fileName: '' })}
-            >
-              示例
-            </button>
-          </div>
-          <TaskStatus status={task.status}>
-            {pending || (busy ? '正在本机处理' : task.status === 'error' ? '处理失败' : (result?.summary ?? '仅在本机处理'))}
-          </TaskStatus>
-      </>}>
-        <small>{d.hint}</small>
-        <div style={grid}>
-          {source(d.input)}
-          {d.analysis?.second && source(d.analysis.second, true)}
+    function exportsFor(scope = '') {
+      if (!result || result.noSave) return null;
+      return (
+        <>
+          {scope && <small>{scope}</small>}
+          <button type="button" className="dk-button" onClick={() => copy(output)}>
+            复制完整结果
+          </button>
+          <button type="button" className="secondary-button" onClick={() => save(output, meta.id + '.' + ext)}>
+            另存完整结果 .{ext}
+          </button>
+        </>
+      );
+    }
+    const executeAs = (label) => <Execute {...{ onRun, onCancel, busy, pending }}>{label}</Execute>;
+    const actions = {
+      sample: (
+        <Sample busy={busy} onClick={() => edit({ input: d.sample, options: { ...d.defaults }, fileName: '' })} />
+      ),
+      execute: executeAs(d.action),
+      executeAs,
+      status: (
+        <TaskStatus status={task.status}>
+          {pending ||
+            (busy ? '正在本机处理' : task.status === 'error' ? '处理失败' : (result?.summary ?? '仅在本机处理'))}
+        </TaskStatus>
+      ),
+      error: task.status === 'error' && (
+        <div role="alert" className="dk-notice dk-bad">
+          {task.error}
         </div>
-        {!!d.fields.length && (
-          <div style={grid}>
-            {d.fields.map((f) => (
-              <label key={f.key} style={{ display: 'grid', gap: 5, minWidth: 0 }}>
-                {f.label}
-                {f.entries ? (
-                  <select
-                    style={box}
-                    disabled={busy}
-                    value={o[f.key] ?? f.default}
-                    onChange={(e) => option(f.key, e.target.value)}
-                  >
-                    {f.entries.map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    style={box}
-                    value={o[f.key] ?? f.default}
-                    disabled={busy}
-                    onChange={(e) => option(f.key, e.target.value)}
-                  />
-                )}
-              </label>
-            ))}
-          </div>
-        )}
-        {task.status === 'error' && <div role="alert" style={{ padding: 10, borderRadius: 8, background: 'var(--error-tint)', color: 'var(--error)' }}>{task.error}</div>}
-        {result && (
-          <>
-            {result.message && <p>{result.message}</p>}
-            {!result.noSave && (
-              <div style={bar}>
-                <MotionButton className="secondary-button" onClick={() => void save(output, meta.id + '.' + ext)}>
-                  另存完整结果 .{ext}
-                </MotionButton>
-                <MotionButton
-                  variant="copy"
-                  className="secondary-button"
-                  onClick={async () => {
-                    try {
-                      await copyText(output());
-                      onNotice('已复制', 'success');
-                    } catch {
-                      onNotice('无法复制，可另存结果', 'error');
-                    }
-                  }}
-                >
-                  复制完整结果
-                </MotionButton>
-                <small>{saved || '保存时选择位置，筛选仅影响预览。'}</small>
-              </div>
-            )}
-            {result.noSave && <small role="status">{saved || '另存时选择目标位置。'}</small>}
-            {Details && (
-              <Details key={task.output.slice(0, 100)} {...{ task, o, result, option, save, edit, locate }} />
-            )}
-            {result.preview !== undefined && (
-              <pre
-                style={{ maxHeight: 360, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-              >
-                {result.preview}
-              </pre>
-            )}
-            {result.columns && (
-              <>
-                <div style={bar}>
-                  <input
-                    type="search"
-                    aria-label="筛选预览"
-                    placeholder="筛选预览"
-                    style={box}
-                    value={q}
-                    onChange={(e) => {
-                      filter(e.target.value);
-                      setPage(0);
-                    }}
-                  />
-                  <span role="status" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {records.length} 条 · 第 {index + 1}/{max + 1} 页
-                  </span>
-                  <div style={bar}>
-                    <button className="secondary-button" disabled={!index} onClick={() => setPage(index - 1)}>
-                      上一页
-                    </button>
-                    <button
-                      className="secondary-button"
-                      disabled={index === max}
-                      onClick={() => setPage(index + 1)}
-                    >
-                      下一页
-                    </button>
-                  </div>
-                </div>
-                <div style={{ overflow: 'auto', maxHeight: '55dvh', minWidth: 0, scrollPaddingBlockStart: 44, border: '1px solid var(--line)', borderRadius: 10 }}>
-                  <table style={{ width: '100%', textAlign: 'left', borderSpacing: 0 }}>
-                    <thead>
-                      <tr>
-                        {result.columns.map((c, i) => (
-                          <th key={i} scope="col" style={tableHeader}>
-                            {c}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {records.slice(index * 30, index * 30 + 30).map((r, i) => (
-                        <tr key={i}>
-                          {r.map((v, j) => (
-                            <td key={j} style={cell}>
-                              {(j === result.lineColumn || j === result.rightColumn) && Number(v) > 0 ? (
-                                <button
-                                  className="secondary-button"
-                                  onClick={() =>
-                                    locate(
-                                      Number(v),
-                                      j === result.rightColumn || r[0] === result.secondaryName,
-                                    )
-                                  }
-                                >
-                                  第 {v} 行
-                                </button>
-                              ) : (
-                                String(v ?? '')
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!records.length && <small>没有符合条件的条目。</small>}
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </TaskSurface>
+      ),
+      receipt: saved && (
+        <div className="dk-notice dk-muted" role="status">
+          {saved}
+        </div>
+      ),
+      headingActions,
+    };
+    return (
+      <View
+        {...{
+          task,
+          o,
+          d,
+          busy,
+          actions,
+          source,
+          pick,
+          load,
+          relatedWorkspaces,
+          result,
+          edit,
+          option,
+          save,
+          copy,
+          locate,
+          exportsFor,
+          onNotice,
+        }}
+      />
     );
   };
 }
-const grid = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 260px),1fr))',
-  gap: 12,
-};
-const bar = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' };
-const box = {
-  border: '1px solid var(--line,#aaa)',
-  borderRadius: 8,
-  padding: 8,
-  minWidth: 0,
-  maxWidth: '100%',
-  background: 'transparent',
-  color: 'inherit',
-};
-const cell = {
-  padding: '6px 8px',
-  verticalAlign: 'top',
-  minWidth: 86,
-  fontVariantNumeric: 'tabular-nums',
-  borderBottom: '1px solid var(--line,#ccc)',
-  whiteSpace: 'pre-wrap',
-};

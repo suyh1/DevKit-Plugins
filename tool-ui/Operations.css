@@ -40,3 +40,13 @@
     transition:background-color 120ms ease, border-color 120ms ease, box-shadow 150ms ease-out;
   }
 }
+
+/* The desktop and portal already provide page gutters. Large boards and
+   side-by-side work areas can use the remaining width without a second inset. */
+.workspace > .ops-workspace[data-plugin-panel][data-fluid] {
+  max-width: 1620px;
+  padding: 0;
+}
+.ops-workspace[data-plugin-panel][data-fluid] .ops-toolbar .run-button {
+  margin-inline-start: 0;
+}

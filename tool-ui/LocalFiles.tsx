@@ -1,40 +1,47 @@
-import { TaskSurface, TaskStatus, sourcePanel } from './TaskSurface';
+import { TaskStatus, FileName, Pick, Sample, Execute } from './TaskSurface';
 import { useState, useRef, useEffect } from 'devkit:react';
-import { MotionButton } from 'devkit:Motion';
 import { saveBlob } from 'devkit:files';
 
 // File handles and generated blobs belong to this one mounted task. Only form
 // fields travel through task.options, so serialized drafts cannot reopen files.
-export function localFiles(meta, accept, execute, Preview, extra = {}) {
-  const slots = new Map(),
-    d = meta.desktop[0];
+export function localFiles(meta, accept, execute, View, extra = {}) {
+  const slots = new Map();
+  const d = meta.desktop[0];
   async function runClient(args) {
     const key = args.options.localKey;
     const slot = slots.get(key);
     if (!slot) throw Error('任务已恢复，请重新选择文件。');
     if (!slot.file && !slot.sample) throw Error('请先选择本地文件。');
+    const generation = slot.generation;
     const report = await execute({ ...args, slot });
-    if (args.signal.aborted || slots.get(key) !== slot) throw Error('任务已取消。');
+    if (args.signal.aborted || slots.get(key) !== slot || slot.generation !== generation)
+      throw Error('任务已取消。');
     slot.report = report;
+    slot.lastReport = report;
+    slot.sampleLoaded = false;
     return report.summary;
   }
-  function Workbench({ task, onEdit, onNotice, onRun, onCancel }) {
+
+  function Workbench({ task, onEdit, onNotice, onRun, onCancel, headingActions }) {
     const key = task.id;
-    const slot = useRef({}).current;
+    const slot = useRef({ generation: 0 }).current;
     const [saveLocation, saved] = useState('');
-    const results = useRef(null);
+    const [saving, setSaving] = useState(false);
     useEffect(() => {
       slots.set(key, slot);
       return () => {
         slots.delete(key);
+        slot.generation++;
         slot.release?.();
       };
-    }, []);
+    }, [key, slot]);
     const o = { ...d.defaults, ...task.options };
     const busy = task.status === 'running';
     const report = task.status === 'success' ? slot.report : undefined;
     const change = (values) => {
-      slot.report = undefined;
+      if (busy) return;
+      slot.generation++;
+      slot.report = slot.confirm = undefined;
       saved('');
       onEdit({
         input: '',
@@ -42,183 +49,128 @@ export function localFiles(meta, accept, execute, Preview, extra = {}) {
         fileName: slot.file?.name ?? '',
         status: 'idle',
         output: '',
+        error: '',
       });
     };
-    function pick(file, right = false) {
+    function reset() {
       slot.release?.();
-      slot.columns = slot.confirm = undefined;
-      slot.sample = false;
-      slot[right ? 'right' : 'file'] = file;
-      change(extra.reset?.(o) ?? {});
+      slot.fileRevision=(slot.fileRevision??0)+1;
+      slot.lastReport = slot.columns = undefined;
+      slot.sample = slot.sampleLoaded = false;
     }
-    function picker(label, right = false) {
+    function sample() {
+      if (busy) return;
+      reset();
+      [slot.file, slot.right] = extra.samples?.() ?? [];
+      slot.sample = !slot.file;
+      slot.sampleLoaded = true;
+      change(d.defaults);
+    }
+    function pick(file, right) {
+      if (busy) return;
+      const sample = right && slot.sample;
+      reset();
+      slot.sample = sample;
+      slot[right ? 'right' : 'file'] = file;
+      change(extra.reset?.(o, right) ?? {});
+    }
+    function picker(right = false, annotation) {
+      const label = right ? extra.second : d.input;
       const chosen = slot[right ? 'right' : 'file'];
+      const hasFile = !!chosen || (slot.sample && !right);
       return (
-        <div style={sourcePanel}>
-          <strong>{label}</strong>
-          <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
-            <label className="secondary-button" style={{position:'relative',overflow:'hidden',cursor:'pointer'}}
-              onFocus={e=>{e.currentTarget.style.outline='2px solid currentColor'}}
-              onBlur={e=>{e.currentTarget.style.outline=''}}>
-              {chosen ? '更换文件' : '选择文件'}
-              <input aria-label={label} type="file" accept={accept} disabled={busy}
-                style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer'}}
-                onChange={e=>{
-                  const f=e.target.files?.[0];
-                  e.target.value='';
-                  if (f) pick(f,right);
-                }}/>
-            </label>
-            <span style={{minWidth:0,flex:'1 1 9em',overflowWrap:'anywhere'}}>{chosen?.name || (slot.sample?'使用示例':'尚未选择')}</span>
-            {!!chosen && <button disabled={busy} className="secondary-button" onClick={()=>pick(undefined,right)}>移除</button>}
+        <div
+          className="dk-bar"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file) pick(file, right);
+          }}
+        >
+          <div className="dk-grow">
+            {hasFile ? (
+              <>
+                <div className="dk-bar">
+                  <FileName name={chosen?.name ?? 'sample.pdf'} />
+                </div>
+                <small>{annotation || label}</small>
+              </>
+            ) : (
+              <strong>{label}</strong>
+            )}
           </div>
+          <Pick label={label} accept={accept} busy={busy} onPick={(file) => pick(file, right)}>
+            {hasFile ? '更换' : '选择文件'}
+          </Pick>
+          {hasFile && (
+            <button
+              type="button"
+              className="dk-button"
+              aria-label={'移除' + label}
+              disabled={busy}
+              onClick={() => pick(undefined, right)}
+            >
+              移除
+            </button>
+          )}
         </div>
       );
     }
-    function action() {
-      return (
-        <>
-          <MotionButton className="run-button" style={{marginInlineStart:0}} onClick={busy ? onCancel : onRun}>
-            {busy ? '停止' : d.action}
-          </MotionButton>
-          <div
-            className="editor-footer"
-            style={{ border: 0, padding: 0, display: 'inline-flex', minWidth: 'max-content', flex: 'none' }}
-          >
-            <button
-              style={{
-                minWidth: 'max-content',
-                whiteSpace: 'nowrap',
-                paddingInline: 10,
-                fontSize: 'inherit',
-              }}
-              disabled={busy}
-              className="secondary-button"
-              onClick={() => {
-                slot.release?.();
-                slot.columns = slot.confirm = undefined;
-                slot.file = slot.right = undefined;
-                slot.sample = true;
-                change(d.defaults);
-              }}
-            >
-              示例
-            </button>
-          </div>
-          {report && <button className="secondary-button" onClick={()=> {
-            results.current?.scrollIntoView({block:'start'});
-            results.current?.focus({preventScroll:true});
-          }}>查看结果</button>}
-          <TaskStatus status={task.status}>
-            {busy
-              ? '正在本机处理'
-              : task.status === 'error'
-                ? task.error
-                : (report?.summary ?? (slot.sample ? '已载入本地示例' : '选择文件后运行'))}
-          </TaskStatus>
-        </>
-      );
-    }
-    const download = async (blob, name) => {
+    async function download() {
+      if (!report?.blob || saving) return;
+      setSaving(true);
       try {
-        const message = await saveBlob(blob, name);
-        saved(message);
-        onNotice(message, 'info');
+        const message = await saveBlob(report.blob, report.name);
+        if (slot.report === report) saved(message);
+        onNotice(message, message === '已取消保存' ? 'info' : 'success');
       } catch (e) {
         onNotice('另存失败，可重试。' + String(e), 'error');
+      } finally {
+        setSaving(false);
       }
-    };
-    const grid = {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit,minmax(min(260px,100%),1fr))',
-      gap: 10,
-    };
-    return (
-      <TaskSurface
-        actions={action()}
-        onPaste={
-          extra.paste
-            ? (e) => {
-                const file = e.clipboardData.files[0];
-                if (file && !busy) {
-                  e.preventDefault();
-                  pick(file);
-                }
-              }
-            : undefined
-        }
-      >
-        <small>{d.hint}</small>
-        <div style={grid}>
-          {picker(d.input)}
-          {extra.second && picker(extra.second, true)}
-        </div>
-        {extra.Controls && <extra.Controls {...{ slot, busy, o, change, onNotice }} />}
-        <div style={grid}>
-          {d.fields
-            .filter((f) => !extra.hide?.(f, o))
-            .map((f) => (
-              <label key={f.key} style={{ display: 'grid', gap: 5, minWidth: 0 }}>
-                {f.label}
-                {slot.columns?.[f.key] ? (
-                  <select
-                    style={{ minWidth: 0, maxWidth: '100%' }}
-                    aria-label={f.label}
-                    value={o[f.key]}
-                    disabled={busy}
-                    onChange={(e) => change({ [f.key]: e.target.value })}
-                  >
-                    <option value="">{f.defaultLabel || '第一列'}</option>
-                    {slot.columns[f.key].map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                ) : f.entries ? (
-                  <select
-                    aria-label={f.label}
-                    style={{ minWidth: 0, maxWidth: '100%' }}
-                    value={o[f.key]}
-                    disabled={busy}
-                    onChange={(e) => change({ [f.key]: e.target.value })}
-                  >
-                    {f.entries.map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    style={{ minWidth: 0 }}
-                    value={o[f.key]}
-                    disabled={busy}
-                    onChange={(e) => change({ [f.key]: e.target.value })}
-                  />
-                )}
-              </label>
-            ))}
-        </div>
-        {!!report && (
-          <>
-            <div tabIndex={-1} ref={results} style={{scrollMarginTop:12}}><strong>{report.blob?'查询结果':'处理结果'}</strong></div>
-            {report.blob && (
-              <div>
-                <MotionButton className="secondary-button" onClick={() => void download(report.blob, report.name)}>
-                  另存 {report.name}
-                </MotionButton>{' '}
-                {saveLocation || '另存时选择目标位置'}
-              </div>
-            )}
-            {!report.blob && saveLocation && <small role="status">{saveLocation}</small>}
-            <Preview key={task.elapsed} {...{ report, change, o, download, slot, run: onRun }} />
-          </>
-        )}
-      </TaskSurface>
+    }
+    const status = (
+      <TaskStatus status={task.status}>
+        {busy
+          ? '正在本机处理'
+          : task.status === 'error'
+            ? '处理失败'
+            : report
+              ? (extra.status?.(report) ?? report.summary)
+              : slot.sampleLoaded
+                ? '已载入本地示例'
+                : slot.file
+                  ? '已选择文件'
+                  : '选择文件后运行'}
+      </TaskStatus>
     );
+    const actions = {
+      sample: <Sample busy={busy} onClick={sample} />,
+      status,
+      headingActions,
+      execute: <Execute {...{ onRun, onCancel, busy }}>{d.action}</Execute>,
+      error: task.status === 'error' && (
+        <div role="alert" className="dk-notice dk-bad">
+          {task.error}
+        </div>
+      ),
+      receipt: saveLocation && (
+        <div role="status" className="dk-notice dk-muted">
+          {saveLocation}
+        </div>
+      ),
+      save: report?.blob && (
+        <button type="button" className="dk-primary secondary-button" disabled={saving} onClick={download}>
+          另存 {report.name}
+        </button>
+      ),
+    };
+    return <View {...{ actions, d, o, picker, slot, busy, report, change, run: onRun }} />;
   }
   return {
+    directory: extra.directory,
+    inlineControls: true,
     runClient,
     Workbench,
     dispose() {

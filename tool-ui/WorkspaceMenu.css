@@ -1,0 +1,50 @@
+.ops-choice .ops-choice-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  border-radius: 12px;
+  max-height: min(420px, 75dvh);
+  width: max-content;
+  min-width: min(180px, 80vw);
+  max-width: calc(100vw - 16px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  box-shadow: 0 8px 32px #0c203526;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ops-choice-menu > strong {
+  display: block;
+  max-width: 28ch;
+  font-size: 13px;
+  padding: 6px 10px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ops-choice-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  font-size: 14px;
+  background: none;
+  color: inherit;
+  border-radius: 7px;
+  width: 100%;
+  text-align: start;
+  min-height: 36px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.ops-choice-menu > button[data-danger='true'] {
+  color: var(--error);
+  margin-top: 5px;
+  border-top: 1px solid var(--line);
+}
+.ops-choice-menu > button:is(:hover, :focus-visible) {
+  background: var(--tint);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

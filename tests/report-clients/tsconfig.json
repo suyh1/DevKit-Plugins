@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": [
+    "bindings.d.ts",
+    "../../plugins/parquet/codec-modules.d.ts",
+    "../../plugins/code-format/client/index.ts",
+    "../../plugins/excel/client/index.ts",
+    "../../plugins/font-inspector/client/index.ts",
+    "../../plugins/frontend-performance/client/index.ts",
+    "../../plugins/java-diagnostics/client/index.ts",
+    "../../plugins/mermaid/client/index.ts",
+    "../../plugins/parquet/client/index.ts",
+    "../../plugins/protobuf/client/index.ts",
+    "../../plugins/sql-analysis/client/index.ts",
+    "../../plugins/sqlite-viewer/client/index.ts",
+    "../../plugins/svg-optimizer/client/index.ts"
+  ]
+}

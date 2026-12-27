@@ -24,7 +24,7 @@ test('builds selected adapters and new plugins without changing release files or
   const repo = path.join(folder, 'DevKit-Plugins');
   const out = path.join(folder, 'new folder', '联调');
   // Use a separate checkout so even a failed test cannot add plugins to a release.
-  for (const name of ['scripts', 'registry', 'sdk', 'package.json', 'plugins/cron-jobs', 'plugins/protobuf',
+  for (const name of ['scripts', 'registry', 'sdk', 'tool-ui', 'package.json', 'plugins/cron-jobs', 'plugins/protobuf',
     'plugins/mermaid', 'plugins/project-todos', 'plugins/ssh-node', 'plugins/task-search/build.mjs', 'plugins/task-search/plugin.json'])
     await cp(path.join(root, name), path.join(repo, name), { recursive: true });
   for (const id of ['demo-upper', 'demo-panel'])
@@ -58,6 +58,12 @@ test('builds selected adapters and new plugins without changing release files or
     for (const [key, value] of Object.entries(metadata)) assert.deepEqual(manifest[key], value);
     const entry = zip.file(item.kind === 'tool' ? 'tool.js' : 'ui.js');
     assert.ok(entry);
+    if (id === 'protobuf') {
+      const css = await zip.file('ui.css').async('string');
+      assert.match(css, /\.tr-modes\b/);
+      assert.doesNotMatch(css, /@import\b/);
+      assert.match(await zip.file('client.js').async('string'), /Document:/);
+    }
     if (id === 'cron-jobs') {
       assert.match(await entry.async('string'), /local-change/);
       assert.notEqual(sha256, pins[id].sha256);
