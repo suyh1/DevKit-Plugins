@@ -292,6 +292,9 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
         assert.ok(marker.startsWith(path.resolve(output) + path.sep));
         await fs.writeFile(marker+'.pending', JSON.stringify({ status: 'disabled' }), { flag: 'wx' });
         await fs.rename(marker+'.pending',marker);
+        // Narrow or short windows can show only one installed card per page.
+        await wait(count(2));
+        await locate(id);
         await wait(field(action(id, 'repair')));
         const text = await web(field(row(id)) + '.textContent');
         for (const expected of ['本机版本未知', '原选择为停用']) assert.ok(text.includes(expected), text);
