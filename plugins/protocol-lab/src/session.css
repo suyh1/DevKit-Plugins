@@ -1,16 +1,419 @@
-.protocol-session {overflow-wrap:anywhere}
-.protocol-session[data-selected="false"] {grid-template-columns:minmax(0,1fr)}
-.protocol-session[data-selected="false"]>aside+.ops-card {display:none}
-.protocol-session>.ops-card {grid-template-columns:minmax(0,1fr)}
-.protocol-session :is(.ops-toolbar,.ops-row-actions)>*,.protocol-outbox textarea {min-width:0;max-width:100%}
-.protocol-target {position:sticky;top:0;z-index:2;background:var(--surface);padding-block:6px}
-.protocol-session .ops-list:has(details) {max-height:min(420px,38dvh)!important;overflow:auto}
-.protocol-session details.ops-list-item {display:block}
-.protocol-session details summary {cursor:pointer;white-space:normal;overflow-wrap:anywhere}
-.protocol-outbox {order:10;position:sticky;bottom:0;grid-template-columns:minmax(0,1fr);z-index:1}
-@media(max-height:580px){.protocol-outbox,.protocol-target{position:static}}
-
-.protocol-session .protocol-target { border-bottom:1px solid var(--line); }
-.protocol-session .protocol-outbox:focus-within { border-color:var(--accent); }
-.protocol-session details.ops-list-item[open] > summary { color:var(--accent); font-weight:600; }
-.protocol-session details.ops-list-item summary { font-variant-numeric:tabular-nums; }
+.protocol-lab {
+  container: protocol / inline-size;
+  overflow-wrap: anywhere;
+}
+.protocol-lab .protocol-tools {
+  gap: 10px 16px;
+}
+.protocol-identity,
+.protocol-tools .ops-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.protocol-identity {
+  flex: 1 1 46%;
+}
+.protocol-identity code {
+  font: 13px/1.6 var(--font-mono);
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  user-select: text;
+}
+.protocol-directory {
+  display: none;
+}
+.protocol-templates summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 14px;
+}
+.protocol-session,
+.protocol-stream,
+.protocol-main {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.protocol-session[data-selected='true'] {
+  grid-template-columns: minmax(214px, 17%) minmax(0, 1fr);
+}
+.protocol-session[data-selected='false'] > .protocol-main {
+  display: none;
+}
+.protocol-stream[data-side='true'] {
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 28%);
+}
+.protocol-lab .ops-card {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.protocol-lab .protocol-profiles {
+  padding: 12px;
+}
+.protocol-profiles .ops-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: max(220px, calc(100dvh - 288px));
+  overflow: auto;
+  gap: 6px;
+}
+.protocol-profiles .ops-list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  justify-items: stretch;
+  padding: 10px;
+}
+.protocol-profiles .ops-list-item small {
+  display: flex;
+  gap: 4px;
+  font-size: 13px;
+  white-space: normal;
+}
+.protocol-profiles bdi {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: var(--muted);
+}
+.protocol-profiles button[aria-current='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.protocol-session :is(.ops-toolbar, .ops-row-actions) > *,
+.protocol-outbox textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.protocol-lab .protocol-timeline {
+  padding: 12px 16px;
+  gap: 8px;
+}
+.protocol-target .ops-row-actions {
+  flex-wrap: wrap;
+}
+.protocol-read label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.protocol-read select {
+  font: inherit;
+  background: var(--soft);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  border-radius: 7px;
+}
+.protocol-records {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  max-height: clamp(224px, calc(100dvh - 455px), 770px);
+  overflow: auto;
+  scroll-padding-block: 8px;
+  border-block: 1px solid var(--line);
+  padding: 8px 4px;
+  gap: 8px;
+  overscroll-behavior: contain;
+}
+.protocol-entry {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.protocol-entry[data-direction='tx'] {
+  justify-items: end;
+}
+.protocol-message {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  width: max-content;
+  max-width: min(90%, 66ch);
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  text-align: start;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+.protocol-message span:first-child {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+  align-items: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.protocol-message b {
+  color: var(--success);
+  font-weight: 550;
+}
+.protocol-message span:last-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 12px;
+  border-radius: 5px 12px 12px;
+  background: var(--soft);
+  border: 1px solid transparent;
+}
+.protocol-message code {
+  font: 14px/1.6 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.protocol-message svg {
+  color: var(--muted);
+  flex: none;
+}
+.protocol-entry[data-direction='tx'] .protocol-message {
+  justify-items: end;
+}
+.protocol-entry[data-direction='tx'] .protocol-message b {
+  color: var(--accent);
+}
+.protocol-entry[data-direction='tx'] .protocol-message span:last-child {
+  background: var(--tint);
+  border-radius: 12px 5px 12px 12px;
+}
+.protocol-message:is(:hover, :focus-visible, [aria-expanded='true']) span:last-child {
+  border-color: var(--accent);
+}
+.protocol-message[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.protocol-detail {
+  font-size: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+.protocol-detail small {
+  display: block;
+  color: var(--muted);
+  margin-block-start: 5px;
+}
+.protocol-detail pre,
+.protocol-decoded {
+  max-height: 40dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14px/1.65 var(--font-mono);
+  margin: 0;
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.protocol-detail .json-value-preview {
+  overflow: auto;
+  max-height: 45dvh;
+  min-width: 0;
+}
+.protocol-decoded > div {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 10px;
+}
+.protocol-outbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.protocol-send-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.protocol-send-line textarea {
+  flex: 1 1 auto;
+  resize: vertical;
+  min-height: 46px;
+  max-height: 38dvh;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 9px;
+  font: 14px/1.6 var(--font-mono);
+}
+.protocol-send-line button {
+  flex-shrink: 0;
+}
+.protocol-form h3 {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.protocol-serial-device,
+.protocol-serial-settings {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.protocol-serial-device > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.protocol-serial-device input,
+.protocol-serial-device code {
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+.protocol-serial-device [role='alert'] {
+  color: var(--error);
+}
+.protocol-serial-settings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.protocol-serial-format {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.protocol-serial-format output {
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 3px 6px;
+  font: 12px/1.4 var(--font-mono);
+}
+@media (max-width: 620px) {
+  .protocol-serial-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.protocol-rule {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.protocol-rule > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.protocol-rule > label input[type='number'] {
+  width: 76px;
+}
+.protocol-rule > label input[type='checkbox'] {
+  width: 16px;
+  min-height: 16px;
+}
+.protocol-rule > button {
+  grid-column: 3;
+  grid-row: 1;
+}
+.protocol-rule > div {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 48px 115px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.protocol-rule input,
+.protocol-rule select {
+  min-width: 0;
+}
+.protocol-array {
+  font: 14px/1.6 var(--font-mono);
+}
+.frame-offsets {
+  max-height: 27dvh;
+  overflow: auto;
+}
+.frame-offsets caption {
+  padding: 8px;
+  text-align: left;
+  color: var(--muted);
+}
+.frame-offsets small {
+  display: block;
+  color: var(--warning);
+}
+@container protocol (max-width:1080px) {
+  .protocol-session[data-selected='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .protocol-session[data-selected='true'] > .protocol-profiles,
+  .protocol-identity > strong {
+    display: none;
+  }
+  .protocol-identity .protocol-directory {
+    display: inline-flex;
+    white-space: normal;
+    text-align: start;
+  }
+  .protocol-lab .protocol-timeline {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+  .protocol-records {
+    max-height: max(242px, calc(100dvh - 424px));
+    gap: 4px;
+    padding: 3px;
+  }
+  .protocol-message {
+    padding-block: 1px;
+    gap: 3px;
+  }
+  .protocol-message span:last-child {
+    padding: 5px 10px;
+  }
+  .protocol-identity {
+    flex: 1 1 330px;
+  }
+  .protocol-identity code {
+    flex-basis: 100%;
+  }
+  .protocol-lab .protocol-outbox {
+    gap: 4px;
+  }
+  .protocol-target .ops-row-actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 540px) {
+  .protocol-rule > div {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .protocol-rule > div input {
+    grid-column: 1/-1;
+  }
+  .protocol-rule {
+    grid-template-columns: minmax(0, 1fr) minmax(80px, 1fr) auto;
+  }
+  .protocol-rule > label {
+    flex-wrap: wrap;
+  }
+  .protocol-send-line {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

@@ -178,16 +178,24 @@ test('the signed workspace presents the reviewed revision, diff and report witho
     await act(async () => { button(label).click(); await operation; });
   };
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); await operation; });
-  assert.equal(button('管理复核成员'), undefined);
+  assert.equal(button('复核成员'), undefined);
   assert.equal(button('编辑发布单'), undefined);
   assert.equal(button('新建发布单'), undefined);
   await click('待审 (1)');
+  const queue = container.querySelectorAll('[data-ticket]');
+  assert.equal(queue.length, 1);
+  assert.match(queue[0].textContent, /生产发版/);
+  await act(async () => queue[0].click());
+  assert.equal(window.document.activeElement, container.querySelector('.ar-detail .ops-directory-back'));
+  assert.equal(button('编辑发布单'), undefined);
+  assert.equal(button('删除'), undefined);
   assert.match(container.querySelector('.ar-review details[open] .ar-comparison').textContent, /上次提交v1本次提交v2/);
   await render({ access: { 'review-release': false } });
   assert.equal(button('核准'), undefined);
   await render({ access: review });
   await click('核准');
-  const fields = container.querySelectorAll('article input');
+  const fields = container.querySelectorAll('.ar-review input');
+  assert.equal(fields.length, 2);
   assert.equal(fields[1].type, 'password');
   await act(async () => {
     [reviewer.name, reviewer.password].forEach((value, index) => {

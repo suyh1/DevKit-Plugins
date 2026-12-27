@@ -71,7 +71,7 @@ test('outgoing content, mode and destination stay together through driver remova
   assert.match(field().placeholder, /HEX/);
   await click('连接 / 监听');
   await click('发送帧');
-  assert.deepEqual(sent, [{ id: 'b', mode: 'text', data: 'hello', summary: true, cursor: undefined }, { id: 'a', mode: 'hex', data: '41 42', summary: true, cursor: undefined }]);
+  assert.deepEqual(sent, [{ id: 'b', mode: 'text', data: 'hello', summary: true, excerpts: true, cursor: undefined }, { id: 'a', mode: 'hex', data: '41 42', summary: true, excerpts: true, cursor: undefined }]);
   await click('移除');
   assert.ok(!field() && !button('发送帧'));
   await click('Socket B');
@@ -80,4 +80,52 @@ test('outgoing content, mode and destination stay together through driver remova
   assert.ok(!field());
   await render({ canConnect: true });
   assert.equal(field().value, '');
+});
+
+test('serial endpoint refresh preserves the typed path and ignores outdated device lists', async t => {
+  const protocols = { serial: 'serial-driver' };
+  const reads = [];
+  const { container, window, render } = await mountWorkspace(t, 'protocol-lab', { protocols }, {
+    'devkit:v1/operations': { async opsRequest(module, action) {
+      assert.equal(module, 'protocol-lab');
+      if (action === 'get') return { profiles: [], specs: [] };
+      assert.equal(action, 'list-serial-ports');
+      return new Promise((resolve, reject) => reads.push({ resolve, reject }));
+    } },
+  });
+  const get = selector => container.querySelector(selector);
+  await act(async () => [...container.querySelectorAll('button')].find(b => b.textContent.includes('新建端点')).click());
+  const protocol = get('.protocol-form select');
+  await act(async () => {
+    protocol.value = 'serial';
+    protocol.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  const path = () => get('.protocol-serial-device input');
+  const refresh = () => act(async () => get('[aria-label="刷新串口设备"]').click());
+  const typed = '/dev/serial/by-id/usb-serial-adapter-00045';
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(path(), typed);
+    path().dispatchEvent(new window.Event('input', { bubbles: true }));
+    reads[0].resolve({ ports: [{ path: 'COM1' }, { path: 'COM2' }] });
+  });
+  assert.match(get('.protocol-serial-device').textContent, /已发现 2 个串口/);
+  assert.equal(get('.protocol-serial-device code').textContent, typed);
+  assert.match(get('.protocol-serial-format output').textContent, /9600 bit\/s · 8N1/);
+  await refresh();
+  await refresh();
+  await act(async () => reads[2].resolve({ ports: [] }));
+  await act(async () => reads[1].resolve({ ports: [{ path: 'COM3' }] }));
+  assert.match(get('.protocol-serial-device').textContent, /未检测到串口/);
+  assert.equal(get('.protocol-serial-device option'), null);
+  await refresh();
+  await act(async () => reads[3].reject(Error('无法访问设备列表')));
+  assert.equal(get('.protocol-serial-device [role="alert"]').textContent, '无法访问设备列表');
+  assert.equal(path().value, typed);
+  await render({ protocols: {} });
+  assert.equal(path(), null);
+  await render({ protocols });
+  assert.equal(path().value, typed);
+  await act(async () => reads[4].resolve({ ports: [{ path: 'COM4' }] }));
+  assert.equal(get('.protocol-serial-device option').value, 'COM4');
+  assert.equal(path().value, typed);
 });

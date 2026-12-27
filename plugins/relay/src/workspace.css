@@ -15,15 +15,11 @@
   .collab-page[data-module='relay'] .relay-modes { display: flex; max-width: 100%; }
   .collab-page[data-module='relay'] .relay-modes > button { flex: 1; white-space: normal; min-width: 0; padding-inline: 4px; }
 }
-.relay-topology {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 12px 20px; padding: 16px var(--panel-pad); border: 1px solid var(--line); border-radius: 12px;
-  background: linear-gradient(100deg, var(--surface) 40%, color-mix(in srgb, var(--surface) 88%, transparent)),
-              var(--workspace-aurora,none) center / cover;
+ .relay-topology {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
 }
-.relay-topology > div { flex: 1 1 26rem; }
-.relay-topology h2 { font-size: clamp(20px, 2.4cqi, 25px); }
-.relay-topology p { margin-top: 4px; max-width: 36em; color: var(--muted); }
+.relay-topology strong{font-size:16px}
+.relay-topology select{flex:1 1 15rem;max-width:min(32rem,100%)}
 .relay-workspace p, .pc-dialog .relay-form p { font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
 .relay-workspace > label { width: min(100%, 38rem); }
 .relay-workspace select { max-width: 100%; min-width: 0; }
@@ -115,8 +111,6 @@
   .collab-page[data-module='relay'] .segmented-control > button { min-height: 44px; }
 }
 
-.relay-workspace .relay-scope{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;min-width:0;padding:12px;background:var(--tint);border-radius:12px;overflow-wrap:anywhere}
-.relay-scope small{color:var(--muted)}
 .relay-workspace .relay-panels :is(pre,[role=status]){max-height:min(40vh,320px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--soft);border-radius:8px}
 .relay-workspace .relay-deployment{max-height:42dvh;overflow:auto}
 .relay-workspace .relay-deployment button{position:sticky;bottom:0}
@@ -125,7 +119,7 @@
 @container collaboration (max-width:920px){
  .relay-workspace .devkit-bento.relay-panels{grid-template-columns:minmax(0,1fr)}
  .relay-workspace .relay-topology,.relay-workspace .collab-actions{flex-wrap:wrap}
- .relay-workspace .relay-scope{display:grid;grid-template-columns:minmax(0,1fr)}
+
 }
 
 .collab-page .relay-workspace select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -138,4 +132,127 @@
   .relay-endpoints > div, .relay-path > div, .relay-path dd:has(span) {
     grid-template-columns:minmax(0,1fr); gap:4px;
   }
+}
+
+.relay-map{
+ --edge:clamp(20px,5cqi,66px);
+ --dots:color-mix(in srgb,var(--accent) 17%,transparent);
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:var(--edge);
+ align-items:stretch;
+ padding:clamp(14px,2cqi,26px);
+ border:1px solid var(--line);
+ border-radius:12px;
+ background:radial-gradient(circle at center,var(--dots) 1px,transparent 1.15px) 0 0 / 15px 15px,var(--soft);
+}
+.relay-node{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);
+ align-content:center;gap:10px;
+ min-width:0;
+ padding:clamp(10px,1.6cqi,16px);
+ background:var(--surface);
+ border:1px solid var(--line);border-radius:11px;
+ color:var(--text);
+ overflow-wrap:anywhere;
+}
+.relay-node[data-local=true]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.relay-node>div:not(.relay-edge){display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}
+.relay-node strong{font-size:14px;line-height:1.42;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.relay-node small{font:12px/1.4 var(--font-ui);color:var(--muted)}
+.relay-node>div:not(.relay-edge)>svg{grid-row:span 2;box-sizing:content-box;padding:8px;color:var(--accent);border-radius:8px;background:var(--tint)}
+.relay-node[data-role=A] > div:not(.relay-edge)>svg{color:var(--purple,var(--accent))}
+.relay-node[data-role=C] > div:not(.relay-edge)>svg{color:var(--success);background:var(--success-tint)}
+.relay-node code{font:500 14px/1.45 var(--font-mono);overflow-wrap:anywhere;user-select:text;}
+.relay-edge{
+ display:flex;align-items:center;position:absolute;right:100%;top:50%;transform:translateY(-50%);
+ color:var(--accent);width:var(--edge);justify-content:center;
+}
+.relay-edge:before,.relay-edge:after{content:"";border-bottom:1px dashed var(--accent);flex:1;}
+.relay-services .relay-map,.gateway-workspace>.relay-map,.relay-workspace>.relay-map{padding-inline:clamp(12px,4cqi,64px);}
+.relay-rule-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;max-height:min(32vh,248px);overflow:auto;padding:1px}
+.collab-page .relay-rule-list button{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:6px;align-content:center;
+ padding:12px 14px;background:var(--surface);border-radius:10px;
+}
+.collab-page .relay-rule-list button[aria-current=true]{background:var(--tint);border-color:var(--accent)}
+.relay-rule-list strong,.relay-rule-list code{overflow-wrap:anywhere;white-space:normal}
+.relay-rule-list small{grid-column:2;grid-row:1;color:var(--muted)}
+.relay-rule-list code{font:13px var(--font-mono);grid-column:1 / -1}
+.gateway-workspace .gateway-stack {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;}
+.gateway-stack > :is(form,.relay-deployment,p,div){grid-column:1}
+.gateway-stack > .gateway-address,.gateway-stack > .relay-deployment{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)}
+.gateway-stack .gateway-address label{flex:1 1 12rem}
+.gateway-stack .devkit-bento.relay-panels{display:contents}
+.gateway-workspace .gateway-stack .relay-panels>section:first-child{grid-column:1}
+.gateway-workspace .gateway-stack .relay-panels>section+section{grid-column:2;grid-row:1/span 5}
+.gateway-stack .relay-panels button{justify-self:start}
+.gateway-stack .relay-panels .segmented-control button{max-width:100%;white-space:normal}
+.gateway-stack .relay-deployment{display:grid;overflow-wrap:anywhere;row-gap:6px}
+.gateway-stack .relay-deployment button{justify-self:start}
+.gateway-workspace .gateway-stack:not(:has(.relay-panels)){grid-template-columns:minmax(0,56rem)}
+.relay-impact{display:grid;gap:8px;overflow-wrap:anywhere;max-height:55vh;overflow:auto;}
+.relay-profile-row>div{display:grid;gap:4px}
+.collab-page .pc-dialog:is(.relay-service-editor,.relay-routing-editor){width:min(816px,calc(100vw - 32px))}
+.collab-page .pc-dialog .relay-form .pc-modal-body{gap:12px;}
+.collab-page .relay-form .relay-choice {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+.collab-page .pc-dialog.relay-service-editor .relay-field-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.collab-page .pc-dialog.relay-service-editor .relay-field-pair label:only-child{grid-column:1/-1}
+.relay-service-editor .relay-extras{display:flex;flex-wrap:wrap;gap:6px 12px;}
+.collab-page .relay-extras button[type=button]{background:transparent;padding:4px;min-height:30px;font-size:13px;border:none;color:var(--accent);white-space:normal;}
+.relay-extras button[aria-expanded=true] svg{transform:rotate(90deg)}
+.collab-page .pc-dialog.relay-service-editor>header>div{display:flex;align-items:center;gap:8px}
+.relay-service-editor .pc-dialog-icon{color:var(--accent);display:flex}
+.collab-page .pc-dialog.relay-service-editor .pc-modal-actions>button{margin:0;}
+.relay-probes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+.relay-form .pc-modal-actions>span{margin-right:auto;color:var(--muted);font-size:13px;}
+.relay-form .relay-passive small,.relay-form .relay-addresses small{color:var(--muted);font-weight:400;}
+.relay-form .relay-addresses{min-width:0}
+.relay-service-editor .relay-form input:not([type=text]),.relay-service-editor .relay-field-pair input{font-family:var(--font-mono)}
+.collab-page[data-module=relay] .pc-dialog.relay-service-editor .relay-form input{min-height:38px;padding-block:6px;}
+.relay-service-editor .relay-form .pc-modal-body label{min-width:0;gap:4px;}
+.relay-service-editor .relay-form .pc-modal-body input{margin:0}
+@container relay-form (min-width:500px){
+ .relay-form .relay-profile-row{grid-template-columns:minmax(108px,.7fr) minmax(160px,1.4fr) auto;align-items:center}
+ .relay-form .relay-profile-row button{align-self:end;}
+}
+@container collaboration (max-width:850px) {
+ .gateway-workspace .gateway-stack{grid-template-columns:minmax(0,1fr)}
+ .gateway-workspace .gateway-stack .relay-panels>section+section{grid-column:1;grid-row:auto}
+}
+@container relay-form (max-width:600px){
+ .relay-probes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .relay-form .relay-map{--edge:18px;padding:6px}
+ .relay-form .relay-node>div:not(.relay-edge){display:grid;grid-template-columns:minmax(0,1fr)}
+ .relay-form .relay-node>div:not(.relay-edge) svg{display:none}
+}
+@container relay-form (max-width:430px){
+ .collab-page .pc-dialog.relay-service-editor .relay-field-pair{grid-template-columns:minmax(0,1fr)}
+ .relay-map{--edge:18px;padding:6px}
+ .relay-node{padding:6px}
+ .relay-node>div:not(.relay-edge){display:block}
+ .relay-node svg:not(.relay-edge svg){display:none}
+ .relay-node code{font-size:12px}
+ .relay-form .pc-modal-actions>span{flex:1 1 100%;font-size:12px}
+}
+@container collaboration (max-width:540px){
+ .relay-workspace>.relay-map{--edge:18px;padding:6px}
+ .relay-workspace>.relay-map .relay-node{padding:7px}
+ .relay-workspace>.relay-map .relay-node>div:not(.relay-edge){display:grid;grid-template-columns:minmax(0,1fr)}
+ .relay-workspace>.relay-map .relay-node>div:not(.relay-edge)>svg{display:none}
+ .relay-workspace>.relay-map code{font-size:12px;}
+}
+@media(max-height:800px) and (min-width:760px){
+ .collab-page .pc-dialog.relay-service-editor .pc-modal-body{gap:8px;padding-block:12px;}
+ .relay-service-editor .relay-map{padding:10px;}
+ .relay-service-editor .relay-node{padding:8px 12px;gap:4px}
+ .collab-page[data-module=relay] .pc-dialog.relay-service-editor .relay-form input{min-height:34px;padding-block:4px;}
+ .relay-service-editor .relay-form .pc-modal-body label{font-size:13px;gap:2px}
+ .collab-page .pc-dialog.relay-service-editor .pc-modal-actions{padding-block:10px}
+}
+
+
+@container collaboration (min-width:770px) and (max-width:920px) {
+ .relay-workspace.relay-services .devkit-bento.relay-panels{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+ .relay-workspace.relay-services .relay-endpoints>div{grid-template-columns:6em minmax(0,1fr);gap:8px}
 }

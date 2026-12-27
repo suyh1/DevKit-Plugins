@@ -1,16 +1,7 @@
 import MarkdownIt from 'markdown-it';
 
 const md = new MarkdownIt({ html: false }).disable('image');
-export const resourceKinds = [
-  'knowledge',
-  'dev-docs',
-  'jar',
-  'nginx',
-  'projects',
-  'lan-hosts',
-  'http',
-  'monitor',
-] as const;
+export const resourceKinds = ['knowledge', 'dev-docs', 'jar', 'nginx', 'projects', 'lan-hosts', 'http', 'monitor'] as const;
 export type ResourceKind = (typeof resourceKinds)[number];
 export const resourceNames: Record<ResourceKind, string> = {
   knowledge: '知识库文档',
@@ -42,13 +33,42 @@ md.renderer.rules.link_open = (tokens, i, options, _env, renderer) => {
   return renderer.renderToken(tokens, i, options);
 };
 export function renderArticle(body: string) {
-  return md.render(body);
+  const tokens = md.parse(body, {});
+  tokens.forEach((_, i) => formatTask(tokens, i));
+  return md.renderer.render(tokens, md.options, {});
 }
+// Only recognize Markdown task list markers. Preserve links, lists, code and
+// real tables. A plain text handoff may include the owner and state after pipes.
+function formatTask(tokens: ReturnType<typeof md.parse>, index: number) {
+  const item = tokens[index],
+    inline = tokens[index + 2];
+  if (item.type !== 'list_item_open' || tokens[index + 1]?.type !== 'paragraph_open' || inline?.type !== 'inline') return;
+  const first = inline.children?.[0];
+  if (first?.type !== 'text') return;
+  const match = /^\[([ xX])\]\s+/.exec(first.content);
+  if (!match) return;
+  item.attrSet('data-kb-task', match[1] === ' ' ? 'open' : 'done');
+  item.attrSet('aria-label', match[1] === ' ' ? '待核对' : '已核对');
+  first.content = first.content.slice(match[0].length);
+  if (inline.children?.length !== 1) return;
+  const fields = first.content.split(/\s+\|\s+/);
+  if (fields.length === 3 && fields.every((v) => v.trim())) {
+    first.type = 'handoff';
+    first.meta = fields;
+  }
+}
+md.renderer.rules.handoff = (tokens, i) => {
+  const columns = tokens[i].meta as string[];
+  return columns
+    .map((value, index) => '<span class="kb-task-' + index + '">' + md.utils.escapeHtml(value) + '</span>')
+    .join('');
+};
 function parseArticle(body: string) {
   const tokens = md.parse(body, {}),
     headings: { key: string; title: string; level: number }[] = [];
   const counts = new Map<string, number>();
   tokens.forEach((token, i) => {
+    formatTask(tokens, i);
     if (token.map) token.attrSet('data-kb-line', String(token.map[0]));
     if (token.type !== 'heading_open') return;
     const title = tokens[i + 1]?.content ?? '';
@@ -63,25 +83,25 @@ function parseArticle(body: string) {
   });
   return { tokens, headings };
 }
-export function articleLayout(body:string) {
-  const {tokens,headings}=parseArticle(body);
+export function articleLayout(body: string) {
+  const { tokens, headings } = parseArticle(body);
   return { html: md.renderer.render(tokens, md.options, {}), headings };
 }
-export function articleReferences(body:string) {
-  const {tokens,headings}=parseArticle(body);
-  const links:{page:ResourceKind;id:string;anchor:string;line:number}[]=[];
+export function articleReferences(body: string) {
+  const { tokens, headings } = parseArticle(body);
+  const links: { page: ResourceKind; id: string; anchor: string; line: number }[] = [];
   for (const block of tokens) {
-    let line=block.map?.[0] ?? 0;
-    for(const child of block.children ?? []) {
-      if (child.type==='softbreak'||child.type==='hardbreak') line++;
-      if(child.type!=='link_open')continue;
-      const target=resourceTarget(child.attrGet('href')??'');
-      if(!target || !['knowledge','dev-docs'].includes(target.page)) continue;
-      const [id,anchor='']=target.id.split('~',2);
-      links.push({page:target.page,id,anchor,line});
+    let line = block.map?.[0] ?? 0;
+    for (const child of block.children ?? []) {
+      if (child.type === 'softbreak' || child.type === 'hardbreak') line++;
+      if (child.type !== 'link_open') continue;
+      const target = resourceTarget(child.attrGet('href') ?? '');
+      if (!target || !['knowledge', 'dev-docs'].includes(target.page)) continue;
+      const [id, anchor = ''] = target.id.split('~', 2);
+      links.push({ page: target.page, id, anchor, line });
     }
   }
-  return {links,anchors:new Set(headings.map(h=>h.key))};
+  return { links, anchors: new Set(headings.map((h) => h.key)) };
 }
 export function searchIndex(body: string, preferHeading: boolean) {
   const lower = body.toLowerCase();
@@ -106,10 +126,7 @@ export function bodyMatch(body: string, query: string, preferHeading = false, in
   return {
     ...(heading !== undefined && { heading: true }),
     line: body.slice(0, start).split('\n').length - 1,
-    snippet: body.slice(
-      Math.max(start, offset - 32),
-      Math.min(end < 0 ? body.length : end, offset + term.length + 52),
-    ),
+    snippet: body.slice(Math.max(start, offset - 32), Math.min(end < 0 ? body.length : end, offset + term.length + 52)),
   };
 }
 export function resourceKeys(body: string) {
@@ -133,4 +150,30 @@ export function referenceText(page: ResourceKind, id: string, label: string) {
   const clean = label.replace(/[\r\n]+/g, ' ').replace(/[\\[\]]/g, '\\$&');
   const encoded = encodeURIComponent(id).replace(/[()]/g, (char) => '%' + char.charCodeAt(0).toString(16));
   return '[' + clean + '](#' + page + '/' + encoded + ')';
+}
+
+// Use the same heading keys as shared document URLs. Only split top-level
+// sections, so a fenced example containing "## ..." stays intact.
+export function manualCommands(body: string) {
+  const { tokens, headings } = parseArticle(body);
+  const starts = tokens.flatMap((token, index) => (token.type === 'heading_open' && token.level === 0 ? [index] : []));
+  return starts.map((index, i) => {
+    const heading = tokens[index];
+    const start = i === 0 ? 0 : index;
+    const end = starts[i + 1] ?? tokens.length;
+    const key = heading.attrGet('data-kb-heading')!;
+    const title = headings.find((h) => h.key === key)!.title;
+    return { key, title, line: heading.map![0], html: md.renderer.render(tokens.slice(start, end), md.options, {}) };
+  });
+}
+
+export function locateCommand(commands: { key: string; line: number }[], anchor?: string, line?: number) {
+  if (anchor)
+    return Math.max(
+      0,
+      commands.findIndex((item) => item.key === anchor),
+    );
+  if (line === undefined) return 0;
+  for (let i = commands.length - 1; i > 0; i--) if (commands[i].line <= line) return i;
+  return 0;
 }

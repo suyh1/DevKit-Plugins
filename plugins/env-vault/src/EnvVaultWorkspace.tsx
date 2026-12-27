@@ -1,25 +1,34 @@
+import { useActionFocus } from '../../../tool-ui/useActionFocus';
 import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download, Eye, EyeOff, GitCompareArrows, History, KeySquare, Plus, RefreshCw, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
+import {
+  Download,
+  GitCompareArrows,
+  History,
+  LockKeyhole,
+  Braces,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { MotionButton } from 'devkit:v1/Motion';
-import { Modal } from 'devkit:v1/forms';
+import { Comparison, ExportDialog, HistoryDialog, type HistoryList } from './VaultDialogs';
 import Skeleton from 'devkit:v1/Skeleton';
-import { copyText } from 'devkit:v1/clipboard';
 import { saveText } from 'devkit:v1/files';
 import { parseEnvSide } from 'devkit:v1/env';
 import { OpsEditor, EditorTextArea } from 'devkit:v1/OpsEditor';
 import { opsRequest } from 'devkit:v1/operations';
 import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
-type EnvEntry = { id?: string; key: string; value: string; secret: boolean; note: string; masked?: boolean };
-type EnvRevisionDetail = { id: string; at: string; by: string; count: number; entries: EnvEntry[] };
-type EnvSet = { id: string; version?: string; name: string; project: string; env: string; entries: EnvEntry[]; revisions?: { at: string; by: string; count: number }[]; updatedAt: string; updatedBy?: string };
-
-type HistoryList = { setId: string; version: string; revisions: EnvRevisionDetail[] };
+import { changedEntries, envLabel, maskedValue, type EnvSet, type EnvEntry, type EnvRevisionDetail } from './vault-model';
+import { EnvironmentRow } from './EnvironmentRow';
 type Import = { text: string; target: EnvSet };
 type Draft = { draft: EnvSet; dotenv: Import | null; filter: string };
 
@@ -34,18 +43,48 @@ function duplicateKeys(entries: EnvEntry[]) {
   return '';
 }
 
-export default function EnvVaultWorkspace({ active, seed, canEdit = true, canReveal = true, draftSession }: {
-  active: boolean; seed?: InputSeed; canEdit?: boolean; canReveal?: boolean; draftSession?: DraftSession;
+export default function EnvVaultWorkspace({
+  active,
+  seed,
+  canEdit = true,
+  canReveal = true,
+  draftSession,
+}: {
+  active: boolean;
+  seed?: InputSeed;
+  canEdit?: boolean;
+  canReveal?: boolean;
+  draftSession?: DraftSession;
 }) {
-  const [restored, clearRestored] = useState(() => canEdit ? draftSession?.read<Draft>('env-v1') : undefined);
+  const [restored, clearRestored] = useState(() => (canEdit ? draftSession?.read<Draft>('env-v1') : undefined));
   const [sets, setSets] = useState<EnvSet[]>([]);
   const directory = useDirectoryDetail('配置集列表');
   const refreshButton = useRef<HTMLButtonElement>(null);
+  const initialized = useRef(false);
+  const rows = useRef<HTMLDivElement>(null);
+  const identity = useRef<HTMLInputElement>(null);
+  const header = useRef<HTMLSelectElement>(null);
+  const firstEdit = useRef<HTMLElement | null>(null);
+  const [meta, editMeta] = useState(false);
+  const [query, search] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const detail = directory.split?.['data-detail-open'] ?? true;
+  function report(message: string, failure = false) {
+    setError(failure ? message : '');
+    setNotice(failure ? '' : message);
+  }
+  function resetShown() {
+    revealRequest.current++;
+    setShown(null);
+  }
+  function focusRow(index: number) {
+    requestAnimationFrame(() =>
+      rows.current?.querySelector<HTMLInputElement>('[data-row="' + index + '"] .vault-key input')?.focus(),
+    );
+  }
   const [selection, setSelectedId] = useState(restored?.draft.id || '');
   const [shown, setShown] = useState<{ id: string; row: EnvEntry; value: string } | null>(null);
   const revealRequest = useRef(0);
-  const [exportSecrets, setExportSecrets] = useState(false);
-  const [comparison, setComparison] = useState('全部');
   const [filter, setFilter] = useState(restored?.filter || '');
   const [compareId, setCompareId] = useState('');
   const [historyList, setHistoryList] = useState<HistoryList | null>(null);
@@ -55,76 +94,168 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
   const [loading, setLoading] = useState(true);
   const confirm = useConfirmation();
   const [busy, setBusy] = useState(false);
+  const exportButton = useRef<HTMLButtonElement>(null);
+  const returnToExport = useActionFocus(busy);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     const request = ++pendingRead.current;
-    revealRequest.current++; setShown(null);
+    revealRequest.current++;
+    setShown(null);
     setLoading(true);
     try {
       const data = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'get');
       if (request !== pendingRead.current) return;
       setSets(data.sets);
-      setSelectedId(prev => data.sets.some(s => s.id === prev) ? prev : data.sets[0]?.id || '');
+      setSelectedId((prev) => (data.sets.some((s) => s.id === prev) ? prev : data.sets[0]?.id || ''));
       setError('');
-    } catch (e) { if (request === pendingRead.current) setError((e as Error).message); }
-    finally { if (request === pendingRead.current) setLoading(false); }
+    } catch (e) {
+      if (request === pendingRead.current) setError((e as Error).message);
+    } finally {
+      if (request === pendingRead.current) setLoading(false);
+    }
   }, []);
 
-  useEffect(() => { if (active) void load(); }, [active, load]);
   useEffect(() => {
-    if (!restored) return;
-    if (canEdit && refreshButton.current) directory.open(refreshButton.current);
+    if (active) void load();
+  }, [active, load]);
+  useEffect(() => {
+    const button = refreshButton.current;
+    if (!button || initialized.current || !active || loading) return;
+    initialized.current = true;
+    if (sets.length || restored?.draft) {
+      directory.open(button);
+      const local = restored?.draft;
+      const saved = sets.find((row) => row.id === local?.id);
+      editMeta(!!local && (!saved || saved.name !== local.name || saved.project !== local.project || saved.env !== local.env));
+    }
     clearRestored(undefined);
-  }, [restored, canEdit, directory]);
+  }, [loading, active, sets, restored, directory]);
   useEffect(() => {
-    if (!canEdit) { setLocal(null); setDotenv(null); }
+    if (!canEdit) {
+      setLocal(null);
+      setDotenv(null);
+      editMeta(false);
+    }
   }, [canEdit]);
 
   // Reads replace only the saved baseline. An empty id is a new draft, not
   // permission to silently switch to the first server result.
-  const editing = canEdit ? local ?? dotenv?.target : null;
-  const selectedId = editing?.id ?? (sets.some(s => s.id === selection) ? selection : sets[0]?.id || '');
-  const current = sets.find(s => s.id === selectedId);
+  const editing = canEdit ? (local ?? dotenv?.target) : null;
+  const selectedId = editing?.id ?? (sets.some((s) => s.id === selection) ? selection : sets[0]?.id || '');
+  const current = sets.find((s) => s.id === selectedId);
   const draft = editing ?? current;
   const dirty = canEdit && (!!local || !!dotenv?.text);
-  const conflict = !!editing?.id && !loading && (!current || (editing.version ?? editing.updatedAt) !== (current.version ?? current.updatedAt));
+  const conflict =
+    !!editing?.id && !loading && (!current || (editing.version ?? editing.updatedAt) !== (current.version ?? current.updatedAt));
   const duplicate = draft && duplicateKeys(draft.entries);
   function setDraft(next: EnvSet) {
     setLocal(current && JSON.stringify(next) === JSON.stringify(current) ? null : next);
   }
   useBeforeUnload(dirty);
-  useWorkspaceDraft(draftSession, 'env-v1', dirty && draft ? {
-    resource: draft.id || 'new', data: { draft, dotenv, filter },
-    save: dotenv === null ? saveDraft : undefined,
-  } : null);
-  const allowSwitch = () => !dirty || confirm({
-    title: '放弃配置集草稿？', detail: '当前配置集有未保存的变量或备注。', confirm: '放弃并继续', cancel: '返回编辑',
-  });
+  useWorkspaceDraft(
+    draftSession,
+    'env-v1',
+    dirty && draft
+      ? {
+          resource: draft.id || 'new',
+          data: { draft, dotenv, filter },
+          save: dotenv === null ? saveDraft : undefined,
+        }
+      : null,
+  );
+  const labels = { 新建: '新建配置集', 切换: '切换配置集', 恢复: '核对历史版本', 移除: '核对移除范围', 载入: '载入主机版本' };
+  async function allowSwitch(action: keyof typeof labels, target?: EnvSet) {
+    if (!dirty || !draft) return true;
+    const destination = target ? '目标　' + target.name + ' · ' + target.env + '\n' : '';
+    const answer = await confirm({
+      title: labels[action] + '前放弃草稿？',
+      context: (draft.name || '新配置集') + ' · ' + draft.env,
+      detail:
+        destination +
+        (action === '恢复' || action === '移除'
+          ? '先确认不保留未保存的修改。下一步再核对操作范围。'
+          : action === '载入'
+            ? '放弃本地草稿，载入主机上的最新保存版本。'
+            : '变量和备注的未保存修改将丢失。'),
+      confirm: '放弃并继续',
+      cancel: '返回编辑',
+    });
+    if (!answer && (action === '新建' || action === '切换')) {
+      const previous = firstEdit.current;
+      if (previous?.isConnected) requestAnimationFrame(() => previous.focus());
+    }
+    return answer;
+  }
+  function begin(next: EnvSet | null, button: HTMLElement) {
+    const id = next?.id ?? '';
+    directory.open(button);
+    resetShown();
+    setSelectedId(id);
+    editMeta(!next);
+    search('');
+    report('');
+    firstEdit.current = null;
+    setDotenv(null);
+    setLocal(next ? null : { id: '', name: '', project: '', env: 'dev', entries: [], updatedAt: '' });
+    requestAnimationFrame(() => {
+      if (next) header.current?.focus();
+      else identity.current?.focus();
+    });
+  }
+  async function choose(next: EnvSet | undefined, button: HTMLElement) {
+    if (!next || busy) return;
+    if (next.id === selectedId) {
+      directory.open(button);
+      requestAnimationFrame(() => header.current?.focus());
+      return;
+    }
+    if (await allowSwitch('切换', next)) begin(next, button);
+  }
   useEffect(() => {
-    setShown(null); setExportSecrets(false);
-    return () => { revealRequest.current++; };
-  }, [selectedId, canReveal, active,directory.split?.['data-detail-open']]);
-
+    resetShown();
+    setExporting(false);
+    return () => {
+      revealRequest.current++;
+    };
+  }, [selectedId, canReveal, active, detail]);
+  useEffect(() => {
+    if (!active) {
+      setHistoryList(null);
+      setCompareId('');
+    }
+  }, [active]);
   async function toggleValue(row: EnvEntry) {
     const request = ++revealRequest.current;
     setShown(null);
     if (shown?.row === row) return;
-    if (!row.masked) { setShown({ id: selectedId, row, value: row.value }); return; }
+    if (!row.masked) {
+      setShown({ id: selectedId, row, value: row.value });
+      return;
+    }
     try {
-      const data = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'get', { reveal: true, view: 'single', setId: selectedId, key: row.key, entryId: row.id });
-      const set = data.sets.find(item => item.id === selectedId);
+      const data = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'get', {
+        reveal: true,
+        view: 'single',
+        setId: selectedId,
+        key: row.key,
+        entryId: row.id,
+      });
+      const set = data.sets.find((item) => item.id === selectedId);
       if (request !== revealRequest.current) return;
       if (set?.version !== draft?.version) throw new Error('配置集已变更，请刷新后重新查看。');
-      const entry = set?.entries.find(item => row.id ? item.id === row.id : item.key === row.key);
+      const entry = set?.entries.find((item) => (row.id ? item.id === row.id : item.key === row.key));
       if (entry && !entry.masked) setShown({ id: selectedId, row, value: entry.value });
-    } catch (e) { if (request === revealRequest.current) setError((e as Error).message); }
+    } catch (e) {
+      if (request === revealRequest.current) setError((e as Error).message);
+    }
   }
 
-  useInputSeed(active && canEdit && !loading && dotenv === null, seed, text => {
+  useInputSeed(active && canEdit && !loading && dotenv === null, seed, (text) => {
     setDotenv({ text, target: draft || { id: '', name: '', project: '', env: 'dev', entries: [], updatedAt: '' } });
     if (refreshButton.current) directory.open(refreshButton.current);
+    if (!draft?.id) editMeta(true);
   });
 
   const visible = sets.filter((s) => `${s.name} ${s.project} ${s.env}`.toLowerCase().includes(filter.trim().toLowerCase()));
@@ -133,313 +264,651 @@ export default function EnvVaultWorkspace({ active, seed, canEdit = true, canRev
     if (duplicate) throw new Error(duplicate);
     const imported = Object.entries(parseEnvSide(dotenv.text, '.env'));
     if (!imported.length) throw new Error('请粘贴至少一个 .env 变量。');
-    const merged = new Map(draft.entries.filter(entry => entry.key.trim()).map(entry => [entry.key.trim(), entry]));
+    const merged = new Map(draft.entries.filter((entry) => entry.key.trim()).map((entry) => [entry.key.trim(), entry]));
     const replaced = imported.filter(([key]) => merged.has(key)).length;
     for (const [key, value] of imported) {
       const existing = merged.get(key);
-      merged.set(key, { id: existing?.id, key, value, secret: existing?.secret || /(?:secret|token|password|credential|key)/i.test(key), note: existing?.note || '' });
+      merged.set(key, {
+        id: existing?.id,
+        key,
+        value,
+        secret: existing?.secret || /(?:secret|token|password|credential|key)/i.test(key),
+        note: existing?.note || '',
+      });
     }
-    setDraft({ ...draft, entries: [...merged.values()] });
+    const entries = [...merged.values()];
+    resetShown();
+    search('');
+    setDraft({ ...draft, entries });
+    focusRow(entries.findIndex((entry) => entry.key === imported[0][0]));
     setDotenv(null);
     setNotice(`已将 ${imported.length} 项变量加入草稿，其中替换 ${replaced} 项。请检查后保存。`);
   }
 
   function accept(sets: EnvSet[]) {
-    ++pendingRead.current; setLoading(false);
-    revealRequest.current++; setShown(null);
+    ++pendingRead.current;
+    setLoading(false);
+    revealRequest.current++;
+    setShown(null);
     setSets(sets);
-    setSelectedId(sets.some(s => s.id === selectedId) ? selectedId : sets[0]?.id || '');
+    setSelectedId(sets.some((s) => s.id === selectedId) ? selectedId : sets[0]?.id || '');
     setLocal(null);
     setHistoryList(null);
+    editMeta(false);
   }
 
   async function saveDraft() {
     if (!draft || !canEdit || busy || conflict || duplicate) return false;
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
       const res = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'upsert', draft);
       accept(res.sets);
       setNotice(draft.id ? '配置集已保存并生成历史快照。' : '配置集已保存。');
       return true;
-    } catch (e) { setError((e as Error).message); return false; }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function exportSet(format: 'env' | 'json', includeSecrets: boolean) {
+  async function exportSet(format: 'json' | 'env', withSecrets: boolean) {
     if (!current) return;
-    if (dirty && !await confirm({title:'导出已保存的配置？', detail:'当前草稿尚未保存，导出文件只包含主机已保存的版本。',confirm:'导出已保存版本',cancel:'返回编辑'})) return;
-    setBusy(true); setError('');
+    const includeSecrets = canReveal && withSecrets && active;
+    returnToExport(exportButton.current);
+    setBusy(true);
+    setError('');
     try {
-      const res = await opsRequest<{ text: string }>('env-vault', 'export', { id: current.id, version: current.version, format, includeSecrets });
+      const res = await opsRequest<{ text: string }>('env-vault', 'export', {
+        id: current.id,
+        version: current.version,
+        format,
+        includeSecrets,
+      });
+      setExporting(false);
       setNotice(await saveText(res.text, `${current.name}-${current.env}.${format === 'json' ? 'json' : 'env'}`));
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setExporting(false);
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const compareTarget = sets.find((s) => s.id === compareId);
-  const diffRows = useMemo(() => {
-    if (!current || !compareTarget) return [];
-    const left = new Map(current.entries.map((e) => [e.key, e]));
-    const right = new Map(compareTarget.entries.map((e) => [e.key, e]));
-    return [...new Set([...left.keys(), ...right.keys()])].sort().map((key) => {
-      const a = left.get(key); const b = right.get(key);
-      const status = !a ? '仅对比集' : !b ? '仅当前集' : a.masked || b.masked ? '已掩码' : a.value === b.value ? '一致' : '不同';
-      return { key, a: a?.value ?? '-', b: b?.value ?? '-', status };
-    });
-  },[current,compareTarget]);
-
+  const changed = useMemo(() => (draft ? changedEntries(current?.entries ?? [], draft.entries) : 0), [current, draft]);
+  const keyTerm = query.trim().toLowerCase();
+  const filtered =
+    draft?.entries
+      .map((entry, index) => ({ entry, index }))
+      .filter(({ entry }) => !keyTerm || [entry.key, entry.note].join(' ').toLowerCase().includes(keyTerm)) ?? [];
+  const secrets = draft?.entries.filter((row) => row.secret).length ?? 0;
+  const activeSet = draft?.name || '新配置集';
   async function openHistory() {
     if (!current) return;
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
       const res = await opsRequest<Omit<HistoryList, 'setId'>>('env-vault', 'revisions', { id: current.id });
       if (res.version !== current.version) throw new Error('配置集已变更，请刷新后重新打开历史。');
+      resetShown();
       setHistoryList({ ...res, setId: current.id });
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function restoreRevision(rev: EnvRevisionDetail) {
-    if (!current || historyList?.setId !== current.id || !historyList.version || !rev.id || !await allowSwitch()) return;
+    if (!current || historyList?.setId !== current.id || !historyList.version || !rev.id || !(await allowSwitch('恢复'))) return;
+    const before = new Map(current.entries.map((e) => [e.key, e]));
+    const after = new Map(rev.entries.map((e) => [e.key, e]));
+    const added = rev.entries.filter((e) => !before.has(e.key)).length;
+    const removed = current.entries.filter((e) => !after.has(e.key)).length;
+    let protectedCount = 0,
+      modified = 0;
+    for (const [key, entry] of before) {
+      const prior = after.get(key);
+      if (!prior) continue;
+      if (entry.secret || prior.secret) protectedCount++;
+      else if (entry.value !== prior.value || entry.note !== prior.note) modified++;
+    }
     const ok = await confirm({
-      title: `恢复配置集「${current.name}」到 ${new Date(rev.at).toLocaleString('zh-CN', { hour12: false })}？`,
-      detail: `将恢复该历史版本的 ${rev.count} 项变量，当前内容会自动先保存为新的历史快照。`,
+      title: '恢复配置集？',
+      context: current.name + ' · ' + current.env,
+      detail:
+        new Date(rev.at).toLocaleString('zh-CN', { hour12: false }) +
+        ' · ' +
+        rev.count +
+        ' 项变量\n新增 ' +
+        added +
+        ' · 移除 ' +
+        removed +
+        ' · 已知修改 ' +
+        modified +
+        (protectedCount ? '\n另有 ' + protectedCount + ' 个敏感项，未比较明文。' : '') +
+        '\n当前版本将自动保存为历史快照。',
       confirm: '恢复此版本',
       cancel: '取消',
     });
     if (!ok) return;
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
       const res = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'restore-revision', {
-        id: historyList.setId, version: historyList.version, revisionId: rev.id,
+        id: historyList.setId,
+        version: historyList.version,
+        revisionId: rev.id,
       });
       accept(res.sets);
       setNotice('已恢复至所选历史版本。');
-    } catch (e) { setHistoryList(null); setError((e as Error).message); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setHistoryList(null);
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function removeItem(item: EnvSet) {
-    if (!await allowSwitch() || !await confirm({ title: "移除配置集「" + item.name + "」？", detail: "将移除配置集、变量和它保存的历史版本。", confirm: "移除配置集", cancel: "取消" })) return;
+    if (
+      !(await allowSwitch('移除')) ||
+      !(await confirm({
+        title: '移除配置集？',
+        context: item.name + ' · ' + item.env,
+        detail: `此配置集的 ${item.entries.length} 项变量与 ${item.revisions?.length ?? 0} 个历史版本将同时移除，无法恢复。`,
+        confirm: '移除配置集',
+        cancel: '取消',
+      }))
+    )
+      return;
     setBusy(true);
     try {
       const r = await opsRequest<{ sets: EnvSet[] }>('env-vault', 'remove', { id: item.id, version: item.version });
       accept(r.sets);
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+      const index = sets.findIndex((row) => row.id === item.id);
+      setSelectedId((r.sets[index] ?? r.sets[index - 1])?.id ?? '');
+      search('');
+      if (!r.sets.length) directory.returnToList();
+      else requestAnimationFrame(() => header.current?.focus());
+      report('已移除配置集「' + item.name + '」。');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
+  const previous = !!current && draft?.id === current.id;
+  const options = sets.map((set) => (
+    <option key={set.id} value={set.id}>
+      {draft?.id === set.id ? envLabel(draft.env) : set.name + ' · ' + envLabel(set.env)}
+    </option>
+  ));
   return (
-    <section data-plugin-panel="" className="ops-workspace vault-surface">
-      <header className="ops-header workspace-banner">
-        <div className="ops-title-group">
-          <span className="tool-icon"><KeySquare size={20} /></span>
-          <div>
-            <h1>团队环境配置与密钥中心</h1>
-            <p>敏感值在界面中默认掩码。配置与密钥以明文保存在主机上，并随完整配置备份导出。</p>
+    <section data-plugin-panel="" data-fluid="" className="ops-workspace vault-surface">
+      <h1 className="sr-only">团队环境配置与密钥中心</h1>
+      <header className="ops-toolbar vault-head">
+        {draft && detail ? (
+          <div className="vault-identity">
+            {sets.length > 0 && directory.back}
+            {draft.project && (
+              <>
+                <span>{draft.project}</span>
+                <span aria-hidden>/</span>
+              </>
+            )}
+            <strong title={activeSet}>{activeSet}</strong>
+            <select
+              aria-label="切换配置集或环境"
+              ref={header}
+              value={draft.id}
+              disabled={busy || !sets.length}
+              onChange={(event) => {
+                const target = sets.find((row) => row.id === event.target.value);
+                void choose(target, event.currentTarget);
+              }}
+            >
+              {!draft.id && <option value="">新配置集 · {envLabel(draft.env)}</option>}
+              {options}
+            </select>
+            {canEdit && (
+              <button className="text-button" aria-expanded={meta} onClick={() => editMeta(!meta)}>
+                <Pencil size={14} />
+                {meta ? '收起信息' : '编辑信息'}
+              </button>
+            )}
           </div>
-        </div>
-        <div className="ops-header-actions">
-          <button ref={refreshButton} className="secondary-button" onClick={() => void load()} disabled={busy || loading}><RefreshCw size={14} />刷新</button>
+        ) : (
+          <strong>配置集 · {sets.length}</strong>
+        )}
+        <div className="ops-row-actions">
+          {canEdit && draft && detail && (
+            <button
+              className="text-button"
+              disabled={busy || !!duplicate}
+              onClick={() => {
+                resetShown();
+                setDotenv({ text: '', target: draft });
+              }}
+            >
+              <Braces size={15} />
+              粘贴 .env
+            </button>
+          )}
+          {current && detail && (
+            <>
+              {sets.length > 1 && (
+                <button
+                  className="secondary-button"
+                  onClick={() => {
+                    resetShown();
+                    setCompareId(sets.find((s) => s.id !== current.id)?.id || '');
+                  }}
+                >
+                  <GitCompareArrows size={14} />
+                  环境对比
+                </button>
+              )}
+              <button
+                ref={exportButton}
+                className="secondary-button"
+                disabled={busy || !!duplicate}
+                onClick={() => {
+                  resetShown();
+                  setExporting(true);
+                }}
+              >
+                <Download size={14} />
+                导出
+              </button>
+            </>
+          )}
+          <button
+            ref={refreshButton}
+            className="icon-button"
+            aria-label="刷新"
+            title="刷新"
+            disabled={busy || loading}
+            onClick={() => {
+              report('');
+              void load();
+            }}
+          >
+            <RefreshCw size={15} />
+          </button>
           {canEdit && (
-            <MotionButton disabled={busy} className="run-button" onClick={async (event) => {
-              const button = event.currentTarget;
-              if (!await allowSwitch()) return;
-              directory.open(button);
-              setSelectedId('');
-              setDraft({ id: '', name: '', project: '', env: 'dev', entries: [{ key: 'APP_PORT', value: '8080', secret: false, note: '' }], updatedAt: '' });
-            }}><Plus size={14} />新建配置集</MotionButton>
+            <MotionButton
+              className={draft && detail ? 'secondary-button' : 'run-button'}
+              disabled={busy || loading}
+              onClick={async (event) => {
+                const el = event.currentTarget;
+                if (await allowSwitch('新建')) begin(null, el);
+              }}
+            >
+              <Plus size={14} />
+              新建配置集
+            </MotionButton>
           )}
         </div>
       </header>
-
-      {error && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
-      {notice && <div className="ops-banner-note" role="status">{notice}</div>}
+      {error && (
+        <div className="ops-banner-note" role="alert" data-tone="error">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="ops-banner-note" role="status">
+          {notice}
+        </div>
+      )}
 
       <div className="ops-split" {...directory.split}>
-        <aside className="ops-card">
-          <div className="ops-search"><Search size={14} /><input placeholder="按项目 / 环境搜索…" value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
-          {loading && !sets.length ? <Skeleton kind="list" label="读取环境配置" /> : visible.length ? (
-            <div className="ops-list">
-              {visible.map((s) => (
-                <button key={s.id} disabled={busy} className="ops-list-item" aria-current={s.id === selectedId} onClick={async (event) => {
-                  const button = event.currentTarget;
-                  if (s.id !== selectedId && !await allowSwitch()) return;
-                  directory.open(button); if (s.id !== selectedId) setLocal(null); setSelectedId(s.id);
-                }}>
-                  <div className="ops-list-item-head env-config-name">
-                    <strong>{s.name}</strong>
-                    <span className="ops-badge" data-tone={s.env === 'prod' ? 'danger' : 'accent'}>{s.env}</span>
-                  </div>
-                  <small>{s.project || '未关联项目'} · {s.entries.length} 项变量</small>
-                </button>
-              ))}
+        <aside className="ops-card vault-sets">
+          <div className="ops-toolbar">
+            <strong>环境与配置集</strong>
+            <small>{visible.length} 个</small>
+          </div>
+          {(sets.length > 5 || filter || !detail) && (
+            <div className="ops-search">
+              <Search size={14} />
+              <input
+                type="search"
+                aria-label="筛选配置集"
+                placeholder="按项目 / 环境搜索…"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
             </div>
-          ) : <div className="ops-empty">{filter.trim() ? <>没有匹配的配置集。<button type="button" className="text-button" onClick={() => setFilter('')}>清除筛选</button></> : '暂无环境配置集。'}</div>}
+          )}
+          {loading && !sets.length ? (
+            <Skeleton kind="list" label="读取环境配置" />
+          ) : visible.length ? (
+            <div className="ops-list">
+              {visible.map((item) => {
+                const chosen = item.id === selectedId;
+                const view = chosen && draft ? draft : item;
+                return (
+                  <button
+                    key={item.id}
+                    disabled={busy}
+                    className="ops-list-item"
+                    aria-current={chosen || undefined}
+                    onClick={(e) => void choose(item, e.currentTarget)}
+                  >
+                    <Braces size={16} />
+                    <span className="vault-set-text">
+                      <strong>{view.name || '未命名配置集'}</strong>
+                      <span>{envLabel(view.env).startsWith(view.name + ' · ') ? view.env : envLabel(view.env)}</span>
+                      <small>
+                        {view.entries.length} 个变量 · {view.entries.filter((row) => row.secret).length} 项敏感
+                      </small>
+                      {view.project && view.project !== draft?.project && <small title={view.project}>{view.project}</small>}
+                    </span>
+                    {chosen && (
+                      <span className="ops-badge" data-tone={dirty ? 'warn' : 'accent'}>
+                        {dirty ? '未保存' : canEdit ? '编辑中' : '查看中'}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="ops-empty">
+              {filter ? (
+                <>
+                  <span>没有匹配的配置集。</span>
+                  <button type="button" className="text-button" onClick={() => setFilter('')}>
+                    清除筛选
+                  </button>
+                </>
+              ) : (
+                '暂无环境配置集。'
+              )}
+            </div>
+          )}
         </aside>
-
-        <div className="ops-card">
-            {directory.back}
-          {!draft ? <div className="ops-empty">{canEdit ? '选择一个配置集查看或编辑，或选择「新建配置集」。' : sets.length ? '选择配置集查看变量。' : '当前没有可查看的配置集。'}</div> : (
+        <div
+          className="ops-card vault-main"
+          onFocusCapture={(e) => {
+            if (e.target.matches('input,select,textarea') && !e.target.matches('[type=search]')) firstEdit.current = e.target;
+          }}
+        >
+          {draft && (
             <>
-              {dirty && <div className="ops-banner-note" data-tone={conflict ? 'warn' : undefined}>
-                <span role="status">{!conflict ? '已保留未保存的编辑。' : current ? '主机配置已变更。已保留草稿，请核对后再保存。' : '主机配置已删除，已保留本地草稿供核对。'}</span>
-                {conflict && current && <details style={{ overflowWrap: 'anywhere', minWidth: 0 }}>
-                  <summary>查看主机版本</summary>
-                  <p>{current.env} · {current.name} · {current.project}</p>
-                  <div className="ops-list" style={{ maxHeight: 180 }}>
-                    {current.entries.map((e, i) => <code key={i}>{e.key}={e.secret ? '••••••••' : e.value} · {e.note}</code>)}
-                  </div>
-                  <button className="secondary-button" onClick={async () => {
-                    if (await confirm({ title: '基于主机最新版本继续编辑？', detail: '保存后将用当前草稿覆盖主机上的更改。未替换的掩码值将沿用主机版本。', confirm: '保留草稿继续编辑', cancel: '返回核对' }))
-                      setDraft({ ...draft, version: current.version, updatedAt: current.updatedAt });
-                  }}>保留草稿继续编辑</button>
-                </details>}
-                <button className="text-button" disabled={busy} onClick={async () => {
-                  if (await allowSwitch()) { setLocal(null); setDotenv(null); setError(''); }
-                }}>{current ? '放弃草稿并载入主机版本' : '放弃草稿'}</button>
-              </div>}
-              <details className="vault-title"><summary>{draft.env} · {draft.name || '新配置集'} · {draft.project || '未关联项目'}</summary>{draft.name} · {draft.project || '未关联项目'}</details>
-              <div className="ops-form-grid">
-                <label className="ops-field">配置集名称<input readOnly={busy || !canEdit} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="例如：核心后端服务" /></label>
-                <label className="ops-field">所属项目<input readOnly={busy || !canEdit} value={draft.project} onChange={(e) => setDraft({ ...draft, project: e.target.value })} placeholder="项目名称" /></label>
-                <label className="ops-field">环境标识
-                  <select disabled={busy || !canEdit} value={draft.env} onChange={(e) => setDraft({ ...draft, env: e.target.value })}>
-                    <option value="dev">dev (开发)</option>
-                    <option value="test">test (测试)</option>
-                    <option value="staging">staging (预发)</option>
-                    <option value="prod">prod (生产)</option>
-                  </select>
-                </label>
-                <div className="ops-row-actions" style={{ alignSelf: 'end' }}>
+              {conflict && (
+                <div className="ops-banner-note vault-conflict" data-tone="warn">
+                  <strong role="status">
+                    {current ? '主机配置已变更。已保留草稿，请核对后再保存。' : '主机配置已删除，已保留本地草稿供核对。'}
+                  </strong>
                   {current && (
-                    <>
-                      {canReveal && <label><input type="checkbox" checked={exportSecrets} onChange={(e) => setExportSecrets(e.target.checked)} />导出包含明文密钥</label>}
-                      <button className="secondary-button" disabled={busy || dirty || !!duplicate} onClick={() => void exportSet('env', canReveal && exportSecrets)}><Download size={14} />导出 .env</button>
-                      <button className="secondary-button" disabled={busy || dirty || !!duplicate} onClick={() => void exportSet('json', canReveal && exportSecrets)}><Download size={14} />导出 JSON</button>
-                      {sets.length > 1 && <button className="secondary-button" onClick={() => setCompareId(sets.find((s) => s.id !== current.id)?.id || '')}><GitCompareArrows size={14} />环境对比</button>}
-                      {(current.revisions?.length ?? 0) > 0 && <button className="secondary-button" disabled={busy} onClick={() => void openHistory()}><History size={14} />版本历史 ({current.revisions?.length})</button>}
-                    </>
+                    <details>
+                      <summary>查看主机版本</summary>
+                      <p>
+                        {current.env} · {current.name} · {current.project}
+                      </p>
+                      <div className="ops-list">
+                        {current.entries.map((item, i) => (
+                          <code key={i}>
+                            {item.key}={maskedValue(item)} · {item.note}
+                          </code>
+                        ))}
+                      </div>
+                      <button
+                        className="secondary-button"
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: '基于主机最新版本继续编辑？',
+                              context: current.name + ' · ' + current.env,
+                              detail:
+                                '本次只更新草稿的版本依据，主机暂不改变。\n下次保存会覆盖主机上的更改。\n未替换的掩码值沿用主机版本。',
+                              confirm: '保留草稿继续编辑',
+                              cancel: '返回核对',
+                            })
+                          )
+                            setDraft({ ...draft, version: current.version, updatedAt: current.updatedAt });
+                        }}
+                      >
+                        保留草稿继续编辑
+                      </button>
+                    </details>
                   )}
                 </div>
-              </div>
-
-              <div className="ops-toolbar vault-save">
-                <strong>变量清单 ({draft.entries.length})</strong>
-                <span className="ops-badge" data-tone={draft.env === 'prod' ? 'warn' : 'accent'}>{draft.env}</span>
-                {dirty && <span className="ops-badge" data-tone="warn">{conflict ? '需核对' : '未保存'}</span>}
-                {canEdit && <MotionButton className="run-button" busy={busy} disabled={conflict || !!duplicate} onClick={() => void saveDraft()}><Save size={14} />保存配置集</MotionButton>}
-                {canEdit && <button className="secondary-button" disabled={busy} onClick={() => setDraft({ ...draft, entries: [...draft.entries, { key: '', value: '', secret: false, note: '' }] })}><Plus size={14} />添加变量</button>}
-                {canEdit && <button className="secondary-button" disabled={busy || !!duplicate} onClick={() => setDotenv({ text: '', target: draft })}>粘贴 .env</button>}
-              </div>
-
-              {duplicate && <div className="ops-banner-note" role="alert" data-tone="error">{duplicate}</div>}
-              <div className="ops-list" style={{ maxHeight: 'min(60dvh, 620px)' }}>
-                {draft.entries.map((entry, idx) => (
-                  <div key={idx} className="ops-kv-row">
-                    <input style={{ padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12 }}
-                      readOnly={busy || !canEdit || entry.masked} title={entry.masked ? '先替换敏感值即可更名' : undefined} aria-label={'变量名称，第 ' + (idx + 1) + ' 行'} placeholder="KEY_NAME" value={entry.key}
-                      onChange={(e) => setDraft({ ...draft, entries: draft.entries.map((x, i) => (i === idx ? { ...x, key: e.target.value } : x)) })} />
-                    <input style={{ padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12 }}
-                      type={entry.secret && !(canReveal && active && shown?.id === draft.id && shown.row === entry) ? 'password' : 'text'}
-                      autoComplete="off" aria-label={entry.key + ' 的值'} readOnly={busy || !canEdit} placeholder="值"
-                      value={canReveal && active && shown?.id === draft.id && shown?.row === entry && entry.masked ? shown.value : entry.value}
-                      onChange={(e) => setDraft({ ...draft, entries: draft.entries.map((x, i) => (i === idx ? { ...x, value: e.target.value, masked: false } : x)) })} />
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--muted)' }}>
-                      <input type="checkbox" className="form-check" disabled={busy || !canEdit || (entry.secret && !canReveal)} checked={entry.secret}
-                        onChange={(e) => setDraft({ ...draft, entries: draft.entries.map((x, i) => (i === idx ? { ...x, secret: e.target.checked } : x)) })} />
-                      敏感
-                    </label>
-                    {canReveal && entry.secret && <button type="button" className="icon-button" aria-label={'显示或隐藏 ' + entry.key}
-                      disabled={!active || loading || (!!duplicate && !entry.id && entry.masked)} aria-pressed={shown?.id === draft.id && shown.row === entry} onClick={() => void toggleValue(entry)}>
-                      {shown?.row === entry ? <EyeOff size={14} /> : <Eye size={14} />}</button>}
-                    <button type="button" className="icon-button" title="复制值" disabled={entry.secret && !(active && canReveal && shown?.id === draft.id && shown.row === entry)}
-                      onClick={() => void copyText(entry.masked && active && canReveal && shown?.id === draft.id && shown.row === entry ? shown.value : entry.value)}><Copy size={13} /></button>
-                    {canEdit && <button type="button" className="icon-button" aria-label="删除变量" disabled={busy} onClick={() => setDraft({ ...draft, entries: draft.entries.filter((_, i) => i !== idx) })}><Trash2 size={13} /></button>}
-                    <input className="env-entry-note" aria-label={(entry.key || '新变量') + ' 的备注'} placeholder="备注" readOnly={busy || !canEdit} maxLength={120}
-                      value={entry.note} onChange={event => setDraft({ ...draft, entries: draft.entries.map((item, index) => index === idx ? { ...item, note: event.target.value } : item) })} />
-                  </div>
-                ))}
-              </div>
-
-              {canEdit && (
-                <div className="ops-toolbar">
-                  {current && <button className="text-button" disabled={busy || conflict} onClick={() => void removeItem(current)}><Trash2 size={14} />移除配置集</button>}
+              )}
+              {meta && canEdit && (
+                <div className="ops-form-grid vault-fields">
+                  <label className="ops-field">
+                    配置集名称
+                    <input
+                      ref={identity}
+                      readOnly={busy}
+                      value={draft.name}
+                      maxLength={80}
+                      onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                      placeholder="例如：核心后端服务"
+                    />
+                  </label>
+                  <label className="ops-field">
+                    所属项目
+                    <input
+                      readOnly={busy}
+                      value={draft.project}
+                      maxLength={80}
+                      onChange={(e) => setDraft({ ...draft, project: e.target.value })}
+                      placeholder="项目名称"
+                    />
+                  </label>
+                  <label className="ops-field">
+                    环境标识
+                    <select disabled={busy} value={draft.env} onChange={(e) => setDraft({ ...draft, env: e.target.value })}>
+                      {[...new Set(['dev', 'test', 'staging', 'prod', draft.env])].map((env) => (
+                        <option key={env} value={env}>
+                          {envLabel(env)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {current && (
+                    <button className="text-button" disabled={busy || conflict} onClick={() => void removeItem(current)}>
+                      <Trash2 size={14} />
+                      移除配置集
+                    </button>
+                  )}
                 </div>
               )}
-              {current?.revisions && current.revisions.length > 0 && (
-                <small style={{ color: 'var(--muted)' }}>已自动保留最近 {current.revisions.length} 个历史版本 · 最近更新：{new Date(current.updatedAt).toLocaleString('zh-CN', { hour12: false })}（{current.updatedBy || '本机'}）</small>
-              )}
+              <section className="vault-table" aria-label="变量清单">
+                <div className="ops-toolbar vault-save">
+                  <label className="ops-search">
+                    <Search size={15} />
+                    <input
+                      aria-label="筛选变量"
+                      type="search"
+                      placeholder="搜索变量名或备注"
+                      value={query}
+                      onChange={(e) => {
+                        resetShown();
+                        search(e.target.value);
+                        rows.current?.scrollTo({ top: 0 });
+                      }}
+                    />
+                  </label>
+                  <span role="status">
+                    {keyTerm ? '匹配 ' + filtered.length + ' / ' : ''}
+                    {draft.entries.length} 个变量 · {secrets} 项敏感
+                  </span>
+                  {canEdit && (
+                    <div className="ops-row-actions">
+                      {dirty && (
+                        <button
+                          className="text-button"
+                          disabled={busy}
+                          onClick={async () => {
+                            if (await allowSwitch('载入')) {
+                              resetShown();
+                              setLocal(null);
+                              setDotenv(null);
+                              report('');
+                              editMeta(false);
+                              if (!sets.length) directory.returnToList();
+                              else requestAnimationFrame(() => header.current?.focus());
+                            }
+                          }}
+                        >
+                          {conflict && current ? '放弃草稿并载入主机版本' : '放弃草稿'}
+                        </button>
+                      )}
+                      <button
+                        className="secondary-button"
+                        disabled={busy}
+                        onClick={() => {
+                          resetShown();
+                          search('');
+                          setDraft({ ...draft, entries: [...draft.entries, { key: '', value: '', secret: false, note: '' }] });
+                          focusRow(draft.entries.length);
+                        }}
+                      >
+                        <Plus size={14} />
+                        添加变量
+                      </button>
+                      <MotionButton
+                        className="run-button"
+                        busy={busy}
+                        disabled={conflict || !!duplicate || !dirty}
+                        onClick={async () => {
+                          if (!draft.name.trim()) {
+                            editMeta(true);
+                            report('请填写配置集名称。', true);
+                            requestAnimationFrame(() => identity.current?.focus());
+                            return;
+                          }
+                          await saveDraft();
+                        }}
+                      >
+                        <Save size={15} />
+                        保存配置集
+                      </MotionButton>
+                    </div>
+                  )}
+                </div>
+                {duplicate && (
+                  <div className="ops-banner-note" role="alert" data-tone="error">
+                    {duplicate}
+                  </div>
+                )}
+                <div className="vault-grid" ref={rows} key={draft.id}>
+                  {!!filtered.length ? (
+                    <>
+                      <div className="vault-row vault-columns" aria-hidden>
+                        <span>变量名</span>
+                        <span>变量值</span>
+                        <span>类型</span>
+                        <span>备注</span>
+                      </div>
+                      {filtered.map(({ entry, index }) => (
+                        <EnvironmentRow
+                          key={entry.id || index}
+                          entry={entry}
+                          index={index}
+                          writable={canEdit}
+                          canReveal={canReveal}
+                          busy={busy || loading || !active}
+                          report={report}
+                          revealed={
+                            canReveal && active && detail && shown?.id === draft.id && shown.row === entry
+                              ? shown.value
+                              : undefined
+                          }
+                          toggle={() => {
+                            if (!(duplicate && !entry.id && entry.masked)) void toggleValue(entry);
+                          }}
+                          update={(row) => {
+                            if (shown?.row === entry) {
+                              if (row.secret && canReveal && active)
+                                setShown({ id: selectedId, row, value: row.masked ? shown.value : row.value });
+                              else resetShown();
+                            }
+                            setDraft({ ...draft, entries: draft.entries.map((item, i) => (i === index ? row : item)) });
+                          }}
+                          remove={() => {
+                            resetShown();
+                            setDraft({ ...draft, entries: draft.entries.filter((_, i) => i !== index) });
+                            focusRow(Math.min(index, draft.entries.length - 2));
+                          }}
+                        />
+                      ))}
+                    </>
+                  ) : (
+                    <div className="ops-empty">
+                      {keyTerm ? (
+                        <>
+                          <span>没有匹配的变量。</span>
+                          <button className="text-button" onClick={() => search('')}>
+                            清除筛选
+                          </button>
+                        </>
+                      ) : (
+                        '尚未添加变量。'
+                      )}
+                    </div>
+                  )}
+                </div>
+                <footer className="vault-foot">
+                  <span>
+                    <LockKeyhole size={14} />
+                    敏感值默认掩码，主机明文存储，完整配置备份包含密钥。
+                  </span>
+                  {dirty && <strong role="status">{changed ? changed + ' 个变量有未保存更改' : '配置集信息未保存'}</strong>}
+                  {previous && (
+                    <button className="text-button" disabled={busy} onClick={() => void openHistory()}>
+                      <History size={14} />
+                      版本历史 ({current.revisions?.length ?? 0})
+                    </button>
+                  )}
+                </footer>
+              </section>
             </>
           )}
         </div>
       </div>
-
-      {canEdit && dotenv !== null && <OpsEditor title="粘贴 .env 变量" draft={dotenv.text} save={importDotenv} saveLabel="加入配置集草稿" close={() => setDotenv(null)}>
-        <p>同名变量会更新值，保留已有备注与敏感标记。</p>
-        <EditorTextArea label=".env 内容" name="dotenv" required value={dotenv.text} onChange={event => setDotenv({ ...dotenv, text: event.target.value })} />
-      </OpsEditor>}
-      {compareId && current && (
-        <Modal title={`环境差异对比：${current.name} (${current.env})`} closeLabel="关闭" close={() => setCompareId('')} wide>
-          <label className="ops-field">对比目标配置集
-            <select value={compareId} onChange={(e) => setCompareId(e.target.value)}>
-              {sets.filter((s) => s.id !== current.id).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.env})</option>)}
-            </select>
-          </label>
-          <label className="ops-field">差异类型<select value={comparison} onChange={(e) => setComparison(e.target.value)}>
-            {['全部', '仅当前集', '仅对比集', '不同', '一致', '已掩码'].map((value) => <option key={value}>{value}</option>)}
-          </select></label>
-          <div className="ops-table-wrap vault-compare">
-            <table className="ops-table">
-              <thead><tr><th>键名</th><th>状态</th><th>当前值</th><th>对比值</th></tr></thead>
-              <tbody>
-                {diffRows.filter((r) => comparison === '全部' || r.status === comparison).map((r) => (
-                  <tr key={r.key}>
-                    <td><code>{r.key}</code></td>
-                    <td><span className="ops-badge" data-tone={r.status === '一致' ? 'ok' : 'warn'}>{r.status}</span></td>
-                    <td data-label="当前值"><code>{r.a}</code></td>
-                    <td data-label="对比值"><code>{r.b}</code></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Modal>
+      {canEdit && dotenv !== null && (
+        <OpsEditor
+          title="粘贴 .env 变量"
+          draft={dotenv.text}
+          save={importDotenv}
+          saveLabel="加入配置集草稿"
+          close={() => setDotenv(null)}
+        >
+          <p>只写入草稿，保存后才更新主机。同名变量会替换值，保留已有备注与敏感标记。</p>
+          <EditorTextArea
+            label=".env 内容"
+            name="dotenv"
+            required
+            value={dotenv.text}
+            onChange={(event) => setDotenv({ ...dotenv, text: event.target.value })}
+          />
+        </OpsEditor>
       )}
-      {historyList && current && historyList.setId === current.id && (
-        <Modal title={`版本历史：${current.name} (${current.env})`} closeLabel="关闭" close={() => setHistoryList(null)} wide>
-          {canEdit && !historyList.version && <p role="alert">请升级 DevKit 主机后再恢复历史版本。</p>}
-          {historyList.revisions.length ? (
-            <div className="ops-list">
-              {historyList.revisions.map((rev) => (
-                <details key={rev.id ?? rev.at} className="ops-list-item">
-                  <summary style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span><strong>{new Date(rev.at).toLocaleString('zh-CN', { hour12: false })}</strong> · {rev.by} · {rev.count} 项变量</span>
-                    {canEdit && (
-                      <button type="button" className="secondary-button" disabled={busy || !historyList.version || !rev.id || !canReveal && [...current.entries, ...rev.entries].some(entry => entry.secret)} onClick={(e) => { e.preventDefault(); e.stopPropagation(); void restoreRevision(rev); }}>
-                        <RotateCcw size={13} />恢复此版本
-                      </button>
-                    )}
-                  </summary>
-                  <div className="ops-table-wrap" style={{ marginTop: 8 }}>
-                    <table className="ops-table">
-                      <thead><tr><th>键名</th><th>值（敏感项自动掩码）</th><th>备注</th></tr></thead>
-                      <tbody>
-                        {rev.entries.map((entry, idx) => (
-                          <tr key={`${entry.key}-${idx}`}>
-                            <td><code>{entry.key}</code></td>
-                            <td><code>{entry.value}</code></td>
-                            <td>{entry.note || '-'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
-              ))}
-            </div>
-          ) : <div className="ops-empty">暂无历史版本快照。</div>}
-        </Modal>
+
+      {current && exporting && (
+        <ExportDialog current={current} canReveal={canReveal} busy={busy} close={() => setExporting(false)} save={exportSet} />
+      )}
+      {current && compareId && <Comparison id={compareId} sets={sets} current={current} close={() => setCompareId('')} />}
+      {current && historyList?.setId === current.id && (
+        <HistoryDialog
+          current={current}
+          list={historyList}
+          canEdit={canEdit}
+          canReveal={canReveal}
+          busy={busy}
+          close={() => setHistoryList(null)}
+          restore={restoreRevision}
+        />
       )}
     </section>
   );

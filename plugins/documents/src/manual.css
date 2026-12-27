@@ -1,0 +1,119 @@
+.kb-center.kb-handbook {
+  container: handbook / inline-size;
+  padding: 8px clamp(10px, .7vw, 14px) 16px;
+  max-width: 1760px;
+  margin-inline: auto;
+}
+.manual-tools, .manual-tools > div, .manual-reader > header,
+.manual-reader > header h2, .manual-reader > footer,
+.manual-layout > aside h2, .kb-copy-target {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+.manual-tools, .manual-reader > header, .manual-reader > footer,
+.manual-layout > aside h2 { justify-content:space-between; }
+.manual-tools { margin-block-end:16px; }
+.manual-tools > .kb-actions { margin:0; padding:0; border:0; }
+.manual-tools .manual-count, .manual-layout small, .kb-copy-target {
+  color:var(--muted); font-size:12px; font-weight:400; overflow-wrap:anywhere;
+}
+.manual-tools summary { cursor:pointer; font-size:13px; color:var(--muted); }
+.manual-options,.manual-options > div:not(.resource-copy) { display:grid; gap:10px; justify-items:start; overflow-wrap:anywhere; }
+.manual-options p { margin:0; }
+.manual-options .resource-copy { max-width:100%; }
+.manual-layout {
+  display:grid; gap:16px; align-items:start;
+  grid-template-columns: clamp(212px,16.9cqi,272px) minmax(0,1fr) clamp(178px,14.8cqi,238px);
+}
+.manual-layout > * {
+  background:var(--surface); min-width:0; border:1px solid var(--line);
+  border-radius:14px; overflow-wrap:anywhere;
+}
+.manual-layout > aside { display:flex; flex-direction:column; gap:12px; padding:14px 12px; max-height:max(320px,calc(100dvh - 224px)); }
+.manual-layout > aside h2, .manual-reader > header h2 { font-size:14px; margin:0; line-height:1.5; }
+.manual-layout > aside h2 { margin-inline:6px; }
+.manual-index .kb-search { margin:0; }
+.manual-index .kb-search input { width:100%; min-width:0; }
+.manual-layout > aside nav {
+  display:grid; align-content:start; overflow:auto; min-height:0; overscroll-behavior:contain;
+  gap:3px; padding:3px;
+}
+.manual-layout > aside nav button {
+  display:flex; gap:8px; align-items:baseline;
+  text-align:start; color:var(--text); background:transparent;
+  padding:10px; min-height:37px; border:0; border-radius:7px;
+  cursor:pointer; width:100%; font-size:13px; line-height:1.45; white-space:normal; overflow-wrap:anywhere;
+}
+.manual-chapter > span:first-child { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.manual-chapter small { display:block; margin-block-start:4px; }
+.manual-layout > aside nav button:hover { background:var(--soft); }
+.manual-layout > aside nav button[aria-current] { color:var(--accent); font-weight:600; background:var(--tint); }
+.manual-layout > aside nav button[aria-current] > span:first-child { color:inherit; }
+.manual-contents > .text-button { justify-content:start; padding-block-start:12px; border-top:1px solid var(--line); border-radius:0; }
+.manual-reader > header, .manual-reader > footer { padding:12px 20px; }
+.manual-reader > header { border-bottom:1px solid var(--line); }
+.manual-reader > footer { border-top:1px solid var(--line); background:color-mix(in srgb,var(--soft) 55%,transparent); border-radius:0 0 14px 14px; }
+.manual-reader > p { margin:20px; }
+.manual-reader > footer button { white-space:normal; text-align:start; }
+.manual-picker { min-width:0; max-width:100%; }
+.manual-picker select { max-width:100%; font-variant-numeric:tabular-nums; }
+.manual-body.kb-prose {
+  padding:clamp(20px,2vw,36px) clamp(18px,4.2cqi,72px) 32px;
+  font-size:15px; line-height:1.65;
+}
+.manual-body.kb-prose :is(h2,h3) {
+  width:fit-content; max-width:100%; margin:0 0 18px; font:650 clamp(23px,1.6vw,30px)/1.3 var(--font-mono);
+  scroll-margin-top:20px;
+}
+.kb-handbook .manual-reader .kb-prose h2.kb-location {
+  text-decoration:none; background:transparent; border-radius:4px;
+}
+.manual-body.kb-prose p { margin:16px 0 8px; }
+.manual-body.kb-prose pre { margin:0 0 20px; }
+.manual-body.kb-prose pre:last-child { margin-block-end:0; }
+.kb-prose pre:has(.kb-copy-sample) {
+  display:flex; gap:10px; justify-content:space-between; align-items:flex-start; padding:9px 12px 9px 16px;
+}
+.kb-prose pre:has(.kb-copy-sample) code {
+  font:var(--code-size,14px)/1.6 var(--font-mono); padding-block:5px;
+  min-width:0; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+.kb-prose .kb-copy-sample { flex:none; position:relative; color:var(--accent); }
+.kb-copy-sample > span:not(:empty) {
+  display:block; position:absolute; inset-inline-end:100%; inset-block-start:0; min-width:max-content;
+  background:var(--surface); border:1px solid var(--line); border-radius:6px; color:var(--text); padding:5px 8px;
+  font:12px/1.45 var(--font-ui,system-ui);
+}
+.manual-tools .manual-show-chapters { display:none; }
+.kb-handbook[data-reading=true] .manual-layout { grid-template-columns:minmax(0,1110px); justify-content:center; }
+.kb-handbook[data-reading=true] .manual-layout > aside { display:none; }
+.kb-copy-target { margin-bottom:6px; }
+@container handbook (max-width: 1040px) {
+  .manual-layout { grid-template-columns:clamp(204px,27cqi,250px) minmax(0,1fr); gap:12px; }
+  .manual-layout .manual-contents { display:none; }
+  .manual-body.kb-prose { padding:20px; }
+}
+@container handbook (max-width: 720px) {
+  .manual-layout { grid-template-columns:minmax(0,1fr); }
+  .manual-tools .manual-show-chapters { display:inline-flex; }
+  .manual-tools .manual-focus, .manual-layout .manual-index { display:none; }
+  .kb-handbook[data-browsing=true] .manual-index { display:flex; }
+  .kb-handbook[data-browsing=true] .manual-reader { display:none; }
+  .manual-tools > .kb-actions { min-width:0; gap:6px; }
+  .manual-reader > header, .manual-reader > footer { padding:10px 14px; }
+  .manual-body.kb-prose { padding:18px 14px; font-size:14px; }
+}
+
+.kb-handbook details.manual-actions > .floating-details-panel[popover] {
+  width:min(360px, calc(100vw - 24px));
+}
+@supports (top:anchor(bottom)) {
+  @media (min-width:720px) {
+    .manual-actions > summary { anchor-name:--manual-menu; }
+    .kb-handbook details.manual-actions > .floating-details-panel[popover] {
+      position-anchor:--manual-menu;
+      inset:calc(anchor(bottom) + 6px) anchor(right) auto auto; margin:0;
+      max-height:min(calc(100dvh - 220px), 580px);
+    }
+    .manual-actions > .floating-details-panel::backdrop { background:transparent; }
+  }
+}

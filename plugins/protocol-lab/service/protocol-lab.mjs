@@ -139,7 +139,13 @@ export async function createProtocolLab(directory, plugins) {
     return {
       reset: index < 0, limit: rows.length,
       evictions: history.evictions(input.id), skipped: sessions.get(input.id)?.skipped ?? 0,
-      frames: (index < 0 ? rows : rows.slice(0, index)).map(row => row.header),
+      // Only the conversation view opts into excerpts. Keep the normal poll
+      // metadata-only and decode fields only when one frame is requested.
+      frames: (index < 0 ? rows : rows.slice(0, index)).map(({ header, raw }) => input.excerpts === true ? {
+        ...header,
+        excerpt: new TextDecoder().decode(raw.subarray(0, 128), { stream: raw.length > 128 }),
+        hexExcerpt: bufferToHex(raw.subarray(0, 36)),
+      } : header),
     };
   }
 

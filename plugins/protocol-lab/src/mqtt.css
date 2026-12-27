@@ -104,3 +104,9 @@
     transition:background-color 120ms, box-shadow 120ms;
   }
 }
+
+.mqtt-dialog .mqtt-scope {color:var(--muted);font-size:13px;line-height:1.6;margin:6px 0 12px}
+.mqtt-fingerprint {display:grid;gap:5px}
+.mqtt-fingerprint code {font:13px/1.7 var(--font-mono);overflow-wrap:anywhere;user-select:text}
+.mqtt-dialog .mqtt-session {align-items:start}
+.mqtt-session .mqtt-section {min-width:0;overflow-wrap:anywhere}

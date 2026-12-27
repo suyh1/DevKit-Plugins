@@ -21,6 +21,7 @@ export const outlines: Record<Template, string> = {
 type Props = {
   initial: WritingDraft;
   fromCheck?: boolean;
+  manualCopy?: boolean;
   unmatchedLine?: number;
   prefix: string;
   active: boolean;
@@ -29,7 +30,18 @@ type Props = {
   saved: (page: KnowledgePage) => void;
   leave: (id?: string) => void;
 };
-export function KnowledgeEditor({ initial, prefix, active, folders, projects, saved, leave, fromCheck, unmatchedLine }: Props) {
+export function KnowledgeEditor({
+  initial,
+  prefix,
+  active,
+  folders,
+  projects,
+  saved,
+  leave,
+  fromCheck,
+  manualCopy,
+  unmatchedLine,
+}: Props) {
   const { request, name } = useDocumentLibrary();
   const [sourceLine, setSourceLine] = useState(unmatchedLine);
   const [draft, setDraft] = useState(initial),
@@ -45,7 +57,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
     [diskError, setDiskError] = useState(''),
     [stored, setStored] = useState(initial.time);
   const [conflict, setConflict] = useState<KnowledgePage | null | undefined>();
-  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 740px)').matches);
+  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 960px)').matches);
   const confirm = useConfirmation();
   const storageKey = prefix + initial.token;
   const sourceTop = useRef(initial.position?.top ?? 0);
@@ -89,13 +101,20 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
     if (ok) setStored(live.current.time);
   }, [persist]);
   useEffect(() => {
-    if (!active || !draft.changed) { store(); return; }
+    if (!active || !draft.changed) {
+      store();
+      return;
+    }
     const timer = window.setTimeout(store, 200);
     return () => window.clearTimeout(timer);
   }, [active, draft, store]);
   useEffect(() => {
-    const flush = () => { persist(); };
-    const visibility = () => { if (document.hidden) flush(); };
+    const flush = () => {
+      persist();
+    };
+    const visibility = () => {
+      if (document.hidden) flush();
+    };
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
     document.addEventListener('visibilitychange', visibility);
@@ -111,7 +130,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
   }, [persist, storageKey]);
   useBeforeUnload(!!diskError && draft.changed);
   useEffect(() => {
-    const media = matchMedia('(max-width: 740px)');
+    const media = matchMedia('(max-width: 960px)');
     const resize = () => {
       setNarrow(media.matches);
       if (media.matches) setMode((old) => (old === 'split' ? 'write' : old));
@@ -126,13 +145,13 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
       return;
     }
     view.current = editor;
-    const pos = live.current.position;
+    const pos = fromCheck && initial.position?.top === -1 ? initial.position : live.current.position;
     if (pos) {
       const size = editor.state.doc.length;
       editor.dispatch({ selection: { anchor: Math.min(pos.anchor, size), head: Math.min(pos.head, size) } });
       requestAnimationFrame(() => {
-        if (pos.top<0) {
-          editor.dispatch({scrollIntoView:true});
+        if (pos.top < 0) {
+          editor.dispatch({ scrollIntoView: true });
           editor.focus();
         } else editor.scrollDOM.scrollTop = pos.top;
       });
@@ -165,9 +184,7 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
     setBusy(true);
     setError('');
     try {
-      const data = copy
-        ? { ...original.form, title: original.form.title.slice(0, 115) + '（副本）' }
-        : original.form;
+      const data = copy ? { ...original.form, title: original.form.title.slice(0, 115) + '（副本）' } : original.form;
       const page = await request<KnowledgePage>(original.documentId && !copy ? 'save' : 'create', {
         ...data,
         id: copy ? undefined : original.documentId,
@@ -217,6 +234,12 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+  const [resourceQuery, setResourceQuery] = useState('');
+  function returnToWriting() {
+    setPicker(false);
+    setProperties(false);
+    if (mode !== 'preview') requestAnimationFrame(() => view.current?.focus());
+  }
   function insert(rows: ResourceChoice[]) {
     const editor = view.current;
     if (!editor) return;
@@ -247,11 +270,21 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
   const preview = useRef<HTMLDivElement>(null);
   useCodeBlockColors(preview, rendered);
   return (
-    <section className="kb-writing" aria-label={name === '团队知识库' ? '知识库写作页' : '开发文档写作页'}>
+    <section
+      className="kb-writing"
+      data-from-check={fromCheck && !sourceLine}
+      aria-label={name === '团队知识库' ? '知识库写作页' : '开发文档写作页'}
+    >
       <header className="kb-writing-bar">
         <button className="text-button" onClick={back} disabled={busy}>
           <ArrowLeft size={16} />
-          {fromCheck ? '返回引用检查' : name === '团队知识库' ? '知识库' : name}
+          {fromCheck
+            ? '返回引用检查'
+            : manualCopy && !draft.documentId
+              ? '返回手册'
+              : name === '团队知识库'
+                ? '知识库'
+                : name}
         </button>
         <span role="status" className="kb-save-state">
           {busy
@@ -259,7 +292,9 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
             : diskError
               ? '草稿未保存'
               : draft.changed
-                ? stored === draft.time ? '本机草稿 · ' + new Date(stored).toLocaleTimeString() : '正在保存本机草稿…'
+                ? stored === draft.time
+                  ? '本机草稿 · ' + new Date(stored).toLocaleTimeString()
+                  : '正在保存本机草稿…'
                 : '已保存 · v' + draft.revision}
         </span>
         <button
@@ -275,18 +310,29 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
           disabled={busy || !draft.form.title.trim() || conflict !== undefined}
           onClick={() => void save(true)}
         >
-          完成编辑
+          保存并返回
         </button>
       </header>
       <div className="kb-manuscript">
-        {sourceLine !== undefined && <p role="status" className="pc-notice">
-          无法确认已保存正文第 {sourceLine} 行在草稿中的位置，已保留草稿和原光标。保存后可重新检查引用。
-        </p>}
-        <TextInput embedded
+        {manualCopy && !draft.documentId && (
+          <div className="kb-copy-target">
+            手册副本 · 开发文档 / {draft.form.folder || '未归档'}
+            <button className="text-button" onClick={() => setProperties(true)}>
+              更改目录
+            </button>
+          </div>
+        )}
+        {sourceLine !== undefined && (
+          <p role="status" className="pc-notice">
+            无法确认已保存正文第 {sourceLine} 行在草稿中的位置，已保留草稿和原光标。保存后可重新检查引用。
+          </p>
+        )}
+        <TextInput
+          embedded
           className="kb-title-input"
           aria-label="文档标题"
           placeholder="无标题文档"
-          autoFocus
+          autoFocus={!fromCheck}
           maxLength={120}
           value={draft.form.title}
           onChange={(e) => patch({ title: e.target.value })}
@@ -302,62 +348,68 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
             ]}
             onChange={changeMode}
           />
-          <button
-            className="text-button"
-            disabled={mode === 'preview' || busy}
-            onClick={() => setPicker(true)}
-          >
+          <button className="text-button" disabled={mode === 'preview' || busy} onClick={() => setPicker(true)}>
             <Link2 size={15} />
             插入资源
           </button>
-          <button
-            className="text-button"
-            aria-expanded={properties}
-            onClick={() => setProperties(!properties)}
-          >
+          <button className="text-button" aria-expanded={properties} onClick={() => setProperties(!properties)}>
             <PanelRightOpen size={15} />
             文档属性
           </button>
         </div>
         {properties && (
-          <WorkspaceDialog title="文档属性" closeLabel="关闭文档属性" close={() => setProperties(false)}><div className="kb-properties">
-            <label>
-              目录
-              <TextInput
-                list="kb-folders"
-                placeholder="未归档，如 基础知识 / 网络"
-                maxLength={240}
-                value={draft.form.folder}
-                onChange={(e) => patch({ folder: e.target.value })}
-              />
-            </label>
-            <datalist id="kb-folders">
-              {folders.map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </datalist>
-            <label>
-              所属项目
-              <TextInput
-                list="kb-projects"
-                maxLength={120}
-                value={draft.form.project}
-                onChange={(e) => patch({ project: e.target.value })}
-              />
-            </label>
-            <datalist id="kb-projects">
-              {projects.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </datalist>
-            <label>
-              标签（逗号分隔）
-              <TextInput
-                value={draft.form.tags.join('，')}
-                onChange={(e) => patch({ tags: e.target.value.split(/[,，]/) })}
-              />
-            </label>
-          </div></WorkspaceDialog>
+          <WorkspaceDialog
+            title="文档属性"
+            closeLabel="关闭文档属性"
+            description="目录、项目和标签随正文保存。"
+            close={returnToWriting}
+            footer={
+              <footer>
+                <button className="secondary-button" onClick={returnToWriting}>
+                  返回编辑
+                </button>
+              </footer>
+            }
+          >
+            <div className="kb-properties">
+              <label>
+                目录
+                <TextInput
+                  list="kb-folders"
+                  placeholder="未归档，如 基础知识 / 网络"
+                  maxLength={240}
+                  value={draft.form.folder}
+                  onChange={(e) => patch({ folder: e.target.value })}
+                />
+              </label>
+              <datalist id="kb-folders">
+                {folders.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </datalist>
+              <label>
+                所属项目
+                <TextInput
+                  list="kb-projects"
+                  maxLength={120}
+                  value={draft.form.project}
+                  onChange={(e) => patch({ project: e.target.value })}
+                />
+              </label>
+              <datalist id="kb-projects">
+                {projects.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </datalist>
+              <label>
+                标签（逗号分隔）
+                <TextInput
+                  value={draft.form.tags.join('，')}
+                  onChange={(e) => patch({ tags: e.target.value.split(/[,，]/) })}
+                />
+              </label>
+            </div>
+          </WorkspaceDialog>
         )}
         {(diskError || error) && (
           <p className="pc-notice" role="alert">
@@ -369,16 +421,18 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
             <h3>{conflict ? '处理版本冲突' : '原文档已删除'}</h3>
             {conflict && (
               <>
-                <FloatingDetails>
+                <FloatingDetails className="kb-conflict-details" panelTitle={conflict.title}>
                   <summary>
                     主机版本 v{conflict.revision} · {conflict.actor}
                   </summary>
-                  <p>
-                    {[conflict.title, conflict.project, conflict.folder, ...conflict.tags]
-                      .filter(Boolean)
-                      .join(' / ')}
-                  </p>
-                  <pre>{conflict.body}</pre>
+                  <div className="kb-host-version">
+                    <strong>{conflict.title}</strong>
+                    <p className="kb-meta">
+                      v{conflict.revision} · {conflict.actor} · {new Date(conflict.updated).toLocaleString()}
+                    </p>
+                    <p>{[conflict.project, conflict.folder, ...conflict.tags].filter(Boolean).join(' / ')}</p>
+                    <pre tabIndex={0}>{conflict.body}</pre>
+                  </div>
                 </FloatingDetails>
                 <p>在下方草稿中合并需要保留的内容，再保存为新版本。</p>
                 <button
@@ -426,7 +480,11 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
                 !busy &&
                 (await confirm({
                   title: '丢弃本机草稿？',
-                  detail: '此设备上的未保存修改将被移除。',
+                  detail: (
+                    <span className="kb-removal">
+                      <strong>{draft.form.title || '无标题草稿'}</strong>仅移除此设备的草稿。主机上的正文和版本历史保持不变。
+                    </span>
+                  ),
                   confirm: '丢弃草稿',
                 }))
               ) {
@@ -442,7 +500,9 @@ export function KnowledgeEditor({ initial, prefix, active, folders, projects, sa
       {active && picker && (
         <KnowledgeResourcePicker
           documentId={draft.documentId}
-          close={() => setPicker(false)}
+          close={returnToWriting}
+          query={resourceQuery}
+          setQuery={setResourceQuery}
           insert={insert}
         />
       )}

@@ -17,9 +17,7 @@ it('locates matching paragraphs, distinguishes repeated headings, and recognizes
   expect(headings[0].key).not.toBe(headings[1].key);
   expect(html).toContain('data-kb-line="6"');
   expect(bodyMatch(body, '端口')).toEqual({ line: 6, snippet: '核对目标端口' });
-  expect(
-    refersTo(referenceText('knowledge', 'article~' + headings[1].key, '验证'), 'knowledge', 'article'),
-  ).toBe(true);
+  expect(refersTo(referenceText('knowledge', 'article~' + headings[1].key, '验证'), 'knowledge', 'article')).toBe(true);
 });
 
 it('renders formatted text offline and keeps raw HTML as article text', () => {
@@ -31,6 +29,22 @@ it('renders formatted text offline and keeps raw HTML as article text', () => {
 });
 
 it('locates an exact Linux command heading before incidental mentions in a chapter', () => {
-  expect(bodyMatch('## lsblk\n\nls also lists files.\n\n## ls\n\n列出文件', 'ls', true)).toMatchObject({ heading: true, line: 4 });
+  expect(bodyMatch('## lsblk\n\nls also lists files.\n\n## ls\n\n列出文件', 'ls', true)).toMatchObject({
+    heading: true,
+    line: 4,
+  });
   expect(refersTo(referenceText('dev-docs', 'linux-files~h2', 'ls'), 'dev-docs', 'linux-files')).toBe(true);
+});
+
+it('keeps real tables and rich links intact while formatting plain handoff tasks', () => {
+  const text = '- [x] 读链路 | 平台组 | 已核对\n- [ ] [订单](#knowledge/order)\n\n|项目|环境|\n|---|---|\n|测试|预发|';
+  const html = articleLayout(text).html;
+  expect(html).toContain('data-kb-task="done"');
+  expect(html).toContain('<span class="kb-task-1">平台组</span>');
+  expect(html).toContain('data-kb-task="open"');
+  expect(html).toContain('href="#knowledge/order"');
+  expect(html).toContain('<table');
+  expect(renderArticle(text)).toBe(html.replace(/ data-kb-line="\d+"/g, ''));
+  expect(renderArticle('- [ ] <a> | test | <iframe>')).not.toContain('<iframe>');
+  expect(renderArticle('    - [x] sample')).not.toContain('data-kb-task');
 });

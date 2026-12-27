@@ -32,6 +32,7 @@ async function setup(t) {
     'devkit:v1/forms': { Modal: ({ children, footer }) => h('section', {}, children, footer) },
     'devkit:v1/csv': { csv: rows => rows.map(row => row.join(',')).join('\n') },
     'devkit:v1/files': { saveText: async (...args) => { state.saves.push(args); return '已保存'; } },
+    'devkit:v1/useDirectoryDetail': { useDirectoryDetail: () => ({split:{'data-detail-open':true},open(){},reset(){},returnToList(){}}) },
     'devkit:v1/operations': { async opsRequest(module, action, payload) {
       assert.equal(module, 'fleet-radar');
       state.requests.push([action, payload]);
@@ -119,6 +120,7 @@ test('history loads just the selected matrix, rejects late replies and only moun
   const slow = Promise.withResolvers();
   const reads = [];
   const {container,window,render} = await mountWorkspace(t, 'fleet-radar', {active:false}, {
+    'devkit:v1/useDirectoryDetail': { useDirectoryDetail: () => ({split:{'data-detail-open':true},open(){},reset(){},returnToList(){}}) },
     'devkit:v1/operations': { async opsRequest(module, action, payload) {
       assert.equal(action,'get');
       if (payload.view==='summary') return {summary:true,profiles:[],scans,availableHosts:[]};
@@ -142,6 +144,9 @@ test('history loads just the selected matrix, rejects late replies and only moun
     chooser.dispatchEvent(new window.Event('change',{bubbles:true}));
   });
   assert.deepEqual(reads,['one']);
+  assert.equal(container.querySelectorAll('tbody tr').length,1);
+  assert.match(container.querySelector('tbody').textContent,/one-128/);
+  await act(async()=>container.querySelector('input[type=checkbox]').click());
   assert.equal(container.querySelectorAll('tbody tr').length,64);
   assert.equal(container.querySelector('.radar-dimensions'),null);
   await select('two');
@@ -149,6 +154,8 @@ test('history loads just the selected matrix, rejects late replies and only moun
   await select('three');
   await act(async()=>slow.resolve());
   assert.deepEqual(reads,['one','two','three']);
+  assert.match(container.querySelector('tbody').textContent,/three-128/);
+  await act(async()=>container.querySelector('input[type=checkbox]').click());
   assert.match(container.querySelector('tbody').textContent,/three-0/);
   await act(async()=>resize(390));
   assert.equal(container.querySelector('table'),null);

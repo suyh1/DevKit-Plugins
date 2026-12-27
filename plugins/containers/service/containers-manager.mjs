@@ -1,3 +1,4 @@
+import { composeSource, attachProjects } from './compose-links.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { access, mkdir, readFile, realpath } from 'node:fs/promises';
@@ -114,7 +115,7 @@ export async function createContainersManager(directory) {
       const rawPorts = Array.isArray(item.Ports)
         ? item.Ports.map((p) => (typeof p === 'string' ? p : `${p.host_ip || ''}:${p.host_port || ''}->${p.container_port || ''}/${p.protocol || 'tcp'}`)).join(', ')
         : String(item.Ports || '');
-      return {
+      const container = {
         id: String(item.ID || item.Id || ''),
         name: rawName.replace(/^\//, ''),
         image: String(item.Image || ''),
@@ -123,6 +124,7 @@ export async function createContainersManager(directory) {
         ports: rawPorts,
         created: String(item.CreatedAt || item.Created || ''),
       };
+      return { container, source: composeSource(item.Labels) };
     });
   }
 
@@ -155,7 +157,10 @@ export async function createContainersManager(directory) {
             listing ??= execFileAsync(runtime.binary, ['ps', '-a', '--format', '{{json .}}'], { timeout: 6000, maxBuffer: 4 * 1024 * 1024 })
               .then(({stdout}) => parseContainerList(stdout))
               .finally(() => { listing = undefined; });
-            containers = await listing;
+            const rows = await listing;
+            containers = payload.withProjects === true
+              ? await attachProjects(rows, state.projects, resolveComposeFile)
+              : rows.map(row => row.container);
           } catch (err) {
             runtimeError = (err.stderr || err.message || '容器引擎未启动').trim();
           }

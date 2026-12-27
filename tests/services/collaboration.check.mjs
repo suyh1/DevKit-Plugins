@@ -331,6 +331,8 @@ serviceTest('two LAN sessions exchange protected files in both directions, switc
       };
     }
     const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZQAAAABJRU5ErkJggg==';
+    const view = { view: 'updates' };
+    assert.equal((await post('whiteboard/list', view)).status, 401);
     const snapshot = await ok('whiteboard/create', { name: 'Screenshot', width: 1, height: 1, image });
     assert.equal(await ok('whiteboard/image', snapshot, reader), image);
     const board = await ok('whiteboard/create', { name: 'Flow', width: 800, height: 600 });
@@ -346,7 +348,13 @@ serviceTest('two LAN sessions exchange protected files in both directions, switc
     await Promise.all([first, second].map((cookie) => ok('whiteboard/mark', { id: board.id, mark }, cookie)));
     const current = await ok('whiteboard/read', { id: board.id }, reader);
     assert.equal(current.marks.length, 2);
+    const stamp = async () => (await ok('whiteboard/list', view, reader)).updates.find(row => row.id === board.id);
+    const update = await stamp();
+    assert.equal(update.revision, current.revision);
+    assert.ok(update.updatedAt >= board.created);
+    assert.deepEqual(Object.keys(update).sort(), ['id', 'revision', 'updatedAt']);
     assert.equal((await post('whiteboard/erase', { id: board.id, markId: current.marks[0].id }, reader)).status, 403);
+    assert.deepEqual(await stamp(), update);
     await ok('whiteboard/erase', { id: board.id, markId: current.marks[0].id });
     assert.equal((await post('whiteboard/remove', board, second)).status, 409);
     await manager.close();

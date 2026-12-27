@@ -1,3 +1,5 @@
+import { useActionFocus } from '../../../tool-ui/useActionFocus';
+import RelayMap from './RelayMap';
 import { useCallback, useMemo, useState } from 'react';
 import { isCollabDesktop, collab, useLive, useOperation } from 'devkit:v1/collaboration';
 import { lanRequest } from 'devkit:v1/connections';
@@ -24,6 +26,7 @@ export default function GatewayWorkspace({ active, initial }: { active: boolean;
   const [localB,setLocalB] = useState(''), [localC,setLocalC] = useState('');
   const [client,setClient] = useState(''), [enrollClient,setEnrollClient] = useState(false);
   const read = useOperation(), save = useOperation();
+  const returnToExport = useActionFocus(save.busy);
   const confirm = useConfirmation();
   const [interval,setIntervalMs] = useState(1000);
   const [linkTerm,setLinkTerm] = useState(''), [linkLimit,setLinkLimit] = useState(50);
@@ -67,7 +70,7 @@ export default function GatewayWorkspace({ active, initial }: { active: boolean;
     }
     const unchanged = snapshot && snapshot.a === result.a && snapshot.profile === result.profile;
     const manual = unchanged && targets !== snapshot.networks.join('\n');
-    if (!manual || await confirm({title:'替换手动填写的目标网段？',detail:'已重新读取接口，共 ' + result.networks.length + ' 个网段。保留手动设置后，请在接入前核对新接口。',confirm:'采用新网段',cancel:'保留手动设置'}))
+    if (!manual || await confirm({title:'替换手动填写的目标网段？',detail:<span className="relay-impact"><strong>手动填写 · {prefixes(targets).length} 个</strong><code>{prefixes(targets).join('、')}</code><strong>本次识别 · {result.networks.length} 个</strong><code>{result.networks.join('、')}</code></span>,confirm:'采用新网段',cancel:'保留手动设置'}))
       setTargets(result.networks.join('\n'));
     setSnapshot(result);
     setLinkTerm(''); setLinkLimit(50);
@@ -78,7 +81,11 @@ export default function GatewayWorkspace({ active, initial }: { active: boolean;
     return snapshot?.links.filter(l => !term || [l.address,l.network,l.device].join(' ').toLowerCase().includes(term)) ?? [];
   }, [snapshot, linkTerm]);
   return <div className="relay-workspace gateway-workspace">
-    <div className="relay-topology"><div><h2>经 A 访问局域网</h2><p>{desktop ? '填写 A 的 IPv4，读取网段后点「一键接入」。接入后，在访问电脑上用目标设备的原 IP 和端口打开服务。' : '填写 A 的 IPv4，查看它连接或有路由可达的网段。'}</p></div></div>
+    <RelayMap kind="gateway" local={snapshot?.local?'A':'B'}
+     b={{name:snapshot?.local?'访问设备':'这台电脑',address:current?.client||client||(snapshot?.local?'':'本机')}}
+     a={{name:'接入网关',address:locked?current?.a:a}}
+     c={{name:'目的网段',address:(locked?current?.networks:networks)?.slice(0,2).join('、')||'读取接口后选择'}}/>
+    <div className="gateway-stack">
     {canRead ? <form className="gateway-address" onSubmit={event => { event.preventDefault(); void read.run(() => inspect(profile)); }}>
       <label>A 的 IPv4 地址<input required spellCheck={false} placeholder="192.168.10.1" disabled={read.busy || save.busy || locked} value={a}
         onChange={e => { setA(e.target.value); setSnapshot(undefined); setChoices(undefined); setProfile(''); setLocalB(''); setLocalC(''); setClient(''); read.clear(); save.clear(); }}/></label>
@@ -88,17 +95,28 @@ export default function GatewayWorkspace({ active, initial }: { active: boolean;
     </form> : <p className="relay-note">在 DevKit 桌面填写 A 的地址，或使用具有编辑和检测权限的共享账号查看网段。</p>}
     {read.busy && <Skeleton kind="projects" label="正在读取 A 的接口和路由表"/>}
     {read.message && <p role="alert">{read.message}</p>}
-    {desktop && current?.id && <div className="relay-deployment" aria-label="部署状态">
+    {desktop&&current?.id&&<div className="relay-deployment" aria-label="部署状态">
+      <strong>{current.client||'访问设备'} · {({active:'已接入',deploying:'正在接入',cancelling:'正在取消',restoring:'恢复中',cleanup:'待清理',restored:'已恢复'} as Record<string,string>)[current.phase]||current.phase}</strong>
       <p role="status"><strong>A · {current.a}</strong>　{current.message}{['restoring','cleanup'].includes(current.phase) && current.remaining !== undefined && ' · 待恢复 ' + current.remaining + ' 项'}</p>
       <p>{[current.client && '访问设备 ' + current.client, current.mode === 'direct' ? '直连网关' : current.mode === 'tunnel' ? '三层隧道' : '自动选择', current.networks?.join('、')].filter(Boolean).join(' · ')}</p>
       {locked && <button type="button" disabled={save.busy || ['cancelling','restoring'].includes(current.phase)} onClick={() => void save.run(async () => {
-        if (!await confirm({ title: '取消当前部署？', detail: 'DevKit 将撤回本次添加的路由和隧道。经 A 建立的连接会中断。', confirm: '取消部署', cancel: '继续使用' })) return;
+        if (!await confirm({ title: '取消当前部署？', detail: <span className="relay-impact"><strong>{current.client} → {current.a}</strong><span>撤回本次添加的路由和隧道。经 A 建立的连接会中断。</span></span>, confirm: '取消部署', cancel: '继续使用' })) return;
         await collab('relay','gateway-cancel',{ id:current.id }); await deployment.refresh();
       })}>{current.phase === 'cancelling' ? '正在取消…' : current.phase === 'restoring' ? '正在恢复…' : current.phase === 'cleanup' ? '重试取消部署' : '取消部署'}</button>}
     </div>}
     {!snapshot && save.message && <p role="alert">{save.message}</p>}
     {deployment.error && <p role="alert">{deployment.error}</p>}
-    {snapshot && <div className="devkit-bento relay-panels"><section><h3>接入方式</h3>
+    {snapshot&&<div className="devkit-bento relay-panels">
+    <section><h3>目的网段 · {networks.length}</h3>
+            <details><summary>A 的直连地址（{snapshot.links.length}）</summary>
+        <label>筛选网卡或地址（{links.length}）<input value={linkTerm} onChange={e => {setLinkTerm(e.target.value);setLinkLimit(50);}} /></label>
+        <ul className="gateway-links" tabIndex={0}>{links.slice(0,linkLimit).map(l => <li key={l.address + '/' + l.network}><code>{l.network}</code> 经 <code>{l.address}</code> {l.device}</li>)}</ul>
+        {links.length > linkLimit && <button type="button" onClick={() => setLinkLimit(n => n+50)}>再看 50 项</button>}</details>
+<label>IPv4 前缀，每行一个<textarea spellCheck={false} value={targets} readOnly={!desktop||locked||save.busy} rows={Math.min(8,Math.max(2,networks.length))}
+       onChange={e=>{setTargets(e.target.value);save.clear()}}/></label>
+      <small>来自 A 的直连网段和显式路由。可手动补入默认路由可达的内网。</small>
+    </section>
+    <section><h3>接入方式</h3>
       {desktop && snapshot.local && <label>访问设备的 IPv4 地址<input aria-label="访问设备的 IPv4 地址" placeholder="要经 A 访问局域网的电脑"
         disabled={locked || save.busy} value={client} onChange={e => { setClient(e.target.value); save.clear(); }}/></label>}
       {desktop && <button className="primary-button" disabled={save.busy || !current || locked || !networks.length || (snapshot.local && !client.trim())}
@@ -108,15 +126,14 @@ export default function GatewayWorkspace({ active, initial }: { active: boolean;
       <p>{mode === 'tunnel' ? 'DevKit 会准备 WireGuard、配置两端并验证握手。' : mode === 'direct' ?
         'DevKit 在 A 开启转发并为访问设备添加路由。目标侧需要有回程路由。' : 'DevKit 根据访问设备到 A 的路由选择直连或 WireGuard 隧道。'}</p>
       {desktop && <p className="relay-note">远程 Linux 和 macOS 需要 SSH 管理员账号或可非交互执行系统配置命令的权限。</p>}
-      {desktop && mode !== 'auto' && <button disabled={save.busy || !networks.length || locked} onClick={() => void save.run(() =>
-        collab<string>('relay','exportgateway',{ ...snapshot, mode, networks, discovered:snapshot.networks, ...(mode === 'tunnel' ? { port:validatedPort(), local:{ B:prefixes(localB), C:prefixes(localC) } } : {}) })
-      )}>{mode === 'direct' ? '导出网关路由' : '导出 A、B、C 隧道配置'}</button>}
+      {desktop && mode !== 'auto' && <button disabled={save.busy || !networks.length || locked} onClick={(event) => {
+        returnToExport(event.currentTarget);
+        void save.run(() =>
+          collab<string>('relay','exportgateway',{ ...snapshot, mode, networks, discovered:snapshot.networks, ...(mode === 'tunnel' ? { port:validatedPort(), local:{ B:prefixes(localB), C:prefixes(localC) } } : {}) })
+        );
+      }}>{mode === 'direct' ? '导出网关路由' : '导出 A、B、C 隧道配置'}</button>}
       {!desktop && <p className="relay-note">在 DevKit 桌面端可一键接入和取消部署。</p>}
       {save.message && <p role="status">{save.message}</p>}
-      {mode !== 'tunnel' && <details><summary>A 的直连地址（{snapshot.links.length}）</summary>
-        <label>筛选网卡或地址（{links.length}）<input value={linkTerm} onChange={e => {setLinkTerm(e.target.value);setLinkLimit(50);}} /></label>
-        <ul className="gateway-links" tabIndex={0}>{links.slice(0,linkLimit).map(l => <li key={l.address + '/' + l.network}><code>{l.network}</code> 经 <code>{l.address}</code> {l.device}</li>)}</ul>
-        {links.length > linkLimit && <button type="button" onClick={() => setLinkLimit(n => n+50)}>再看 50 项</button>}</details>}
       {mode !== 'direct' && <>
         {mode === 'tunnel' && <small>每次导出会生成一套新密钥。整包由管理员保管，每台设备只领取自己的目录。</small>}
         <details><summary>{mode === 'auto' ? '隧道选项（需要三层隧道时生效）' : 'UDP 端口与客户端本地网段'}</summary>
@@ -125,11 +142,8 @@ export default function GatewayWorkspace({ active, initial }: { active: boolean;
           {(mode === 'tunnel' ? ([['B',localB,setLocalB],['C',localC,setLocalC]] as const) : ([['B',localB,setLocalB]] as const)).map(([role,value,set]) => <label key={role}>{mode === 'auto' ? '访问端本地优先的网段' : role + ' 本地优先的网段'}<input value={value} disabled={locked || save.busy} placeholder="可选，例如 192.168.10.0/24" onChange={e => { set(e.target.value); save.clear(); }}/></label>)}
         </details>
       </>}
-    </section><section><h3>目的网段（{networks.length}）</h3>
-      <label>IPv4 前缀，每行一个<textarea spellCheck={false} value={targets} readOnly={!desktop || locked || save.busy} rows={Math.min(8, Math.max(3, networks.length))}
-        onChange={e => { setTargets(e.target.value); save.clear(); }}/></label>
-      <p className="relay-note">包含 A 的直连网段和显式路由。仅靠默认路由可达的内网可手动补入。是否能访问具体服务取决于回程、监听地址和防火墙。</p>
     </section></div>}
+    </div>
     {enrollClient && desktop && <RoutingProfileDialog device="访问端" address={client.trim()} close={() => setEnrollClient(false)} ready={async host => {
       setEnrollClient(false); await save.run(() => start(host.id));
     }}/>}

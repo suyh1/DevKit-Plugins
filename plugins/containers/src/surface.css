@@ -1,43 +1,382 @@
-
-.compose-surface{container-type:inline-size;min-width:0}
-.compose-surface .ops-split[data-detail-open]{grid-template-columns:minmax(0,1fr)}
-.compose-surface .ops-split[data-detail-open=false]>aside+.ops-card,.compose-surface .ops-split[data-detail-open=true]>aside.ops-card{display:none}
-.compose-surface .ops-split[data-detail-open=true]>.ops-card>.ops-directory-back {display:inline-flex;justify-self:start}
-.compose-surface .ops-split>aside .ops-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:8px}
-.compose-surface :is(.ops-toolbar,.ops-row-actions){flex-wrap:wrap;min-width:0;max-width:100%;overflow-wrap:anywhere}
-.compose-surface :is(.ops-card,.ops-list-item,.ops-header-actions,.ops-field,select){min-width:0;max-width:100%;overflow-wrap:anywhere}
-
-.compose-surface .ops-table-wrap{max-height:min(65vh,720px);overflow:auto}
-.compose-surface th{position:sticky;top:0;background:var(--soft);z-index:1}
-.compose-surface .ops-table td{white-space:normal;overflow-wrap:anywhere}
-@container(max-width:790px){
-.compose-surface .ops-table,.compose-surface .ops-table tbody{display:block;min-width:0;width:100%}
-.compose-surface .ops-table thead{display:none}
-.compose-surface .ops-table tr{display:grid;grid-template-columns:minmax(0,1fr);padding-block:10px;border-bottom:1px solid var(--line)}
-.compose-surface .ops-table td{display:block;max-width:100%;min-width:0;border:none;padding-block:4px}
-.compose-surface .ops-table td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:12px;margin-right:10px}
+.compose-surface {
+  container-type: inline-size;
+  min-width: 0;
+}
+.compose-surface :is(.ops-toolbar, .ops-row-actions) {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.compose-surface :is(.ops-card, .ops-list-item, .ops-header-actions, .ops-field, select) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
-.compose-surface .ops-table-wrap[hidden]{display:none}
-.compose-surface .ops-table{width:100%;table-layout:fixed}
-.compose-surface .ops-table td code{white-space:normal;overflow-wrap:anywhere}
-.compose-stack{max-width:100%}
-.compose-stack summary,.compose-report summary{cursor:pointer;font-weight:600}
-.compose-stack[open]{flex-basis:100%}
-.compose-stack .ops-row-actions{margin-top:8px}
-.compose-stack:not([open]) .ops-row-actions{display:none}
-.compose-surface .ops-card{grid-template-columns:minmax(0,1fr)}
-.compose-surface .compose-log{max-height:60dvh}
-
-.compose-location{max-width:100%}
-.compose-location summary{cursor:pointer;font-weight:600;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.compose-location summary::before{content:"路径 · ";font-size:12px;color:var(--muted)}
-.compose-stack[open] strong{display:block;margin-block:8px}
-
-.compose-surface .compose-location[open] summary { white-space:normal; overflow-wrap:anywhere; color:var(--accent); }
-.compose-surface .compose-location small { font-family:var(--font-mono); }
-.compose-surface :is(.compose-stack,.compose-report)[open] {
-  border-inline-start:3px solid var(--accent); padding-inline-start:10px;
+.compose-surface .ops-table-wrap {
+  max-height: min(65vh, 720px);
+  overflow: auto;
 }
-.compose-surface .compose-log { line-height:1.65; overscroll-behavior:contain; tab-size:4; }
-.compose-surface .ops-table tr:hover { background:var(--soft); }
+.compose-surface th {
+  position: sticky;
+  top: 0;
+  background: var(--soft);
+  z-index: 1;
+}
+.compose-surface .ops-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container (max-width:790px) {
+  .compose-surface .ops-table,
+  .compose-surface .ops-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .compose-surface .ops-table thead {
+    display: none;
+  }
+  .compose-surface .ops-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .compose-surface .ops-table td {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    border: none;
+    padding-block: 4px;
+  }
+  .compose-surface .ops-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 12px;
+    margin-right: 10px;
+  }
+}
+
+.compose-surface .ops-table-wrap[hidden] {
+  display: none;
+}
+.compose-surface .ops-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.compose-surface .ops-table td code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.compose-surface {
+  container-name: compose;
+  gap: 12px;
+}
+.compose-runtime {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.compose-runtime[data-ok='true'] {
+  color: var(--success);
+}
+.compose-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.compose-dot[data-warning='true'] {
+  background: var(--warning);
+}
+.compose-board,
+.compose-cards,
+.compose-board > aside,
+.compose-detail,
+.compose-work {
+  display: grid;
+  align-items: start;
+  min-width: 0;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.compose-board {
+  grid-template-columns: minmax(272px, 21%) minmax(0, 1fr);
+  gap: 16px;
+}
+.compose-board[data-many='true'] {
+  grid-template-columns: minmax(440px, 40%) minmax(0, 1fr);
+}
+.compose-board[data-many='true'] .compose-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.compose-board[data-many='false'] .compose-work {
+  grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr);
+}
+.compose-cards {
+  gap: 10px;
+  align-items: stretch;
+  max-height: max(300px, calc(var(--directory-room, 80dvh) - 50px));
+  overflow: auto;
+  scroll-padding: 4px;
+}
+.compose-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.compose-filters nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.compose-filters label {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 130px;
+  flex: 1;
+}
+.compose-filters label svg {
+  position: absolute;
+  left: 9px;
+  color: var(--muted);
+}
+.compose-filters label input {
+  padding-inline-start: 29px;
+  width: 100%;
+  min-width: 0;
+}
+.compose-filters :is(input, select) {
+  font-size: 14px;
+  min-height: 35px;
+}
+.compose-option {
+  position: relative;
+  min-width: 0;
+}
+.compose-option .ops-list-item {
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 13px 14px;
+  border-radius: 12px;
+}
+.compose-option .ops-list-item[aria-current='true'] {
+  box-shadow: inset 0 0 0 0.5px var(--accent);
+}
+.compose-option .compose-card-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.compose-card-title svg,
+.compose-location svg:first-child,
+.compose-file header svg {
+  color: var(--accent);
+}
+.compose-card-title strong,
+.compose-tags span,
+.compose-option .ops-list-item small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.compose-option .ops-list-item small {
+  font: 13px/1.5 var(--font-mono);
+}
+.compose-score,
+.compose-tags,
+.compose-location summary,
+.compose-file header strong,
+.compose-rows strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.compose-tags {
+  font: 13px/1.5 var(--font-mono);
+  color: var(--text);
+}
+.compose-tags span {
+  border-radius: 5px;
+  background: var(--soft);
+  padding: 1px 5px;
+}
+.compose-score {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+.compose-score b {
+  color: var(--accent);
+  font-weight: 550;
+}
+.compose-option > .text-button {
+  position: absolute;
+  bottom: 6px;
+  right: 8px;
+  font-size: 13px;
+}
+.compose-detail .compose-ident {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+.compose-ident > .ops-row-actions {
+  margin-inline-start: auto;
+}
+.compose-location {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.compose-location summary,
+.compose-report summary {
+  font-size: 16px;
+  cursor: pointer;
+}
+.compose-location code,
+.compose-location small {
+  display: block;
+  word-break: break-word;
+  margin-top: 6px;
+}
+.compose-work .ops-card {
+  min-width: 0;
+  padding: 14px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+}
+.compose-file header strong,
+.compose-instances .ops-toolbar strong {
+  font-size: 16px;
+}
+.compose-file textarea {
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 90px;
+  max-height: 55dvh;
+  tab-size: 2;
+  font: 14px/1.6 var(--font-mono);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  white-space: pre;
+  padding: 12px;
+  background: var(--soft);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.compose-board .compose-work[data-expanded='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.compose-work[data-expanded='true'] textarea {
+  max-height: 68dvh;
+}
+.compose-file .ops-pre {
+  max-height: 220px;
+}
+.compose-work small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.compose-rows {
+  max-height: 50dvh;
+  overflow: auto;
+}
+.compose-rows article {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding-block: 11px;
+  border-top: 1px solid var(--line);
+}
+.compose-rows article > div:first-child {
+  flex: 1 1 170px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.compose-rows article .ops-row-actions {
+  gap: 5px;
+}
+.compose-rows .ops-choice > button {
+  min-height: 30px;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+.compose-output .compose-log {
+  max-height: 55dvh;
+  tab-size: 4;
+  line-height: 1.65;
+  overscroll-behavior: contain;
+}
+@container compose (max-width:1120px) {
+  .compose-board[data-many='false'] .compose-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compose-option .compose-card-title {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .compose-option .ops-list-item {
+    padding: 10px;
+    gap: 5px;
+  }
+  .compose-option > .text-button {
+    bottom: 3px;
+    right: 3px;
+  }
+}
+.compose-surface .compose-detail > .ops-directory-back {
+  display: none;
+}
+@container compose (max-width:960px) {
+  .compose-surface .compose-board[data-many] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compose-board[data-detail-open='true'] > aside,
+  .compose-board[data-detail-open='false'] > .compose-detail {
+    display: none;
+  }
+  .compose-surface .compose-detail > .ops-directory-back {
+    display: inline-flex;
+    justify-self: start;
+  }
+  .compose-board .compose-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container compose (max-width:440px) {
+  .compose-surface .compose-board[data-many] .compose-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compose-ident > .ops-row-actions {
+    margin-inline-start: 0;
+  }
+  .compose-filters nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

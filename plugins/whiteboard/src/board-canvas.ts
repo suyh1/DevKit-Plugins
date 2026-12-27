@@ -15,6 +15,7 @@ export type BoardInfo = {
   revision: number;
   image: boolean;
   count?: number;
+  created?: number;
 };
 export type Board = BoardInfo & { marks: Mark[] };
 export type BoardEdit = { base: number; revision: number; name: string; append?: Mark; erase?: string };

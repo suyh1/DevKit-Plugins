@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { act } from 'react';
+import { act, createElement, useLayoutEffect } from 'react';
 import { mountWorkspace } from './workspace-render.mjs';
 
 const bindings = opsRequest => ({ 'devkit:v1/operations': { opsRequest } });
@@ -26,7 +26,12 @@ test('cron run history scopes records, follows permission changes and restores b
     return { jobs, history: history.map(({ output, ...metadata }) => metadata) };
   }));
   for (const i of [0, 100]) {
-    const row = container.querySelectorAll('.cron-open')[i];
+    if (i) {
+      const next=container.querySelector('button[aria-label="下一页"]');
+      for (let page=0;page<Math.floor(101/6);page++) await click(next);
+      assert.equal(next.disabled,true);
+    }
+    const row = container.querySelector(`[data-job="job${i}"] .cron-open`);
     await click(row);
     const back = find(container, '返回调度任务');
     assert.equal(window.document.activeElement === back, true);
@@ -71,17 +76,32 @@ test('runbooks expose the execute action only on review and preserve parameters 
 
 test('container log reader restores the initiating row without enabling container control', async t => {
   const containers = Array.from({ length: 50 }, (_, i) => ({ name: '示例' + i, id: 'index' + i, state: 'running' }));
-  const { container, window } = await mountWorkspace(t, 'containers', { canControl: false }, bindings(async (_, action, input) =>
-    action === 'logs' ? { text: input.containerId } : { projects: [], containers, runtime: { available: true, binary: 'docker', version: 'demo' } }));
+  // Model the host dialog's top layer and focus return. Opening logs no longer
+  // unmounts or hides the table that owns the active row.
+  const { container, window } = await mountWorkspace(t, 'containers', { canControl: false }, {
+    ...bindings(async (_, action, input) =>
+      action === 'logs' ? { text: input.containerId } : { projects: [], containers, runtime: { available: true, binary: 'docker', version: 'demo' } }),
+    'devkit:v1/forms': { Modal({ children, footer, title }) {
+      useLayoutEffect(() => {
+        const opener = window.document.activeElement;
+        container.querySelector('dialog footer button').focus();
+        return () => opener.focus();
+      }, []);
+      return createElement('dialog', { open:true, 'aria-label':title }, children, footer);
+    } },
+  });
   await click(find(container, '本机容器 (50)'));
   assert.equal(find(container,'重启'), undefined);
   for (const i of [0, 49]) {
     const row = container.querySelectorAll('tbody .ops-row-actions button')[i];
+    row.focus();
     await click(row);
     assert.equal(container.querySelector('.compose-log').textContent, containers[i].id);
-    assert.equal(container.querySelector('.ops-table-wrap').hidden, true);
+    assert.equal(container.querySelector('dialog[open]').getAttribute('aria-label'), containers[i].name+' 的日志');
+    assert.equal(container.querySelector('dialog[open]').contains(window.document.activeElement), true);
     await click(find(container,'返回容器列表'));
-    assert.equal(container.querySelector('.ops-table-wrap').hidden, false);
+    assert.equal(container.querySelector('dialog[open]'), null);
+    assert.equal(row.isConnected, true);
     assert.equal(window.document.activeElement === row, true);
   }
 });

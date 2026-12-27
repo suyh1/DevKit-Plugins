@@ -197,3 +197,33 @@ serviceTest('the strongest host evidence is stable across every target order', (
   assert.equal(row([{ ...ok, clockOffsetMs: null }], 'clockSkew').status, 'missing');
   assert.equal(row([{ ...ok, clockOffsetMs: -5000 }], 'clockSkew').status, 'warn');
 });
+
+serviceTest('local review preserves the original baseline, drift count, history and exports', async t => {
+  const {file,manager,snapshot,profile}=await fixture(t);
+  assert.equal(snapshot.schemaVersion,1);
+  assert.equal(Object.hasOwn(snapshot.metrics,'timeZone'),false);
+  assert.equal(Object.hasOwn(snapshot.metrics,'directoryState'),false);
+  const {scan}=await manager.request('scan',{id:profile.id, externalBaseline:{...snapshot,name:'offline',envHashes:{KEY:'invalid draft'}}});
+  assert.equal(scan.hosts[1].clockOffsetMs, null);
+  assert.equal(scan.matrix.rows.find(row => row.key === 'clockSkew').values[scan.hosts[1].id], '未测量');
+  const saved=await readFile(file,'utf8');
+  const {buildDriftMatrix: compare}=await import('../../plugins/fleet-radar/drift-matrix.mjs');
+  const view=compare(scan.hosts,scan.hosts[1].id);
+  assert.equal(view.referenceId,scan.hosts[1].id);
+  assert.deepEqual(compare(scan.hosts,scan.matrix.referenceId),scan.matrix);
+  const value={id:scan.id};
+  const result=await manager.request('get',{view:'detail',...value});
+  assert.deepEqual(result.scan.matrix,scan.matrix);
+  const report=await manager.request('export-report',{...value,format:'md'});
+  assert.doesNotMatch(report.text,/invalid draft|基准：offline/);
+  const full=await manager.request('export-report',{...value,format:'csv'});
+  assert.deepEqual(full.scan.matrix,scan.matrix);
+  assert.equal(await readFile(file,'utf8'),saved);
+});
+serviceTest('optional metadata from other exporters cannot change the original drift count',()=>{
+ const host={id:'a',reachable:true,metrics:{},clockOffsetMs:0};
+ const other={...host,id:'b'};
+ const expected=buildDriftMatrix([host,other],'a');
+ const extra={...other,metrics:{timeZone:'UTC',directoryState:'MISSING'}};
+ assert.deepEqual(buildDriftMatrix([host,extra],'a'),expected);
+});

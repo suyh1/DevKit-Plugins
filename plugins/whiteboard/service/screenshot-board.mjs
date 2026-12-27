@@ -5,7 +5,14 @@ import { newRecord, checkRevision, requireRecord, shortText, fail } from 'devkit
 
 // Only the latest committed edit is needed. Older clients and missed revisions get the complete board.
 const changes = new WeakMap();
-const summary = ({ marks, ...board }) => ({ ...board, count: marks.length });
+// Keep metadata in the same atomic write as its revision. Older writers may
+// preserve an unknown field when editing, so never reuse it across revisions.
+function updateTime({ revision, lastEdit }) {
+  const at = lastEdit?.at;
+  if (lastEdit?.revision === revision && Number.isSafeInteger(at) && at > 0 && at <= 8.64e15) return at;
+}
+const publicBoard = ({ lastEdit, ...board }) => board;
+const summary = ({ marks, lastEdit, ...board }) => ({ ...board, count: marks.length });
 const validSize = (value) => Number.isInteger(value) && value >= 1 && value <= 4096;
 function annotation(value, board) {
   if (
@@ -40,6 +47,14 @@ function annotation(value, board) {
 }
 export async function boardRequest({ rows, commit, action, input, access, folder }) {
   const imageFile = (id) => path.join(folder, 'board-' + id + '.png');
+  if (action === 'list' && !input.sync && input.view === 'updates') {
+    const updates = [];
+    for (const board of rows) {
+      const updatedAt = updateTime(board);
+      if (updatedAt != null) updates.push({ id: board.id, revision: board.revision, updatedAt });
+    }
+    return { updates };
+  }
   if (action === 'list') return rows.map(summary).reverse();
   if (action === 'create') {
     if (rows.length >= 80) fail(409, '最多保存 80 张白板。');
@@ -53,6 +68,7 @@ export async function boardRequest({ rows, commit, action, input, access, folder
       image: !!image,
       marks: [],
     };
+    board.lastEdit = { revision: board.revision, at: board.created };
     if (image) {
       if (typeof image !== 'string' || image.length > 2800000) fail(413, '截图请缩小至 2 MiB 以内。');
       const bytes = Buffer.from(image, 'base64');
@@ -80,7 +96,7 @@ export async function boardRequest({ rows, commit, action, input, access, folder
   if (action === 'read') {
     if (input.revision === board.revision) return null;
     const change = changes.get(board);
-    return input.delta && change && change.base === input.revision ? change : board;
+    return input.delta && change && change.base === input.revision ? change : publicBoard(board);
   }
   if (action === 'remove') {
     checkRevision(board, input.revision);
@@ -100,6 +116,10 @@ export async function boardRequest({ rows, commit, action, input, access, folder
     checkRevision(board, input.revision);
     next.name = shortText(input.name, 100, '白板名称');
   } else fail(404, '白板操作不存在。');
+  // A no-op rename still advances the revision for existing sync clients.
+  const at = action === 'rename' && next.name === board.name ? updateTime(board) : Date.now();
+  if (at == null) delete next.lastEdit;
+  else next.lastEdit = { revision: next.revision, at };
   await commit(rows.map((row) => (row === board ? next : row)));
   changes.set(next, {
     base: board.revision, revision: next.revision, name: next.name,

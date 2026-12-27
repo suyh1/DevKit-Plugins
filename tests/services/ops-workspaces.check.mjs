@@ -70,8 +70,12 @@ serviceTest('containers-manager registers Compose projects and writes backups sa
   try {
     const composeDir = path.join(dir, 'demo-stack');
     const mgr = await createContainersManager(dir);
+    await assert.rejects(mgr.request('get', { withProjects: true }, {
+      authorize() { throw new Error('Permission denied'); },
+    }), /Permission denied/);
     const state = await mgr.request('get');
     assert.equal(typeof state.runtime.available, 'boolean');
+    assert.ok(state.containers.every(row => !Object.hasOwn(row, 'source') && !Object.hasOwn(row, 'compose')));
     const saved = await mgr.request('save-project', { name: 'Demo', directory: composeDir, file: 'compose.yml' });
     const id = saved.projects[0].id;
     await mgr.request('save-compose', { id, content: 'services:\n  web:\n    image: nginx:alpine\n' });

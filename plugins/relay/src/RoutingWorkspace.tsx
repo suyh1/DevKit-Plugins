@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import RelayMap from './RelayMap';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCollabDesktop, collab, useLive, useOperation, type PageProps } from 'devkit:v1/collaboration';
 import { lanRequest } from 'devkit:v1/connections';
 import type { LanHost } from './connection';
@@ -38,6 +39,12 @@ function Editor({ initial, close, saved }: { initial: Draft; close: () => void; 
   const [enrollA,setEnrollA] = useState<boolean | null>(null);
   const incomplete = !initial.id || initial.pending;
   const canDiscover = desktop || !!remoteAccess()?.services?.relay.control;
+  const fields=useRef<HTMLFieldSetElement>(null);
+  useEffect(()=>{
+    if (op.busy || (!result&&!initial.pending))return;
+    const field=fields.current?.querySelector<HTMLInputElement>('input.relay-ip:placeholder-shown,select:invalid');
+    field?.focus();
+  },[op.busy,result,initial.pending]);
   const [manual, setManual] = useState(!incomplete);
   const name = draft.name.trim() || draft.b + ' ↔ ' + draft.c;
   async function saveDraft() {
@@ -75,7 +82,7 @@ function Editor({ initial, close, saved }: { initial: Draft; close: () => void; 
     await op.run(() => submit(configure,host.id));
   }}/>;
   const action = desktop && incomplete ? 'configure' : !desktop && !canDiscover && !manual ? 'draft' : 'save';
-  return <Modal title={draft.pending ? '继续互通方案' : draft.id ? '编辑互通方案' : '新建互通方案'} close={close} busy={op.busy} closeLabel="关闭路由配置">
+  return <Modal className="relay-routing-editor" title={draft.pending ? '继续互通方案' : draft.id ? '编辑互通方案' : '新建互通方案'} close={close} busy={op.busy} closeLabel="关闭路由配置">
     <ModalForm className="relay-form" footer={<footer className="pc-modal-actions"><ModalCancel />
       {desktop && incomplete && <button type="submit" value="save" disabled={op.busy}>仅保存</button>}
       {incomplete && (!desktop || result || op.message) && action !== 'draft' &&
@@ -85,9 +92,10 @@ function Editor({ initial, close, saved }: { initial: Draft; close: () => void; 
       onSubmit={event => { event.preventDefault(); const button = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
         const intent = button?.value || action;
         void op.run(() => intent === 'draft' ? saveDraft() : submit(intent === 'configure')); }}>
-      <fieldset disabled={op.busy} className="relay-addresses">
-        <legend>哪两台设备需要通过 A 互相访问？</legend>
-        <p className="relay-note">把两边都能连上的那台设备叫作 A，另外两台叫作 B 和 C。填写 A 的登录 IP，以及你希望用来访问 B、C 的 IP。</p>
+      <RelayMap kind="routing" local={chosenRole||result?.role||(!incomplete?draft.role:undefined)}
+        a={{name:'中转设备',address:draft.a}} b={{name:'设备 B',address:draft.b}} c={{name:'设备 C',address:draft.c}}/>
+      <fieldset ref={fields} disabled={op.busy} className="relay-addresses">
+        <legend>{draft.pending?'草稿 · 尚未配置系统路由':'设备地址'}</legend>
         <div className="relay-device-inputs">
           {devices.map(([key,label,example]) =>
             <label key={key}><span className="relay-device-label"><b>{key.toUpperCase()}</b>{label}</span>
@@ -114,13 +122,10 @@ function Editor({ initial, close, saved }: { initial: Draft; close: () => void; 
           if (result?.[key]?.ip) return <p key={key}>{label}（已识别）<code>{result[key]?.ip}</code></p>;
           if (!manual && !result?.[key]) return null;
           return <label key={key}>{label}
-            <input className="relay-ip" spellCheck={false} required aria-label={label} value={draft[key]} onChange={e => set({ ...draft, [key]:e.target.value.trim() })}/>
-            <small>例如，在 {peer} 上用 {peer === 'B' ? '192.168.1.10' : '10.0.0.10'} 直接打开 A 的共享文件夹，就填 {peer === 'B' ? '192.168.1.10' : '10.0.0.10'}。两边用同一个地址连 A 时，两项可以相同。</small>
+            <input className="relay-ip" placeholder={peer==='B'?'如 192.168.1.10':'如 10.0.0.10'} spellCheck={false} required aria-label={label} value={draft[key]} onChange={e=>set({...draft,[key]:e.target.value.trim()})}/>
+            <small>{result?.[key]?.reason||'填写 '+peer+' 直接访问 A 时使用的地址。'}</small>
           </label>;
         })}
-        {(result?.ab?.reason || result?.ac?.reason) && <details><summary>查看未能识别的原因</summary>
-          {sides.map(([key,peer]) => result[key]?.reason && <p key={key}>{peer} 连接 A：{result[key]?.reason}</p>)}
-        </details>}
       </fieldset>
       {incomplete && <p className="relay-note">{desktop ? '选择「检测并配置」后，DevKit 会查找连接地址，再为三台设备设置互通。' : canDiscover ? '网页可以识别地址并保存方案。实际配置请在 DevKit 桌面端完成。' : '此网页没有自动检测权限。可以先保存这三个 IP，再到运行 DevKit 的设备上打开草稿继续。'}</p>}
       {incomplete && (manual || result?.ab && !result.ab.ip || result?.ac && !result.ac.ip) &&
@@ -167,12 +172,12 @@ function ApplyDialog({ plan, preset, close, done }: { plan: Saved; preset:Profil
   return <Modal title="一键配置双向路由" close={close} busy={op.busy} closeLabel="关闭路由配置"><ModalForm className="relay-form" onSubmit={event => {
     event.preventDefault(); void apply(ids);
   }} footer={<footer className="pc-modal-actions"><ModalCancel /><button className="run-button" disabled={op.busy || roles.some(r => r !== plan.role && !ids[r])}>{op.busy ? '正在配置…' : '配置 A、B、C'}</button></footer>}>
-    <p>在 A 的指定接口开启 IPv4 转发，在 B 和 C 各保存一条通往对方原 IP 的主机路由。A 将按照现有路由表和防火墙策略处理经过这两个接口的流量。</p>
-    {roles.map(role => <div className="relay-profile-row" key={role}><strong>设备 {role}</strong><code>{address(role)}</code>
+    <RelayMap kind="routing" local={plan.role} b={{name:'设备 B',address:plan.b}} a={{name:'中转设备',address:address('A')}} c={{name:'设备 C',address:plan.c}}/>
+    {roles.map(role => <div className="relay-profile-row" key={role}><div><strong>设备 {role}</strong><code>{address(role)}</code></div>
       {role === plan.role ? <p>当前 DevKit 所在设备，使用本机系统权限。</p> : <label>管理档案<select required value={ids[role] || ''} onChange={e => selectProfiles(hosts,{ ...ids, [role]:e.target.value })}>
         <option value="">选择已确认指纹的 SSH 档案</option>{available[role].map(h => <option key={h.id} value={h.id}>{h.name} · {h.user}@{h.address}:{h.port}</option>)}</select></label>}
       {role !== plan.role && <button type="button" disabled={op.busy || (plan.role !== 'A' && role !== 'A' && !ids.A)} onClick={() => setEnroll(role)}>补全 {role} 的 SSH 档案</button>}</div>)}
-    <p>缺少管理连接时，可在这里填写账号、密码并确认 SSH 指纹。Windows 使用管理员会话，Linux 和 macOS 使用 root 或已获非交互 sudo 权限的账号。</p>
+    <p className="relay-note">在 A 的指定接口开启 IPv4 转发，在 B、C 各保存一条通往对方原 IP 的主机路由。需要 Windows 管理员会话或 Linux、macOS 的 root 或非交互 sudo 权限。</p>
     {(error || op.message) && <p role="alert">{error || op.message}</p>}
   </ModalForm></Modal>;
 }
@@ -220,17 +225,21 @@ export default function RoutingWorkspace({ active, edit, resource }: PageProps &
   const [report,setReport] = useState<{ id:string; revision:number; text:string }>();
   const desktop = isCollabDesktop(), control = desktop || !!remoteAccess()?.services?.relay.control;
   async function remove(row: Plan | PendingPlan) {
-    const detail = row.pending ? '将删除这份草稿。' : '将删除 DevKit 中的记录。已写入各设备的系统路由继续生效。';
-    if (await confirm({ title:'移除互通方案', detail, confirm:'移除' })) {
+    const detail = <span className="relay-impact"><strong>{row.name}</strong>
+      {row.pending?'只删除这份草稿。':<><span>移除 DevKit 中的方案记录。</span><strong>已写入各设备的系统路由继续生效。如需恢复，请先撤回配置。</strong></>}
+    </span>;
+    if (await confirm({ title:row.pending?'移除互通草稿':'移除互通方案', detail, confirm:'移除' })) {
       await collab('relay','remove',row); await list.refresh(); openWorkspaceLink('relay','routing');
     }
   }
-  return <div className="relay-workspace"><div className="relay-topology"><div><h2>原 IP 双向互通</h2><p>B 和 C 都能用原 IP 访问对方的服务。新增端口也沿用这条路由。</p></div>
+  return <div className="relay-workspace"><div className="relay-topology"><strong>双向互通{plans?.length?' · '+plans.length:''}</strong>
     {edit && <button className={plans?.length ? undefined : 'primary-button'} onClick={() => setEditor({ ...empty })}>新建互通方案</button>}</div>
     {list.error && <p role="alert">{list.error}</p>}{!list.value && !list.error && <Skeleton kind="projects" label="读取互通方案" />}
     {plans && !selected && <p className="relay-note">{edit ? '准备好三台设备的 IP，就可以新建第一份方案。' : '暂无互通方案。主机管理者添加后即可在这里查看。'}</p>}
     {selected && <label>互通方案<select value={selected.id} onChange={e => { op.clear(); openWorkspaceLink('relay','routing/' + e.target.value); }}>
       {plans?.map(p => <option key={p.id} value={p.id}>{p.name}{p.pending ? '（草稿）' : ''}</option>)}</select></label>}
+    <RelayMap kind="routing" local={plan?.role}
+      a={{name:'中转设备',address:selected?.a||plan?.ab}} b={{name:'设备 B',address:selected?.b}} c={{name:'设备 C',address:selected?.c}}/>
     {selected?.pending && <div className="devkit-bento relay-panels"><section>
       <h3><OverflowName name={selected.name} /></h3>
       <p>三个 IP 已保存为草稿。{desktop ? '继续后，DevKit 会尝试识别连接地址。' : '可以在 DevKit 桌面端打开这份草稿继续配置。'}</p>
@@ -239,12 +248,6 @@ export default function RoutingWorkspace({ active, edit, resource }: PageProps &
         <button disabled={op.busy} onClick={() => void op.run(() => remove(selected))}>移除</button></div>}
     </section></div>}
     {plan && <>
-      <div className="relay-scope">
-        <strong>{plan.canRollback?'可恢复的路由配置':'当前方案范围'}</strong>
-        <span>本机角色 · {plan.role}</span>
-        <code>{plan.b} ↔ {plan.c}</code>
-        <small>{desktop?'配置及恢复均需确认影响范围':control?'可以检查主机状态':'仅查看配置'}</small>
-      </div>
       <div className="devkit-bento relay-panels"><section><h3><OverflowName name={plan.name} /></h3>
         <dl className="relay-path" aria-label="B 经 A 与 C 双向互通的地址">
           <div><dt><b>B</b>互通端</dt><dd><code>{plan.b}</code></dd></div>
@@ -253,7 +256,7 @@ export default function RoutingWorkspace({ active, edit, resource }: PageProps &
         </dl>
         <div className="collab-actions">{desktop && (plan.canRollback
           ? <button className="primary-button" disabled={op.busy} onClick={() => void op.run(async () => {
-            if (!await confirm({ title: '撤回本次双向路由配置？', detail: '依赖这些新增路由的连接会中断。部署前已存在的设置会保留。', confirm: '撤回配置', cancel: '保持连接' })) return;
+            if (!await confirm({ title: '撤回本次双向路由配置？', detail: <span className="relay-impact"><strong>{plan.name}</strong><span>撤回本次添加的路由和转发设置，依赖它们的连接会中断。</span><span>保留部署前已存在的设置。</span></span>, confirm: '撤回配置', cancel: '保持连接' })) return;
             const text = await collab<string>('relay', 'rollback', { id: plan.id, revision: plan.revision });
             setReport({ ...plan, text }); await list.refresh();
           })}>一键撤回</button>
@@ -266,7 +269,8 @@ export default function RoutingWorkspace({ active, edit, resource }: PageProps &
         {report?.id === plan.id && report.revision === plan.revision && <p role="status" style={{ whiteSpace:'pre-line' }}>{report.text}</p>}
         {control ? <VerifyConnections key={plan.id + '/' + plan.revision} plan={plan}/> :
           <p className="relay-note">配置后，从 B、C 各访问一次对方已开放的服务，验证两个方向都能连接。</p>}
-      </section><section><h3>各设备配置与验证</h3>{roles.map(role => <details key={plan.id + role}><summary>{role} · {role === 'A' ? '开启 IPv4 转发' : '到 ' + (role === 'B' ? plan.c : plan.b) + ' 的主机路由'}</summary>
+      </section><section><h3>手动配置与撤回</h3>
+        <p className="relay-note">{plan.canRollback?'有可撤回的配置。':'展开设备，核对现有设置与手动撤回步骤。'}</p>{roles.map(role => <details key={plan.id + role}><summary>{role} · {role === 'A' ? '开启 IPv4 转发' : '到 ' + (role === 'B' ? plan.c : plan.b) + ' 的主机路由'}</summary>
         <p>先核对现有设置，保留已有等效配置。</p><details><summary>Windows 管理员 PowerShell</summary><pre>{plan.steps[role].windows}</pre></details>
         <details><summary>Linux</summary><pre>{plan.steps[role].linux}</pre>
         {role === 'A' ? <><p>用下列命令输出对应的持久设置，保存到 /etc/sysctl.d/ 下的 .conf 文件。</p><pre>{plan.steps.A.persist}</pre></> :

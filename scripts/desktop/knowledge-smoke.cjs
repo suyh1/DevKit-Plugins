@@ -18,7 +18,6 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
       q(name) +
       ' && b.getClientRects().length))';
     async function click(root, name) {
-      if (root === '.kb-actions') await run("document.querySelector('.kb-document-actions:not([open]) > summary')?.click()");
       const target = btn(root, name);
       await until(target + ' && !' + target + '.disabled');
       await run(target + '.click()');
@@ -118,21 +117,23 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
       await reloaded;
       await until('!!document.querySelector(".kb-drafts")');
       await run('document.querySelector(".kb-drafts summary").click()');
-      await click('.kb-drafts', title + ' · 继续写作');
+      const draft = `[...document.querySelectorAll('.kb-drafts button')].find(b => b.querySelector('strong')?.textContent === ${q(title + ' · 继续写作')} && b.getClientRects().length)`;
+      await until(draft + '?.disabled === false');
+      await run(draft + '.click()');
       await until('!!document.querySelector(' + q(source) + ')');
       assert.equal(await run('document.querySelector(".kb-title-input").value'), title);
     }
     async function finish(title) {
       await click('.kb-writing-bar', '保存');
       await until('document.querySelector(".kb-save-state")?.textContent.includes("已保存")');
-      await click('.kb-writing-bar', '完成编辑');
-      await until('document.querySelector(".kb-reader h2")?.textContent===' + q(title));
+      await click('.kb-writing-bar', '保存并返回');
+      await until('document.querySelector(".kb-paper > h2")?.textContent===' + q(title));
       const hash = await run('location.hash');
       await click('.kb-actions', '编辑文档');
       await until('!!document.querySelector(' + q(source) + ')');
       assert.equal(await run('document.querySelector(".kb-title-input").value'), title);
-      await click('.kb-writing-bar', '完成编辑');
-      await until('document.querySelector(".kb-reader h2")?.textContent===' + q(title));
+      await click('.kb-writing-bar', '保存并返回');
+      await until('document.querySelector(".kb-paper > h2")?.textContent===' + q(title));
       return hash;
     }
     window.show();
@@ -254,6 +255,13 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
     await run('document.querySelector(".kb-card").click()');
     await until('!!document.querySelector(".kb-location")');
     await run('document.querySelector(".kb-toc").open=true');
+    await until('document.querySelector(".kb-toc nav")?.checkVisibility()');
+    assert.ok(await run(`(() => {
+      const links = document.querySelector('.kb-toc nav');
+      return links.scrollWidth <= links.clientWidth + 1 && [...links.querySelectorAll('button')].every(
+        button => button.getBoundingClientRect().right <= links.getBoundingClientRect().right + 1
+      );
+    })()`), 'Chapter links and copy actions fit their directory');
     await click('.kb-toc', '服务术语');
     await until(
       'location.hash.includes("~h") && !document.querySelector(".kb-toc[open]") && document.activeElement.matches(".kb-location") && document.activeElement.textContent==="服务术语"',
@@ -275,8 +283,7 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
       JSON.stringify(label) +
       ')';
     await run('location.hash=' + JSON.stringify(stored[0].glossaryHash));
-    await wait(wc, 'document.querySelector(".kb-reader:not([hidden]) h2")?.textContent === "团队术语表"');
-    await run("document.querySelector('.kb-document-actions:not([open]) > summary')?.click()");
+    await wait(wc, 'document.querySelector(".kb-reader:not([hidden]) .kb-paper > h2")?.textContent === "团队术语表"');
     await wait(wc, '!!(' + button('编辑文档') + ')');
     await run('(' + button('编辑文档') + ').click()');
     await wait(wc, '!!document.querySelector(".kb-source-pane .cm-content")');
@@ -301,9 +308,9 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
   assert.ok(await peer.run('document.querySelector(".kb-source-pane").innerText.includes("共享端修订探活")'));
   await peer.click('另存副本');
   await wait(peer.wc, 'document.querySelector(".kb-title-input")?.value==="团队术语表（副本）"');
-  await peer.click('完成编辑');
-  await wait(peer.wc, 'document.querySelector(".kb-reader h2")?.textContent==="团队术语表（副本）"');
-  await author.click('完成编辑');
+  await peer.click('保存并返回');
+  await wait(peer.wc, 'document.querySelector(".kb-paper > h2")?.textContent==="团队术语表（副本）"');
+  await author.click('保存并返回');
   await wait(
     author.wc,
     'document.querySelector(".kb-reader .kb-prose")?.textContent.includes("桌面修订发布窗口")',
@@ -317,13 +324,15 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
     const query = 'document.querySelector("input[aria-label=知识库全文搜索]")?.value';
     if (kind === 'jar') assert.equal(await run(query), '确认服务可用', 'A matching document keeps its search filter');
     await run('location.hash=' + JSON.stringify(stored[1].guideHash));
-    await wait(wc, 'document.querySelector(".kb-reader h2")?.textContent==="订单服务发布指南"');
+    await wait(wc, 'document.querySelector(".kb-paper > h2")?.textContent==="订单服务发布指南"');
     assert.equal(await run(query), '', 'A direct link clears a filter that excludes its target');
     await run('document.querySelector(\'.kb-reader .kb-prose a[href^="#' + kind + '/"]\').click()');
-    const root = kind === 'jar' ? '.jar-instance[data-linked=true]' : '.ng-detail';
-    await wait(wc, '!!document.querySelector(' + JSON.stringify(root) + ')');
-    if (kind === 'jar')
-      await run('document.querySelector(".jar-instance[data-linked=true] details").open=true');
+    const root = kind === 'jar' ? '.jar-instance[data-linked=true] .jar-advanced' : '.ng-more';
+    const control = root + (kind === 'jar' ? ' > summary' : ' > button');
+    await wait(wc, 'document.querySelector(' + JSON.stringify(control) + ')?.getClientRects().length');
+    await run('document.querySelector(' + JSON.stringify(control) + ').click()');
+    await wait(wc, '[...document.querySelectorAll(' + JSON.stringify(root + ' button') +
+      ')].some(b=>b.textContent==="关联手册" && b.getClientRects().length)');
     await run(
       '[...document.querySelectorAll(' +
         JSON.stringify(root + ' button') +
@@ -359,6 +368,8 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
     const address = new URL(portal.webContents.getURL());
     address.hash = stored[1].guideHash;
     await reader.loadURL(address.toString());
+    await wait(wc, "!!document.querySelector('.portal-login [value=visitor]:enabled')");
+    await run("document.querySelector('.portal-login [value=visitor]').click()");
     await wait(wc, '!!document.querySelector(".portal-login input[autocomplete=username]")');
     await run(`(()=>{
       for(const [selector,value] of [['input[autocomplete=username]','知识库读者'],['input[type=password]','knowledge-reader-only']]){
@@ -369,7 +380,7 @@ module.exports = async function knowledgeSmoke(desktop, portal, wait, output) {
     })()`);
     await wait(wc, 'document.querySelector(".portal-login .run-button")?.disabled===false');
     await run('document.querySelector(".portal-login .run-button").click()');
-    await wait(wc, 'document.querySelector(".kb-reader h2")?.textContent==="订单服务发布指南"');
+    await wait(wc, 'document.querySelector(".kb-paper > h2")?.textContent==="订单服务发布指南"');
     assert.equal(
       await run(
         '!!document.querySelector(".kb-header .run-button") || [...document.querySelectorAll(".kb-actions button")].some(b=>b.textContent.includes("编辑文档"))',

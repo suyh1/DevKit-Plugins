@@ -168,7 +168,7 @@ function Session({ initial, report, active }: { active: boolean; initial: Settin
         title: plan.local ? '连接本机测试代理？' : '授权连接外部代理？',
         detail: <span className="mqtt-summary" tabIndex={0}>
           <bdi>{plan.target}</bdi>{'\n'}MQTT 3.1.1 · 临时会话 · 校验 TLS 证书
-          {'\n'}{plan.fingerprint ? '本次 CA 的 SHA-256 指纹 ' + plan.fingerprint : '使用默认受信任的 CA。'}
+          {'\n'}{plan.fingerprint ? <span className="mqtt-fingerprint">本次 CA 的 SHA-256 指纹<code>{plan.fingerprint.replace(/((?:[A-Fa-f0-9]{2}:){4})/g,'$1 ')}</code></span> : '默认受信任 CA' }
           {username && '\n验证通过后发送本次登录凭据。'}
           {'\n'}不会自动订阅、发布或重连。
         </span>,
@@ -315,6 +315,7 @@ export function MqttSession({ initial = local, close }: { initial?: Settings; cl
       <button type="button" className="icon-button" aria-label="关闭当前会话并清空" title="关闭当前会话并清空"
         onClick={remove}><X size={16}/></button>
     </div>
+    <p className="mqtt-scope">关闭单个会话仅清除该连接和消息。关闭窗口会断开全部连接并清空消息。</p>
     {tabs.map(id => <div key={id} role="tabpanel" id={prefix + '-view-' + id}
       aria-labelledby={prefix + '-tab-' + id} hidden={selected !== id}>
       <Session active={selected === id} initial={id === 1 ? initial : local} report={state => setLabels(old => ({ ...old, [id]: state }))}/>

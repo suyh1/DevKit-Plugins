@@ -47,9 +47,23 @@ module.exports = async function collaborationSmoke(window, output) {
   async function captureRelay(surface, name) {
     await surface.webContents.executeJavaScript(`Promise.allSettled(document.getAnimations()
       .filter(a => a.effect?.getComputedTiming().endTime < 1000).map(a => a.finished))`);
-    await surface.webContents.executeJavaScript('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-    const snapshot = await surface.webContents.capturePage();
-    await fs.writeFile(path.join(output, name + '.png'), snapshot.toPNG());
+    // A software compositor may reject the first capture after an offscreen resize.
+    // Retry only the image read, never the operation or its assertions.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await surface.webContents.executeJavaScript('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+      let snapshot;
+      try {
+        snapshot = await surface.webContents.capturePage();
+      } catch (error) {
+        if (attempt === 2 || error.message !== 'UnknownVizError') throw error;
+        console.warn('Retrying compositor capture', name, attempt + 1);
+        await new Promise(resolve => setTimeout(resolve, 250));
+        continue;
+      }
+      assert.ok(!snapshot.isEmpty(), 'Empty relay capture: ' + name);
+      await fs.writeFile(path.join(output, name + '.png'), snapshot.toPNG());
+      return;
+    }
   }
   async function checkRelayForm(js) {
     const layout = await js(`(() => {
@@ -104,7 +118,7 @@ module.exports = async function collaborationSmoke(window, output) {
     await fill(desktop, main + 'textarea', '跨设备取件测试');
     await fill(desktop, main + 'input[type=password]', 'case-pass');
     await click(desktop, main, '发送文字或链接');
-    await wait(desktop, 'document.querySelector(".collab-inbox [role=status]")?.textContent.includes("已发送 1 项，剩余 0 项")');
+    await wait(desktop, 'document.querySelector(".transfer-operation[role=status]")?.textContent.includes("已发送 1 项，剩余 0 项")');
     assert.equal(await desktop('[...document.querySelectorAll(".workspace:not([hidden]) [role=status]")].filter(el=>el.textContent.includes("已发送 1 项")).length'), 1);
     await click(desktop, main, '邀请设备');
     let address = 'http://127.0.0.1:' + port + '/#transfer';
@@ -164,8 +178,8 @@ module.exports = async function collaborationSmoke(window, output) {
           await desktop('document.querySelector(".gateway-workspace section > button.primary-button").focus()');
           await wait(desktop, `(() => {
             const area=document.querySelector('.gateway-workspace textarea'), button=document.querySelector('.gateway-workspace section > button.primary-button');
-            return document.activeElement===button && (button.compareDocumentPosition(area)&Node.DOCUMENT_POSITION_FOLLOWING) &&
-              area.offsetHeight<=innerHeight/3 && button.getBoundingClientRect().bottom<=innerHeight+1;
+            return document.activeElement===button && (area.compareDocumentPosition(button)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+              area.offsetHeight<=innerHeight/3 && button.getBoundingClientRect().top>=-1 && button.getBoundingClientRect().bottom<=innerHeight+1;
           })()`);
         }
       }
@@ -409,33 +423,50 @@ module.exports = async function collaborationSmoke(window, output) {
         assert.deepEqual(await send('window.resumeOffsets'), [0, 1048576]);
         await send('window.restoreTransferFetch()');
       }
-      const article = `[...document.querySelectorAll(${JSON.stringify(receiveScope + '.collab-entry')})].find(el=>el.innerText.includes(${JSON.stringify(name)}))`;
+      const article = `[...document.querySelectorAll(${JSON.stringify(receiveScope + '.collab-entry')})].find(el=>el.querySelector('.transfer-filename')?.title===(${JSON.stringify(name)}))`;
       try { await wait(receive, '!!' + article); }
       catch (error) {
         const diagnostics = await send(`[...document.querySelectorAll(${JSON.stringify(sendScope + '[role=alert], ' + sendScope + '[role=status]')})].map(el => el.textContent)`);
         throw new Error(error.message + ' · 发送端 ' + diagnostics.join(' / '));
       }
-      const own = `[...document.querySelectorAll(${JSON.stringify(sendScope + '.collab-entry')})].find(el=>el.innerText.includes(${JSON.stringify(name)}))`;
+      const own = `[...document.querySelectorAll(${JSON.stringify(sendScope + '.collab-entry')})].find(el=>el.querySelector('.transfer-filename')?.title===(${JSON.stringify(name)}))`;
       await wait(send, '!!' + own + '?.querySelector(".publisher-pickup button")');
       assert.equal(await receive('!!' + article + '.querySelector(".publisher-pickup")'), false);
       await send(own + '.querySelector(".publisher-pickup button").click()');
       await wait(send, own + '?.querySelector(".publisher-pickup code")?.textContent === "file-pass"');
       await send(own + '.querySelector(".publisher-pickup button").click()');
       await wait(send, '!' + own + '.querySelector(".publisher-pickup code")');
-      await receive(article + '.querySelector("button").click()');
+      await receive(article + '.querySelector(".collab-actions button").click()');
       await fill(receive, receiveScope + 'input[aria-label="输入取件密码"]', 'file-pass');
       if (direct) await click(receive, receiveScope, '确认取件');
       const saveButton = direct ? '保存直传文件' : '确认取件';
-      const target = path.join(output, name);
+      const target = path.join(output, direct && receiverWindow===window ? 'saved-'+name : name);
       if (receiverWindow === window) {
         const originalDialog = dialog.showSaveDialog;
         try {
-          dialog.showSaveDialog = async () => ({ canceled: false, filePath: target });
+          const choices=[];
+          const atRecord=article+'.querySelector(".transfer-outcome")?.textContent';
+          dialog.showSaveDialog=async(_owner,options)=>{
+            choices.push(options.defaultPath);
+            return {canceled:choices.length===1,filePath:target};
+          };
+          await click(receive, receiveScope, saveButton);
+          await wait(receive,atRecord+' === '+JSON.stringify(direct?'已取消取件':'已取消保存'));
+          assert.deepEqual(choices,[name]);
+          await assert.rejects(fs.stat(target), {code:'ENOENT'});
+          await receive('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+          await fs.writeFile(path.join(output, 'cancel-'+name+'.png'), (await window.webContents.capturePage()).toPNG());
+          await receive(article + '.querySelector(".collab-actions button").click()');
+          await fill(receive,receiveScope+'input[aria-label="输入取件密码"]','file-pass');
+          if (direct) await click(receive,receiveScope,'确认取件');
           await click(receive, receiveScope, saveButton);
           await wait(
             receive,
-            'document.querySelector(".workspace:not([hidden]) .collab-inbox").innerText.includes(' + JSON.stringify('已保存：' + target) + ')',
+            atRecord+' === '+JSON.stringify('已保存：'+target),
           );
+          assert.deepEqual(choices,[name,name]);
+          await receive('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+          await fs.writeFile(path.join(output, 'saved-'+name+'.png'), (await window.webContents.capturePage()).toPNG());
         } finally {
           dialog.showSaveDialog = originalDialog;
         }
@@ -671,11 +702,11 @@ module.exports = async function collaborationSmoke(window, output) {
     await click(web, current, '原图对照');
     await wait(web, canvasPixels + ' === ' + JSON.stringify(annotated));
 
-    await click(web, current, '标注记录 · 1');
+    if (!await web('document.querySelector(".board-records")?.checkVisibility()')) await click(web, current, '标注记录 · 1');
     await wait(web, '!!document.querySelector(".board-records [data-mark]")');
     await web('document.querySelector(".board-records [data-mark]").click()');
     await wait(web, canvasPixels + ' !== ' + JSON.stringify(annotated));
-    await click(web, current, '标注记录 · 1');
+    if (!await web('document.querySelector(".board-records")?.checkVisibility()')) await click(web, current, '标注记录 · 1');
     await click(web, current + '.board-records ', '取消定位');
     await wait(web, canvasPixels + ' === ' + JSON.stringify(annotated));
     async function downloadBoard(filename) {
@@ -714,16 +745,14 @@ module.exports = async function collaborationSmoke(window, output) {
       await wait(web, 'innerWidth === ' + width);
       const toolbar = current + '.board-tools';
       const getTool = selector => 'document.querySelector(' + JSON.stringify(toolbar + ' ' + selector) + ')';
-      const shape = getTool('select');
-      for (const value of ['rect', 'ellipse']) {
-        await web(`{const field=${shape};field.value=${JSON.stringify(value)};field.dispatchEvent(new Event('change',{bubbles:true}));}`);
-        await wait(web, shape + '.value === ' + JSON.stringify(value));
+      const toolButton = label => getTool('[aria-label="' + label + '"]');
+      for (const label of ['矩形', '椭圆', '画笔', '椭圆']) {
+        const control = toolButton(label);
+        assert.ok(await web(control + '.checkVisibility()'));
+        await web(control + '.click()');
+        await wait(web, control + '.getAttribute("aria-pressed")==="true"');
       }
-      await web(getTool('[aria-label="画笔"]') + '.click()');
-      await wait(web, shape + '.value === ""');
-      await web(`{const field=${shape};field.value='ellipse';field.dispatchEvent(new Event('change',{bubbles:true}));}`);
-      await wait(web, shape + '.value === "ellipse"');
-      assert.equal(await web(shape + '.getBoundingClientRect().top === ' + getTool('.board-undo') + '.getBoundingClientRect().top'), true);
+      assert.equal(await web(toolButton('椭圆') + '.getBoundingClientRect().top === ' + getTool('.board-undo') + '.getBoundingClientRect().top'), true);
       const point = await web(`(() => {
         const canvas=document.querySelector('canvas[aria-label=共享标注画布]');
         canvas.scrollIntoView({block:'center'});
@@ -861,7 +890,7 @@ module.exports = async function collaborationSmoke(window, output) {
     assert.equal(await web('!!document.querySelector(".portal-login, .transfer-link-settings")'), false);
     await exchange(web, standalone, desktop, main, window, 'quick-to-desktop.bin');
     await browser.loadURL(quick);
-    const sentFile = "[...document.querySelectorAll('.collab-entry')].find(el => el.innerText.includes('quick-to-desktop.bin'))";
+    const sentFile = "[...document.querySelectorAll('.collab-entry')].find(el => el.querySelector('.transfer-filename')?.title===('quick-to-desktop.bin'))";
     await wait(web, '!!' + sentFile + '?.querySelector(".publisher-pickup button")');
     assert.equal(await web('!!' + sentFile + '.querySelector(".publisher-pickup code")'), false);
     await web(sentFile + '.querySelector(".publisher-pickup button").click()');

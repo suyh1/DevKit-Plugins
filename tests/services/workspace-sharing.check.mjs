@@ -213,6 +213,10 @@ test('standalone cold starts isolate damaged scheduler data and leave unused col
       const post = route => fetch(origin + '/api/' + route, { method: 'POST', headers, body: '{}' });
       assert.equal((await fetch(origin + '/api/projects/state', { headers })).status, 200);
       assert.equal((await post('whiteboard/list')).status, 404);
+      const updateView = await fetch(origin + '/api/whiteboard/list', {
+        method: 'POST', headers, body: JSON.stringify({ view: 'updates' }),
+      });
+      assert.equal(updateView.status, 404);
       assert.equal((await post('transfer/list')).status, 404);
       await assert.rejects(access(path.join(data, 'collaboration')), { code: 'ENOENT' });
       if (mode === 'enabled') {

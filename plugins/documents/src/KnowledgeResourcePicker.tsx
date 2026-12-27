@@ -25,7 +25,11 @@ export function KnowledgeResourcePicker({
   close,
   insert,
   documentId,
+  query,
+  setQuery,
 }: {
+  query: string;
+  setQuery: (s: string) => void;
   close: () => void;
   insert: (rows: ResourceChoice[]) => void;
   documentId?: string;
@@ -35,8 +39,7 @@ export function KnowledgeResourcePicker({
   const [filters, setFilters] = useState<ResourceKind[]>([section]);
   const [selected, setSelected] = useState<ResourceChoice[]>([]),
     [rows, setRows] = useState<ResourceChoice[]>([]);
-  const [query, setQuery] = useState(''),
-    [errors, setErrors] = useState<string[]>([]),
+  const [errors, setErrors] = useState<Partial<Record<ResourceKind, string>>>({}),
     [pending, setPending] = useState(0);
   const loaded = useRef(new Set<ResourceKind>()),
     mounted = useRef(true);
@@ -50,6 +53,7 @@ export function KnowledgeResourcePicker({
     for (const kind of filters) {
       if (loaded.current.has(kind)) continue;
       loaded.current.add(kind);
+      setErrors((old) => ({ ...old, [kind]: undefined }));
       setPending((n) => n + 1);
       void loadResources(kind, (batch) => {
         if (mounted.current) setRows((old) => [...old, ...batch]);
@@ -57,8 +61,8 @@ export function KnowledgeResourcePicker({
         .catch((e) => {
           loaded.current.delete(kind);
           if (mounted.current) {
-            setRows(old => old.filter(row => row.page !== kind));
-            setErrors((old) => [...old, resourceNames[kind] + ' · ' + e.message]);
+            setRows((old) => old.filter((row) => row.page !== kind));
+            setErrors((old) => ({ ...old, [kind]: resourceNames[kind] + ' · ' + e.message }));
           }
         })
         .finally(() => {
@@ -66,19 +70,22 @@ export function KnowledgeResourcePicker({
         });
     }
   }, [filters]);
+  const failures = filters.flatMap((kind) => (errors[kind] ? [errors[kind]] : []));
   const term = query.trim().toLowerCase();
-  const visible = useMemo(() => rows.filter(
-    (row) =>
-      filters.includes(row.page) &&
-      !(row.page === section && row.id === documentId) &&
-      [row.label, row.detail, row.host].join(' ').toLowerCase().includes(term),
-  ),[rows,filters,section,documentId,term]);
-  const selectedKeys = useMemo(() => new Set(selected.map(key)),[selected]);
+  const visible = useMemo(
+    () =>
+      rows.filter(
+        (row) =>
+          filters.includes(row.page) &&
+          !(row.page === section && row.id === documentId) &&
+          [row.label, row.detail, row.host].join(' ').toLowerCase().includes(term),
+      ),
+    [rows, filters, section, documentId, term],
+  );
+  const selectedKeys = useMemo(() => new Set(selected.map(key)), [selected]);
   function toggle(row: ResourceChoice) {
     setSelected((old) =>
-      old.some((item) => key(item) === key(row))
-        ? old.filter((item) => key(item) !== key(row))
-        : [...old, row],
+      old.some((item) => key(item) === key(row)) ? old.filter((item) => key(item) !== key(row)) : [...old, row],
     );
   }
   return (
@@ -112,11 +119,10 @@ export function KnowledgeResourcePicker({
         {allowed.map((kind) => (
           <label key={kind}>
             <input
-              className="form-check" type="checkbox"
+              className="form-check"
+              type="checkbox"
               checked={filters.includes(kind)}
-              onChange={() =>
-                setFilters((old) => (old.includes(kind) ? old.filter((k) => k !== kind) : [...old, kind]))
-              }
+              onChange={() => setFilters((old) => (old.includes(kind) ? old.filter((k) => k !== kind) : [...old, kind]))}
             />
             {resourceNames[kind]}
           </label>
@@ -126,7 +132,8 @@ export function KnowledgeResourcePicker({
         {visible.map((row) => (
           <label key={key(row)}>
             <input
-              className="form-check" type="checkbox"
+              className="form-check"
+              type="checkbox"
               checked={selectedKeys.has(key(row))}
               onChange={() => toggle(row)}
             />
@@ -140,8 +147,18 @@ export function KnowledgeResourcePicker({
         ))}
         {pending > 0 && <p role="status">正在读取资源…</p>}
         {!pending && !visible.length && <p>没有匹配的资源。</p>}
-        {!!errors.length && !pending && <button className="text-button" onClick={() => {setErrors([]);setFilters(old=>[...old]);}}>重试未加载的栏目</button>}
-        {errors.map((e) => (
+        {!!failures.length && !pending && (
+          <button
+            className="text-button"
+            onClick={() => {
+              setErrors({});
+              setFilters((old) => [...old]);
+            }}
+          >
+            重试未加载的栏目
+          </button>
+        )}
+        {failures.map((e) => (
           <p key={e} role="alert">
             {e}
           </p>
@@ -149,15 +166,12 @@ export function KnowledgeResourcePicker({
       </div>
       {!!selected.length && (
         <details className="kb-selected">
-          <summary><strong>已选 {selected.length} 项</strong></summary>
+          <summary>
+            <strong>已选 {selected.length} 项</strong>
+          </summary>
           <div>
             {selected.map((row) => (
-              <button
-                key={key(row)}
-                className="text-button"
-                aria-label={'移除 ' + row.label}
-                onClick={() => toggle(row)}
-              >
+              <button key={key(row)} className="text-button" aria-label={'移除 ' + row.label} onClick={() => toggle(row)}>
                 {row.label}
                 {row.host && ' · ' + row.host} ×
               </button>

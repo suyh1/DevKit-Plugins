@@ -1,9 +1,10 @@
+import { useActionFocus } from '../../../tool-ui/useActionFocus';
 import '../../../tool-ui/Operations.css';
-import {IncidentCompare} from './IncidentCompare';
+import { IncidentCompare } from './IncidentCompare';
 import './review.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BookOpen, Camera, Download, MessageSquarePlus, RefreshCw, Save, ShieldAlert, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { BookOpen, Camera, Download, RefreshCw, Trash2 } from 'lucide-react';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
@@ -15,370 +16,668 @@ import { opsRequest } from 'devkit:v1/operations';
 import { workspaceRestriction } from 'devkit:v1/related';
 import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
-type SnapshotMeta = {
-  id: string; title: string; severity: 'P1' | 'P2' | 'P3' | 'info'; project: string;
-  capturedAt: string; capturedBy: string; eventCount?: number; serviceCount: number; monitorCount: number; portCount: number;
-};
-type TimelineEvent = { timeBasis?: string; id: string; at: string; alignedAt: string; shiftMs: number; source: string; level: string; message: string };
-type SnapshotDetail = {
-  id: string; title: string; severity: 'P1' | 'P2' | 'P3' | 'info'; project: string; rootCause: string;
-  capturedAt: string; capturedBy: string;
-  host: { hostname: string; platform: string; arch: string; node: string };
-  clockOffsets: Record<string, number>;
-  timeline: TimelineEvent[];
-  annotations: { id: string; at: string; author: string; tag: string; text: string }[];
-  coverage?: { ports?: number; incidents?: number; events?: number };
-  sections: {
-    services: { id: string; name: string; kind: string; running: boolean; pid: number }[];
-    nginx: { id: string; name: string; running: boolean; mainConfig: string }[];
-    monitors: { id: string; name: string; target: string; status: string; latencyMs: number | null }[];
-    containers: { id: string; name: string; image: string; state: string; status: string }[];
-    ports: { protocol: string; address: string; port: number; pid: number; process: string }[];
-    envSets: { name: string; env: string; project: string; keys: { key: string; secret: boolean }[] }[];
-    logSnippets: { source: string; text: string }[];
-  };
-};
+import { type SnapshotMeta, type SnapshotDetail, type Review, type TimelineEvent, dateText, filename } from './incident-view';
+import ReviewTimeline from './ReviewTimeline';
+import WorkspaceMenu from '../../../tool-ui/WorkspaceMenu';
 
-type Review = { id: string; rootCause?: string; note: string; tag: string };
 type IncidentDraft = {
   review: Review | null;
   capturing: { priorityService?: string; title: string; severity: SnapshotMeta['severity']; project: string } | null;
 };
 
-export default function IncidentBlackboxWorkspace({ active, canEdit = true, canCapture = true, draftSession, ...access }: WorkspaceAccess & {
+export default function IncidentBlackboxWorkspace({
+  active,
+  canEdit = true,
+  canCapture = true,
+  draftSession,
+  ...access
+}: WorkspaceAccess & {
   draftSession?: DraftSession;
-  active: boolean; canEdit?: boolean; canCapture?: boolean;
+  active: boolean;
+  canEdit?: boolean;
+  canCapture?: boolean;
 }) {
   const canPublish = canEdit && canWriteTo(access, 'suyh1/documents/workspaces/knowledge');
   // A source grant can change independently of the snapshot workspace.
   // Discard old projections and request the current visible data from the service.
-  const scope = JSON.stringify([workspaceRestriction('jar'),workspaceRestriction('jar','backend'),
-    workspaceRestriction('monitor'),workspaceRestriction('containers'),access.workspaces?.containers]);
+  const scope = JSON.stringify([
+    workspaceRestriction('jar'),
+    workspaceRestriction('jar', 'backend'),
+    workspaceRestriction('monitor'),
+    workspaceRestriction('containers'),
+    access.workspaces?.containers,
+  ]);
   const listVersion = useRef(0);
   const [items, setItems] = useState<SnapshotMeta[]>([]);
+  const [project, selectProject] = useState('');
+  const [severity, selectLevel] = useState('');
+  const [eventId, selectEvent] = useState('');
+  const scopeRoot = useRef<HTMLElement>(null);
+  const projectsId = useId();
+  const projects = [...new Set(items.map((item) => item.project).filter(Boolean))];
   const [listQuery, setListQuery] = useState('');
-  const filtered = items.filter(item => (`${item.title} ${item.project} ${item.severity}`).toLowerCase().includes(listQuery.trim().toLowerCase()));
+  const filtered = items.filter(
+    (item) =>
+      (!project || project === item.project) &&
+      (!severity || severity === item.severity) &&
+      `${item.title} ${item.project} ${item.severity}`.toLowerCase().includes(listQuery.trim().toLowerCase()),
+  );
   const [restored] = useState(() => draftSession?.read<IncidentDraft>('incident-v1'));
-  const [restoreDetail,showRestored]=useState(!!(canEdit&&restored?.review));
-  const [review, setReview] = useState<Review | null>(canEdit ? restored?.review ?? null : null);
+  const [restoreDetail, showRestored] = useState(!!(canEdit && restored?.review));
+  const [review, setReview] = useState<Review | null>(canEdit ? (restored?.review ?? null) : null);
   const [selection, setSelectedId] = useState(review?.id || '');
   const selectedId = review?.id ?? selection;
   const [detail, setDetail] = useState<SnapshotDetail | null>(null);
-  const [subTab, setSubTab] = useState<'timeline' | 'runtime' | 'logs' | 'compare'>('timeline');
-  const [capturing, setCapturing] = useState<IncidentDraft['capturing']>(canCapture ? restored?.capturing ?? null : null);
+  const [subTab, setSubTab] = useState<'timeline' | 'runtime' | 'logs' | 'keys' | 'compare'>('timeline');
+  const [capturing, setCapturing] = useState<IncidentDraft['capturing']>(canCapture ? (restored?.capturing ?? null) : null);
+  const selectedEvent =
+    detail?.timeline.find((row) => row.id === (review?.eventId || eventId)) ??
+    detail?.timeline.find((row) => row.level === 'error') ??
+    detail?.timeline[0];
   const noteText = review?.note ?? '';
   const noteTag = review?.tag ?? '线索';
   const rootCauseDraft = review?.rootCause ?? detail?.rootCause ?? '';
   function editReview(change: Partial<Review>) {
     if (!detail || !canEdit) return;
-    setReview(previous => ({ id: detail.id, note: '', tag: '线索', ...previous, ...change }));
+    setReview((previous) => {
+      const next = { id: detail.id, note: '', tag: '线索', ...previous, ...change };
+      if (next.rootCause === detail.rootCause) delete next.rootCause;
+      if (change.note !== undefined) next.eventId = change.note ? selectedEvent?.id : undefined;
+      return next;
+    });
   }
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const returnToExport = useActionFocus(busy);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const directory = useDirectoryDetail('快照列表');
   const confirm = useConfirmation();
   const dirty = canEdit && !!review && (review.rootCause !== undefined || !!review.note.trim());
   useBeforeUnload(dirty);
-  useWorkspaceDraft<IncidentDraft>(draftSession, 'incident-v1', dirty || capturing ? {
-    resource: selectedId || 'new', data: { review, capturing },
-    save: !capturing && detail && !busy ? async () => {
-      if (review?.rootCause !== undefined && !await saveRootCause()) return false;
-      return !noteText.trim() || !!await addAnnotation();
-    } : undefined,
-  } : null);
+  useWorkspaceDraft<IncidentDraft>(
+    draftSession,
+    'incident-v1',
+    dirty || capturing
+      ? {
+          resource: selectedId || 'new',
+          data: { review, capturing },
+          save:
+            !capturing && detail && !busy
+              ? async () => {
+                  if (review?.rootCause !== undefined && !(await saveRootCause())) return false;
+                  return !noteText.trim() || !!(await addAnnotation());
+                }
+              : undefined,
+        }
+      : null,
+  );
   useEffect(() => {
     if (!canEdit) setReview(null);
     if (!canCapture) setCapturing(null);
   }, [canEdit, canCapture]);
-  const allowSwitch = () => !dirty || confirm({
-    title: '放弃当前故障记录草稿？', detail: '当前快照有未保存的根因或批注。', confirm: '放弃并继续', cancel: '返回编辑',
-  });
+  const describes = (item: SnapshotMeta | SnapshotDetail) => `${dateText(item.capturedAt)} · ${item.title}`;
+  function focusNote() {
+    requestAnimationFrame(() =>
+      scopeRoot.current
+        ?.querySelector<HTMLTextAreaElement>(noteText ? 'textarea[aria-label="事件批注"]' : 'textarea[aria-label="初步根因"]')
+        ?.focus(),
+    );
+  }
+  async function allowSwitch(target?: SnapshotMeta) {
+    if (!dirty) return true;
+    const current = detail || items.find((item) => item.id === selectedId);
+    const changes = [review?.note.trim() && '批注', review?.rootCause !== undefined && '根因'].filter(Boolean).join('、');
+    const accepted = await confirm({
+      title: '放弃当前故障记录草稿？',
+      detail: [
+        current ? describes(current) : '原快照已不可用',
+        '未保存的' + changes + '将丢失。',
+        target ? '切换到 ' + describes(target) : '接下来将打开现场采集窗口。',
+      ].join('\n'),
+      confirm: target ? '放弃并切换' : '放弃并采集',
+      cancel: '返回编辑',
+    });
+    if (!accepted) {
+      setSubTab('timeline');
+      showRestored(true);
+      focusNote();
+    }
+    return accepted;
+  }
+  async function choose(next: TimelineEvent) {
+    if (next.id === selectedEvent?.id || busy) return;
+    if (
+      noteText.trim() &&
+      !(await confirm({
+        title: '放弃未提交的批注？',
+        detail: '批注仍属于当前事件。切换后将清空本次输入，根因草稿保留。',
+        confirm: '放弃并切换',
+        cancel: '返回批注',
+      }))
+    ) {
+      focusNote();
+      return;
+    }
+    setReview((previous) => (previous ? { ...previous, note: '', eventId: undefined } : null));
+    selectEvent(next.id);
+  }
+  function clearFilters() {
+    selectLevel('');
+    selectProject('');
+    setListQuery('');
+  }
+  function back() {
+    showRestored(false);
+    setNotice('');
+    setError('');
+    directory.returnToList();
+  }
+  function focusBack() {
+    requestAnimationFrame(() => scopeRoot.current?.querySelector<HTMLButtonElement>('.incident-back')?.focus());
+  }
+  async function open(item: SnapshotMeta, button: HTMLButtonElement) {
+    if (item.id !== selectedId) {
+      if (!(await allowSwitch(item))) return;
+      setReview(null);
+      selectEvent('');
+      setSubTab('timeline');
+    }
+    showRestored(false);
+    setNotice('');
+    setError('');
+    directory.open(button);
+    setSelectedId(item.id);
+    focusBack();
+  }
+  async function startCapture() {
+    if (!(await allowSwitch())) return;
+    setError('');
+    setNotice('');
+    setReview(null);
+    setCapturing({ title: `故障现场 ${dateText(new Date().toISOString())}`, severity: 'P2', project });
+  }
 
   const loadList = useCallback(async () => {
     const token = ++listVersion.current;
     setLoading(true);
     try {
       const res = await opsRequest<{ items: SnapshotMeta[] }>('incident-blackbox', 'get');
-      if(token!==listVersion.current)return;
+      if (token !== listVersion.current) return;
       setItems(res.items);
       setSelectedId((prev) => (prev && res.items.some((i) => i.id === prev) ? prev : res.items[0]?.id || ''));
       setError('');
     } catch (e) {
-      if(token===listVersion.current){setItems([]);setError((e as Error).message)}
+      if (token === listVersion.current) {
+        setItems([]);
+        setError((e as Error).message);
+      }
+    } finally {
+      if (token === listVersion.current) setLoading(false);
     }
-    finally { if(token===listVersion.current)setLoading(false); }
   }, []);
 
   useLayoutEffect(() => {
-    if(active)void loadList();
-    return ()=>{++listVersion.current};
-  }, [active, loadList,scope]);
+    if (active) void loadList();
+    return () => {
+      ++listVersion.current;
+    };
+  }, [active, loadList, scope]);
 
   useLayoutEffect(() => {
     setDetail(null);
-    if (!active||!selectedId) return;
+    if (!active || !selectedId) return;
     let mounted = true;
     void opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'detail', { id: selectedId })
-      .then((res) => { if (mounted) setDetail(res.snapshot); })
-      .catch((e) => { if (mounted) setError((e as Error).message); });
-    return () => { mounted = false; };
-  }, [active,selectedId,scope]);
+      .then((res) => {
+        if (mounted) setDetail(res.snapshot);
+      })
+      .catch((e) => {
+        if (mounted) setError((e as Error).message);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [active, selectedId, scope]);
 
   async function runCapture() {
     if (!capturing) return;
-    setBusy(true); setError(''); setNotice('');
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
-      const res = await opsRequest<{ snapshot: SnapshotDetail; items: SnapshotMeta[] }>('incident-blackbox', 'capture', capturing);
+      const res = await opsRequest<{ snapshot: SnapshotDetail; items: SnapshotMeta[] }>('incident-blackbox', 'capture', {
+        ...capturing,
+      });
       setItems(res.items);
       setSelectedId(res.snapshot.id);
       setDetail(res.snapshot);
       setReview(null);
       setCapturing(null);
-      setNotice('故障现场黑匣子快照已冻结保存（敏感密钥已自动隔离，日志已脱敏）。');
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+      selectEvent('');
+      setSubTab('timeline');
+      clearFilters();
+      showRestored(true);
+      focusBack();
+      setNotice('现场快照已保存，日志已脱敏。');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function addAnnotation() {
     if (!detail || !noteText.trim()) return;
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
-      const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'annotate', { id: detail.id, tag: noteTag, text: noteText });
+      const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'annotate', {
+        id: detail.id,
+        tag: noteTag,
+        text: noteText,
+        ...(selectedEvent && { at: selectedEvent.alignedAt }),
+      });
       setDetail(res.snapshot);
-      setReview(previous => previous?.rootCause !== undefined ? { ...previous, note: '' } : null);
+      setReview((previous) => (previous?.rootCause !== undefined ? { ...previous, note: '', eventId: undefined } : null));
+      if (selectedEvent) selectEvent(selectedEvent.id);
       setNotice('时间线批注已写入。');
       return true;
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveRootCause() {
     if (!detail) return;
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
-      const res = await opsRequest<{ snapshot: SnapshotDetail; items: SnapshotMeta[] }>('incident-blackbox', 'update-meta', { id: detail.id, rootCause: rootCauseDraft });
+      const res = await opsRequest<{ snapshot: SnapshotDetail; items: SnapshotMeta[] }>('incident-blackbox', 'update-meta', {
+        id: detail.id,
+        rootCause: rootCauseDraft,
+      });
       setDetail(res.snapshot);
       setItems(res.items);
-      setReview(previous => previous?.note.trim() ? { ...previous, rootCause: undefined } : null);
+      setReview((previous) => (previous?.note.trim() ? { ...previous, rootCause: undefined } : null));
       setNotice('根因结论已更新。');
       return true;
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function adjustOffset(source: string, shiftMs: number) {
     if (!detail) return;
     const id = detail.id;
+    setError('');
+    setBusy(true);
     try {
-      const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'update-meta', { id, clockOffsets: { [source]: shiftMs } });
-      setDetail(current => current?.id === id ? res.snapshot : current);
-    } catch (e) { setError((e as Error).message); }
+      const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'update-meta', {
+        id,
+        clockOffsets: { [source]: shiftMs },
+      });
+      setDetail((current) => (current?.id === id ? res.snapshot : current));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function exportReport(action: 'export-markdown' | 'export-bundle') {
     if (!detail) return;
-    setBusy(true); setError('');
+    returnToExport();
+    setBusy(true);
+    setError('');
     try {
-      const res = await opsRequest<{ text: string; filename: string }>('incident-blackbox', action, { id: detail.id, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
-      setNotice(await saveText(res.text, res.filename));
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+      const res = await opsRequest<{ text: string; filename: string }>('incident-blackbox', action, {
+        id: detail.id,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      setNotice(await saveText(res.text, filename(detail.title, res.filename, action === 'export-bundle')));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function pushToKnowledge() {
     if (!detail || !canPublish) return;
-    if(!await confirm({title:'写入团队知识库？',detail:'将在“故障复盘”目录创建「故障复盘：'+detail.title+'」，包含当前可见的现场摘要、时间线和批注。',confirm:'创建文档'}))return;
-    setBusy(true); setError(''); setNotice('');
+    if (
+      !(await confirm({
+        title: '写入团队知识库？',
+        detail: [
+          '目标目录　团队知识库 / 故障复盘',
+          '文档标题　' + ('故障复盘：' + detail.title).slice(0, 120),
+          '仅含可见的现场摘要、时间线、已保存的根因和批注。',
+        ].join('\n'),
+        confirm: '创建文档',
+      }))
+    )
+      return;
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
-      const result = await opsRequest<{ title: string; folder: string }>('incident-blackbox', 'save-to-knowledge', { id: detail.id, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      const result = await opsRequest<{ title: string; folder: string }>('incident-blackbox', 'save-to-knowledge', {
+        id: detail.id,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
       setNotice(`已写入团队知识库 → ${result.folder} → ${result.title}`);
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function removeSnapshot(meta: SnapshotMeta) {
-    if (!await confirm({ title: `删除故障快照「${meta.title}」？`, detail: '删除后该现场快照、时间线与批注将不可恢复。', confirm: '删除快照', cancel: '取消' })) return;
-    setBusy(true); setError('');
+    if (
+      !(await confirm({
+        title: `删除故障快照「${meta.title}」？`,
+        detail: describes(meta) + '\n快照、时间线和全部批注将一并删除，无法恢复。' + (dirty ? '尚未保存的草稿也将丢失。' : ''),
+        confirm: '删除快照',
+        cancel: '取消',
+      }))
+    )
+      return;
+    setBusy(true);
+    setError('');
     try {
       const res = await opsRequest<{ items: SnapshotMeta[] }>('incident-blackbox', 'remove', { id: meta.id });
       setItems(res.items);
       setReview(null);
-      setSelectedId(res.items[0]?.id || '');
-      directory.returnToList();
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+      const index = filtered.findIndex((item) => item.id === meta.id);
+      const neighbor = filtered[index + 1] ?? filtered[index - 1];
+      const next = res.items.find((item) => item.id === neighbor?.id);
+      setSelectedId(next?.id || res.items[0]?.id || '');
+      selectEvent('');
+      focusNeighbor.current = next ? '[data-incident][aria-current=true]' : 'aside input';
+      showRestored(false);
+      setNotice('');
+      directory.reset();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const timelineSources = detail ? [...new Set(detail.timeline.map((e) => e.source))] : [];
-
+  const opened = restoreDetail || directory.split?.['data-detail-open'];
+  const focusNeighbor = useRef('');
+  useLayoutEffect(() => {
+    if (opened || busy || !focusNeighbor.current) return;
+    scopeRoot.current?.querySelector<HTMLElement>(focusNeighbor.current)?.focus();
+    focusNeighbor.current = '';
+  }, [opened, busy, items]);
+  const meta = items.find((item) => item.id === detail?.id);
+  const badge = (value: SnapshotMeta['severity']) => (
+    <span className="ops-badge" data-tone={value === 'P1' ? 'danger' : value === 'P2' ? 'warn' : 'accent'}>
+      {value}
+    </span>
+  );
   return (
-    <section data-plugin-panel="" className="ops-workspace">
-      <header className="ops-header workspace-banner">
-        <div className="ops-title-group">
-          <span className="tool-icon"><ShieldAlert size={20} /></span>
-          <div>
-            <h1>故障快照与复盘</h1>
-            <p>保存故障现场快照，按时间线协作复盘并导出报告。{canPublish && '也可以将报告写入团队知识库。'}</p>
+    <section ref={scopeRoot} data-plugin-panel="" data-fluid="" className="ops-workspace incident-surface">
+      <h1 className="sr-only">故障快照与复盘</h1>
+      {error && !capturing && (
+        <div className="ops-banner-note" data-tone="error" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="ops-split incident-review" {...directory.split} data-review={opened || undefined}>
+        <aside className="incident-directory">
+          <header className="ops-toolbar">
+            <strong>现场快照 · {filtered.length}</strong>
+            <div className="ops-row-actions">
+              <button type="button" className="text-button" onClick={() => void loadList()} disabled={busy || loading}>
+                <RefreshCw size={14} />
+                刷新
+              </button>
+              {canCapture && (
+                <MotionButton className="run-button" disabled={busy} onClick={() => void startCapture()}>
+                  <Camera size={14} />
+                  一键抓取现场快照
+                </MotionButton>
+              )}
+            </div>
+          </header>
+          <div className="incident-filters">
+            <input
+              aria-label="筛选故障快照"
+              placeholder="搜索快照或项目"
+              value={listQuery}
+              onChange={(event) => setListQuery(event.target.value)}
+            />
+            <select aria-label="筛选项目" value={project} onChange={(e) => selectProject(e.target.value)}>
+              <option value="">全部项目</option>
+              {projects.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+            <select aria-label="筛选故障级别" value={severity} onChange={(e) => selectLevel(e.target.value)}>
+              <option value="">全部级别</option>
+              {['P1', 'P2', 'P3', 'info'].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
           </div>
-        </div>
-        <div className="ops-header-actions">
-          <button className="secondary-button" onClick={() => void loadList()} disabled={busy}><RefreshCw size={14} />刷新</button>
-          {canCapture && (
-            <MotionButton className="run-button" onClick={async () => {
-              if (!await allowSwitch()) return;
-              setCapturing({ title: `故障现场 ${new Date().toLocaleString('zh-CN', { hour12: false })}`, severity: 'P2', project: '' });
-            }}>
-              <Camera size={14} />一键抓取现场快照
-            </MotionButton>
-          )}
-        </div>
-      </header>
-
-      {error && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
-      {notice && <div className="ops-banner-note" role="status">{notice}</div>}
-
-      <div className="ops-split incident-review" {...directory.split} data-review={restoreDetail||undefined}>
-        <aside className="ops-card">
-          <label className="ops-field">筛选故障快照<input value={listQuery} onChange={event => setListQuery(event.target.value)} /></label>
-          {loading ? <Skeleton kind="list" label="读取故障快照列表" /> : filtered.length ? (
-            <div className="ops-list">
+          {loading ? (
+            <Skeleton kind="list" label="读取故障快照列表" />
+          ) : filtered.length ? (
+            <div className="ops-card incident-index">
               {filtered.map((item) => (
-                <button key={item.id} className="ops-list-item" disabled={busy} aria-current={item.id === selectedId} onClick={async (event) => {
-                  const button = event.currentTarget;
-                  if (item.id !== selectedId && !await allowSwitch()) return;
-                  if (item.id !== selectedId) setReview(null);
-                  showRestored(false);
-                  const root=button.closest('.incident-review'); directory.open(button); setSelectedId(item.id);
-                  requestAnimationFrame(()=>root?.querySelector<HTMLButtonElement>('.ops-directory-back')?.focus());
-                }}>
-                  <div className="ops-list-item-head">
+                <button
+                  key={item.id}
+                  type="button"
+                  data-incident={item.id}
+                  disabled={busy}
+                  aria-current={item.id === selectedId}
+                  onClick={(event) => void open(item, event.currentTarget)}
+                >
+                  <span className="ops-row-actions">
+                    {badge(item.severity)}
                     <strong>{item.title}</strong>
-                    <span className="ops-badge" data-tone={item.severity === 'P1' ? 'danger' : item.severity === 'P2' ? 'warn' : 'accent'}>{item.severity}</span>
-                  </div>
-                  <small>{new Date(item.capturedAt).toLocaleString('zh-CN', { hour12: false })}{item.eventCount !== undefined && ` · ${item.eventCount} 事件`} · {item.portCount} 端口</small>
+                    {dirty && item.id === selectedId && <span className="ops-badge">草稿</span>}
+                  </span>
+                  <span>{item.project || '未关联项目'}</span>
+                  <time>
+                    {dateText(item.capturedAt)}
+                    {item.eventCount !== undefined && ' · ' + item.eventCount + ' 事件'}
+                  </time>
                 </button>
               ))}
             </div>
-          ) : <div className="ops-empty">{listQuery.trim()?<button className="secondary-button" onClick={()=>setListQuery('')}>没有匹配结果，清除筛选</button>:canCapture?'暂无故障快照，可选择「一键抓取现场快照」。':'暂无可见的故障快照。'}</div>}
+          ) : (
+            <div className="ops-empty">
+              {listQuery.trim() || project || severity ? (
+                <button type="button" className="secondary-button" onClick={clearFilters}>
+                  没有匹配结果，清除筛选
+                </button>
+              ) : canCapture ? (
+                '暂无故障快照，可选择「一键抓取现场快照」。'
+              ) : (
+                '暂无可见的故障快照。'
+              )}
+            </div>
+          )}
         </aside>
-
-        <div className="ops-card">
-          {restoreDetail?<button className="secondary-button" onClick={()=>{showRestored(false);directory.returnToList()}}>返回快照列表</button>:directory.back}
-          {review && dirty && !loading && !items.some(item => item.id === review.id) && (
+        <div className="incident-detail">
+          <header className="ops-toolbar">
+            <div className="ops-row-actions">
+              <button type="button" className="text-button incident-back" disabled={busy} onClick={back}>
+                返回快照列表
+              </button>
+              {detail && (
+                <>
+                  <strong>{[detail.project, detail.title].filter(Boolean).join(' · ')}</strong>
+                  {badge(detail.severity)}
+                </>
+              )}
+            </div>
+            {detail && (
+              <div className="ops-row-actions">
+                {canPublish && (
+                  <button type="button" className="text-button" disabled={busy} onClick={() => void pushToKnowledge()}>
+                    <BookOpen size={14} />
+                    写入知识库
+                  </button>
+                )}
+                <WorkspaceMenu
+                  label="导出"
+                  icon={<Download size={14} />}
+                  disabled={busy}
+                  items={[
+                    { label: '导出复盘 MD', run: () => void exportReport('export-markdown') },
+                    { label: '导出离线包 JSON', run: () => void exportReport('export-bundle') },
+                  ]}
+                />
+                {canEdit && meta && (
+                  <WorkspaceMenu
+                    label="更多"
+                    disabled={busy}
+                    items={[{ label: '删除快照', danger: true, icon: <Trash2 size={14} />, run: () => void removeSnapshot(meta) }]}
+                  />
+                )}
+              </div>
+            )}
+          </header>
+          {notice && (
+            <div className="ops-banner-note" role="status">
+              {notice}
+            </div>
+          )}
+          {review && dirty && !loading && !items.some((item) => item.id === review.id) && (
             <div role="alert" className="ops-banner-note">
               对应快照已不可用，请复制保留的根因与批注后再切换快照。
               <textarea readOnly value={[review.rootCause, review.note].filter(Boolean).join('\n')} />
             </div>
           )}
-          {!detail ? <div className="ops-empty">选择一份故障快照查看统一时间线与现场状态。</div> : (
+          {!detail ? (
+            <div className="ops-empty">选择一份故障快照查看统一时间线与现场状态。</div>
+          ) : (
             <>
               <div className="ops-toolbar">
-                <div>
-                  <strong>{detail.title}</strong>{' '}
-                  <span className="ops-badge" data-tone={detail.severity === 'P1' ? 'danger' : 'warn'}>{detail.severity}</span>{' '}
-                  <span className="ops-badge">{detail.host.hostname} ({detail.host.platform}/{detail.host.arch})</span>
-                </div>
-                <div className="ops-row-actions">
-                  <button className="secondary-button" disabled={busy} onClick={() => void exportReport('export-markdown')}><Download size={13} />导出复盘 MD</button>
-                  <button className="secondary-button" disabled={busy} onClick={() => void exportReport('export-bundle')}><Download size={13} />导出离线包</button>
-                  {canPublish && <button className="secondary-button" disabled={busy} onClick={() => void pushToKnowledge()}><BookOpen size={13} />写入知识库</button>}
-                  {canEdit && items.some(item => item.id === detail.id) && <button className="text-button" disabled={busy} onClick={() => void removeSnapshot(items.find((i) => i.id === detail.id)!)}><Trash2 size={13} />删除</button>}
-                </div>
+                <SegmentedControl
+                  label="快照详情视图"
+                  value={subTab}
+                  options={[
+                    { value: 'timeline', label: '时间线 ' + detail.timeline.length },
+                    { value: 'runtime', label: '现场状态' },
+                    { value: 'logs', label: '脱敏日志' },
+                    { value: 'keys', label: '配置键' },
+                    { value: 'compare', label: '快照对照' },
+                  ]}
+                  onChange={(v) => setSubTab(v as typeof subTab)}
+                />
+                <small>
+                  {[
+                    detail.host.hostname,
+                    [detail.host.platform, detail.host.arch].filter(Boolean).join('/'),
+                    dateText(detail.capturedAt) + ' 采集',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
               </div>
-
-              <div className="ops-row-actions">
-                <input style={{ flex: 1 }} readOnly={!canEdit} placeholder="记录初步根因与止血结论…" value={rootCauseDraft} disabled={busy} onChange={(e) => editReview({ rootCause: e.target.value === detail.rootCause ? undefined : e.target.value })} />
-                {canEdit && <button className="secondary-button" disabled={busy} onClick={() => void saveRootCause()}><Save size={13} />保存根因</button>}
-              </div>
-
-              <SegmentedControl label="快照详情视图" value={subTab}
-                options={[
-                  { value: 'timeline', label: `统一时间线 (${detail.timeline.length})` },
-                  { value: 'compare', label:'快照对照' },
-                  { value: 'runtime', label: `现场状态 (${detail.sections.services.length}服务/${detail.sections.ports.length}端口)` },
-                  { value: 'logs', label: `脱敏日志与配置键 (${detail.sections.logSnippets.length})` },
-                ]}
-                onChange={(v) => setSubTab(v as 'timeline' | 'runtime' | 'logs' | 'compare')} />
-              {active && subTab==='compare' && <IncidentCompare key={detail.id} items={items} id={detail.id} refreshing={loading}/>}
-
+              {active && subTab === 'compare' && (
+                <div className="ops-card incident-compare">
+                  <IncidentCompare key={detail.id} items={items} id={detail.id} refreshing={loading} />
+                </div>
+              )}
               {subTab === 'timeline' && (
-                <>
-                  {detail.coverage?.events && detail.coverage.events > 300 ? <p>原始事件共 {detail.coverage.events} 条，留存前 300 条。报告包含当前可见的完整时间线。</p> : null}
-                  {(detail.coverage?.incidents || 0) > 25 && <p>监控故障共 {detail.coverage?.incidents} 起，收录最近 25 起。</p>}
-                  {canEdit && timelineSources.length > 0 && (
-                    <details>
-                      <summary>多源时钟偏移校准（毫秒，用于对齐跨主机时间差）</summary>
-                      <div className="ops-form-grid" style={{ marginTop: 8 }}>
-                        {timelineSources.map((src) => (
-                          <label key={src} className="ops-field">{src} 偏移 (ms)
-                            <input key={detail.id} type="number" step="1" min={-86400000} max={86400000} defaultValue={detail.clockOffsets[src] || 0} onBlur={e => {
-                              if (!e.currentTarget.validity.valid) {
-                                setError('时钟偏移须为 ±86,400,000 毫秒以内的整数。');
-                                return;
-                              }
-                              const value = e.currentTarget.valueAsNumber || 0;
-                              if (value !== (detail.clockOffsets[src] || 0)) void adjustOffset(src, value);
-                            }} />
-                          </label>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                  <div className="ops-table-wrap incident-timeline">
-                    <table className="ops-table">
-                      <thead><tr><th>校准时间</th><th>来源</th><th>级别</th><th>事件明细</th></tr></thead>
-                      <tbody>
-                        {detail.timeline.map((ev) => (
-                          <tr key={ev.id}>
-                            <td><small>{ev.timeBasis === 'capture' && '采集于 '}{new Date(ev.alignedAt).toLocaleTimeString('zh-CN', { hour12: false })}{ev.shiftMs ? ` (${ev.shiftMs > 0 ? '+' : ''}${ev.shiftMs}ms)` : ''}</small></td>
-                            <td><span className="ops-badge">{ev.source}</span></td>
-                            <td><span className="ops-badge" data-tone={ev.level === 'error' ? 'danger' : ev.level === 'warn' ? 'warn' : undefined}>{ev.level}</span></td>
-                            <td>{ev.message.length>64?<details><summary>查看事件 · {ev.message.slice(0,28)}…</summary><pre className="ops-pre">{ev.message}</pre></details>:ev.message}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {canEdit && (
-                    <div className="ops-row-actions">
-                      <select value={noteTag} disabled={busy} onChange={(e) => editReview({ tag: e.target.value })}>
-                        <option value="线索">线索</option><option value="根因">根因</option><option value="止血">止血</option><option value="待跟进">待跟进</option>
-                      </select>
-                      <input style={{ flex: 1 }} placeholder="向时间线追加协作排查批注…" value={noteText} disabled={busy} onChange={(e) => editReview({ note: e.target.value })} />
-                      <MotionButton className="run-button" busy={busy} disabled={!noteText.trim()} onClick={() => void addAnnotation()}><MessageSquarePlus size={14} />追加批注</MotionButton>
-                    </div>
-                  )}
-                </>
+                <ReviewTimeline
+                  key={detail.id}
+                  detail={detail}
+                  selected={selectedEvent}
+                  choose={choose}
+                  adjust={adjustOffset}
+                  error={setError}
+                  canEdit={canEdit}
+                  busy={busy}
+                  note={noteText}
+                  tag={noteTag}
+                  cause={rootCauseDraft}
+                  hasCauseDraft={review?.rootCause !== undefined}
+                  edit={editReview}
+                  add={addAnnotation}
+                  save={saveRootCause}
+                />
               )}
 
               {subTab === 'runtime' && (
-                <div className="ops-list">
+                <div className="ops-card incident-evidence">
+                  <strong>
+                    {detail.sections.services.length} 个服务 · {detail.sections.ports.length} 个监听端口
+                  </strong>
                   {(detail.coverage?.ports || 0) > 120 && <p>现场端口共 {detail.coverage?.ports} 项，收录前 120 项。</p>}
-                  <details open><summary>应用服务 ({detail.sections.services.length})</summary>
-                    <pre className="ops-pre">{detail.sections.services.length ? detail.sections.services.map((s) => `${s.name} [${s.kind}] ${s.running ? `运行中 PID=${s.pid}` : '未运行'}`).join('\n') : '无已登记服务'}</pre>
+                  <details open>
+                    <summary>应用服务 ({detail.sections.services.length})</summary>
+                    <pre className="ops-pre">
+                      {detail.sections.services.length
+                        ? detail.sections.services
+                            .map((s) => `${s.name} [${s.kind}] ${s.running ? `运行中 PID=${s.pid}` : '未运行'}`)
+                            .join('\n')
+                        : '无已登记服务'}
+                    </pre>
                   </details>
-                  <details open><summary>监控状态 ({detail.sections.monitors.length})</summary>
-                    <pre className="ops-pre">{detail.sections.monitors.length ? detail.sections.monitors.map((m) => `${m.name} (${m.target}) -> ${m.status}${m.latencyMs != null ? ` ${m.latencyMs}ms` : ''}`).join('\n') : '无监控项'}</pre>
+                  <details open>
+                    <summary>监控状态 ({detail.sections.monitors.length})</summary>
+                    <pre className="ops-pre">
+                      {detail.sections.monitors.length
+                        ? detail.sections.monitors
+                            .map((m) => `${m.name} (${m.target}) -> ${m.status}${m.latencyMs != null ? ` ${m.latencyMs}ms` : ''}`)
+                            .join('\n')
+                        : '无监控项'}
+                    </pre>
                   </details>
-                  <details><summary>容器快照 ({detail.sections.containers.length})</summary>
-                    <pre className="ops-pre">{detail.sections.containers.length ? detail.sections.containers.map((c) => `${c.name} (${c.image}) · ${c.status || c.state}`).join('\n') : '无容器数据'}</pre>
+                  <details>
+                    <summary>容器快照 ({detail.sections.containers.length})</summary>
+                    <pre className="ops-pre">
+                      {detail.sections.containers.length
+                        ? detail.sections.containers.map((c) => `${c.name} (${c.image}) · ${c.status || c.state}`).join('\n')
+                        : '无容器数据'}
+                    </pre>
                   </details>
-                  <details><summary>本机监听端口 ({detail.sections.ports.length})</summary>
-                    <pre className="ops-pre">{detail.sections.ports.map((p) => `${p.protocol} ${p.address}:${p.port}  PID=${p.pid}  ${p.process}`).join('\n') || '无'}</pre>
+                  <details>
+                    <summary>本机监听端口 ({detail.sections.ports.length})</summary>
+                    <pre className="ops-pre">
+                      {detail.sections.ports
+                        .map((p) => `${p.protocol} ${p.address}:${p.port}  PID=${p.pid}  ${p.process}`)
+                        .join('\n') || '无'}
+                    </pre>
                   </details>
                 </div>
               )}
 
               {subTab === 'logs' && (
-                <div className="ops-list">
-                  <p>已采集 {detail.sections.logSnippets.length} 份脱敏日志，现场共 {detail.sections.services.length} 个可见服务。每份最多读取末尾 60 行。</p>
+                <div className="ops-card incident-evidence">
+                  <p>
+                    已采集 {detail.sections.logSnippets.length} 份脱敏日志，现场共 {detail.sections.services.length}{' '}
+                    个可见服务。每份最多读取末尾 60 行。
+                  </p>
                   {detail.sections.logSnippets.map((snip, idx) => (
-                    <details key={idx} open><summary>{snip.source}（已脱敏）</summary><pre className="ops-pre">{snip.text}</pre></details>
+                    <details key={idx} open>
+                      <summary>{snip.source}（已脱敏）</summary>
+                      <pre className="ops-pre">{snip.text}</pre>
+                    </details>
                   ))}
-                  <details open><summary>环境配置键摘要（绝不包含明文密钥 · {detail.sections.envSets.length} 套）</summary>
-                    <pre className="ops-pre">{detail.sections.envSets.map((s) => `[${s.env}] ${s.name}: ${s.keys.map((k) => k.key + (k.secret ? '(密钥)' : '')).join(', ')}`).join('\n') || '无配置集'}</pre>
+                </div>
+              )}
+              {subTab === 'keys' && (
+                <div className="ops-card incident-evidence">
+                  <details open>
+                    <summary>环境配置键摘要（绝不包含明文密钥 · {detail.sections.envSets.length} 套）</summary>
+                    <pre className="ops-pre">
+                      {detail.sections.envSets
+                        .map((s) => `[${s.env}] ${s.name}: ${s.keys.map((k) => k.key + (k.secret ? '(密钥)' : '')).join(', ')}`)
+                        .join('\n') || '无配置集'}
+                    </pre>
                   </details>
                 </div>
               )}
@@ -388,17 +687,63 @@ export default function IncidentBlackboxWorkspace({ active, canEdit = true, canC
       </div>
 
       {capturing && (
-        <Modal title="抓取故障现场黑匣子快照" closeLabel="关闭" close={() => setCapturing(null)} draft={capturing} busy={busy} feedback={error}
-          footer={<footer><ModalCancel>取消</ModalCancel><MotionButton className="run-button" busy={busy} onClick={() => void runCapture()}>立即采集现场</MotionButton></footer>}>
+        <Modal
+          title="抓取故障现场黑匣子快照"
+          closeLabel="关闭"
+          close={() => setCapturing(null)}
+          draft={capturing}
+          busy={busy}
+          feedback={error}
+          footer={
+            <footer>
+              <ModalCancel>取消</ModalCancel>
+              <MotionButton className="run-button" busy={busy} onClick={() => void runCapture()}>
+                立即采集现场
+              </MotionButton>
+            </footer>
+          }
+        >
           <div className="ops-form-grid">
-            <label className="ops-field full">故障标题<input value={capturing.title} onChange={(e) => setCapturing({ ...capturing, title: e.target.value })} /></label>
-            <label className="ops-field">严重级别
-              <select value={capturing.severity} onChange={(e) => setCapturing({ ...capturing, severity: e.target.value as SnapshotMeta['severity'] })}>
-                <option value="P1">P1（严重故障）</option><option value="P2">P2（主要异常）</option><option value="P3">P3（一般排查）</option><option value="info">日常巡检快照</option>
+            <label className="ops-field full">
+              故障标题
+              <input maxLength={120} value={capturing.title} onChange={(e) => setCapturing({ ...capturing, title: e.target.value })} />
+            </label>
+            <label className="ops-field">
+              关联项目
+              <input
+                list={projectsId}
+                maxLength={80}
+                value={capturing.project}
+                onChange={(e) => setCapturing({ ...capturing, project: e.target.value })}
+                placeholder="输入或选择项目"
+              />
+              <datalist id={projectsId}>
+                {projects.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </datalist>
+            </label>
+            <label className="ops-field">
+              严重级别与影响范围
+              <select
+                value={capturing.severity}
+                onChange={(e) => setCapturing({ ...capturing, severity: e.target.value as SnapshotMeta['severity'] })}
+              >
+                <option value="P1">P1（严重故障）</option>
+                <option value="P2">P2（主要异常）</option>
+                <option value="P3">P3（一般排查）</option>
+                <option value="info">日常巡检快照</option>
               </select>
             </label>
-            <label className="ops-field full">优先采集日志的服务名称（可选）<input value={capturing.priorityService ?? ''} onChange={e => setCapturing({ ...capturing, priorityService: e.target.value })} placeholder="完整服务名，最多采集 4 个服务的日志" /></label>
-            <label className="ops-field">关联项目<input value={capturing.project} onChange={(e) => setCapturing({ ...capturing, project: e.target.value })} placeholder="可选" /></label>
+            <label className="ops-field full">
+              优先采集日志的服务名称（可选）
+              <input
+                value={capturing.priorityService ?? ''}
+                onChange={(e) => setCapturing({ ...capturing, priorityService: e.target.value })}
+                placeholder="完整服务名"
+              />
+              <small>按现有授权采集本机状态和监控。日志最多 4 个服务，每个读取末尾 60 行并脱敏。</small>
+            </label>
           </div>
         </Modal>
       )}

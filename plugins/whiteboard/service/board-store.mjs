@@ -118,6 +118,18 @@ export async function openBoards(directory, section) {
   function request(action, input = {}, access = {}) {
     const done = queue.then(async () => {
       access.authorize?.();
+      // One opt-in library view. Only the loaded v2 index can name files.
+      // Backups and migrations can change mtime independently of board edits.
+      if (action === 'list' && !input?.sync && input?.view === 'file-times') {
+        const stamps = await Promise.all(rows.map(async board => {
+          const key = files.get(board.id);
+          if (!key) return;
+          const stat = await info(filename(key)).catch(() => null);
+          if (stat?.isFile()) return { id: board.id, revision: board.revision, mtime: Number(stat.mtimeMs) };
+        }));
+        access.authorize?.();
+        return { fileTimes: stamps.filter(Boolean) };
+      }
       const sync = action === 'list' && input?.sync === true;
       if (sync && input.version === version) return { version };
       const result = await boardRequest({ rows, folder, action, input: input || {}, access,

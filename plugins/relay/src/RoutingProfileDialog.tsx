@@ -12,6 +12,14 @@ export default function RoutingProfileDialog({ device,address,viaA,close,ready }
   const [user,setUser] = useState(''), [password,setPassword] = useState(''), [port,setPort] = useState('22');
   const [platform,setPlatform] = useState<'linux'|'win32'|'darwin'>('linux');
   const op = useOperation(), confirm = useConfirmation();
+  const restore=useRef(false);
+  const submit=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!op.busy&&restore.current){
+      restore.current=false;
+      submit.current?.focus();
+    }
+  },[op.busy]);
   const fields = useRef<HTMLFieldSetElement>(null);
   useEffect(() => {
     let active = true;
@@ -48,12 +56,13 @@ export default function RoutingProfileDialog({ device,address,viaA,close,ready }
     if (!probe.fingerprint) throw new Error('未收到待确认的主机指纹，请重新打开档案。');
     const accepted = await confirm({ title:'确认设备 ' + device + ' 的 SSH 指纹',
       detail:<span className="relay-fingerprint">
-        <code>{endpoint}</code>
+        <strong>目标设备 {device}</strong><code>{endpoint}</code>
+        {!jumpHost&&<span>管理路径　本机直连</span>}
         {jumpHost && <span>经 {jumpHost.name}（{jumpHost.address}）连接</span>}
         <span>请与设备管理员提供的 SHA256 指纹逐字核对。</span>
         <code className="relay-key">{probe.fingerprint}</code>
       </span>, confirm:'信任并继续', cancel:'返回核对' });
-    if (!accepted) return;
+    if (!accepted) { restore.current=true; return; }
     let host:LanHost;
     if (key) {
       await lanRequest('test',{ id:selected!.id, fingerprint:probe.fingerprint });
@@ -66,12 +75,14 @@ export default function RoutingProfileDialog({ device,address,viaA,close,ready }
   }
   return <Modal title={'补全 ' + device + ' 的 SSH 管理档案'} closeLabel="返回互通方案" close={close} busy={op.busy}>
     <ModalForm className="relay-form" onSubmit={e => { e.preventDefault(); void op.run(verify); }}
-      footer={<footer className="pc-modal-actions"><ModalCancel /><button className="run-button" disabled={op.busy || !hosts || !choice}>
+      footer={<footer className="pc-modal-actions"><ModalCancel /><button ref={submit} className="run-button" disabled={op.busy || !hosts || !choice}>
         {op.busy ? '正在验证…' : selected?.fingerprint && !password ? '使用此档案继续' : '核对 SSH 指纹'}</button></footer>}>
       <dl className="relay-endpoints">
         <div><dt>目标设备 {device}</dt><dd><code>{address}</code></dd></div>
+        {!viaA&&!jumpHost&&<div><dt>管理路径</dt><dd>本机直连 {device}</dd></div>}
         {(viaA || jumpHost) && <div><dt>管理路径</dt><dd>本机 → {viaA ? 'A' : jumpHost?.name} <code>{jumpHost?.address || '档案待确认'}</code> → {device}</dd></div>}
       </dl>
+      <p className="relay-note">填写目标设备 {device} 的账号。{jumpHost&&'中转设备沿用已选档案。'}</p>
       <fieldset ref={fields} disabled={op.busy || !hosts} className="relay-addresses">
         {!!matches.length && <label>管理档案<select value={choice} onChange={e => { setChoice(e.target.value); setPassword(''); op.clear(); }}>
           <option value="">选择管理档案</option>{matches.map(h => <option key={h.id} value={h.id}>{h.user}@{h.address}:{h.port} · {h.fingerprint ? '已信任' : '待核对指纹'}</option>)}

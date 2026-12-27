@@ -38,7 +38,7 @@ export function tableLabel(schema:string,name:string){
   const quote=(s:string)=>/[."]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;
   return schema?quote(schema)+'.'+quote(name):quote(name);
 }
-export function schemaDiff(a:Snapshot,b:Snapshot,mapped:boolean){
+export function schemaDiff(a:Snapshot,b:Snapshot,mapped:boolean,includeEqual=false){
   if(a.engine!==b.engine)throw Error('只能比较相同引擎。');
   if(!mapped&&needsMapping(a,b))throw Error('库名不同或无法核实，请先确认跨库映射。');
   const key=(t:TableInfo)=>JSON.stringify([t.schema,t.name]);
@@ -58,7 +58,7 @@ export function schemaDiff(a:Snapshot,b:Snapshot,mapped:boolean){
         const u=x.get(name),v=y.get(name),item=labels[0]+' '+name;
         if(!u||!v) changes.push({table,item,field:'存在性',before:u?'有':'无',after:v?'有':'无'});
         else for(let i=1;i<labels.length;i++){
-          if(u[i]!==v[i])changes.push({table,item,field:labels[i],before:u[i],after:v[i]});
+          if(includeEqual||u[i]!==v[i])changes.push({table,item,field:labels[i],before:u[i],after:v[i]});
         }
       }
     }

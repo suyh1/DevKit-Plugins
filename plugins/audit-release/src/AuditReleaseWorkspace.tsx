@@ -1,10 +1,12 @@
 import '../../../tool-ui/Operations.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useConfirmation } from 'devkit:v1/Confirmation';
-import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
+import ReleaseBoard from './ReleaseBoard';
+import { type Queue, laneOf, releaseBoard, statusOf } from './release-board';
+import FloatingDetails from 'devkit:v1/FloatingDetails';
 import './review.css';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardCheck, Plus, RefreshCw, Search, ShieldAlert, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, CheckCircle2, CircleAlert, CircleHelp, Clock3, Plus, RefreshCw, Search, Trash2, Users } from 'lucide-react';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
 import { MotionButton } from 'devkit:v1/Motion';
 import { Modal, ModalCancel } from 'devkit:v1/forms';
@@ -20,32 +22,48 @@ import { MembersDialog, ReviewPanel, type ReleaseTicket, type Member, type Revie
 
 type AuditEntry = { at: string; visitor?: string; action: string; detail?: string; outcome: string };
 
-const statusMeta: Record<ReleaseTicket['status'], { label: string; tone?: string }> = {
-  draft: { label: '草稿' },
-  pending: { label: '待审', tone: 'accent' },
-  approved: { label: '已核准', tone: 'ok' },
-  returned: { label: '已退回', tone: 'warn' },
-  ready: { label: '待发布', tone: 'accent' },
-  released: { label: '已发布', tone: 'ok' },
-  'rolled-back': { label: '已回退', tone: 'danger' },
-};
-const statusOf = (ticket: ReleaseTicket) => statusMeta[ticket.status] ?? { label: '历史状态', tone: 'warn' };
+function viewport(element: HTMLElement | null) {
+  for (let node = element?.parentElement; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return document.scrollingElement;
+}
 
-export default function AuditReleaseWorkspace({ active, draftSession, canEdit = true, access: grants, portal = false, workspaces }: WorkspaceAccess & { draftSession?: DraftSession; active: boolean; canEdit?: boolean; access?: Readonly<Record<string, boolean>>; portal?: boolean }) {
-  const modules = workspaceModules.filter(item => available(workspaces, item.id));
+export default function AuditReleaseWorkspace({
+  active,
+  draftSession,
+  canEdit = true,
+  access: grants,
+  portal = false,
+  workspaces,
+}: WorkspaceAccess & {
+  draftSession?: DraftSession;
+  active: boolean;
+  canEdit?: boolean;
+  access?: Readonly<Record<string, boolean>>;
+  portal?: boolean;
+}) {
+  const modules = workspaceModules.filter((item) => available(workspaces, item.id));
   const [tab, setTab] = useState<'releases' | 'audit'>('releases');
   const [releases, setReleases] = useState<ReleaseTicket[]>([]);
   const [access, setAccess] = useState<ReviewAccess>();
   const [members, setMembers] = useState<Member[]>([]);
   const [managing, manage] = useState(false);
-  const [pending, filterQueue] = useState(false);
+  const [mode, setMode] = useState<Queue>('board');
+  const [mine, setMine] = useState(false);
+  const [identity, setIdentity] = useState('');
+  const [detail, setDetail] = useState(false);
+  const boardRoot = useRef<HTMLElement>(null);
+  const queueButton = useRef<HTMLButtonElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const resume = useRef({ y: 0, ticket: '' });
+  const focusTarget = useRef<'detail' | 'board' | 'queue' | null>(null);
   const writable = canEdit && !access?.readOnly;
   const [audit, setAudit] = useState<AuditEntry[]>([]);
-  const directory = useDirectoryDetail('发布单列表');
   const [selectedId, setSelectedId] = useState('');
   const [auditQuery, setAuditQuery] = useState('');
   const [editing, setEditing] = useDraftEditor<ReleaseTicket>(draftSession, 'audit-release-v1', canEdit);
-  const [releaseFilter,filterReleases]=useState('');
+  const [releaseFilter, filterReleases] = useState('');
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const confirm = useConfirmation();
@@ -63,18 +81,28 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
     if (initial || !initialized.current) setLoading(true);
     else setSearching(true);
     try {
-      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[]; reviewAccess?: ReviewAccess; members?: Member[] }>('audit-release', 'get', { query, ...(auditOnly && {view:'audit'}) });
+      const data = await opsRequest<{
+        releases: ReleaseTicket[];
+        audit: AuditEntry[];
+        reviewAccess?: ReviewAccess;
+        members?: Member[];
+      }>('audit-release', 'get', { query, ...(auditOnly && { view: 'audit' }) });
       if (version !== requestVersion.current) return;
-      if (auditOnly) { setAudit(data.audit); setError(''); return; }
+      if (auditOnly) {
+        setAudit(data.audit);
+        setError('');
+        return;
+      }
       initialized.current = true;
       setAccess(data.reviewAccess);
       setMembers(data.members ?? []);
       setReleases(data.releases);
       setAudit(data.audit);
-      setSelectedId((prev) => (prev && data.releases.some((r) => r.id === prev) ? prev : data.releases[0]?.id || ''));
+      setSelectedId((prev) => (data.releases.some((row) => row.id === prev) ? prev : ''));
       setError('');
-    } catch (e) { if (version === requestVersion.current) setError((e as Error).message); }
-    finally {
+    } catch (e) {
+      if (version === requestVersion.current) setError((e as Error).message);
+    } finally {
       if (version === requestVersion.current) {
         setLoading(false);
         setSearching(false);
@@ -85,263 +113,753 @@ export default function AuditReleaseWorkspace({ active, draftSession, canEdit = 
   useEffect(() => {
     if (!active) return;
     const delay = initialized.current ? 180 : 0;
-    const timer = window.setTimeout(() => { void load(auditQuery, !initialized.current, initialized.current); }, delay);
+    const timer = window.setTimeout(() => {
+      void load(auditQuery, !initialized.current, initialized.current);
+    }, delay);
     return () => {
       window.clearTimeout(timer);
       requestVersion.current++;
     };
   }, [active, load, auditQuery]);
 
-  useEffect(() => { if (!active) initialized.current = false; }, [active]);
+  useEffect(() => {
+    if (!active) initialized.current = false;
+  }, [active]);
 
-  const visible = useMemo(() => releases.filter(r => (!pending || r.status === 'pending') &&
-    [r.title, r.project, r.version].join(' ').toLowerCase().includes(releaseFilter.trim().toLowerCase())), [releases, pending, releaseFilter]);
-  const current = visible.find(row => row.id === selectedId) ?? visible[0];
-  const moduleIndex = new Map(modules.flatMap(item => [[item.id,item],[item.name,item]] as const));
+  const review = access && {
+    ...access,
+    submit: access.submit && writable,
+    review: access.review && (!portal || grants?.['review-release'] === true),
+  };
+  const reviewers = members.filter((m) => m.review && m.active);
+  const filterSelf = !!review?.review && mode === 'pending' && mine;
+  const reviewer = filterSelf && (!access?.desktop || reviewers.some((m) => m.name === identity)) ? identity.trim() : '';
+  const board = useMemo(() => releaseBoard(releases, releaseFilter, reviewer), [releases, releaseFilter, reviewer]);
+  const current = detail ? releases.find((row) => row.id === selectedId) : undefined;
+  useLayoutEffect(() => {
+    if (!active || tab !== 'releases' || loading || !focusTarget.current) return;
+    const target = focusTarget.current;
+    focusTarget.current = null;
+    if (target === 'queue') {
+      queueButton.current?.focus();
+      return;
+    }
+    if (target === 'detail') {
+      viewport(back.current)?.scrollTo({ top: 0 });
+      back.current?.focus({ preventScroll: true });
+      return;
+    }
+    const { ticket, y } = resume.current;
+    const node = Array.from(boardRoot.current?.querySelectorAll<HTMLButtonElement>('[data-ticket]') ?? []).find(
+      (el) => el.dataset.ticket === ticket,
+    );
+    viewport(boardRoot.current)?.scrollTo({ top: y });
+    if (node) {
+      node.focus({ preventScroll: true });
+      node.scrollIntoView({ block: 'nearest' });
+    } else queueButton.current?.focus();
+  }, [active, tab, loading, detail, current, mode, selectedId]);
+  function showTicket(ticket: ReleaseTicket) {
+    if (!current) resume.current = { y: viewport(boardRoot.current)?.scrollTop ?? 0, ticket: ticket.id };
+    resume.current.ticket = ticket.id;
+    setSelectedId(ticket.id);
+    setDetail(true);
+    focusTarget.current = 'detail';
+  }
+  function openBoard(id = selectedId) {
+    setNotice('');
+    setError('');
+    setDetail(false);
+    setSelectedId(id);
+    resume.current.ticket = id;
+    focusTarget.current = 'board';
+  }
+  function all() {
+    setMode('board');
+    setMine(false);
+    focusTarget.current = 'queue';
+  }
+  function reset() {
+    filterReleases('');
+    all();
+    queueButton.current?.focus();
+  }
+  function locate(ticket: ReleaseTicket, result: ReleaseTicket[]) {
+    const lane = laneOf(ticket);
+    if ((mode === 'pending' && lane !== 'pending') || (mode === 'history' && lane !== 'history' && !ticket.history?.length))
+      setMode('board');
+    if (lane === 'history') setMode('history');
+    if (!releaseBoard(result, releaseFilter).groups[lane].some((row) => row.id === ticket.id)) filterReleases('');
+    if (ticket.id !== current?.id || ticket.status !== current.status || editing) showTicket(ticket);
+  }
+  const moduleIndex = new Map(
+    modules.flatMap(
+      (item) =>
+        [
+          [item.id, item],
+          [item.name, item],
+        ] as const,
+    ),
+  );
   const editable = writable && current && !current.legacy && !['released', 'rolled-back'].includes(current.status);
 
   async function sendReview(action: string, ticket: ReleaseTicket, input: { name: string; password: string; comment: string }) {
     if (saving.current) return;
-    saving.current = true; requestVersion.current++; setBusy(true); setError(''); setNotice('');
+    saving.current = true;
+    requestVersion.current++;
+    setSearching(false);
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
       const result = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', action, {
-        ...input, id: ticket.id, revision: ticket.revision, sequence: ticket.sequence, digest: ticket.history?.at(-1)?.digest,
+        ...input,
+        query: latestQuery.current,
+        id: ticket.id,
+        revision: ticket.revision,
+        sequence: ticket.sequence,
+        digest: ticket.history?.at(-1)?.digest,
       });
-      setReleases(result.releases); setAudit(result.audit);
-      const updated = result.releases.find(item => item.id === ticket.id);
+      setReleases(result.releases);
+      setAudit(result.audit);
+      const updated = result.releases.find((item) => item.id === ticket.id);
       if (updated) {
-        const leaveQueue = pending && updated.status !== 'pending';
-        if (leaveQueue) filterQueue(false);
-        setSelectedId(updated.id);
-        setNotice(updated.title + ' · 修订 ' + updated.revision + ' · ' + statusOf(updated).label +
-          (leaveQueue ? '。已切换到全部发布单，方便核对本次结果。' : ''));
+        locate(updated, result.releases);
+        setNotice(updated.title + ' · 修订 ' + updated.revision + ' · ' + statusOf(updated).label);
       }
-    } finally { saving.current = false; setBusy(false); }
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   }
 
   async function exportTicket(ticket: ReleaseTicket) {
     try {
       await copyText(JSON.stringify(ticket, null, 2));
       setNotice('已将「' + ticket.title + '」及复核历史导出为 JSON 并复制到剪贴板。');
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   async function removeRelease(ticket: ReleaseTicket) {
-    if (!await confirm({ title: `删除发布单「${ticket.title}」？`, detail: '删除后该发布单及其核查清单无法恢复，审计日志仍会保留。', confirm: '删除发布单', cancel: '取消' })) return;
+    if (
+      !(await confirm({
+        title: '删除发布单？',
+        detail: ticket.title + '\n这张发布单及其核查清单将无法恢复，审计日志仍会保留。',
+        confirm: '删除发布单',
+        cancel: '取消',
+      }))
+    )
+      return;
     if (saving.current) return;
-    saving.current = true; requestVersion.current++; setBusy(true); setError('');
+    saving.current = true;
+    requestVersion.current++;
+    setSearching(false);
+    setBusy(true);
+    setError('');
     try {
-      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'remove', { id: ticket.id, revision: ticket.revision, sequence: ticket.sequence });
-      setReleases(data.releases); setSelectedId(data.releases[0]?.id ?? ''); directory.returnToList();
-      await load(latestQuery.current);
-    } catch (failure) { setError((failure as Error).message); }
-    finally { saving.current = false; setBusy(false); }
+      const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'remove', {
+        query: latestQuery.current,
+        id: ticket.id,
+        revision: ticket.revision,
+        sequence: ticket.sequence,
+      });
+      const { draft, pending, approved } = board.groups;
+      const shown = [...draft, ...pending, ...approved],
+        index = shown.findIndex((row) => row.id === ticket.id);
+      setReleases(data.releases);
+      setAudit(data.audit);
+      openBoard((shown[index + 1] ?? shown[index - 1])?.id ?? '');
+      setNotice('已删除发布单「' + ticket.title + '」。');
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   }
 
   async function saveRelease(ticket: ReleaseTicket) {
     if (saving.current) return;
-    saving.current = true; requestVersion.current++; setBusy(true); setError('');
+    saving.current = true;
+    requestVersion.current++;
+    setSearching(false);
+    setBusy(true);
+    setError('');
     try {
       const data = await opsRequest<{ releases: ReleaseTicket[]; audit: AuditEntry[] }>('audit-release', 'upsert', {
-        ...ticket, history: undefined, status: 'draft',
+        ...ticket,
+        history: undefined,
+        status: 'draft',
+        query: latestQuery.current,
       });
       setReleases(data.releases);
       setEditing(null);
-      await load(latestQuery.current);
-      setSelectedId(ticket.id || data.releases[0]?.id || '');
-      if (!ticket.id) { filterQueue(false); filterReleases(''); }
+      setAudit(data.audit);
+      const saved = ticket.id ? data.releases.find((row) => row.id === ticket.id) : data.releases[0];
+      if (saved) {
+        if (!ticket.id) {
+          setMode('board');
+          filterReleases('');
+        }
+        locate(saved, data.releases);
+      }
       setNotice('发布单已保存。');
-    } catch (e) { setError((e as Error).message); }
-    finally { saving.current = false; setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   }
 
-  return (
-    <section data-plugin-panel="" className="ops-workspace">
-      <header className="ops-header workspace-banner">
-        <div className="ops-title-group">
-          <span className="tool-icon"><ClipboardCheck size={20} /></span>
-          <div>
-            <h1>发布单与操作审计中心</h1>
-            <p>{tab === 'releases' ? '团队发布单' : '共享访问与运维变更记录'}</p>
-            <details className="ops-intro"><summary>流程说明</summary><p>桌面管理员为每人签发独立口令。提交快照后，由另一名获授权成员核准或退回。内容修改须重新提交。核准仅针对本单，无法拦截外部部署。</p><p>跨模块聚合共享访问与运维变更审计记录，维护带核查清单与回滚预案的团队发布单</p></details>
-          </div>
+  const actions = (
+    <>
+      {access?.desktop && !portal && writable && (
+        <button className="text-button" disabled={busy} onClick={() => manage(true)}>
+          <Users size={15} />
+          复核成员
+        </button>
+      )}
+      <FloatingDetails className="ar-help">
+        <summary className="text-button">
+          <CircleHelp size={15} />
+          流程说明
+        </summary>
+        <div className="ar-info">
+          <strong>分人复核</strong>
+          <p>桌面管理员为每人签发独立口令。提交发布单快照后，由另一名获授权成员核准或退回。修改内容须重新提交。</p>
+          <p>提交人可登记实际发布和回退。核准仅针对本单，无法拦截外部部署。</p>
         </div>
-        <div className="ops-header-actions">
-          <button className="secondary-button" onClick={() => void load(auditQuery)} disabled={busy}><RefreshCw size={14} />刷新</button>
-          {access?.desktop && !portal && writable && <button className="secondary-button" disabled={busy} onClick={() => manage(true)}>管理复核成员</button>}
-          {writable && (
-            <MotionButton className="run-button" onClick={() => setEditing({
-              id: '', title: '', version: '', project: '', gitRef: 'main', status: 'draft', rollbackPlan: '', notes: '',
-              checklist: [
-                { id: 'c1', label: '核对 Git 提交与构建产物', module: 'git', done: false },
-                { id: 'c2', label: '核对环境配置与密钥变更', module: 'env-vault', done: false },
-                { id: 'c3', label: '替换应用服务并验证监控健康', module: 'jar', done: false },
-              ],
-              updatedAt: '',
-            })}><Plus size={14} />新建发布单</MotionButton>
+      </FloatingDetails>
+    </>
+  );
+  const inAudit = tab === 'audit';
+  const activeQueue = mode !== 'board';
+  const countDone = current?.checklist.filter((item) => item.done).length ?? 0;
+
+  return (
+    <section data-plugin-panel="" data-fluid="" className="ops-workspace ar-workspace">
+      <h1 className="sr-only">发布单与操作审计中心</h1>
+      <header className="ops-toolbar ar-top">
+        <SegmentedControl
+          label="发布与审计视图"
+          value={tab}
+          options={[
+            { value: 'releases', label: `发布单 (${releases.length})` },
+            { value: 'audit', label: `操作审计日志 (${audit.length})` },
+          ]}
+          onChange={(v) => {
+            setNotice('');
+            setTab(v as 'releases' | 'audit');
+          }}
+        />
+        <div className="ar-tools">
+          {(inAudit || !current) && (
+            <div className="ops-search">
+              <Search size={15} />
+              {inAudit ? (
+                <input
+                  key="audit"
+                  type="search"
+                  aria-label="筛选审计日志"
+                  placeholder="按操作人、模块、动作或状态筛选…"
+                  value={auditQuery}
+                  onChange={(e) => setAuditQuery(e.target.value)}
+                />
+              ) : (
+                <input
+                  key="board"
+                  type="search"
+                  aria-label="搜索发布单"
+                  placeholder="按标题、项目或版本查找"
+                  value={releaseFilter}
+                  onChange={(e) => filterReleases(e.target.value)}
+                />
+              )}
+            </div>
+          )}
+          {!inAudit && !current && (
+            <button
+              ref={queueButton}
+              className="secondary-button"
+              aria-pressed={mode === 'pending'}
+              onClick={() => (mode === 'pending' ? all() : setMode('pending'))}
+            >
+              <Clock3 size={15} />
+              待审 ({board.pending})
+            </button>
+          )}
+          <button
+            className="icon-button"
+            onClick={() => void load(auditQuery)}
+            disabled={busy || searching}
+            aria-label="刷新"
+            title="刷新"
+          >
+            <RefreshCw size={16} />
+          </button>
+          {!inAudit && writable && (
+            <MotionButton
+              className="run-button"
+              disabled={busy || loading}
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setEditing({
+                  id: '',
+                  title: '',
+                  version: '',
+                  project: '',
+                  gitRef: 'main',
+                  status: 'draft',
+                  rollbackPlan: '',
+                  notes: '',
+                  checklist: [
+                    { id: 'c1', label: '核对 Git 提交与构建产物', module: 'git', done: false },
+                    { id: 'c2', label: '核对环境配置与密钥变更', module: 'env-vault', done: false },
+                    { id: 'c3', label: '替换应用服务并验证监控健康', module: 'jar', done: false },
+                  ],
+                  updatedAt: '',
+                });
+              }}
+            >
+              <Plus size={15} />
+              新建发布单
+            </MotionButton>
           )}
         </div>
       </header>
 
-      {managing && active && access?.desktop && !portal && writable && <MembersDialog members={members} update={setMembers} close={() => manage(false)} />}
-      {access?.readOnly && <div className="ops-banner-note" role="alert">当前版本只能查看和导出发布记录，请使用兼容版本处理复核。</div>}
-      {error && !editing && <div className="ops-banner-note" data-tone="error" role="alert">{error}</div>}
-      {notice && <div className="ops-banner-note" role="status">{notice}</div>}
+      {managing && active && access?.desktop && !portal && writable && (
+        <MembersDialog
+          members={members}
+          update={setMembers}
+          close={() => {
+            manage(false);
+            void load(auditQuery, false, true);
+          }}
+        />
+      )}
+      {access?.readOnly && (
+        <div className="ops-banner-note" role="alert">
+          当前版本只能查看和导出发布记录，请使用兼容版本处理复核。
+        </div>
+      )}
+      {error && !editing && (
+        <div className="ops-banner-note" data-tone="error" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="ops-banner-note" role="status">
+          {notice}
+        </div>
+      )}
 
-      <SegmentedControl label="发布与审计视图" value={tab}
-        options={[{ value: 'releases', label: `发布单 (${releases.length})` }, { value: 'audit', label: `操作审计日志 (${audit.length})` }]}
-        onChange={(v) => setTab(v as 'releases' | 'audit')} />
-
-      {loading ? <Skeleton kind="list" label="加载发布与审计数据" /> : tab === 'releases' ? (
-        <div className="ops-split audit-review" {...directory.split}>
-          <aside className="ops-card">
-            {releases.length > 0 && <SegmentedControl label="发布单队列" value={pending ? 'pending' : 'all'}
-              options={[{ value: 'all', label: '全部' }, { value: 'pending', label: '待审 (' + releases.filter(r => r.status === 'pending').length + ')' }]}
-              onChange={v => filterQueue(v === 'pending')} />}
-            {releases.length>0&&<label className="ops-field">查找发布单<input value={releaseFilter} onChange={e=>filterReleases(e.target.value)} placeholder="项目、版本或标题"/></label>}
-            {releases.length ? (
-              <div className="ops-list">
-                {visible.map((r) => (
-                  <button key={r.id} className="ops-list-item" aria-current={r.id === current?.id} onClick={(e) => { const root=e.currentTarget.closest('.audit-review'); directory.open(e.currentTarget); setSelectedId(r.id);
-                    requestAnimationFrame(()=>root?.querySelector<HTMLButtonElement>('.ops-directory-back')?.focus()); }}>
-                    <div className="ops-list-item-head">
-                      <strong>{r.title}{r.legacy && ' · 旧版未复核'}</strong>
-                      <span className="ops-badge" data-tone={statusOf(r).tone}>{statusOf(r).label}</span>
-                    </div>
-                    <span>已核查 {r.checklist.filter(x=>x.done).length} / {r.checklist.length}</span>
-                    <small>{[r.version, r.project, r.gitRef].filter(Boolean).join(' · ') || '未填写版本'}</small>
+      {loading ? (
+        <Skeleton kind="list" label="加载发布与审计数据" />
+      ) : !inAudit ? (
+        <div className="ops-split audit-review">
+          {!current ? (
+            <aside ref={boardRoot} aria-label="发布单列表">
+              {activeQueue && (
+                <div className="ar-filter-bar">
+                  <button className="text-button" onClick={all}>
+                    <ArrowLeft size={15} />
+                    全部发布单
                   </button>
-                ))}
-                {visible.length === 0 && <button className="secondary-button" onClick={() => { filterReleases(''); filterQueue(false); }}>无匹配，清除筛选</button>}
-              </div>
-            ) : <div className="ops-empty">尚未创建发布单。</div>}
-          </aside>
-          <div className="ops-card">
-            {directory.back}
-            {!current ? <div className="ops-empty">{writable ? '新建发布单可记录版本、核查项和回滚预案。' : '主机创建发布单后，可在这里核对版本和发布进度。'}</div> : (
-              <>
-                <div className="ops-toolbar">
-                  <div>
-                    <strong>{current.title}</strong>{' '}
-                    <span className="ops-badge" data-tone={statusOf(current).tone}>{statusOf(current).label}</span>{' '}
-                    {current.version && <span className="ops-badge">{current.version}</span>}
-                  </div>
-                  <div className="ops-row-actions">
-                    <button className="text-button" onClick={() => void exportTicket(current)}>导出 JSON 到剪贴板</button>
-                    {editable && <button className="secondary-button" disabled={busy} onClick={() => setEditing({ ...current, history: undefined, checklist: current.checklist.map((c) => ({ ...c })) })}>编辑发布单</button>}
-                    {editable && current.status === 'draft' && !current.history?.length && <button className="text-button" disabled={busy} onClick={() => void removeRelease(current)}><Trash2 size={14} />删除</button>}
-                  </div>
-                </div>
-                <small style={{ color: 'var(--muted)' }}>
-                  项目：{current.project || '-'} · Git 引用：{current.gitRef || '-'} · 更新：{new Date(current.updatedAt).toLocaleString('zh-CN', { hour12: false })}（{current.updatedBy || '本机'}）
-                </small>
-                {active && !access?.readOnly && <ReviewPanel key={current.id + '-' + current.sequence} ticket={current} busy={busy} send={sendReview}
-                  access={access && { ...access, submit: access.submit && writable, review: access.review && (!portal || grants?.['review-release'] === true) }} />}
-                <strong>发版核查清单 ({current.checklist.filter((c) => c.done).length}/{current.checklist.length})</strong>
-                <div className="ops-list">
-                  {current.checklist.map((item) => {
-                    const module = moduleIndex.get(item.module || '');
-                    return <div key={item.id} className="ops-check-row">
-                      <label className="ops-check-row">
-                      <input type="checkbox" className="form-check" disabled={!editable || current.status !== 'draft' || busy || searching} checked={item.done} onChange={(e) => {
-                        const updated = { ...current, checklist: current.checklist.map((c) => (c.id === item.id ? { ...c, done: e.target.checked } : c)) };
-                        void saveRelease(updated);
-                      }} />
-                      <span style={{ textDecoration: item.done ? 'line-through' : undefined, opacity: item.done ? 0.65 : 1 }}>{item.label}</span>
+                  <strong>{mode === 'pending' ? '待审队列' : '发布与回退记录'}</strong>
+                  {mode === 'pending' && review?.review && (
+                    <>
+                      <label>
+                        <input
+                          type="checkbox"
+                          className="form-check"
+                          checked={mine}
+                          onChange={(e) => setMine(e.target.checked)}
+                        />{' '}
+                        待我复核
                       </label>
-                      {module && <RelatedLink page={module.id}>{module.name}</RelatedLink>}
-                    </div>;
-                  })}
+                      {mine && (
+                        <label className="ops-field">
+                          复核成员
+                          {access?.desktop ? (
+                            <select value={reviewer} onChange={(e) => setIdentity(e.target.value)}>
+                              <option value="">选择成员</option>
+                              {reviewers.map((m) => (
+                                <option key={m.id} value={m.name}>
+                                  {m.name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              maxLength={48}
+                              value={identity}
+                              placeholder="填写本人姓名"
+                              onChange={(e) => setIdentity(e.target.value)}
+                            />
+                          )}
+                        </label>
+                      )}
+                    </>
+                  )}
                 </div>
-                {current.rollbackPlan && (
-                  <details><summary>回滚预案</summary>
-                    <pre className="ops-pre">{current.rollbackPlan}</pre>
+              )}
+              <ReleaseBoard
+                board={board}
+                mode={mode}
+                selected={selectedId}
+                mineMissing={filterSelf && !reviewer}
+                query={releaseFilter}
+                reset={reset}
+                history={() => {
+                  if (mode === 'history') all();
+                  else {
+                    setMode('history');
+                    viewport(boardRoot.current)?.scrollTo({ top: 0 });
+                    focusTarget.current = 'queue';
+                  }
+                }}
+                open={(ticket) => {
+                  setNotice('');
+                  setError('');
+                  showTicket(ticket);
+                }}
+              >
+                {actions}
+              </ReleaseBoard>
+            </aside>
+          ) : (
+            <article className="ops-card ar-detail">
+              <div className="ops-toolbar">
+                <button className="text-button ops-directory-back" ref={back} onClick={() => openBoard()} disabled={busy}>
+                  <ArrowLeft size={15} />
+                  返回{mode === 'history' ? '记录' : mode === 'pending' ? '待审队列' : '发布单列表'}
+                </button>
+                <div className="ops-row-actions">
+                  <button className="text-button" onClick={() => void exportTicket(current)}>
+                    导出 JSON 到剪贴板
+                  </button>
+                  {editable && (
+                    <button
+                      className="secondary-button"
+                      disabled={busy}
+                      onClick={() => {
+                        setError('');
+                        setEditing({ ...current, history: undefined, checklist: current.checklist.map((c) => ({ ...c })) });
+                      }}
+                    >
+                      编辑发布单
+                    </button>
+                  )}
+                  {editable && current.status === 'draft' && !current.history?.length && (
+                    <button className="text-button" disabled={busy} onClick={() => void removeRelease(current)}>
+                      <Trash2 size={14} />
+                      删除
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="ar-headline">
+                <h2>{current.title}</h2>
+                <span className="ops-badge" data-tone={statusOf(current).tone}>
+                  {statusOf(current).label}
+                </span>
+                <strong>修订 {current.revision || 1}</strong>
+              </div>
+              <small>
+                {[current.project, current.version, current.gitRef].filter(Boolean).join(' · ')}　更新于{' '}
+                {new Date(current.updatedAt).toLocaleString('zh-CN', { hour12: false })}（{current.updatedBy || '本机'}）
+              </small>
+              <div className="ar-facts">
+                <section>
+                  <strong>
+                    发版核查清单 ({countDone}/{current.checklist.length})
+                  </strong>
+                  {!current.checklist.length && <small>暂无核查项。</small>}
+                  <div className="ar-checks">
+                    {[...current.checklist]
+                      .sort((a, b) => Number(a.done) - Number(b.done))
+                      .map((item) => {
+                        const module = moduleIndex.get(item.module || '');
+                        return (
+                          <div key={item.id} className="ar-check" data-done={item.done}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                className="form-check"
+                                disabled={!editable || current.status !== 'draft' || busy || searching}
+                                checked={item.done}
+                                onChange={(e) =>
+                                  void saveRelease({
+                                    ...current,
+                                    checklist: current.checklist.map((c) =>
+                                      c.id === item.id ? { ...c, done: e.target.checked } : c,
+                                    ),
+                                  })
+                                }
+                              />
+                              <span>{item.label}</span>
+                            </label>
+                            {module && <RelatedLink page={module.id}>{module.name}</RelatedLink>}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </section>
+                <section>
+                  <details open>
+                    <summary>回滚预案</summary>
+                    <pre className="ops-pre">{current.rollbackPlan || '尚未填写'}</pre>
                   </details>
-                )}
-                {current.notes && (
-                  <>
-                    <strong>发布说明</strong>
-                    <pre className="ops-pre">{current.notes}</pre>
-                  </>
-                )}
-              </>
-            )}
-          </div>
+                  {current.notes && (
+                    <details open>
+                      <summary>发布说明</summary>
+                      <pre className="ops-pre">{current.notes}</pre>
+                    </details>
+                  )}
+                </section>
+              </div>
+              {active && (
+                <ReviewPanel
+                  key={current.id + '-' + current.sequence}
+                  ticket={current}
+                  busy={busy}
+                  send={sendReview}
+                  access={review}
+                />
+              )}
+              <div className="ar-end">{actions}</div>
+            </article>
+          )}
         </div>
       ) : (
-        <div className="ops-card">
+        <div className="ops-card ar-audit">
           <div className="ops-toolbar">
-            <div className="ops-search"><Search size={14} /><input placeholder="按操作人、模块、动作或状态筛选…" value={auditQuery} onChange={(e) => setAuditQuery(e.target.value)} /></div>
-            <span className="ops-badge"><ShieldAlert size={12} />{searching ? '筛选中…' : '显示最近最多 250 条审计事件'}</span>
+            <strong role="status">
+              {searching ? '筛选中…' : (auditQuery.trim() ? '命中 ' : '共 ') + audit.length + ' 条审计事件'}
+            </strong>
+            <small>显示最近最多 250 条</small>
           </div>
           {audit.length ? (
             <div className="ops-table-wrap">
               <table className="ops-table">
-                <thead><tr><th>时间</th><th>操作者</th><th>模块与动作</th><th>详情</th><th>结果</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>操作者</th>
+                    <th>模块与动作</th>
+                    <th>详情</th>
+                    <th>结果</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {audit.map((entry, idx) => (
                     <tr key={idx}>
-                      <td><small>{entry.at ? new Date(entry.at).toLocaleString('zh-CN', { hour12: false }) : '-'}</small></td>
+                      <td>
+                        <small>{entry.at ? new Date(entry.at).toLocaleString('zh-CN', { hour12: false }) : '-'}</small>
+                      </td>
                       <td>{entry.visitor || '共享口令 / 本机'}</td>
                       <td>{auditAction(entry.action)}</td>
-                      <td>{(entry.detail?.length ?? 0) > 64 ? <details><summary>查看操作详情</summary><pre className="ops-pre">{entry.detail}</pre></details> : entry.detail || '-'}</td>
-                      <td><span className="ops-badge" data-tone={entry.outcome === 'ok' ? 'ok' : 'danger'}>{auditOutcome(entry.outcome)}</span></td>
+                      <td>
+                        {(entry.detail?.length ?? 0) > 64 ? (
+                          <details>
+                            <summary>查看操作详情</summary>
+                            <pre className="ops-pre">{entry.detail}</pre>
+                          </details>
+                        ) : (
+                          entry.detail || '-'
+                        )}
+                      </td>
+                      <td>
+                        <span className="ops-badge" data-tone={entry.outcome === 'ok' ? 'ok' : 'danger'}>
+                          {entry.outcome === 'ok' ? <CheckCircle2 size={13} /> : <CircleAlert size={13} />}
+                          {auditOutcome(entry.outcome)}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          ) : <div className="ops-empty">暂无匹配的审计记录。</div>}
+          ) : (
+            <div className="ops-empty">暂无匹配的审计记录。</div>
+          )}
         </div>
       )}
 
       {editing && (
-        <Modal title={editing.id ? '编辑发布单' : '新建发布单'} closeLabel="关闭" close={() => setEditing(null)} draft={editing} busy={busy} feedback={error} wide footer={<footer>
-          <ModalCancel />
-          {error && editing.id && writable && <button className="secondary-button" disabled={busy}
-            onClick={() => void saveRelease({ ...editing, id: '', revision: undefined, sequence: undefined, status: 'draft' })}>另存为新草稿</button>}
-          <MotionButton className="run-button" busy={busy} disabled={!writable} onClick={() => void saveRelease(editing)}>保存发布单</MotionButton>
-        </footer>}>
-           <div className="ops-form-grid">
-            <label className="ops-field full">发布单标题<input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="例如：订单中心 v3.2.0 生产发版" /></label>
-            <label className="ops-field">版本号<input value={editing.version} onChange={(e) => setEditing({ ...editing, version: e.target.value })} placeholder="v3.2.0" /></label>
-            <label className="ops-field">关联项目<input value={editing.project} onChange={(e) => setEditing({ ...editing, project: e.target.value })} /></label>
-            <label className="ops-field">Git 分支 / Tag<input value={editing.gitRef} onChange={(e) => setEditing({ ...editing, gitRef: e.target.value })} /></label>
-            {editing.id && editing.status !== 'draft' && <div className="ops-banner-note full" role="status">
-              修改内容后将保存为新草稿，原复核结论不再适用。历史记录仍可查阅。
-            </div>}
-            <label className="ops-field full">回滚预案<textarea value={editing.rollbackPlan} onChange={(e) => setEditing({ ...editing, rollbackPlan: e.target.value })} placeholder="服务备份回退步骤与 Nginx 恢复说明…" /></label>
-            <label className="ops-field full">变更备注<textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></label>
-            <div className="ops-field full">
-              <div className="ops-toolbar">
-                <strong>发版核查清单 ({editing.checklist.length})</strong>
-                <button type="button" className="secondary-button" onClick={() => setEditing({
-                  ...editing,
-                  checklist: [...editing.checklist, { id: `c-${Date.now()}-${editing.checklist.length}`, label: '', module: '', done: false }],
-                })}><Plus size={13} />添加核查项</button>
+        <Modal
+          title={editing.id ? '编辑发布单' : '新建发布单'}
+          closeLabel="关闭"
+          close={() => setEditing(null)}
+          draft={editing}
+          busy={busy}
+          feedback={error}
+          wide
+          footer={
+            <footer>
+              <ModalCancel />
+              {(error || editing.status !== 'draft') && editing.id && writable && (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() =>
+                    void saveRelease({ ...editing, id: '', revision: undefined, sequence: undefined, status: 'draft' })
+                  }
+                >
+                  另存为新草稿
+                </button>
+              )}
+              <MotionButton className="run-button" busy={busy} disabled={!writable} onClick={() => void saveRelease(editing)}>
+                保存发布单
+              </MotionButton>
+            </footer>
+          }
+        >
+          <div className="ops-form-grid ar-editor">
+            {editing.id && (
+              <div className="ops-banner-note full" role="status">
+                修订 {editing.revision || 1} · {statusOf(editing).label}
+                {editing.status !== 'draft' && '。修改内容后须重新提交复核。另存为新草稿可保留原单与历史。'}
               </div>
-              <div className="ops-list">
+            )}
+            <label className="ops-field">
+              发布单标题
+              <input
+                maxLength={120}
+                value={editing.title}
+                onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+                placeholder="例如：订单中心 v3.2.0 生产发版"
+              />
+            </label>
+            <label className="ops-field">
+              版本号
+              <input
+                maxLength={40}
+                value={editing.version}
+                onChange={(e) => setEditing({ ...editing, version: e.target.value })}
+                placeholder="v3.2.0"
+              />
+            </label>
+            <label className="ops-field">
+              关联项目
+              <input
+                maxLength={80}
+                value={editing.project}
+                onChange={(e) => setEditing({ ...editing, project: e.target.value })}
+              />
+            </label>
+            <label className="ops-field">
+              Git 分支 / Tag
+              <input maxLength={80} value={editing.gitRef} onChange={(e) => setEditing({ ...editing, gitRef: e.target.value })} />
+            </label>
+            <label className="ops-field full">
+              回滚预案
+              <textarea
+                maxLength={2000}
+                value={editing.rollbackPlan}
+                onChange={(e) => setEditing({ ...editing, rollbackPlan: e.target.value })}
+                placeholder="服务备份回退步骤与 Nginx 恢复说明…"
+              />
+            </label>
+            <label className="ops-field full">
+              变更备注
+              <textarea
+                maxLength={4000}
+                value={editing.notes}
+                onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+              />
+            </label>
+            <div className="ops-field full">
+              <strong>发版核查清单 ({editing.checklist.length})</strong>
+              <div className="ar-check-fields">
                 {editing.checklist.map((item, idx) => (
                   <div key={item.id || idx} className="ops-row-actions ar-edit-check">
-                    <input type="checkbox" aria-label={'已核查第 ' + (idx + 1) + ' 项'} checked={item.done}
-                      onChange={event => setEditing({ ...editing, checklist: editing.checklist.map((c, i) => i === idx ? { ...c, done: event.target.checked } : c) })} />
-                    <input style={{ flex: 2 }} placeholder="核查项说明" value={item.label} onChange={(e) => setEditing({
-                      ...editing,
-                      checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, label: e.target.value } : c)),
-                    })} />
-                    <select style={{ flex: 1 }} aria-label="关联栏目" value={modules.find(module => module.name === item.module || module.id === item.module)?.id ?? ''} onChange={(event) => setEditing({
-                      ...editing,
-                      checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, module: event.target.value } : c)),
-                    })}>
+                    <input
+                      type="checkbox"
+                      aria-label={'已核查第 ' + (idx + 1) + ' 项'}
+                      checked={item.done}
+                      onChange={(event) =>
+                        setEditing({
+                          ...editing,
+                          checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, done: event.target.checked } : c)),
+                        })
+                      }
+                    />
+                    <textarea
+                      rows={1}
+                      maxLength={500}
+                      aria-label={'第 ' + (idx + 1) + ' 项说明'}
+                      placeholder="核查项说明"
+                      value={item.label}
+                      onChange={(e) =>
+                        setEditing({
+                          ...editing,
+                          checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, label: e.target.value } : c)),
+                        })
+                      }
+                    />
+                    <select
+                      aria-label={'第 ' + (idx + 1) + ' 项关联栏目'}
+                      value={modules.find((module) => module.name === item.module || module.id === item.module)?.id ?? ''}
+                      onChange={(event) =>
+                        setEditing({
+                          ...editing,
+                          checklist: editing.checklist.map((c, i) => (i === idx ? { ...c, module: event.target.value } : c)),
+                        })
+                      }
+                    >
                       <option value="">无关联栏目</option>
-                      {modules.map(module => <option key={module.id} value={module.id}>{module.name}</option>)}
+                      {modules.map((module) => (
+                        <option key={module.id} value={module.id}>
+                          {module.name}
+                        </option>
+                      ))}
                     </select>
-                    <button type="button" className="icon-button" aria-label="删除核查项" onClick={() => setEditing({
-                      ...editing,
-                      checklist: editing.checklist.filter((_, i) => i !== idx),
-                    })}><Trash2 size={13} /></button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={'删除核查项 ' + (idx + 1)}
+                      onClick={(event) => {
+                        const root = event.currentTarget.closest('.ar-check-fields');
+                        requestAnimationFrame(() => {
+                          const fields = root?.querySelectorAll('textarea');
+                          (fields?.[idx] ?? fields?.[idx - 1] ?? root?.querySelector('button'))?.focus();
+                        });
+                        setEditing({
+                          ...editing,
+                          checklist: editing.checklist.filter((_, i) => i !== idx),
+                        });
+                      }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 ))}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={(event) => {
+                    const root = event.currentTarget.parentElement;
+                    setEditing({
+                      ...editing,
+                      checklist: [
+                        ...editing.checklist,
+                        { id: `c-${Date.now()}-${editing.checklist.length}`, label: '', module: '', done: false },
+                      ],
+                    });
+                    requestAnimationFrame(() =>
+                      root?.querySelector<HTMLTextAreaElement>('.ar-edit-check:last-of-type textarea')?.focus(),
+                    );
+                  }}
+                >
+                  <Plus size={13} />
+                  添加核查项
+                </button>
               </div>
             </div>
           </div>
