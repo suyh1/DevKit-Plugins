@@ -19,12 +19,18 @@ function contrast(a, b) {
 const root = new URL('../plugins/', import.meta.url);
 for (const id of readdirSync(root).filter(name => name.startsWith('theme-'))) {
   for (const mode of ['light', 'dark']) {
-    test(id + ' ' + mode + ' focus, chart, disabled and selected text', () => {
+    test(id + ' ' + mode + ' form, code, focus and navigation contrast', () => {
       const p = JSON.parse(readFileSync(new URL(id + '/tokens/' + mode + '.json', root)));
-      for (const surface of ['bg', 'surface', 'surface-raised', 'soft']) {
-        for (const [key, min] of [['focus', 4.5], ['chart', 4.5], ['disabled', 3.5]]) {
-          assert.ok(contrast(p[key], p[surface]) >= min, key + ' on ' + surface);
+      const syntax = Object.keys(p).filter(key => key.startsWith('syntax-'));
+      const labels = ['text', 'muted', 'subtle', 'accent', 'focus', 'chart', 'error', 'warning', 'disabled'];
+      for (const bg of ['bg', 'surface', 'surface-raised', 'soft', 'tint']) {
+        for (const fg of [...labels, ...syntax]) {
+          assert.ok(contrast(p[fg], p[bg]) >= 4.5, fg + ' on ' + bg);
         }
+        assert.ok(contrast(p['line-strong'], p[bg]) >= 3, 'Input border on ' + bg);
+      }
+      for (const bg of ['accent', 'accent-hover']) {
+        assert.ok(contrast(p['accent-ink'], p[bg]) >= 4.5, 'Action label on ' + bg);
       }
       assert.ok(contrast(p.text, p.selection) >= 4.5);
       assert.notEqual(p.selection, p.tint);

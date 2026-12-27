@@ -4,8 +4,8 @@
   "version": "1.0.1",
   "name": "最近使用",
   "nameEn": "Recent tools",
-  "description": "授权后显示最近打开或从工作区恢复的四个可用工具，不显示输入内容。",
-  "descriptionEn": "Show four recently opened or restored tools with permission, without exposing input text.",
+  "description": "授权后仅显示最近打开或恢复的四个工具入口，不读取输入。",
+  "descriptionEn": "Show up to four recently opened or restored tools with permission. Inputs stay private.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/recent",
-  "outcome": "授权后显示最近打开或从工作区恢复的四个可用工具，不显示输入内容。",
+  "outcome": "授权后仅显示最近打开或恢复的四个工具入口，不读取输入。",
   "contributes": {
     "ui": [
       {
@@ -37,6 +37,6 @@
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「最近使用」。",
   "inputEn": "Install and select Recent tools on this device.",
-  "output": "授权后显示最近打开或从工作区恢复的四个可用工具，不显示输入内容。",
-  "outputEn": "Show four recently opened or restored tools with permission, without exposing input text."
+  "output": "授权后仅显示最近打开或恢复的四个工具入口，不读取输入。",
+  "outputEn": "Show up to four recently opened or restored tools with permission. Inputs stay private."
 }

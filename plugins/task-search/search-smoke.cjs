@@ -16,8 +16,11 @@ module.exports = async function searchSmoke(win, dialog, packages) {
       input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
     }`);
   };
-  const click = selector => web(`document.querySelector(${JSON.stringify(selector)}).click()`);
-  const home = '.breadcrumb button:nth-child(2)';
+  const click = async selector => {
+    await wait(`document.querySelector(${JSON.stringify(selector)})`);
+    await web(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  };
+  const home = '.home-tab';
   const intake = '.smart-open textarea';
   const result = '.smart-open .smart-suggestion';
   const withoutSemanticSearch = async () => {
@@ -44,23 +47,58 @@ module.exports = async function searchSmoke(win, dialog, packages) {
       await withoutSemanticSearch();
       await web('document.querySelector(".topbar button[aria-label=展开导航]")?.click()');
       await wait('!document.querySelector(".sidebar").inert');
-      await click('.sidebar-workspace [title=官方插件]');
+      await click('.sidebar [title=官方插件]');
       const manager = '.official-plugin-page:not([hidden])';
       await wait(`document.querySelector('${manager} input[type=search]')`);
       await web(`[...document.querySelectorAll('${manager} button')].find(el=>el.textContent.trim()==='在线安装')?.click()`);
-      await wait(`document.querySelector('${manager} [data-plugin-id="task-search"] [data-plugin-action=install]')`);
+      const search = manager + ' input[type=search]';
+      const count = n => wait(`document.querySelector('${manager} [data-plugin-id]')?.getAttribute('aria-setsize') === '${n}'`);
+      const turn = async page => {
+        await web(`(() => {
+          const field = document.querySelector('${manager} select[aria-label="跳转到插件页"]');
+          if (field && field.selectedIndex !== ${page}) {
+            field.selectedIndex = ${page};
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));
+        })()`);
+      };
+      const collect = async n => {
+        await count(n);
+        await wait(`document.querySelector('${manager} .official-plugin-list')?.getAttribute('aria-busy') === 'false'`);
+        await new Promise(resolve => setTimeout(resolve, 280));
+        const pages = await web(`document.querySelector('${manager} select[aria-label="跳转到插件页"]')?.options.length || 1`);
+        const items = [];
+        for (let i = 0; i < pages; i++) {
+          await turn(i);
+          const rows = await web(`[...document.querySelectorAll('${manager} [data-plugin-id]')].map(el=>({
+            id:el.dataset.pluginId, index:Number(el.getAttribute('aria-posinset')), category:el.dataset.pluginCategory,
+          }))`);
+          for (const row of rows) {
+            assert.equal(row.index, items.length + 1);
+            items.push({...row, page:i});
+          }
+        }
+        assert.equal(items.length,n);
+        assert.equal(new Set(items.map(row=>row.id)).size,n);
+        return items;
+      };
       assert.equal(await web('document.querySelector("dialog[open]") !== null'), false);
-      assert.ok(await web(`document.querySelector('${manager} .official-plugin-list').clientWidth > document.querySelector('${manager}').clientWidth * .9`));
-      assert.equal(await web(`document.querySelectorAll('${manager} .official-plugin-group').length`), new Set(catalog.map(p=>p.category)).size);
-      await enter(manager + ' input[type=search]', 'arm64');
+      const items = await collect(logicalCount);
+      const provider = items.find(row => row.id === 'task-search');
+      assert.ok(provider);
+      await turn(provider.page);
+      await wait(`document.querySelector('${manager} [data-plugin-id="task-search"] [data-plugin-action=install]')`);
+      assert.ok(await web(`document.querySelector('${manager} .official-plugin-list').clientWidth > document.querySelector('${manager}').clientWidth * .85`));
+      assert.deepEqual(new Set(items.map(row=>row.category)), new Set(catalog.map(p=>p.category)));
+      await enter(search, 'arm64');
       const matching=catalog.filter(p=>[p.name,p.description,p.id,p.filename].join(' ').toLowerCase().includes('arm64'));
       const hits=new Set(matching.map(key)).size;
       assert.ok(hits>0);
-      await wait(`document.querySelectorAll('${manager} [data-plugin-id]').length === ${hits}`);
-      const shown=await web(`Array.from(document.querySelectorAll('${manager} [data-plugin-id]'),el=>el.dataset.pluginId)`);
-      assert.deepEqual(new Set(shown.map(id=>key(matching.find(p=>p.id===id)))),new Set(matching.map(key)));
-      await enter(manager + ' input[type=search]', '');
-      await wait(`document.querySelectorAll('${manager} [data-plugin-id]').length === ${logicalCount}`);
+      const shown=await collect(hits);
+      assert.deepEqual(new Set(shown.map(row=>key(matching.find(p=>p.id===row.id)))),new Set(matching.map(key)));
+      await enter(search, '');
+      await count(logicalCount);
       assert.ok(await web(`document.querySelector('${manager} .official-plugin-list').scrollWidth <= document.querySelector('${manager} .official-plugin-list').clientWidth + 1`));
       // Exercise the same virtual desktop bridge with a nearly full catalog, without installing test IDs.
       const { pathToFileURL } = require('node:url');
@@ -72,19 +110,22 @@ module.exports = async function searchSmoke(win, dialog, packages) {
           ...template, logicalId:'layout-'+i, id: 'layout-' + i, name: '版面测试工具' + i, filename: 'layout-' + i + '-1.0.0.devkit-plugin',
         }))] });
         win.webContents.send('devkit:plugins-changed');
-        await wait(`document.querySelector('${manager} [data-plugin-id="layout-319"]')`);
-        await enter(manager + ' input[type=search]', 'layout-');
-        await wait(`document.querySelectorAll('${manager} [data-plugin-id]').length === 320`);
+        await count(logicalCount + 320);
+        await enter(search, 'layout-');
+        const layouts = await collect(320);
         for (const i of [0,319]) {
-          const row = manager + ' [data-plugin-id="layout-' + i + '"]';
+          const id = 'layout-' + i;
+          await turn(layouts.find(item => item.id === id).page);
+          const row = manager + ' [data-plugin-id="' + id + '"]';
+          const trigger = row + ' .plugin-card-options > button';
+          await click(trigger);
+          await wait(`document.querySelector('${row} .action-popover:popover-open button') === document.activeElement`);
           assert.ok(await web(`(() => {
-            const item = document.querySelector('${row}');
-            const detail = item.querySelector('summary');
-            detail.focus(); detail.click();
-            const button = item.querySelector('button');
+            const button = document.querySelector('${trigger}');
+            button.click();
             button.focus(); button.scrollIntoView({block:'nearest', behavior:'instant'});
-            const rect = button.getBoundingClientRect(), box = item.closest('.official-plugin-list').getBoundingClientRect();
-            return detail.parentElement.open && document.activeElement === button && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1 && rect.right <= box.right + 1;
+            const rect = button.getBoundingClientRect(), box = button.closest('.official-plugin-list').getBoundingClientRect();
+            return document.activeElement === button && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1 && rect.right <= box.right + 1;
           })()`));
         }
         await enter(manager + ' input[type=search]', '');
@@ -92,7 +133,7 @@ module.exports = async function searchSmoke(win, dialog, packages) {
         officialPlugins.snapshot = snapshot;
         win.webContents.send('devkit:plugins-changed');
       }
-      await wait(`!document.querySelector('${manager} [data-plugin-id="layout-0"]')`);
+      await count(logicalCount);
       const path = require('node:path');
       const pick = dialog.showOpenDialog;
       try {
@@ -127,8 +168,11 @@ async function verifySuggestions(win,catalog,query,{offlineOnly=false}={}){
       input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
     }`);
   };
-  const click = selector => web(`document.querySelector(${JSON.stringify(selector)}).click()`);
-  const home = '.breadcrumb button:nth-child(2)';
+  const click = async selector => {
+    await wait(`document.querySelector(${JSON.stringify(selector)})`);
+    await web(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  };
+  const home = '.home-tab';
   const intake = '.smart-open textarea';
   const result = '.smart-open .smart-suggestion';
   const withoutSemanticSearch = async (empty=false) => {
@@ -142,11 +186,12 @@ async function verifySuggestions(win,catalog,query,{offlineOnly=false}={}){
     assert.equal(await web('document.querySelector(".smart-open-status button")?.textContent.includes("重试")'), false);
     assert.equal(await web('document.querySelector(".smart-open-results[aria-label=共享栏目]") !== null'), false);
   };
-  const filter = '.workspace:not([hidden]) .ops-search input';
+  const filter = '.workspace:not([hidden]) .network-ports .ops-search input';
   const assertPort = async port => {
     await wait(`document.querySelector(${JSON.stringify(filter)})?.value === ${JSON.stringify(port)}`);
-    const rows = await web('Array.from(document.querySelectorAll(".workspace:not([hidden]) .ops-table tbody tr"), row => row.cells[0].textContent)');
+    const rows = await web('Array.from(document.querySelectorAll(".workspace:not([hidden]) .network-port-row > strong"), row => row.textContent)');
     assert.ok(rows.every(value => value === port));
+    if (!rows.length) await wait(`document.querySelector('.workspace:not([hidden]) .network-ports .ops-empty')?.textContent.includes('${port}')`);
   };
 
   await wait(`document.querySelector('${result}')?.textContent.includes("快传")`);

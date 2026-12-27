@@ -4,8 +4,8 @@
   "version": "1.0.1",
   "name": "标签计数",
   "nameEn": "Tab count",
-  "description": "在状态栏查看已打开的工具任务与共享栏目标签总数，可跳转至标签栏。",
-  "descriptionEn": "Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip.",
+  "description": "底栏分列工具任务和共享栏目总数。点按计数可定位当前标签。",
+  "descriptionEn": "Show task and workspace counts in the status bar. Select the total to focus a tab.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,7 +16,7 @@
     "devkit"
   ],
   "primaryEntry": "ui/tab-counter",
-  "outcome": "在状态栏查看已打开的工具任务与共享栏目标签总数，可跳转至标签栏。",
+  "outcome": "底栏分列工具任务和共享栏目总数。点按计数可定位当前标签。",
   "contributes": {
     "ui": [
       {
@@ -36,6 +36,6 @@
   "entryEn": "Preferences → Appearance",
   "input": "安装后在本机选择「标签计数」。",
   "inputEn": "Install and select Tab count on this device.",
-  "output": "在状态栏查看已打开的工具任务与共享栏目标签总数，可跳转至标签栏。",
-  "outputEn": "Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip."
+  "output": "底栏分列工具任务和共享栏目总数。点按计数可定位当前标签。",
+  "outputEn": "Show task and workspace counts in the status bar. Select the total to focus a tab."
 }

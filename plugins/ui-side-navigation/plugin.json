@@ -2,10 +2,10 @@
   "id": "ui-side-navigation",
   "logicalId": "ui-side-navigation",
   "version": "1.0.1",
-  "name": "左侧导航",
-  "nameEn": "Side navigation",
-  "description": "收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。",
-  "descriptionEn": "Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.",
+  "name": "紧凑导航",
+  "nameEn": "Compact navigation",
+  "description": "收紧分类和工具行距，左右位置由主框架决定。",
+  "descriptionEn": "Use closer navigation rows. The frame controls the side.",
   "apiVersion": 1,
   "kind": "ui",
   "capability": "ui-v1",
@@ -16,12 +16,12 @@
     "devkit"
   ],
   "primaryEntry": "ui/side-navigation",
-  "outcome": "收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。",
+  "outcome": "收紧分类和工具行距，左右位置由主框架决定。",
   "contributes": {
     "ui": [
       {
         "id": "side-navigation",
-        "name": "左侧导航",
+        "name": "紧凑导航",
         "slot": "shell.navigation",
         "mode": "replace",
         "surfaces": [
@@ -34,8 +34,8 @@
   },
   "entry": "偏好设置 → 外观",
   "entryEn": "Preferences → Appearance",
-  "input": "安装后在本机选择「左侧导航」。",
-  "inputEn": "Install and select Side navigation on this device.",
-  "output": "收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。",
-  "outputEn": "Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer."
+  "input": "安装后在本机选择「紧凑导航」。",
+  "inputEn": "Install and select Compact navigation on this device.",
+  "output": "收紧分类和工具行距，左右位置由主框架决定。",
+  "outputEn": "Use closer navigation rows. The frame controls the side."
 }

@@ -7,7 +7,7 @@
   "muted": "#4f6353",
   "subtle": "#596a5b",
   "line": "#d1d8c5",
-  "line-strong": "#aebaa0",
+  "line-strong": "#788772",
   "accent": "#2f6842",
   "accent-hover": "#214e31",
   "accent-ink": "#ffffff",
@@ -20,7 +20,7 @@
   "syntax-function": "#2b5d78",
   "focus": "#185435",
   "selection": "#ccdccb",
-  "disabled": "#6f7e71",
+  "disabled": "#5c6c5f",
   "chart": "#705821",
   "terminal-bg": "#f4f2e8",
   "terminal-text": "#233629",
@@ -29,6 +29,6 @@
   "panel-radius": "24px",
   "control-radius": "14px",
   "work-panel-radius": "18px",
-  "finish": "plain",
+  "finish": "raised",
   "heading": "system"
 }
