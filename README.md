@@ -198,21 +198,21 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 #### Interface and layout
 
 - **Accented cards** · [ui-accent-card-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-accent-card-1.0.1.devkit-plugin)<br>
-  Highlight the leading edge of tool cards while keeping keyboard focus visible in both views.
+  Mark the current tool with a leading accent. Keyboard focus stays visible in both views.
 - **Favorite shortcuts** · [ui-favorites-widget-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-favorites-widget-1.0.1.devkit-plugin)<br>
-  Show up to six available favorites with permission. Disabled tools stay saved. Remove the widget to revoke access.
+  Show up to six available favorites. Disabled tools stay saved. Remove the widget to revoke access.
 - **Recent tools** · [ui-recent-widget-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-recent-widget-1.0.1.devkit-plugin)<br>
-  Show four recently opened or restored tools with permission, without exposing input text.
+  Show up to four recently opened or restored tools with permission. Inputs stay private.
 - **Right-hand workspace** · [ui-right-frame-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-right-frame-1.0.1.devkit-plugin)<br>
-  Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer.
+  Place the sidebar and drawer on the right. Use the keyboard to jump to the main area.
 - **Spacious navigation** · [ui-roomy-navigation-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-roomy-navigation-1.0.1.devkit-plugin)<br>
-  Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer.
-- **Side navigation** · [ui-side-navigation-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-side-navigation-1.0.1.devkit-plugin)<br>
-  Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.
+  Use taller navigation and tool rows without moving or widening the sidebar.
+- **Compact navigation** · [ui-side-navigation-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-side-navigation-1.0.1.devkit-plugin)<br>
+  Use closer navigation rows. The frame controls the side.
 - **Stacked overview** · [ui-stack-overview-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-stack-overview-1.0.1.devkit-plugin)<br>
-  Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout.
+  Stack tools above shared workspaces. Use the keyboard to jump between groups.
 - **Tab count** · [ui-tab-counter-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-tab-counter-1.0.1.devkit-plugin)<br>
-  Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip.
+  Show task and workspace counts in the status bar. Select the total to focus a tab.
 
 <a name="category-experience.interaction"></a>
 
@@ -230,13 +230,13 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 #### Runtimes and drivers
 
 - **Serial driver (Windows x64)** · [serial-driver-win32-x64-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/serial-driver-win32-x64-1.4.1.devkit-plugin)<br>
-  Enable local serial ports in the terminal and protocol lab. Match the host platform.
+  Host serial driver for Terminal and Protocol Lab. Match your OS.
 - **Serial driver (Linux x64)** · [serial-driver-linux-x64-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/serial-driver-linux-x64-1.4.1.devkit-plugin)<br>
-  Enable local serial ports in the terminal and protocol lab. Match the host platform.
+  Host serial driver for Terminal and Protocol Lab. Match your OS.
 - **Serial driver (Linux ARM64)** · [serial-driver-linux-arm64-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/serial-driver-linux-arm64-1.4.1.devkit-plugin)<br>
-  Enable local serial ports in the terminal and protocol lab. Match the host platform.
+  Host serial driver for Terminal and Protocol Lab. Match your OS.
 - **Serial driver (macOS Apple Silicon)** · [serial-driver-darwin-arm64-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/serial-driver-darwin-arm64-1.4.1.devkit-plugin)<br>
-  Enable local serial ports in the terminal and protocol lab. Match the host platform.
+  Host serial driver for Terminal and Protocol Lab. Match your OS.
 - **Remote Node.js runtime (Windows x64)** · [ssh-node-win32-x64-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ssh-node-win32-x64-1.4.1.devkit-plugin)<br>
   Supply a portable runtime when the SSH target lacks compatible Node.js. Windows x64, Linux x64 and Linux ARM64 are supported. macOS targets need an existing Node.js installation.
 - **Remote Node.js runtime (Linux x64)** · [ssh-node-linux-x64-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ssh-node-linux-x64-1.4.1.devkit-plugin)<br>

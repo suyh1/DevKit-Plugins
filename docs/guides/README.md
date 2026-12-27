@@ -5,6 +5,7 @@ See the [catalog](../../README.md) for packages and [Chinese guides](README.zh-C
 ## Large workspaces and data previews
 
 - Back up the full configuration before upgrading Whiteboard. The first edit migrates existing data to separate board files. Restore the index, boards and screenshots from the same backup. Before downgrading, export new work and restore your pre-upgrade backup.
+- The board library shows the last committed change in your local time. A new board starts at its creation time. Renaming a board, adding a mark, undoing a stroke or removing a mark updates that time. Saving the same name, migrating and restoring backups leave it unchanged. Older boards without a known update show their creation date when available.
 - Fleet Radar shows history summaries and loads the selected scan on demand. On narrow screens, expand a dimension to see its hosts. Paging and filtering do not change the full report export.
 - Database Workbench retrieves selected table definitions in batches. PostgreSQL previews retain the first 500 rows. Execution plans page through visible nodes. Select a slow node or an ancestor in the path to jump to it.
 - Protocol Lab keeps a bounded preview for large SSE events and reports the full event size in bytes.

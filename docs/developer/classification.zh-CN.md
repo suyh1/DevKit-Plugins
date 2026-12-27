@@ -29,7 +29,7 @@
 | 小类 ID | 名称 | 对 DevKit 的改变 | 示例 |
 | --- | --- | --- | --- |
 | `experience.theme` | 外观主题 | 公共配色、字体、材质等视觉风格 | [北欧极光](../../plugins/theme-nord/plugin.json) |
-| `experience.layout` | 界面与布局 | 重排或增补公共导航、面板、卡片和工作台区域 | [侧边导航](../../plugins/ui-side-navigation/plugin.json) |
+| `experience.layout` | 界面与布局 | 重排或增补公共导航、面板、卡片和工作台区域 | [紧凑导航](../../plugins/ui-side-navigation/plugin.json) |
 | `experience.interaction` | 交互与辅助 | 改变查找、输入、读屏或其他操作方式 | [智能搜索](../../plugins/task-search/plugin.json) |
 
 ### 基础支持 · `support`

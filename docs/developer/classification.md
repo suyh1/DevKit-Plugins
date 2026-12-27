@@ -29,7 +29,7 @@ The following tables cover all three branches and fifteen subcategories in [voca
 | Subcategory ID | Name | What changes in DevKit | Example |
 | --- | --- | --- | --- |
 | `experience.theme` | Themes | Common colors, fonts, materials or other visual styles | [Nord](../../plugins/theme-nord/plugin.json) |
-| `experience.layout` | Interface and layout | Arrangement or contents of common navigation, panels, cards and workbench areas | [Side navigation](../../plugins/ui-side-navigation/plugin.json) |
+| `experience.layout` | Interface and layout | Arrangement or contents of common navigation, panels, cards and workbench areas | [Compact navigation](../../plugins/ui-side-navigation/plugin.json) |
 | `experience.interaction` | Interaction | Search, input, screen reader support or other interactions | [Smart search](../../plugins/task-search/plugin.json) |
 
 ### Support · `support`

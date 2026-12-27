@@ -41,6 +41,10 @@ register(['demo-upper'], ({ input, options }) => {
 
 - Requests include `id`, `input`, string-valued `options`, and optional `file`, `right` and `operation: "inverse"`. Return a string, a `FileReport`, or a result with `summary` and `files: [{ name, blob }]`, directly or via a promise. The wrapper limits each file to 128 MiB and string results to 4,000,000 characters. Error messages reach the UI, so omit raw input and credentials.
 - `client: true` enables the [client/index.ts build](../../scripts/build-client.mjs). A tool can export editors and reports under `tools` by local ID. For browser rendering see [runClient](../../plugins/mermaid/client/index.ts). Resolve assets with `assetUrl`, handle cancellation and clear caches in `dispose`. The client, worker and host service run separately. Do not rely on shared memory.
+- A tool client may set `directory`, for example `{ section: 'check', position: 25, purpose: 'Filter by a field' }`. The host looks up the section within the registered category. Native entries have positions 10, 20, 30 and so on. Ties keep registration order and unnumbered entries follow numbered ones. Describe the action in `purpose` and omit input and results. Earlier hosts ignore the hint.
+- For panel props see [ToolClientViews](../../tool-ui/tool-types.ts) and the [file and text report guide](../../tool-ui/ReportPanels.md). A custom `Workbench` can set `inlineControls: true` alongside the component to put the optional `headingActions` menu in its own command bar. The host still provides the page title to assistive technology.
+- In `Document`, use `renderOptions?.([key])` for individual groups of declared options. To move the sample button into the editor, use `onSample?.()` with `inlineSample` on `Frame`. This keeps host undo. Disable it while busy. If these props are absent, keep the default controls.
+- When the host supplies `relatedWorkspaces`, look up an enabled workspace from the same plugin by its local `id`. Display its `name` and invoke `open()` only on user request. This navigation carries no task contents or file access. Omit the shortcut when the entry or prop is missing.
 
 ## Public workspace modules
 
@@ -63,6 +67,8 @@ const loadJobs = () => opsRequest<JobList>('cron-jobs', 'get')
 | Handle overview input and confirmations | `useInputSeed` from `devkit:v1/useInputSeed`, `useConfirmation` from `devkit:v1/Confirmation` |
 
 Load data when `active` is true. On navigation, disablement or replacement, cancel requests or discard stale responses and remove timers and subscriptions. Recompute available actions when grants change. Use [session drafts](../../sdk/workspace-draft.ts) to retain edits across a replacement.
+
+The host path picker accepts optional `purpose` and `hint` strings. Distinguish a source folder from a destination and describe where the output goes. These labels grant no access. Keep the authorized host, picker kind and server-side path checks in the request flow. Older hosts can ignore both labels.
 
 ## Host services and grants
 
@@ -145,6 +151,14 @@ Use the default builders for ordinary tools and panels. For custom builds export
 - **Resources and feature extensions** supply [read-only files](../../plugins/linux-manual/build.mjs) in the format expected by the consumer. Services use the package reader for their own signed files or public resource data. Set `workspaces: []` to extend an existing surface, as [terminal tools](../../plugins/terminal-tools/plugin.json) do with `features` and `featureViews` at `terminal.toolbar`.
 - **Offline search** uses direct commands and examples declared by business entries. The [search client](../../plugins/task-search/client/index.ts) handles recognition and matching. The [semantic worker](../../plugins/task-search/task-semantic.worker.ts) loads actions and vectors from the `catalog` message and returns the query ID and selection. Keep entries accessible from the catalog when search is unavailable.
 
+### Protocol fields and session controls
+
+Use `choices[].short` for optional labels up to 24 characters. A `summary.format` of up to 160 characters can reference numeric values and choices as `{fieldName}`. If a field cannot be resolved, the host lists the parameters. Paths, user names and passwords never enter the caption. Short enumerations with a `portOverride` can appear above the address. An explicitly entered port takes precedence.
+
+A display component may receive `name`, `endpoint`, `fullscreen` and a `summaryTarget` element for the active session's input mode. Keep the mode in the toolbar when there is no target. Terminal tools may call `view.cells` to convert offsets within a line to terminal columns, `view.mark` to highlight matches in view, `view.hint` for key hints and `view.focus` to return keyboard focus. Call the unsubscribe function returned by `view.watch`, clear marks and remove hints on unmount. Older hosts can still search by line using `lines` and `reveal`.
+
+These presentation fields add no IPC or sharing permissions. The desktop can offer runtime preparation after a failed probe identifies a compatible package for the target architecture. Plugin Manager handles confirmation and installation. Recheck the host after returning to verify the environment.
+
 ### Dual-pane file sessions
 
 A file driver can export `fileWorkbench = true` to enable the shared two-pane interface and transfer queue on compatible hosts. Older drivers retain the basic panel. The host serializes calls to `transferFile(session, action, value, file, control)` within a session.
@@ -164,6 +178,10 @@ These packages contain declarations and JSON files only. Keep services, client s
 - `surface` / `muted`
 - `accent` / `accent-ink`
 
+The bundled palettes also use `line-strong` for input edges, `focus` for keyboard outlines, `selection` for selected text and `syntax-*` for code. The desktop draft card uses the active package's dark colors in both modes. Verify ink and disabled labels at 4.5∶1 or better on each surface, and input edges at 3∶1. Run `node --test tests/theme-ui.test.mjs tests/appearance.test.mjs`. For gradients or translucent navigation, also sample the rendered background under the text, including reduced transparency and performance modes.
+
+The optional `finish` and `heading` values describe materials and page titles. The host applies hard shadows to the primary intake and open overlays, keeps gradients outside editors and leaves ordinary tool cards on solid backgrounds. A serif heading leaves controls, table labels and file paths in their usual fonts.
+
 Let the builder extract `themePreviews`. Keep entry IDs stable. Test store previews, cancellation, application, missing themes, separate light and dark choices and system mode. Check grants per entry, surface and installed version on shared surfaces. Test reauthorization after upgrade and verify that revoking one theme preserves the other mode.
 
 **Layouts.** Set `slot`, `mode`, `layoutVersion: 1` and the `layout` path in `contributes.ui`. Use the exact `children` order in the table. Only `overview.widgets` takes an entry-level `read` field. Match it to the layout's `variant` and set an integer `limit` from 1 to 8 in the layout.
@@ -180,6 +198,8 @@ Let the builder extract `themePreviews`. Keep entry IDs stable. Test store previ
 Compare the [favorites entry](../../plugins/ui-favorites-widget/plugin.json) with its [layout file](../../plugins/ui-favorites-widget/layouts/favorites-widget.json). Verify that it reads no favorites before authorization and shows only available entries afterwards. Combine several regions, then replace, undo and disable one at a time. Check that other regions stay intact. Simulate failure of one extension and verify local fallback and retry.
 
 For a combined preview, declare multiple regions in the same package's `contributes.ui`. Each replacement slot accepts one entry. Append slots can hold multiple entries. Check that users can keep an existing region and that entries cannot read history or favorites before consent. Reactivating a disabled package should restore its selection. Uninstalling it should clear the local selection and consent.
+
+The frame controls the side of the navigation. The compact and spacious variants change the row spacing independently. Try both on the right as well as the left and check focus at the last category. The bundled favorites and history widgets show up to six and four available tools respectively. History must never display input. The opened counter includes tool tasks and shared workspaces, excluding Home.
 
 ## Focused checks
 

@@ -678,81 +678,81 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 
 #### 强调色卡片 · v1.0.1
 
-工具卡片起始侧以主题强调色标出，列表和卡片均保留独立键盘焦点。
+用起始侧色条标出当前工具。卡片和列表独立显示键盘焦点。
 
 - **入口** 偏好设置 → 外观
 - **输入** 安装后在本机选择「强调色卡片」。
-- **结果** 工具卡片起始侧以主题强调色标出，列表和卡片均保留独立键盘焦点。
+- **结果** 用起始侧色条标出当前工具。卡片和列表独立显示键盘焦点。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-accent-card` · [ui-accent-card-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-accent-card-1.0.1.devkit-plugin)
 
 #### 收藏快捷入口 · v1.0.1
 
-授权后显示最多六个可用收藏。停用工具只会暂时隐藏入口，移除组件可撤销授权。
+授权后显示最多六个可用收藏。停用工具会保留收藏，关闭组件撤销授权。
 
 - **入口** 偏好设置 → 外观
 - **输入** 安装后在本机选择「收藏快捷入口」。
-- **结果** 授权后显示最多六个可用收藏。停用工具只会暂时隐藏入口，移除组件可撤销授权。
+- **结果** 授权后显示最多六个可用收藏。停用工具会保留收藏，关闭组件撤销授权。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-favorites-widget` · [ui-favorites-widget-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-favorites-widget-1.0.1.devkit-plugin)
 
 #### 最近使用 · v1.0.1
 
-授权后显示最近打开或从工作区恢复的四个可用工具，不显示输入内容。
+授权后仅显示最近打开或恢复的四个工具入口，不读取输入。
 
 - **入口** 偏好设置 → 外观
 - **输入** 安装后在本机选择「最近使用」。
-- **结果** 授权后显示最近打开或从工作区恢复的四个可用工具，不显示输入内容。
+- **结果** 授权后仅显示最近打开或恢复的四个工具入口，不读取输入。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-recent-widget` · [ui-recent-widget-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-recent-widget-1.0.1.devkit-plugin)
 
 #### 右侧工作台 · v1.0.1
 
-桌面导航移至右侧，可用键盘跳到主内容。窄屏仍使用抽屉。
+导航和窄窗抽屉靠右。可用键盘在导航与正文间跳转。
 
 - **入口** 偏好设置 → 外观
 - **输入** 安装后在本机选择「右侧工作台」。
-- **结果** 桌面导航移至右侧，可用键盘跳到主内容。窄屏仍使用抽屉。
+- **结果** 导航和窄窗抽屉靠右。可用键盘在导航与正文间跳转。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-right-frame` · [ui-right-frame-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-right-frame-1.0.1.devkit-plugin)
 
 #### 宽松导航 · v1.0.1
 
-桌面导航与工具分类使用较高的触控行，窄屏仍用抽屉。
+加大分类和工具行距，侧栏宽度与位置保持不变。
 
 - **入口** 偏好设置 → 外观
 - **输入** 安装后在本机选择「宽松导航」。
-- **结果** 桌面导航与工具分类使用较高的触控行，窄屏仍用抽屉。
+- **结果** 加大分类和工具行距，侧栏宽度与位置保持不变。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-roomy-navigation` · [ui-roomy-navigation-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-roomy-navigation-1.0.1.devkit-plugin)
 
-#### 左侧导航 · v1.0.1
+#### 紧凑导航 · v1.0.1
 
-收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。
+收紧分类和工具行距，左右位置由主框架决定。
 
 - **入口** 偏好设置 → 外观
-- **输入** 安装后在本机选择「左侧导航」。
-- **结果** 收紧桌面导航间距。左右位置由主框架决定，窄屏使用抽屉。
+- **输入** 安装后在本机选择「紧凑导航」。
+- **结果** 收紧分类和工具行距，左右位置由主框架决定。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-side-navigation` · [ui-side-navigation-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-side-navigation-1.0.1.devkit-plugin)
 
 #### 纵向总览 · v1.0.1
 
-将多栏总览改为纵向，常用工具在前，共享栏目在后。单栏窗口不变。
+常用工具与共享栏目上下排列，可用键盘在两组间跳转。
 
 - **入口** 偏好设置 → 外观
 - **输入** 安装后在本机选择「纵向总览」。
-- **结果** 将多栏总览改为纵向，常用工具在前，共享栏目在后。单栏窗口不变。
+- **结果** 常用工具与共享栏目上下排列，可用键盘在两组间跳转。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-stack-overview` · [ui-stack-overview-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-stack-overview-1.0.1.devkit-plugin)
 
 #### 标签计数 · v1.0.1
 
-在状态栏查看已打开的工具任务与共享栏目标签总数，可跳转至标签栏。
+底栏分列工具任务和共享栏目总数。点按计数可定位当前标签。
 
 - **入口** 偏好设置 → 外观
 - **输入** 安装后在本机选择「标签计数」。
-- **结果** 在状态栏查看已打开的工具任务与共享栏目标签总数，可跳转至标签栏。
+- **结果** 底栏分列工具任务和共享栏目总数。点按计数可定位当前标签。
 - **兼容性** 插件接口 1 · 通用包，适用于全部桌面平台
 - `devkit plugin install ui-tab-counter` · [ui-tab-counter-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-tab-counter-1.0.1.devkit-plugin)
 
@@ -788,7 +788,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 
 #### 串口驱动 · v1.4.1
 
-为终端和协议调试提供本机串口支持，按运行主机的平台安装。
+为终端和协议调试启用串口，按主机平台安装。
 
 - **入口** 主机清单 / 网络协议调试 → 串口
 - **输入** 串口设备与通信参数

@@ -41,6 +41,10 @@ register(['demo-upper'], ({ input, options }) => {
 
 - 请求带有 `id`、`input`、字符串选项表 `options`，可选 `file`、`right` 和 `operation: "inverse"`。处理器同步或异步返回字符串、`FileReport` 或含 `summary` 与 `files: [{ name, blob }]` 的结果。注册器限制单文件 128 MiB 和字符串结果 4,000,000 字符。异常信息会返回界面，避免包含原始输入或凭据。
 - `client: true` 启用 [client/index.ts 构建](../../scripts/build-client.mjs)。工具可按局部 ID 导出 `tools` 下的编辑器和报告。需要在浏览器渲染时，参考 [runClient](../../plugins/mermaid/client/index.ts)，用 `assetUrl` 定位资源、响应取消信号、在 `dispose` 释放缓存。客户端、Worker 和主机服务分别构建，不能共享内存状态。
+- 在工具客户端声明可选的 `directory`，例如 `{ section: 'check', position: 25, purpose: '按条件筛选字段' }`。`section` 只在当前分类里匹配分组，组内按 `position` 从小到大排序。内置项依次为 10、20、30，相同位置沿用注册顺序。无位置的排在组尾。`purpose` 仅描述操作，不包含实际输入或结果。旧宿主忽略该提示。
+- 面板参数见 [ToolClientViews](../../tool-ui/tool-types.ts) 和[文件与文本报告指南](../../tool-ui/ReportPanels.md)。自定义 `Workbench` 可在同级声明 `inlineControls: true`，把可选的 `headingActions` 菜单放进自己的操作栏。宿主仍向辅助技术提供页面标题。
+- `Document` 可用 `renderOptions?.([key])` 分组显示清单参数。把示例按钮移入编辑器时，给 `Frame` 设置 `inlineSample`，通过 `onSample?.()` 填入示例并保留宿主的撤销操作。忙碌时停用。旧宿主未提供这些属性时保留默认控件。
+- 宿主可通过 `relatedWorkspaces` 提供同一插件内已启用的栏目。按局部 `id` 查找，显示 `name`，用户主动点击时才调用 `open()`。跳转不携带任务内容和文件权限。入口不可用或旧宿主未提供该属性时隐藏跳转。
 
 工具客户端可从 `devkit:files` 获取 `captureRegion()`，工作区使用 `devkit:v1/files` 的同名方法。仅在桌面用户点击时调用，框选后返回 PNG Blob，取消返回 null。调用前检查方法是否可用，旧版宿主可提示粘贴系统截图。禁止从访客页面或后台发起截图。
 
@@ -67,6 +71,8 @@ const loadJobs = () => opsRequest<JobList>('cron-jobs', 'get')
 | 处理总览输入和用户确认 | `devkit:v1/useInputSeed` 的 `useInputSeed`，`devkit:v1/Confirmation` 的 `useConfirmation` |
 
 面板收到 `active` 后再请求数据。切换栏目、停用或替换版本时，取消请求或忽略过期结果，清除定时器和订阅。权限变化后重新计算可用操作。需要跨版本保留编辑状态时使用[会话草稿](../../sdk/workspace-draft.ts)。
+
+主机路径选择器 `devkit:v1/HostPathPicker` 支持可选的 `purpose` 和 `hint`。多次选择目录时，分别说明选择来源还是保存位置，以及成品会放在哪里。两项只用于显示。调用方仍需绑定已授权主机、文件或目录类型，并在服务端检查路径。旧宿主可忽略这两个提示。
 
 ## 主机服务与权限
 
@@ -149,6 +155,14 @@ export const dependencies = { [target]: ['create'] }
 - **资料和功能扩展**。[资料包](../../plugins/linux-manual/build.mjs)按消费方约定提供只读文件。服务通过包读取接口访问本包签名文件或资料包的公开数据。扩展既有工作区时可显式声明 `workspaces: []`，如[终端工具](../../plugins/terminal-tools/plugin.json)通过 `features` 和 `featureViews` 挂到 `terminal.toolbar`。
 - **离线搜索**。在业务入口声明直接命令与示例。[搜索客户端](../../plugins/task-search/client/index.ts)负责识别和匹配，[语义 Worker](../../plugins/task-search/task-semantic.worker.ts)按 `catalog` 消息加载动作与向量，查询时返回对应请求 ID 和选中的动作。搜索不可用时，业务入口仍须能从目录打开。
 
+### 协议参数与会话工具
+
+协议字段的短标签可以用 `choices[].short` 声明，最多 24 个字符。`summary.format` 最多 160 个字符，只能用 `{字段名}` 引用已有数值或枚举。无法解析时显示原有参数列表。路径、用户名和密码不参与摘要。带 `portOverride` 的短枚举可在地址前显示为分段选择，手填端口优先。
+
+桌面会话组件可读取可选的 `name`、`endpoint` 和 `fullscreen`，并向 `summaryTarget` 挂载当前会话的输入状态。未提供目标时保留工具栏里的状态。终端工具可以用 `view.cells` 将行内字符串偏移转换成终端列，用 `view.mark` 标记可见匹配，调用 `view.hint` 提示按键，用 `view.focus` 交还焦点。`view.watch` 返回取消订阅函数。卸载时取消订阅并清空标记和提示。旧版宿主只有 `lines` 和 `reveal` 时仍可逐行查找。
+
+这些字段只控制界面显示，不增加 IPC 或共享权限。远程运行时准备入口依据本次桌面诊断和目录中匹配的目标平台显示。插件管理页仍负责权限确认与安装。返回后重新检测主机，才能确认运行环境。
+
 ### 双栏文件会话
 
 文件驱动导出 `fileWorkbench = true` 后，支持该能力的主程序会复用双栏和传输队列。未声明时使用简版面板。会话内的 `transferFile(session, action, value, file, control)` 按顺序执行。
@@ -168,6 +182,10 @@ export const dependencies = { [target]: ['create'] }
 - `surface` / `muted`
 - `accent` / `accent-ink`
 
+仓库中的主题还用 `line-strong` 区分输入边界、`focus` 标出键盘焦点、`selection` 表示文本选区、`syntax-*` 区分代码。桌面工作台的草稿卡始终取当前主题包的深色配色。运行 `node --test tests/theme-ui.test.mjs tests/appearance.test.mjs` 检查各面板正文和禁用文字达到 4.5∶1，输入边界达到 3∶1。渐变和半透明导航还需在实际截图中取样文字下方的背景，同时复核减少透明度与性能模式。
+
+可选的 `finish` 和 `heading` 分别描述材质和页题。宿主把硬阴影限定在识别主卡与已打开的浮层，将渐变放在编辑面外，保留普通工具卡的实底。衬线页题不会改变控件、表格和文件路径的字体。
+
 由构建器提取 `themePreviews`，保持入口 ID 稳定。分别测试商店预览、取消、应用、缺失主题提示、不同的明暗主题和跟随系统。共享端按入口、端和安装版本复核授权，升级后检查重新授权，撤权后确认另一种模式仍可用。
 
 **布局**。在 `contributes.ui` 声明 `slot`、`mode`、`layoutVersion: 1` 和 `layout` 路径。布局 JSON 的 `children` 必须按表内顺序填写。只有 `overview.widgets` 需要入口字段 `read`，其值须与布局 `variant` 一致，另在布局内填写 1 至 8 的整数 `limit`。
@@ -184,6 +202,8 @@ export const dependencies = { [target]: ['create'] }
 对照[收藏入口](../../plugins/ui-favorites-widget/plugin.json)和[布局文件](../../plugins/ui-favorites-widget/layouts/favorites-widget.json)，检查未授权时不读收藏，授权后仅列出可用入口。组合多个区域后单独替换、撤销并停用一项，确认其他区域保持原样。模拟一个扩展失效，核对局部回退和重试。
 
 需要整套预览时，在同一包的 `contributes.ui` 中声明多个区域。每个替换区域只能选一个入口，追加区域可以选择多个。验证用户可以保留原区域，涉及历史或收藏数据的入口在未获授权时不读取数据。停用后检查重新启用能否恢复选择，卸载后检查本地选择与授权是否清除。
+
+主框架决定侧栏位置，紧凑和宽松导航只调节行距。左右两侧都应测试末项键盘焦点与抽屉关闭后的返回位置。随仓提供的收藏和最近使用组件分别显示最多六个、四个可用工具，最近使用不展示输入。已打开计数包含工具任务和共享栏目，首页不计入。
 
 ## 按接口检查
 

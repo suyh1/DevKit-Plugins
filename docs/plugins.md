@@ -678,81 +678,81 @@ Apply the Sunset palette in light and dark modes.
 
 #### Accented cards · v1.0.1
 
-Highlight the leading edge of tool cards while keeping keyboard focus visible in both views.
+Mark the current tool with a leading accent. Keyboard focus stays visible in both views.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Accented cards on this device.
-- **Result** Highlight the leading edge of tool cards while keeping keyboard focus visible in both views.
+- **Result** Mark the current tool with a leading accent. Keyboard focus stays visible in both views.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-accent-card` · [ui-accent-card-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-accent-card-1.0.1.devkit-plugin)
 
 #### Favorite shortcuts · v1.0.1
 
-Show up to six available favorites with permission. Disabled tools stay saved. Remove the widget to revoke access.
+Show up to six available favorites. Disabled tools stay saved. Remove the widget to revoke access.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Favorite shortcuts on this device.
-- **Result** Show up to six available favorites with permission. Disabled tools stay saved. Remove the widget to revoke access.
+- **Result** Show up to six available favorites. Disabled tools stay saved. Remove the widget to revoke access.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-favorites-widget` · [ui-favorites-widget-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-favorites-widget-1.0.1.devkit-plugin)
 
 #### Recent tools · v1.0.1
 
-Show four recently opened or restored tools with permission, without exposing input text.
+Show up to four recently opened or restored tools with permission. Inputs stay private.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Recent tools on this device.
-- **Result** Show four recently opened or restored tools with permission, without exposing input text.
+- **Result** Show up to four recently opened or restored tools with permission. Inputs stay private.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-recent-widget` · [ui-recent-widget-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-recent-widget-1.0.1.devkit-plugin)
 
 #### Right-hand workspace · v1.0.1
 
-Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer.
+Place the sidebar and drawer on the right. Use the keyboard to jump to the main area.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Right-hand workspace on this device.
-- **Result** Move desktop navigation to the right with a keyboard shortcut to the main area. Narrow windows keep the drawer.
+- **Result** Place the sidebar and drawer on the right. Use the keyboard to jump to the main area.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-right-frame` · [ui-right-frame-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-right-frame-1.0.1.devkit-plugin)
 
 #### Spacious navigation · v1.0.1
 
-Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer.
+Use taller navigation and tool rows without moving or widening the sidebar.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Spacious navigation on this device.
-- **Result** Use taller touch targets for desktop navigation and tool categories. Narrow windows keep the drawer.
+- **Result** Use taller navigation and tool rows without moving or widening the sidebar.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-roomy-navigation` · [ui-roomy-navigation-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-roomy-navigation-1.0.1.devkit-plugin)
 
-#### Side navigation · v1.0.1
+#### Compact navigation · v1.0.1
 
-Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.
+Use closer navigation rows. The frame controls the side.
 
 - **Open** Preferences → Appearance
-- **Input** Install and select Side navigation on this device.
-- **Result** Use compact desktop navigation. The frame controls its side. Narrow screens use the drawer.
+- **Input** Install and select Compact navigation on this device.
+- **Result** Use closer navigation rows. The frame controls the side.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-side-navigation` · [ui-side-navigation-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-side-navigation-1.0.1.devkit-plugin)
 
 #### Stacked overview · v1.0.1
 
-Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout.
+Stack tools above shared workspaces. Use the keyboard to jump between groups.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Stacked overview on this device.
-- **Result** Stack tools above shared workspaces in multi-column overviews. Single-column windows keep their layout.
+- **Result** Stack tools above shared workspaces. Use the keyboard to jump between groups.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-stack-overview` · [ui-stack-overview-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-stack-overview-1.0.1.devkit-plugin)
 
 #### Tab count · v1.0.1
 
-Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip.
+Show task and workspace counts in the status bar. Select the total to focus a tab.
 
 - **Open** Preferences → Appearance
 - **Input** Install and select Tab count on this device.
-- **Result** Show the combined count of open tool tasks and workspace tabs in the status bar and jump to the tab strip.
+- **Result** Show task and workspace counts in the status bar. Select the total to focus a tab.
 - **Compatibility** Plugin API 1 · All desktop platforms
 - `devkit plugin install ui-tab-counter` · [ui-tab-counter-1.0.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261219-c4e81cfc9647/ui-tab-counter-1.0.1.devkit-plugin)
 
@@ -788,7 +788,7 @@ Use Enter or Shift+Enter to find matching lines in this session. Esc closes sear
 
 #### Serial driver · v1.4.1
 
-Enable local serial ports in the terminal and protocol lab. Match the host platform.
+Host serial driver for Terminal and Protocol Lab. Match your OS.
 
 - **Open** Hosts / Protocol lab → Serial
 - **Input** Serial device and port settings
