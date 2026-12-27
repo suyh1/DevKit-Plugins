@@ -50,7 +50,7 @@ module.exports = async function review({ w, js, wait, request, snapshot, fixture
     await key(' ',32);
     await wait(q('.confirm-dialog[open]') + '?.textContent.includes("最近使用的工具")', 'read permission');
     const text = await js(q('.confirm-dialog[open]') + '.innerText');
-    assert.ok(text.includes('顶部导航') && text.includes('左侧导航') && !text.includes('左侧主框架'));
+    assert.ok(text.includes('顶部导航') && text.includes(item('before', 'ui-side-navigation').name) && !text.includes('左侧主框架'));
     await confirm(accept);
     if (accept) await wait(trial + ' && ' + nav + '==="top" && document.activeElement.matches(".layout-trial .secondary-button")', 'trial application and keyboard focus');
   };

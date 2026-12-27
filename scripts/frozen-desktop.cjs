@@ -193,13 +193,13 @@ async function check(w) {
     const execute=async()=>{
       await wait(find('.file-run-actions button:enabled'),'image action disabled');
       await js(find('.file-run-actions button')+'.click()');
-      await wait(find('.analysis-overlay img[alt=对照图]')+'?.naturalWidth===320 || '+find('.file-error'),'missing image');
+      await wait(find(':is(.analysis-overlay,.im-frame) img[alt=对照图]')+'?.naturalWidth===320 || '+find('.file-error'),'missing image');
     };
     const save=async (name,magic,offset=0)=>{
       let suggested;
       const filePath=path.join(output,name);
       dialog.showSaveDialog=async (_w,options)=>{suggested=options.defaultPath;return {filePath,canceled:false}};
-      await js('[...document.querySelectorAll("'+pane+'.analysis-actions button")].find(b=>b.textContent.includes("下载结果")).click()');
+      await js('[...document.querySelectorAll("'+pane+':is(.analysis-actions button,.im-save)")].find(b=>["下载结果","下载所选版本"].includes(b.textContent.trim())).click()');
       for(let i=0;i<100 && !fs.existsSync(filePath);i++)await delay(60);
       assert.equal(suggested,name);
       const data=fs.readFileSync(filePath);
@@ -232,14 +232,20 @@ async function check(w) {
       await wait(find('.field-count input')+'?.value==="'+count+'"','missing count');
       assert.equal(await js(find('.field-count input')+'.max'),String(max));
     }
-    const sample='[...document.querySelectorAll("'+pane+'.editor-footer button")].find(b=>b.textContent.trim()==="示例")';
+    const panel=count && await js('!!'+find('.mock-editors'));
+    const sample=panel
+      ? '[...document.querySelectorAll("'+pane+'.rp-commands button")].find(b=>b.textContent.trim()==="填入示例")'
+      : '[...document.querySelectorAll("'+pane+'.editor-footer button")].find(b=>b.textContent.trim()==="示例")';
     await wait(sample,'missing example');
     await js(sample+'.click()');
     await wait(find('.run-button:enabled'),'run disabled');
     await js(find('.run-button')+'.click()');
     await wait(find('.status-success'),'run failed '+id);
     if(count)await wait(find('.status-success')+'.closest(".task-pane").innerText.includes("'+count+' 条")','missing result count');
-    if(count)await wait(find('.output-card')+'?.innerText.includes("'+count+' 项")','missing records');
+    if(panel) {
+      await wait(find('.mock-picker input[type=range]')+'?.max==="'+count+'"','record range');
+      await wait(find('.mock-views')+'?.innerText.includes("导出 '+count+' 条")','full export');
+    } else if(count)await wait(find('.output-card')+'?.innerText.includes("'+count+' 项")','missing records');
     else await wait(find('.output-card')+'?.innerText.includes("hellohello")','missing repeated text');
     await capture(count?'mock-'+count:'new-tool');
     events.push({run:id,count,max,result:'success'});

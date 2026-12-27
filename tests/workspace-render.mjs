@@ -19,8 +19,25 @@ function browser() {
   // Paint a noVNC cursor without opening a display or a network connection.
   window.isSecureContext = true;
   window.HTMLCanvasElement.prototype.getContext = () => ({ clearRect: noop, putImageData: noop });
+  // Happy DOM does not have a top layer. Exercise the menu's actual toggle and focus handlers.
+  if (!window.HTMLElement.prototype.showPopover) {
+    const prototype = window.HTMLElement.prototype;
+    const nativeMatches = prototype.matches;
+    const open = new WeakSet();
+    prototype.matches = function (selector) {
+      return selector === ':popover-open' ? open.has(this) : nativeMatches.call(this, selector);
+    };
+    prototype.showPopover = function () {
+      open.add(this);
+      this.dispatchEvent(new window.Event('toggle'));
+    };
+    prototype.hidePopover = function () {
+      open.delete(this);
+      this.dispatchEvent(new window.Event('toggle'));
+    };
+  }
   const globals = { window, IS_REACT_ACT_ENVIRONMENT: true };
-  for (const key of ['document', 'location', 'localStorage', 'sessionStorage', 'HTMLElement', 'HTMLInputElement',
+  for (const key of ['document', 'location', 'innerWidth', 'innerHeight', 'localStorage', 'sessionStorage', 'HTMLElement', 'HTMLInputElement',
     'HTMLTextAreaElement', 'HTMLSelectElement', 'Element', 'Node', 'MutationObserver', 'ResizeObserver', 'CustomEvent',
     'ImageData', 'Event', 'MouseEvent', 'KeyboardEvent', 'FormData', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle'])
     globals[key] = window[key];
@@ -52,7 +69,10 @@ function bindings() {
     'devkit:v1/navigation': { useWorkspaceResource: noop, ResourceLink: empty, workspaceHash: () => '#' },
     'devkit:v1/card': { useCardLight: noop },
     'devkit:v1/Motion': { MotionButton: ({ busy, outcome, trackBusy, ...props }) => h('button', props) },
-    'devkit:v1/TextControl': { TextInput: 'input', TextArea: 'textarea' },
+    'devkit:v1/TextControl': {
+      TextInput: ({ embedded, ...props }) => h('input', props),
+      TextArea: ({ embedded, ...props }) => h('textarea', props),
+    },
     'devkit:v1/OpsEditor': { OpsEditor: children, EditorAction: children, EditorTextArea: 'textarea', EditorInput: 'input' },
     'devkit:v1/forms': { Field: children, Modal: children, ModalCancel: empty, OptionalPanel: children,
       ModalForm: ({ children, footer, ...props }) => h('form', props, children, footer) },

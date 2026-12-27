@@ -108,6 +108,11 @@ test('failed protocol changes preserve the original listener, received frames an
   await t.waitFor(async () => assert.equal((await frames()).frames[0]?.text, 'before'));
   const summary = await manager.request('frames', { id: listener.id, summary: true });
   assert.equal(summary.frames[0].text, undefined);
+  assert.equal(summary.frames[0].excerpt, undefined);
+  const preview = await manager.request('frames', { id: listener.id, summary:true, excerpts:true });
+  assert.equal(preview.frames[0].excerpt,'before');
+  assert.equal(preview.frames[0].hexExcerpt,'62 65 66 6F 72 65');
+  assert.equal(preview.frames[0].decoded,undefined);
   const cursor = summary.frames[0].id;
   const delta = () => manager.request('frames', { id: listener.id, summary: true, cursor });
   const detail = () => manager.request('frames', { id: listener.id, detailId: cursor });
@@ -149,4 +154,23 @@ test('failed protocol changes preserve the original listener, received frames an
   const removed = await manager.request('remove-profile', listener);
   assert.equal(removed.profiles.some(row => row.id === listener.id), false);
   assert.deepEqual(await frames(), { profile: null, frames: [] });
+});
+
+test('optional local list previews stay out of the shared and cross-plugin read paths', async () => {
+  const containers = await serviceFixture('containers');
+  const protocol = await serviceFixture('protocol-lab');
+  assert.equal(protocol.shared, undefined);
+  assert.equal(protocol.dependency, undefined);
+  const calls = [];
+  const manager = {
+    async request(...args) {
+      calls.push(args);
+      return { projects: [{ id: 'private' }], containers: [{ id: 'running' }] };
+    },
+  };
+  assert.deepEqual(await containers.dependency(manager, 'get', { withProjects: true }),
+    { containers: [{ id: 'running' }] });
+  assert.deepEqual(calls, [['get', {}, { edit: false, control: false }]]);
+  await assert.rejects(containers.dependency(manager, 'read-compose', { withProjects: true }), { status: 403 });
+  assert.equal(calls.length, 1);
 });

@@ -35,7 +35,8 @@ test('incident notes and root cause survive plugin replacement, save to the orig
       return { items: [{ id: 'original', title: 'review', severity: 'P2' }], snapshot: structuredClone(snapshot) };
     } },
   });
-  const cause = 'input[placeholder^=记录初步]', note = 'input[placeholder^=向时间线]';
+  const cause = 'textarea[placeholder^=记录初步]', note = 'textarea[placeholder^=向时间线]';
+  await act(async()=>[...view.container.querySelectorAll('button')].find(button=>button.textContent.includes('编辑根因')).click());
   await type(view, cause, 'draft cause');
   await type(view, note, 'draft note');
   assert.equal(draftSession.slot.resource, 'original');
@@ -51,7 +52,8 @@ test('incident notes and root cause survive plugin replacement, save to the orig
   assert.equal(draftSession.slot, null);
   await type(view, cause, 'only in this session');
   await view.render({ key: 'read-only', canEdit: false });
-  assert.equal(view.container.querySelector(cause).value, 'draft cause');
+  assert.equal(view.container.querySelector(cause),null);
+  assert.equal(view.container.querySelector('.incident-cause p').textContent, 'draft cause');
   assert.equal(draftSession.slot, null);
 });
 

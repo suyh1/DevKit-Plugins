@@ -23,7 +23,11 @@ async function desktopPlugin(action, value = 'project-todos') {
 }
 
 module.exports = async function sharingSettingsSmoke(window, output) {
-  const js = (code) => window.webContents.executeJavaScript(code, true);
+  const js = async code => {
+    // Preserve the failing step in the stack without logging form values.
+    try { return await window.webContents.executeJavaScript(code, true); }
+    catch (cause) { throw new Error('Sharing settings renderer interaction failed', { cause }); }
+  };
   const wait = async (expression, execute = js) => {
     for (let attempt = 0; attempt < 160; attempt++) {
       if (await execute(expression)) return;
@@ -79,29 +83,31 @@ module.exports = async function sharingSettingsSmoke(window, output) {
     const registry = await js('window.devkitPlugins.request("snapshot").then(s => s.registry)');
     const shareable = emptySharingServices(sharingDeclarations(registry));
     const registered = Object.keys(registry.workspaces).filter(id => Object.hasOwn(shareable, id)).sort();
-    const servicesShown = await js('[...document.querySelectorAll(".sharing-service")].map(service => service.dataset.service).sort()');
+    await click('选择栏目');
+    await wait('!!document.querySelector(".sharing-directory input[data-quick-service]")');
+    const servicesShown = await js('[...document.querySelectorAll(".sharing-directory input[data-quick-service]")].map(service => service.dataset.quickService).sort()');
     assert.deepEqual(servicesShown, registered);
     const documentsEnabled = await js('window.devkitPlugins.request("list").then(list => list.some(item => item.id === "documents" && item.status === "enabled"))');
     for (const id of ['dev-docs', 'knowledge']) assert.equal(servicesShown.includes(id), documentsEnabled);
     assert.equal(
       await js(
-        '[...document.querySelectorAll(".sharing-service-toggle input")].every(input=>!input.checked)',
+        '[...document.querySelectorAll(".sharing-directory input[data-quick-service]")].every(input=>!input.checked)',
       ),
       true,
     );
     assert.equal(
       await js(
-        '[...document.querySelectorAll(".sharing-service-permissions")].every(fieldset=>fieldset.disabled)',
+        '[...document.querySelectorAll(".sharing-service-permissions input")].every(input=>!input.checked)',
       ),
       true,
     );
     assert.equal(
-      await js('document.querySelector(".sharing-panel .run-button").disabled'),
+      await js('document.querySelector(".sharing-panel footer .run-button").disabled'),
       true,
     );
-    await js(
-      `document.querySelector('.sharing-service[data-service=nginx] .sharing-service-toggle input').click()`,
-    );
+    await js('document.querySelector("button[data-column=nginx]").click()');
+    await wait('!!document.querySelector(".sharing-service[data-service=nginx] .sharing-service-permissions input")');
+    await js('document.querySelector(".sharing-service[data-service=nginx] .sharing-service-toggle input").click()');
     await js(
       `document.querySelector('.sharing-service[data-service=nginx] .sharing-service-permissions input').click()`,
     );
@@ -114,12 +120,17 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       ),
       true,
     );
+    await click("返回共享设置");
     await fill("监听范围", "127.0.0.1");
     await fill("端口", port);
-    await fill("首次访问口令（至少 8 位）", "global-sharing-test-only");
-    await js(
-      `for(const id of ['nginx','http','lan-hosts']) document.querySelector('.sharing-service[data-service='+id+'] .sharing-service-toggle input').click()`,
-    );
+    await fill("首次访问口令", "global-sharing-test-only");
+    await click("选择栏目");
+    for (const id of ['nginx', 'http', 'lan-hosts']) {
+      await wait(`!!document.querySelector('input[data-quick-service="${id}"]')`);
+      await js(`document.querySelector('input[data-quick-service="${id}"]').click()`);
+    }
+    await wait('document.querySelectorAll(".sharing-directory input:checked").length === 3');
+    await click("返回共享设置");
     await js(
       'document.querySelector(".sharing-panel button[aria-label=关闭共享设置]").click()',
     );
@@ -166,7 +177,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
     window.webContents.focus();
     await click("复制地址");
     await wait(
-      'document.querySelector(".pc-inline-feedback")?.textContent.includes("已复制")',
+      'document.querySelector(".sharing-panel .pc-sharing-state [role=status]")?.textContent.includes("共享地址已复制")',
     );
     assert.equal(await clipboard.readText(), address);
     await close();
@@ -214,7 +225,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
     await click("放弃更改");
     await wait('!document.querySelector(".sharing-panel")');
     await js(
-      'document.querySelector(".breadcrumb button:not(.icon-button)").click()',
+      'document.querySelector(".sidebar-workspace button[title=工作台]").click()',
     );
     window.setMinimumSize(360, 600);
     for (const [width, theme] of [
@@ -234,7 +245,13 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       );
       if (process.env.DEVKIT_DEV_CATALOG) {
         await js('document.querySelector(".config-storage-trigger").click()');
-        await wait('document.querySelector(".config-directory-list")?.textContent.includes("todo-lists.json")');
+        await wait('!!document.querySelector(".config-guide > summary")');
+        await js('document.querySelector(".config-guide > summary").click()');
+        await wait('[...document.querySelectorAll(".config-directory-list")].some(list=>list.textContent.includes("todo-lists.json"))');
+        await js(`{
+          const list=[...document.querySelectorAll('.config-directory-list')].find(el=>el.textContent.includes('todo-lists.json'));
+          list.closest('.config-guide-group:not([open])')?.querySelector('summary').click();
+        }`);
         await js(`(async () => {
           const dialog=document.querySelector('.config-storage-dialog');
           await Promise.all(dialog.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity)
@@ -244,13 +261,13 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         })()`);
         const details = await js(`(() => {
           const dialog=document.querySelector('.config-storage-dialog');
-          const entries=[...dialog.querySelectorAll('details')];
+          const entries=[...dialog.querySelectorAll('.config-directory-list > details')];
           const guide=entries.find(el=>el.textContent.includes('todo-lists.json'));
-          guide.open=true;
           const summary=guide.querySelector('summary');
+          summary.click();
           summary.focus();
           summary.scrollIntoView({block:'center'});
-          const controls=[...dialog.querySelectorAll('.pc-path button,footer button')];
+          const controls=[...dialog.querySelectorAll('.config-section button,footer button')];
           const visible=el=>el.getBoundingClientRect().left>=-1 && el.getBoundingClientRect().right<=innerWidth+1;
           return {focus:document.activeElement===summary,fit:dialog.scrollWidth<=dialog.clientWidth+1 &&
             [guide,summary,...guide.querySelectorAll('dd,dt'),...controls].every(visible),
@@ -260,7 +277,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         await wait(`(() => {
           const dialog=document.querySelector('.config-storage-dialog');
           const button=dialog.querySelector('footer button').getBoundingClientRect();
-          const summary=dialog.querySelector('details[open] summary').getBoundingClientRect();
+          const summary=dialog.querySelector('.config-directory-list details[open] summary').getBoundingClientRect();
           return getComputedStyle(dialog).opacity==='1' && button.top>=0 && button.bottom<=innerHeight+1 &&
             summary.top>=0 && summary.bottom<=button.top;
         })()`);
@@ -282,7 +299,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       );
       assert.equal(
         await js(
-          '(()=>{const bar=document.querySelector(".floating-navbar"),r=bar.getBoundingClientRect();return ["打开工具搜索","恢复工作区","保存工作区"].every(label=>!!bar.querySelector(`[aria-label="${label}"]`))&&[...bar.querySelectorAll("button")].filter(b=>b.getClientRects().length).every(button=>{const b=button.getBoundingClientRect();return b.left>=r.left&&b.right<=r.right+1})})()',
+          '(()=>{const bar=document.querySelector(".floating-navbar"),r=bar.getBoundingClientRect();return ["打开工具搜索","工作区"].every(label=>!!bar.querySelector(`[aria-label="${label}"]`))&&[...bar.querySelectorAll("button")].filter(b=>b.getClientRects().length).every(button=>{const b=button.getBoundingClientRect();return b.left>=r.left&&b.right<=r.right+1})})()',
         ),
         true,
         `Navigation clipped at ${width}`,
@@ -344,6 +361,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
     let opened, selected;
     dialog.showOpenDialog = async (_window, options) => {
       selected = options.properties;
+      if (selected.includes('openDirectory')) return { canceled: true, filePaths: [] };
       return { canceled: false, filePaths: [sample] };
     };
     shell.openExternal = async url => { opened = url; };
@@ -353,6 +371,10 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await new Promise(resolve => fileSocket.listen(0, '127.0.0.1', resolve));
       const filePort = fileSocket.address().port;
       await new Promise(resolve => fileSocket.close(resolve));
+      async function captureShare(name) {
+        await js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+        await fs.writeFile(path.join(output, 'file-share-' + name + '.png'), (await window.webContents.capturePage()).toPNG());
+      }
       await navigate('本机文件共享管理');
       await click('新建共享', '.workspace:not([hidden]) .planning-workspace button');
       await wait('document.querySelector("dialog[open] .planning-form input") !== null');
@@ -367,6 +389,12 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await click('添加文件', 'dialog[open] button');
       await wait('!!document.querySelector("dialog[open] .pl-edit-rows code")');
       assert.deepEqual(selected, ['openFile', 'multiSelections']);
+      await click('添加文件夹', 'dialog[open] button');
+      await wait('document.querySelector("dialog[open] .planning-form-grid input").matches(":enabled")');
+      assert.deepEqual(selected, ['openDirectory']);
+      assert.equal(await js('document.querySelectorAll("dialog[open] .pl-edit-rows li").length'), 1);
+      assert.equal(await js('window.devkitFileShares.request("get").then(result => result.data.shares.length)'), 0);
+      await captureShare('draft');
       const publishFile = '[...document.querySelectorAll("dialog[open] .planning-check")].find(label => label.textContent.includes("发布到共享工作台")).querySelector("input")';
       await wait(publishFile + '.matches(":enabled")');
       await js(publishFile + '.click()');
@@ -376,9 +404,14 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await wait('document.querySelector(".file-share-list").textContent.includes("运行中")');
       const status = await js('window.devkitFileShares.request("get").then(result => result.data.shares[0])');
       assert.equal(opened, status.links[0]);
+      assert.ok(status.running && status.published);
+      assert.ok(await js(`document.querySelector('.fs-share-head code').innerText === ${JSON.stringify(new URL(opened).host)}`));
+      await captureShare('running');
       assert.equal(await (await fetch(opened + '0')).text(), 'Desktop file share');
       await click('停止', '.workspace:not([hidden]) .planning-workspace button');
-      await wait('document.querySelector(".file-share-list").textContent.includes("已停止")');
+      await wait('document.querySelector(".fs-card .fs-state")?.textContent.includes("已停止")');
+      assert.equal(await js('document.querySelector(".pl-share-links, .fs-share-head button[title]") === null'), true);
+      await captureShare('stopped');
 
       window.show(); window.focus(); window.webContents.focus();
       const mod = process.platform === 'darwin' ? 'meta' : 'control';
@@ -388,7 +421,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       };
       await openTool('JSON 格式化');
       const taskPane = '.task-pane:not([hidden])';
-      await click('示例', `${taskPane} .editor-footer button`);
+      await require('./select-example.cjs')(window);
       press('Enter', [mod]);
       await wait(`!!document.querySelector('${taskPane} .status-success')`);
 
@@ -402,9 +435,8 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       })()`);
       await click('保存', 'dialog[open] button');
       await wait('document.querySelector(".td-sheet-head h2")?.textContent === "本机清单"');
-      await js('document.querySelector(".td-toolbar .td-more").open = true');
       await click('源码', '.td-toolbar button');
-      await click('新任务', '.td-toolbar button');
+      await click('新任务', '.td-sheet-head button');
       await window.webContents.insertText('本机待办 @today');
       const todoLine = 'document.querySelectorAll(".td-editor .cm-line")[1]?.textContent.trim()';
       await wait(`${todoLine} === "☐ 本机待办 @today"`);
@@ -449,7 +481,6 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await wait('!document.querySelector(".plugin-draft-notice")');
       await navigate('待办清单');
       await wait('document.querySelector(".td-sheet-head")?.textContent.includes("草稿 · 未保存")');
-      await js('document.querySelector(".td-toolbar .td-more").open = true');
       if (!await js('document.querySelector(".td-toolbar [title=查看原始语法]")?.getAttribute("aria-pressed") === "true"')) {
         await click('源码', '.td-toolbar button');
       }
@@ -506,11 +537,14 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       const web = code => browser.webContents.executeJavaScript(code, true);
       await browser.loadURL(`${address}#project-todos`);
       const login = async (name, password) => {
-        await wait('!!document.querySelector(".portal-login input[type=password]")', web);
+        await wait('!!document.querySelector(".portal-login [value=visitor]:enabled")', web);
+        await web(`document.querySelector('.portal-login-form [value=${name ? "visitor" : "shared"}]').click()`);
+        if (name) await wait("!!document.querySelector('#visitor-login-name')", web);
         await web(`(() => {
-          const inputs = document.querySelectorAll('.portal-login input');
           const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-          for (const [input, value] of [[inputs[0], ${JSON.stringify(name)}], [inputs[1], ${JSON.stringify(password)}]]) {
+          for (const [selector, value] of [['#visitor-login-name', ${JSON.stringify(name)}], ['#visitor-login-password', ${JSON.stringify(password)}]]) {
+            if (!value) continue;
+            const input = document.querySelector(selector);
             set.call(input, value);
             input.dispatchEvent(new Event('input', { bubbles: true }));
           }
@@ -527,6 +561,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       assert.equal(shared.body, exported);
 
       browser.showInactive();
+      await web('document.querySelector(".td-sheet-tools summary").click()');
       await click('新建清单', '.td-heading button', web);
       const nameInput = 'document.querySelector("dialog[open] .td-settings input")';
       await wait('!!' + nameInput, web);
@@ -536,7 +571,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       })()`);
       await desktopPlugin('disable');
       await wait(`${retained} && ${hiddenTodo}`, web);
-      const todoEntry = 'document.querySelector(".portal-sidebar .portal-nav-row [title=待办清单]")';
+      const todoEntry = 'document.querySelector(".portal-drawer .portal-navigation [title=待办清单]")';
       assert.ok(await web('!' + todoEntry));
       await desktopPlugin('enable');
       await wait(`!!${todoEntry} && !document.querySelector(".plugin-draft-notice")`, web);
@@ -548,7 +583,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await click('退出登录', '.portal-bar button', web);
       await click('退出', 'dialog[open] button', web);
       await login('只读测试', 'todo-view-test-only');
-      assert.equal(await web('document.querySelector(".td-documents nav").textContent'), '网页导入清单');
+      assert.equal(await web('document.querySelector(".td-document-picker select").textContent'), '网页导入清单');
       assert.equal(await web(`!!document.querySelector(${JSON.stringify(todoInput)})`), false);
       assert.equal(await web(`!!(${importButton})`), false);
       assert.equal(await web('[...document.querySelectorAll(".td-toolbar button")].some(button => button.textContent === "添加子任务")'), false);
@@ -595,19 +630,17 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         await execute(`${button}.click()`);
       };
       const toolbar = '.td-toolbar button';
-      const syntaxToolbar = '.td-syntax-toolbar button';
+      const syntaxToolbar = '.td-syntax-toolbar button:not(.floating-details-close)';
       const editorContents = 'document.querySelector(".td-editor .cm-content").innerText';
       const fillSyntax = (selector, value, execute) => execute(`(() => {
         const input = document.querySelector(${JSON.stringify('.td-syntax-form ' + selector)});
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+        Object.getOwnPropertyDescriptor(input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
         input.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
       await navigate('待办清单');
       await importTodo(js, syntaxBody, '桌面扩展语法');
+      await click('清单',toolbar);
       await openOutline(js);
-      if (await js('document.querySelector(".td-toolbar [title=查看原始语法]")?.getAttribute("aria-pressed") === "true"')) {
-        await click('源码', toolbar);
-      }
       await wait('!!document.querySelector("button.td-preview-check[aria-checked=false]")');
       assert.ok(await js('[...document.querySelectorAll(".td-preview-resume")].some(label => label.textContent === "续做点")'));
       await js('document.querySelector("button.td-preview-check[aria-checked=false]").click()');
@@ -622,8 +655,8 @@ module.exports = async function sharingSettingsSmoke(window, output) {
         ['验收条件', '续做点', '自定义视图', '添加引用', '等待回访', '前置任务', '周期任务', '分组默认'].sort());
       await jump('核对下载', js);
       await click('续做点', syntaxToolbar);
-      await wait('document.querySelector(".td-syntax-form input")?.value === "验证只读下载"');
-      await fillSyntax('input', '验证只读下载和文件名', js);
+      await wait('document.querySelector(".td-syntax-form textarea")?.value === "验证只读下载"');
+      await fillSyntax('textarea', '验证只读下载和文件名', js);
       await click('写入清单', '.td-syntax-form button');
       await wait(`${editorContents}.includes(":: 续做 验证只读下载和文件名")`);
       await wait('document.activeElement.matches(".td-editor .cm-content") && document.querySelector(".td-editor .cm-activeLine")?.textContent.includes("验证只读下载和文件名")');
@@ -659,7 +692,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await filter('all', js);
       await js('document.querySelector(".td-outline-section").click()');
       await wait('document.querySelector(".td-line-number").textContent === "第 2 行"');
-      await click('新任务', toolbar);
+      await click('新任务', '.td-sheet-head button');
       assert.match(await js(editorContents), /☐\s+@验收\s+@owner\(小陈\)/);
       await wait('document.activeElement.matches(".td-editor .cm-content")');
       await window.webContents.insertText('补充说明');
@@ -676,6 +709,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await click('退出', 'dialog[open] button', web);
       await login('', 'global-sharing-test-only');
       await importTodo(web, syntaxBody, '网页扩展语法');
+      await click('清单',toolbar,web);
       await openOutline(web);
       await click('自定义视图', syntaxToolbar, web);
       await wait('!!document.querySelector(".td-syntax-form input")', web);
@@ -706,7 +740,7 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       browser.setContentSize(375, 780);
       await wait('Math.abs(innerWidth - 375) <= 1', web);
       assert.ok(await web('[...document.querySelectorAll(".td-toolbar")].every(bar => bar.scrollWidth <= bar.clientWidth)'));
-      assert.ok(await web('document.querySelector(".td-document-picker").getClientRects().length === 1 && document.querySelector(".td-documents nav").getClientRects().length === 0'));
+      assert.ok(await web('document.querySelector(".td-document-picker").getClientRects().length === 1 && !document.querySelector(".td-documents nav")'));
       await wait('!!document.querySelector(".td-preview-reference[data-reference-kind=share]")', web);
       await web('document.querySelector(".td-preview-reference[data-reference-kind=share]").click()');
       try {
@@ -719,11 +753,17 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await click('退出', 'dialog[open] button', web);
       await web('location.hash = "#project-todos"');
       await login('只读测试', 'todo-view-test-only');
-      await click('网页扩展语法', '.td-documents nav button', web);
+      await web(`(()=>{
+        const field=document.querySelector('.td-document-picker select');
+        field.value=[...field.options].find(o=>o.textContent==='网页扩展语法').value;
+        field.dispatchEvent(new Event('change',{bubbles:true}));
+      })()`);
+      await click('清单',toolbar,web);
       assert.equal(await web('!!document.querySelector(".td-syntax-toolbar")'), false);
       await wait('!!document.querySelector(".td-preview-check[aria-disabled=true]")', web);
       await openOutline(web);
       await jump('核对网页下载', web);
+      await openOutline(web);
       await jump('打开共享', web);
       await click('打开引用', toolbar, web);
       await wait('location.hash === "#project-todos" && document.querySelector(".workspace-access-bubble[role=status]")?.textContent === "「本机文件共享管理」未向当前访客共享。"', web);
@@ -732,22 +772,27 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       assert.equal(await web('!!document.querySelector(".td-sheet-head .td-delete")'), false);
 
       await navigate('待办清单');
+      await js('document.querySelector(".td-sheet-tools summary").click()');
       await click('删除清单', sheetActions);
-      await wait('document.querySelector(".confirm-dialog[open] p")?.textContent.includes("未保存的编辑")');
+      await wait('document.querySelector(".confirm-dialog[open] .confirm-detail")?.textContent.includes("未保存的编辑")');
       await click('保留清单', confirmation);
       await wait('!document.querySelector(".confirm-dialog[open]")');
       assert.match(await js(editorContents), /补充说明/);
+      await js('document.querySelector(".td-sheet-tools summary").click()');
       await click('删除清单', sheetActions);
       await click('删除清单', confirmation);
-      await wait('document.querySelector(".td-sheet-head h2")?.textContent === "本机清单"');
+      // The next document follows the removed one in the same shared store.
+      await wait('document.querySelector(".td-sheet-head h2")?.textContent === "网页扩展语法"');
       assert.equal((await js(desktopDocs)).some(item => item.name === '桌面扩展语法'), false);
 
       await click('退出登录', '.portal-bar button', web);
       await click('退出', 'dialog[open] button', web);
       await login('', 'global-sharing-test-only');
+      await web('document.querySelector(".td-sheet-tools summary").click()');
       await click('删除清单', sheetActions, web);
       await click('删除清单', confirmation, web);
       await wait('document.querySelector(".td-sheet-head h2")?.textContent === "网页扩展语法"', web);
+      await web('document.querySelector(".td-sheet-tools summary").click()');
       await click('删除清单', sheetActions, web);
       await click('删除清单', confirmation, web);
       await wait('document.querySelector(".td-empty [role=status]")?.textContent === "已删除清单"', web);

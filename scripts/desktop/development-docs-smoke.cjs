@@ -19,6 +19,10 @@ module.exports = async function developmentDocsSmoke(desktop, output) {
     const state = await contents.executeJavaScript("({ hash: location.hash, focus:document.activeElement?.outerHTML.slice(0,120), cards: document.querySelectorAll('.kb-card').length, view: document.body.innerText.slice(0, 650) })");
     throw new Error('开发文档界面未达到预期状态 ' + expression + '\n' + JSON.stringify(state));
   }
+  async function returnFromManual(contents) {
+    await contents.executeJavaScript('document.querySelector(".manual-tools > div:first-child button").click()');
+    await wait(contents, `document.querySelector('${library} .kb-card')`);
+  }
   async function exercise(window, readOnly) {
     const contents = window.webContents;
     const run = code => contents.executeJavaScript(code, true);
@@ -34,8 +38,11 @@ module.exports = async function developmentDocsSmoke(desktop, output) {
         const card = document.querySelectorAll(${cards})[${index}];
         card.scrollIntoView({block:'nearest'}); card.focus(); card.click(); resolve(true);
       })))`);
-      await wait(contents, `document.activeElement === document.querySelector('${library} .kb-reader h2')`);
-      await run(`(document.querySelector('${library} .kb-reader-switch') ?? [...document.querySelectorAll('${library} .kb-actions button')].find(b => b.textContent === '返回文档目录')).click()`);
+      await wait(contents, `document.activeElement?.matches(".manual-body h2") || document.activeElement === document.querySelector('${library} .kb-paper > h2') && !!document.querySelector('${library} .kb-paper > h2')`);
+      if(await run('!!document.querySelector(".manual-reader")')) {
+        assert.equal(await run('!!document.querySelector(".manual-tools .kb-actions > .run-button")'),!readOnly);
+        await returnFromManual(contents);
+      } else await run(`(document.querySelector('${library} .kb-reader-switch') ?? [...document.querySelectorAll('${library} .kb-actions button')].find(b => b.textContent === '返回文档目录')).click()`);
       await wait(contents, `document.activeElement === document.querySelectorAll(${cards})[${index}]`);
     }
     const field = library + ' input[type=search]';
@@ -45,9 +52,10 @@ module.exports = async function developmentDocsSmoke(desktop, output) {
       assert.equal(await fontSize('.kb-card strong'), '13px');
       assert.equal(await fontSize('.kb-card small'), '12px');
       await run(`document.querySelector(${cards}).click()`);
-      await wait(contents, `document.querySelector('${library} .kb-location')?.textContent.includes(${JSON.stringify(term)})`);
+      await wait(contents, `document.querySelector('.manual-body .kb-location')?.textContent.includes(${JSON.stringify(term)})`);
+      if (term === 'ls') assert.equal(await run('document.querySelector(".manual-body .kb-location").textContent'), 'ls');
+      await returnFromManual(contents);
     }
-    assert.equal(await run(`document.querySelector('${library} .kb-location').textContent`), 'ls');
     assert.ok(await run('document.documentElement.scrollWidth <= innerWidth + 1'));
   }
 
@@ -58,15 +66,23 @@ module.exports = async function developmentDocsSmoke(desktop, output) {
   assert.ok(await desktop.webContents.executeJavaScript(`!document.querySelector('${library}').textContent.includes('Linux 命令手册')`));
   await desktop.webContents.executeJavaScript('window.devkitPlugins.request("enable", "linux-manual")');
   await wait(desktop.webContents, `document.querySelectorAll('${library} .kb-card').length === 23`);
-  assert.ok(await desktop.webContents.executeJavaScript(`document.querySelector('${library} .kb-actions').textContent.includes('编辑副本')`));
+  await wait(desktop.webContents, `document.querySelector('${library} .kb-actions')?.textContent.includes('编辑副本')`);
   await desktop.webContents.executeJavaScript('location.hash = "#dev-docs/search:journalctl"');
   await wait(desktop.webContents, `document.querySelector('${library} .kb-location')?.textContent === 'journalctl'`);
   await desktop.webContents.executeJavaScript(`document.querySelector('${library} .kb-manual').click()`);
-  await wait(desktop.webContents, `document.querySelector('${library} select[aria-label="筛选目录"]')?.value === '/Linux 命令大全' && document.querySelector('${library} .kb-reader h2')`);
+  await wait(desktop.webContents, 'document.querySelectorAll(".manual-chapter").length === 23');
+  await desktop.webContents.executeJavaScript('document.querySelectorAll(".manual-chapter")[1].click()');
+  await wait(desktop.webContents, 'document.querySelectorAll(".manual-contents nav button").length === 14 && document.querySelectorAll(".manual-body pre").length===5');
+  await desktop.webContents.executeJavaScript('document.querySelectorAll(".manual-contents nav button")[3].click()');
+  await wait(desktop.webContents, 'document.querySelector(".manual-body h2")?.textContent === "which" && document.querySelectorAll(".manual-body .kb-copy-sample").length === 2');
+  await desktop.webContents.executeJavaScript('document.querySelector(".manual-body .kb-copy-sample").click()');
+  await wait(desktop.webContents,'document.querySelector(".manual-body .kb-copy-sample").textContent==="已复制"');
   if (output) {
     await desktop.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
     await require('node:fs/promises').writeFile(require('node:path').join(output, 'linux-manual.png'), (await desktop.webContents.capturePage()).toPNG());
   }
+  await returnFromManual(desktop.webContents);
+  await desktop.webContents.executeJavaScript(writeInput(library + ' input[type=search]', ''));
   await exercise(desktop, false);
   const wc = desktop.webContents;
   await wc.executeJavaScript(`document.querySelector('${library} .kb-header .run-button').click()`);
@@ -77,9 +93,9 @@ module.exports = async function developmentDocsSmoke(desktop, output) {
   await wc.executeJavaScript('[...document.querySelectorAll(".kb-writing-bar button")].find(b => b.textContent.trim() === "保存").click()');
   await wait(wc, 'document.querySelector(".kb-save-state")?.textContent.includes("已保存")');
   await wc.executeJavaScript('[...document.querySelectorAll(".kb-writing-bar button")].find(b => b.textContent.trim() === "开发文档管理").click()');
-  await wait(wc, `document.querySelector('${library} .kb-reader h2')?.textContent === '构建手册'`);
+  await wait(wc, `document.querySelector('${library} .kb-paper > h2')?.textContent === '构建手册'`);
   await wc.executeJavaScript('window.devkitPlugins.request("disable", "linux-manual")');
-  await wait(wc, `document.querySelectorAll('${library} .kb-card').length === 1 && document.querySelector('${library} .kb-reader h2')?.textContent === '构建手册'`);
+  await wait(wc, `document.querySelectorAll('${library} .kb-card').length === 1 && document.querySelector('${library} .kb-paper > h2')?.textContent === '构建手册'`);
   await wc.executeJavaScript('window.devkitPlugins.request("enable", "linux-manual")');
   await wait(wc, `document.querySelectorAll('${library} .kb-card').length === 24`);
   const { emptySharingServices, sharingDeclarations } = await hostImport('../shared/sharing.mjs');
@@ -117,7 +133,7 @@ module.exports = async function developmentDocsSmoke(desktop, output) {
     await revisit('enable');
     await wc.executeJavaScript('window.devkitPlugins.request("enable", "linux-manual")');
     await wait(web.webContents, `document.querySelector('#panel-dev-docs:not([hidden]) ${library} .kb-card')`);
-    assert.deepEqual(await web.webContents.executeJavaScript('[...document.querySelectorAll(".portal-sidebar .portal-nav-row button:first-child")].map(item => item.title)'), ['开发文档管理']);
+    assert.deepEqual(await web.webContents.executeJavaScript('[...document.querySelectorAll(".portal-drawer .portal-nav-row button:first-child")].map(item => item.title)'), ['开发文档管理']);
     console.log('已验证开发文档桌面与窄屏网页的分类、全文检索、目录焦点、只读权限和插件可用性');
   } finally {
     web.destroy();

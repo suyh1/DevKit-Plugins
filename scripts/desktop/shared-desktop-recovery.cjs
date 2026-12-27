@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 // Override only the current window's IPC endpoint. Removing the handler reconnects
 // the renderer to the real manager registered on ipcMain by the desktop application.
-module.exports = async function desktopRecovery(window, ids, results, wait) {
+module.exports = async function desktopRecovery(window, ids, results, wait, openApiProjects, checkWorkspaceTree) {
   const contents = window.webContents;
   contents.setBackgroundThrottling(false);
   window.showInactive();
@@ -25,6 +25,7 @@ module.exports = async function desktopRecovery(window, ids, results, wait) {
       const restore = hostRequire('./smoke-ipc.cjs').interruptWorkspace(contents, id, message, failed);
       try {
         await open();
+        if (id === 'http') await openApiProjects(window, pane);
         await wait(window,reported);
       } catch (error) {
         const state = await js('({page:location.hash,hidden:document.hidden,text:document.querySelector(' + JSON.stringify(pane) + ')?.innerText.slice(0,700)})');
@@ -47,6 +48,9 @@ module.exports = async function desktopRecovery(window, ids, results, wait) {
       await wait(window,'!(' + reported + ') && document.querySelector(' + JSON.stringify(pane + ' h1') + ')');
       await wait(window,'![...document.querySelectorAll(' + JSON.stringify(pane + ' .loading-skeleton') + ')].some(e=>e.checkVisibility())');
       assert.ok(failed.length, 'IPC read missing for ' + id);
+      assert.equal(await js('[...document.querySelectorAll(' + JSON.stringify(pane + ' h1') + ')].filter(h=>h.checkVisibility()).length'),
+        1, 'expected a single desktop title: ' + id + '/' + width);
+      await checkWorkspaceTree(window, id, width);
       results.push({role:'桌面主机',id,width,actions:[...new Set(failed)],recovery:refresh ? '刷新或重试' : '重新打开'});
     }
     console.log('桌面主机',width,'px',ids.length,'个栏目中断与恢复');

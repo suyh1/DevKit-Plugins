@@ -30,21 +30,32 @@ module.exports = async (window, ids, install, wait) => {
     for (const [id, name] of [...pages, ['project-archive','代码项目打包'], ['project-todos','待办清单']]) {
       assert.equal(names.includes(name), enabled.includes(id), name + ' visibility');
     }
-    const shortcuts = await js('[...document.querySelectorAll("#shared-sidebar-panel .shared-chip, #shared-sidebar-panel .shared-pinned-copy strong, .home-shared-shortcuts button")].map(button => button.title || button.textContent)');
+    const expand = '.home-shared-shortcuts .shared-fold[aria-expanded=false]';
+    if (await js('!!document.querySelector(' + JSON.stringify(expand) + ')')) {
+      await click(expand);
+      await wait('!!document.querySelector(".home-shared-shortcuts .shared-fold[aria-expanded=true]")');
+    }
+    const shortcuts = await js('[...document.querySelectorAll("#shared-sidebar-panel .shared-chip, #shared-sidebar-panel .shared-pinned-copy strong, .home-shared-shortcuts button:not(.shared-fold)")].map(button => button.title || button.textContent)');
     for (const name of shortcuts) assert.ok(names.includes(name), 'Unexpected shortcut: ' + name);
     await click('#shared-sidebar-panel .shared-sort-action');
     await wait('!!document.querySelector(".shared-order-dialog[open] .shared-order-name")');
     const sorted = await js('[...document.querySelectorAll(".shared-order-name strong")].map(item => item.textContent)');
-    assert.deepEqual(sorted.sort(), names.sort());
+    assert.deepEqual(sorted.sort(), [...names].sort());
     await click('[aria-label="关闭栏目排序"]');
+    // Cancelling resumes the original directory. Escape closes that layer separately.
+    await wait('!document.querySelector(".shared-order-dialog") && document.activeElement?.matches("#shared-sidebar-panel input")');
+    assert.deepEqual(await js('[...document.querySelectorAll("#shared-sidebar-panel .category-tool")].map(button => button.title)'), names);
+    window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
     await wait('!document.querySelector(".shared-order-dialog, #shared-sidebar-panel")');
+    await wait('document.activeElement?.matches(".shared-sidebar-trigger")');
   }
   async function checkDocuments(enabled) {
     if (!enabled) {
       await wait('!document.querySelector("#tab-knowledge, #tab-dev-docs, #panel-knowledge, #panel-dev-docs, [data-plugin-pane=documents], .workspace:not([hidden]) [data-missing-plugin]")');
       assert.ok(await js(`!!document.querySelector('${pane}')`));
     }
-    await click('.breadcrumb button:not(.icon-button)');
+    await click('.sidebar-workspace button[title=工作台]');
     await wait('!!document.querySelector(".overview-workspace:not([hidden]) .smart-open textarea")');
     await paste('.smart-open textarea', '团队知识库与开发文档');
     await wait('!!document.querySelector(".smart-open-actions .text-button")');

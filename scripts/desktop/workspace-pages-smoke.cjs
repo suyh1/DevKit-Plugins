@@ -97,10 +97,82 @@ module.exports = async function workspacePages(window, output) {
     assert.equal(names.length, ids.length, 'Workspace count must match the active registry');
     await js('document.querySelector(".shared-sidebar-trigger").click()');
     const rowSelector = active + ' .ops-split > aside .ops-list > .ops-list-item';
+    const composeCards = active+' .compose-option .ops-list-item';
+    const releaseCards = active+' .ar-board .ar-ticket';
+    const hostRows = active+' .network-profile-item button';
     async function checkDirectory(id, name, width, total) {
-      const stacked = width === 390 || singlePage.has(id);
+      if (id === 'containers') {
+        const back=active+' .compose-detail .ops-directory-back';
+        const actions=active+' .compose-filters nav button';
+        const visible=selector=>`document.querySelector('${selector}')?.checkVisibility()`;
+        if(await js(visible(back)))await js(`document.querySelector('${back}').click()`);
+        const page=async next=>{
+          const btn=`document.querySelectorAll('${actions}')[${next?1:0}]`;
+          for(let n=0;n<Math.ceil(total/8)&&await js(`${btn} && !${btn}.disabled`);n++){
+            await js(`${btn}.click()`);
+            await paint();
+          }
+        };
+        await waitFor(`document.querySelectorAll('${composeCards}').length===${Math.min(8,total)}`,name+' compose page');
+        await page(false);
+        for(const i of [0,total-1]){
+          if(i)await page(true);
+          const selected=`document.querySelector('${composeCards}[data-stack-id="item-${i}"]')`;
+          await waitFor(`${selected}?.checkVisibility()`,name+' registration '+i);
+          await js(`${selected}.focus();${selected}.click()`);
+          await waitFor(`document.querySelector('${active} .compose-location strong')?.textContent.startsWith('长目录项目 ${i} /')`,name+' selected registration');
+          await waitFor(`document.querySelector('${active} .compose-file textarea')?.value==='services: {}'`,name+' correct compose file');
+          assert.equal(await js(visible(composeCards)),width!==390);
+          if(width===390){
+            await waitFor(`document.activeElement===document.querySelector('${back}')`,name+' keyboard detail');
+            await js(`document.querySelector('${back}').click()`);
+            await waitFor(`document.activeElement===${selected}`,name+' registration focus restored');
+          }
+        }
+        return;
+      }
+      if (id === 'audit-release') {
+        await waitFor(`document.querySelectorAll('${releaseCards}').length===${total}`,name+' release count');
+        const back=active+' .ar-detail .ops-directory-back';
+        for (const index of [0,total-1]) {
+          const card=`document.querySelectorAll('${releaseCards}')[${index}]`;
+          const y=await js(`(() => {
+            const target=${card}; target.scrollIntoView({block:'nearest'}); target.focus();
+            const top=target.getBoundingClientRect().top;
+            target.click(); return top;
+          })()`);
+          await waitFor(`document.querySelector('${active} .ar-headline h2')?.textContent.startsWith('长目录项目 ${index} /')`,name+' selected release');
+          await waitFor(`document.activeElement===document.querySelector('${back}')`,name+' detail keyboard return');
+          await js(`document.querySelector('${back}').click()`);
+          await waitFor(`document.activeElement===${card}`,name+' release focus restored');
+          assert.ok(Math.abs(await js(`${card}.getBoundingClientRect().top`)-y)<3,name+' release position restored');
+        }
+        return;
+      }
+      if (id === 'net-diag') {
+        await waitFor(`document.querySelectorAll('${hostRows}').length===${total}`,name+' profile count');
+        for (const index of [0,total-1]) {
+          await js(`document.querySelector('${active} .network-profiles>button').click()`);
+          await waitFor(`document.querySelector('${hostRows}')?.checkVisibility()`,name+' picker');
+          const metrics=await js(`(() => {
+            const row=document.querySelectorAll('${hostRows}')[${index}];
+            const list=row.closest('.network-profile-list');
+            row.focus();
+            const result={height:list.clientHeight, scroll:list.scrollHeight>list.clientHeight, focused:document.activeElement===row};
+            row.click();
+            return result;
+          })()`);
+          assert.ok(metrics.height>0 && metrics.focused);
+          assert.equal(metrics.scroll,total>2);
+          await waitFor(`document.querySelector('${active} .network-fields input')?.value.startsWith('长目录项目 ${index} /')`,name+' selected editor');
+          await waitFor(`document.activeElement===document.querySelector('${active} .network-fields input')`,name+' editor focus');
+          assert.equal(await js(`document.querySelector('${hostRows}').checkVisibility()`),false);
+        }
+        return;
+      }
+      const stacked = width === 390;
       const detail = active + ' .ops-split > aside + .ops-card';
-      const back = detail + ' .ops-directory-back';
+      const back = id==='db-workbench' ? active + ' .db-directory-button' : (id==='env-vault' ? active : detail) + ' .ops-directory-back';
       await waitFor(`document.querySelectorAll('${rowSelector}').length === ${total}`, name + ' directory rows');
       const selector = rowSelector;
       const pick = (index) => js(`(() => {
@@ -109,7 +181,7 @@ module.exports = async function workspacePages(window, output) {
         button.focus(); button.click(); return button.textContent;
       })()`);
       if (stacked) {
-        await js(`document.querySelector('${active} .ops-split[data-detail-open=true] .ops-directory-back')?.click()`);
+        await js(`document.querySelector('${back}')?.click()`);
         await paint();
       }
       await waitFor(`document.querySelector('${selector}')?.checkVisibility()`, name + ' visible directory');
@@ -122,7 +194,7 @@ module.exports = async function workspacePages(window, output) {
       if (total > 2) {
         assert.ok(metrics.room > 0 && metrics.content > metrics.room, name + ' scrolls within the directory ' + width + ' ' + JSON.stringify(metrics));
         assert.ok(metrics.bottom > metrics.viewport - 85, name + ' uses the remaining height at ' + width + ': ' + metrics.bottom);
-      } else assert.ok(metrics.room > 0 && metrics.room <= metrics.content + 1 && metrics.room < 300, name + ' short directory stays compact');
+      } else assert.ok(metrics.room > 0 && metrics.room <= metrics.content + 1 && metrics.room < 300, name + ' short directory stays compact ' + width + ' ' + JSON.stringify(metrics));
       for (const index of [0, total - 1]) {
         await waitFor(`(() => {const row = document.querySelectorAll('${selector}')[${index}];
           const button = row?.matches('button') ? row : row?.querySelector('button');
@@ -131,7 +203,8 @@ module.exports = async function workspacePages(window, output) {
         await paint();
         await waitFor(`document.querySelector('${detail}')?.checkVisibility()`, name + ' detail');
         const selected = '长目录项目 ' + index + ' /';
-        await waitFor(`[document.querySelector('${detail}').innerText, ...[...document.querySelectorAll('${detail} input')].map(el => el.value)].some(text => text.includes(${JSON.stringify(selected)}))`, name + ' selected detail ' + index);
+        const identity = id === 'env-vault' ? active + ' .vault-identity strong' : detail;
+        await waitFor(`[document.querySelector('${identity}')?.textContent || '', ...[...document.querySelectorAll('${detail} input')].map(el => el.value)].some(text => text.includes(${JSON.stringify(selected)}))`, name + ' selected detail ' + index);
         assert.equal(await js(`document.querySelector('${selector}').checkVisibility()`), !stacked, name + ' directory layout ' + width);
         if (stacked) {
           await waitFor(`document.querySelector('${back}')?.checkVisibility()`, name + ' visible return action');
@@ -178,7 +251,7 @@ module.exports = async function workspacePages(window, output) {
         assert.ok(result.pageWidth <= result.width + 1, name + ' horizontal overflow');
         const directory = directories.includes(id);
         if (directory) await checkDirectory(id, name, width, count);
-        const rows = await js(`document.querySelectorAll('${rowSelector}').length`);
+        const rows = await js(`document.querySelectorAll('${id==='containers'?composeCards:id==='audit-release'?releaseCards:id==='net-diag'?hostRows:rowSelector}').length`);
         if (directory) assert.equal(rows, count, name);
         await settlePage(name + ' ' + width);
         const capture = 'workspace-' + name + '-' + width + '.png';
@@ -202,12 +275,12 @@ module.exports = async function workspacePages(window, output) {
       window.setContentSize(1340, 844); await paint();
     }
     for (count of [2, 200]) {
-      for (const [name, selector] of [['待办清单', '.td-documents nav'], ['本机文件共享管理', '.file-share-list']]) {
+      for (const [name, selector] of [['待办清单', '.td-document-picker select'], ['本机文件共享管理', '.file-share-list']]) {
         await resizePage(1340);
         await openWorkspace(name);
         for (const width of [1340, 390]) {
           await resizePage(width);
-          const expected = name === '待办清单' ? count : Math.min(count, 40);
+          const expected = name === '待办清单' ? count : Math.min(count, 20);
           await waitFor(`document.querySelector('${active} ${selector}')?.children.length === ${expected}`, name + ' list count');
           await settlePage(name + ' ' + width + ' ' + expected);
           const metrics = await js(`(() => {
@@ -216,10 +289,10 @@ module.exports = async function workspacePages(window, output) {
               viewport: innerHeight, bottom: list.getBoundingClientRect().bottom };
           })()`);
           const todo = name === '待办清单';
-          assert.equal(metrics.count, todo ? count : Math.min(count, 40));
+          assert.equal(metrics.count, expected);
           if (todo) {
             // Todo now uses one compact picker at both breakpoints, not a desktop sidebar.
-            assert.equal(metrics.height, 0);
+            assert.ok(metrics.height > 0 && metrics.height < 90, 'Todo picker ' + width + ' ' + JSON.stringify(metrics));
             const picker = active + ' .td-document-picker select';
             await waitFor(`document.querySelector('${picker}')?.checkVisibility() && !document.querySelector('${picker}').disabled`, 'Todo picker');
             const options = await js(`(() => {
@@ -241,7 +314,14 @@ module.exports = async function workspacePages(window, output) {
                 && document.querySelector('${picker}').value === ${JSON.stringify(target.id)}`, 'Todo selection ' + index + ' at ' + width);
             }
           } else {
-            assert.equal(metrics.overflow, count > 2, name + ' ' + width + ' ' + JSON.stringify(metrics));
+            if (count > 2) {
+              for (const [direction, first] of [['下一页', 20], ['上一页', 0]]) {
+                await js(`document.querySelector('${active} .fs-inventory [aria-label="${direction}"]').click()`);
+                await waitFor(`document.querySelector('${active} ${selector} > li')?.dataset.id === ${JSON.stringify(fixtures()[first].id)}`,
+                  'Shares page ' + direction + ' at ' + width);
+              }
+            }
+            if (count <= 2) assert.equal(metrics.overflow, false, name + ' ' + width + ' ' + JSON.stringify(metrics));
             if (count > 2 && width > 390) {
               // macOS can constrain the requested 844px window to the available display.
               // Preserve the original 84px footer budget against the actual viewport.

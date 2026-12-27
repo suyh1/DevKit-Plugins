@@ -12,7 +12,9 @@ exports.checkAbsent = async js => {
 exports.checkSession = async ({ window, fixture, js, wait, button, fill, selector, selectHost, delay }) => {
   console.log('Portal: validating the embedded remote desktop');
   await fixture.plugins.importFile(await testPackage('remote-desktop'));
-  await wait('document.querySelector(".portal-current")?.textContent.includes("可连接 VNC / RDP")');
+  await selector('.portal-access summary');
+  await wait('document.querySelector(".portal-access[open] p")?.textContent.includes("可连接 VNC / RDP")');
+  await selector('.portal-access summary');
   const rdp = await (await import('./rdp-fixture.mjs')).rdpFixture();
   const driveRoot = await fs.mkdtemp(path.join(require('node:os').tmpdir(), 'devkit-portal-drive-'));
   const gateway = { DEVKIT_RDP_DRIVE_ROOT: driveRoot, DEVKIT_GUACD_DRIVE_ROOT: '', DEVKIT_GUACD_HOST: '127.0.0.1', DEVKIT_GUACD_PORT: String(rdp.port), DEVKIT_GUACD_TLS: 'false' };
@@ -27,7 +29,7 @@ exports.checkSession = async ({ window, fixture, js, wait, button, fill, selecto
     await button('连接远程桌面', '.lan-host-list button');
     await fill('.lan-rdp-form input[name=username]', 'portal-rdp-user');
     await fill('.lan-rdp-form input[name=password]', 'portal-rdp-test');
-    await button('连接', '.lan-rdp-form button');
+    await button('进入远程桌面', '.lan-rdp-form button');
     await wait('document.querySelector(".lan-rdp-toolbar [role=status]")?.textContent==="远程桌面已连接"');
     await wait(`Array.from(document.querySelectorAll('.lan-rdp-viewport canvas')).some(canvas=>canvas.width>=640&&Array.from(canvas.getContext('2d').getImageData(1,1,1,1).data).join(',')==='40,100,150,255')`);
     await checkClipboard(window, '.lan-rdp-viewport > div', {

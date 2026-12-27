@@ -13,7 +13,8 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
   const all = selector => `[...document.querySelectorAll(${JSON.stringify(selector)})].filter(el => el.checkVisibility())`;
   const first = selector => all(selector) + '[0]';
   const field = selector => first(page + ' ' + selector);
-  const count = n => all(page + ' [data-plugin-id]') + '.length === ' + n;
+  const cards = all(page + ' [data-plugin-id]');
+  const count = n => n ? field('[data-plugin-id]') + '?.getAttribute("aria-setsize") === "' + n + '"' : cards + '.length === 0';
   const wait = async expression => {
     for (let attempt = 0; attempt < 200; attempt++) {
       if (await web('Boolean(' + expression + ')')) return;
@@ -41,8 +42,89 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
       input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input', { bubbles:true }));
     }`);
   };
+  const jump = page + ' select[aria-label=跳转到插件页]';
+  async function turn(index) {
+    const position = first(jump);
+    if (!await web('!!' + position)) return;
+    await input(jump, String(index));
+    await wait(position + '?.selectedIndex === ' + index);
+    await web('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+  }
+  async function locate(id) {
+    if (await web('!!' + field(row(id)))) return;
+    const pages = await web(first(jump) + '?.options.length || 1');
+    for (let index = 0; index < pages; index++) {
+      await turn(index);
+      if (await web('!!' + field(row(id)))) return;
+    }
+    await wait(field(row(id)));
+  }
+  async function categoriesInOrder() {
+    // Source controls and the pager resize the grid. Measure once both have settled.
+    await wait(field('.official-plugin-list') + '?.getAttribute("aria-busy") === "false"');
+    await delay(360);
+    const pages = await web(first(jump) + '?.options.length || 1');
+    const ids = [], groups = new Set();
+    for (let index = 0; index < pages; index++) {
+      await turn(index);
+      for (const item of await web(cards + '.map(card=>[card.dataset.pluginId,card.dataset.pluginCategory,Number(card.getAttribute("aria-posinset"))])')) {
+        ids.push(item[0]);
+        groups.add(item[1]);
+        assert.equal(item[2], ids.length);
+      }
+    }
+    assert.equal(new Set(ids).size, groupCount);
+    assert.equal(ids.length,groupCount);
+    await turn(0);
+    return [...groups];
+  }
+  async function verifyOrder() {
+    const select = page + ' select[aria-label=插件排序]';
+    async function labels(order) {
+      await input(select, order);
+      await wait(first(select) + '?.value === ' + JSON.stringify(order));
+      const pages = await web(first(jump) + '?.options.length || 1');
+      const names = [];
+      for (let index = 0; index < pages; index++) {
+        await turn(index);
+        names.push(...await web(cards + '.map(card => card.querySelector("h3").textContent)'));
+      }
+      await turn(0);
+      assert.equal(names.length, packages.length);
+      return names;
+    }
+    const initial = await labels('catalog');
+    const locale = await web('localStorage.getItem("devkit:catalog-language")') === 'en' ? 'en' : 'zh-CN';
+    const sorted = [...initial].sort(new Intl.Collator(locale, { numeric: true }).compare);
+    assert.deepEqual(await labels('name'), sorted);
+    assert.deepEqual(await labels('name-desc'), sorted.reverse());
+    assert.deepEqual(await labels('catalog'), initial);
+  }
+  async function setCategory(value) {
+    const trigger = '.plugin-filter-options > button';
+    await press(trigger);
+    const selector = page + ' select[aria-label=插件分类]';
+    await input(selector,value);
+    await wait(first(selector) + '?.value === ' + JSON.stringify(value));
+    assert.ok(await web(first(selector) + '.options.length > 1 && [...' + first(selector) + '.options].slice(1).every(option => option.dataset.count && option.getAttribute("aria-label")?.endsWith("（" + option.dataset.count + "）"))'));
+    await press(trigger);
+    await wait('!' + first(selector));
+  }
+  async function inspect(id,text) {
+    await locate(id);
+    await press(row(id) + ' .official-plugin-actions .text-button');
+    await click('.confirm-dialog[open] .plugin-package-info summary');
+    await wait(first('.confirm-dialog[open] .plugin-package-info details[open]') + '?.innerText.includes(' + JSON.stringify(text) + ')');
+    await click('.confirm-dialog[open] footer .run-button');
+    await wait('!document.querySelector(".confirm-dialog[open]")');
+  }
+  async function remove(id) {
+    await locate(id);
+    await press(row(id) + ' .plugin-card-options > button');
+    await press(action(id,'uninstall'));
+  }
   async function uninstall(id) {
-    await press(action(id, 'uninstall'));
+    await remove(id);
     await click('.confirm-dialog[open] .confirm-discard');
     await wait('!document.querySelector(".confirm-dialog[open]") && ' + field(action(id, 'install')));
   }
@@ -51,7 +133,7 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
       .every(el => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth + 1)`), '离线插件列表超宽 ' + width);
   };
 
-  async function shareLibrary(width, folder, grouped) {
+  async function shareLibrary(width, folder, categories) {
     const socket = require('node:net').createServer();
     await new Promise((resolve, reject) => socket.on('error', reject).listen(0, '127.0.0.1', resolve));
     const { port } = socket.address();
@@ -80,30 +162,38 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
     await wait(field('[data-lan=retry]'));
     await input(page + ' [data-lan=address]', '127.0.0.1:' + port);
     await press('[data-lan=connect]');
-    await wait(field('[data-lan=connected]') + '?.textContent === ' + JSON.stringify(address) + ' && ' + count(groupCount) + ' && ' + grouped);
+    await wait(field('[data-lan=connected]') + '?.textContent === ' + JSON.stringify(address) + ' && ' + count(groupCount));
     assert.ok(!await web(first(page) + '.textContent.includes("任意文件名.devkit-plugin")'));
     await delay(280);
     await assertFit(width);
     await fs.writeFile(path.join(output, 'lan-library-' + width + '.png'), (await win.webContents.capturePage()).resize({ width }).toPNG());
+    assert.deepEqual(await categoriesInOrder(), [...categories]);
     for (const index of [0, groupCount - 1]) {
+      if (index) await turn(await web(first(jump) + '.options.length - 1'));
       assert.ok(await web(`(() => {
-        const card = ${all(page + ' [data-plugin-id]')}[${index}];
+        const card = ${cards}.at(${index ? -1 : 0});
         const b = card.querySelector('button[data-plugin-action]');
         b.focus(); b.scrollIntoView({ block:'nearest', behavior:'instant' });
         const r = b.getBoundingClientRect();
         return document.activeElement === b && r.top >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
       })()`), '局域网库的首末项操作不可见 ' + width + ' ' + index);
     }
+    await locate('code-format');
     await press(action('code-format', 'install'));
     await wait(field(action('code-format', 'disable')));
-    await input(page + ' select[aria-label=插件分类]', packages[0].category);
+    await setCategory(packages[0].category);
+    await locate('excel');
     await press(row('excel') + ' input[type=checkbox]');
+    await locate(packages[1].id);
     await press(row(packages[1].id) + ' input[type=checkbox]');
     await press('[data-lan=batch]');
     for (const p of packages) {
-      if (p.id !== 'code-format') await wait(field(action(p.id, 'disable')));
+      if (p.id !== 'code-format') {
+        await locate(p.id);
+        await wait(field(action(p.id, 'disable')));
+      }
     }
-    await input(page + ' select[aria-label=插件分类]', '');
+    await setCategory('');
     await press('[data-lan=disconnect]');
     await wait(field('[data-lan=address]') + ' && ' + count(0));
     await press('[data-lan=connect]');
@@ -119,6 +209,7 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
     await switchTo('offline');
     await wait(count(groupCount));
     for (const p of packages) {
+      await locate(p.id);
       await wait(field(action(p.id, 'disable')));
       await uninstall(p.id);
     }
@@ -149,25 +240,38 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
       await input('.smart-open textarea', '离线安装插件');
       await click('.smart-open .smart-suggestion');
       await wait(field(source('offline')) + '?.getAttribute("aria-pressed") === "true"');
+      await web(field('[data-offline=choose]') + '.focus()');
       await press('[data-offline=choose]');
       const saved = await fs.realpath(folder);
       await wait(field('.offline-source') + '?.textContent.includes(' + JSON.stringify(saved) + ')');
       await wait(field('[data-offline=scan]') + '?.matches(":enabled")');
       assert.ok(await web(count(0)));
+      await wait('document.activeElement === ' + field('[data-offline=choose]'));
       assert.equal(await web('window.devkitPlugins.request("offline-folder")'), saved);
 
       // No package here depends on an online listing or on a selected library.
       const chooseFolder = dialog.showOpenDialog;
       const cron = catalog.find(p => p.id === 'cron-jobs');
-      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [fixture(cron)] });
       try {
         const selectFile = '[title*="devkit-plugin"]';
+        let cancelReader;
+        const picker = new Promise(resolve => { cancelReader = resolve; });
+        dialog.showOpenDialog = async () => picker;
+        await web(field(selectFile) + '.focus()');
+        await press(selectFile);
+        await wait(field(selectFile) + '?.matches(":disabled")');
+        cancelReader({ canceled: true, filePaths: [] });
+        await wait('document.activeElement === ' + field(selectFile));
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [fixture(cron)] });
         await press(selectFile);
         await click('.confirm-dialog[open] .confirm-cancel');
         await wait('!document.querySelector(".confirm-dialog[open]")');
-        await wait(field(selectFile) + '?.matches(":enabled")');
+        await wait('document.activeElement === ' + field(selectFile));
         assert.equal(await web('window.devkitPlugins.request("list").then(rows => rows.find(p => p.id === "cron-jobs").status)'), 'available');
         await press(selectFile);
+        await wait(first('.confirm-dialog[open] .plugin-review') + '?.textContent.includes(' + JSON.stringify(cron.filename) + ')');
+        await click('.confirm-dialog[open] .confirm-discard');
+        await wait(first('.confirm-dialog[open]:not([inert]) .confirm-discard') + '?.textContent.includes("继续并启用")');
         await click('.confirm-dialog[open] .confirm-discard');
         await wait('!document.querySelector(".confirm-dialog[open]")');
         await wait(field(source('local')) + '?.getAttribute("aria-pressed") === "true" && ' + field(action(cron.id, 'disable')));
@@ -178,6 +282,7 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
         await wait('!document.querySelector(".confirm-dialog[open]")');
         await wait(field(action(cron.id, 'enable')) + '?.matches(":enabled")');
         await press(selectFile);
+        await click('.confirm-dialog[open] .confirm-discard');
         await wait(field('footer') + '?.textContent.includes("仍为停用状态")');
         assert.ok(await web(field(action(cron.id, 'enable')) + '?.matches(":enabled")'));
         // A missing catalog entry must stay visible without inventing a version
@@ -189,13 +294,14 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
         await fs.rename(marker+'.pending',marker);
         await wait(field(action(id, 'repair')));
         const text = await web(field(row(id)) + '.textContent');
-        for (const expected of ['本机版本未知', '原选择为停用', '暂无在线版本可核对']) assert.ok(text.includes(expected), text);
+        for (const expected of ['本机版本未知', '原选择为停用']) assert.ok(text.includes(expected), text);
+        await inspect(id,'暂无在线版本可核对');
         assert.ok(!await web(field(action(id, 'enable'))));
         await assertFit(width);
-        await press(action(id, 'uninstall'));
+        await remove(id);
         await click('.confirm-dialog[open] .confirm-discard');
         await wait('!document.querySelector(".confirm-dialog[open]") && ' + count(1));
-        await press(action(cron.id, 'uninstall'));
+        await remove(cron.id);
         await click('.confirm-dialog[open] .confirm-discard');
         await wait('!document.querySelector(".confirm-dialog[open]")');
         await wait(count(0));
@@ -205,17 +311,18 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
         await fs.copyFile(fixture(plugin), path.join(folder, plugin.filename));
         await press('[data-offline=scan]');
         await wait(count(index + 1));
-        await wait(field(row(plugin.id)) + '?.textContent.includes(' + JSON.stringify(plugin.description) + ')');
+        await locate(plugin.id);
+        await wait(field(row(plugin.id) + ' .plugin-purpose') + '?.title.includes(' + JSON.stringify(plugin.description) + ')');
       }
       await switchTo('catalog');
       await wait(count(groupCount));
       await switchTo('offline');
       await wait(count(packages.length));
-      const search = page + ' input[type=search]', category = page + ' select[aria-label=插件分类]';
-      await input(category, packages[2].category);
+      await verifyOrder();
+      const search = page + ' input[type=search]';
+      await setCategory(packages[2].category);
       await wait(count(1) + ' && ' + field(row('code-format')));
-      await input(category, packages[0].category);
-      await wait(first(category) + '.value === ' + JSON.stringify(packages[0].category));
+      await setCategory(packages[0].category);
       await input(search, 'excel');
       await wait(count(1) + ' && ' + field(row('excel')));
       await press(row('excel') + ' input[type=checkbox]');
@@ -223,12 +330,13 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
       await input(search, '');
       await wait(count(2));
       await wait(field('[data-offline=batch]') + '?.disabled');
-      await input(category, '');
+      await setCategory('');
       await wait(count(packages.length));
       await delay(350);
       await assertFit(width);
       await fs.writeFile(path.join(output, 'offline-' + width + '.png'), (await win.webContents.capturePage()).resize({ width }).toPNG());
       for (const plugin of packages) {
+        await locate(plugin.id);
         const button = field(action(plugin.id, 'install'));
         assert.ok(await web(`(() => {
           const b = ${button};
@@ -242,26 +350,31 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
       await press('[aria-label="返回上一页"]');
       await wait('!' + first(page));
       if (width < 760) await click('.breadcrumb .icon-button');
-      await click('.sidebar-workspace [title="官方插件"]');
+      await click('.sidebar [title="官方插件"]');
       await wait(field(source('offline')) + '?.getAttribute("aria-pressed") === "true" && ' + count(packages.length));
       await wait(field('.offline-source') + '?.textContent.includes(' + JSON.stringify(saved) + ')');
 
       // Replace a package after the scan. The stale card must fail without falling back online.
       const excelPath = path.join(folder, packages[0].filename);
       await fs.writeFile(excelPath, 'partial');
+      await locate('excel');
       await press(action('excel', 'install'));
       await wait(field(row('excel') + ' [role=alert]'));
       assert.equal(await web('window.devkitPlugins.request("list").then(rows=>rows.find(p=>p.id==="excel").status)'), 'available');
       await fs.copyFile(fixture(packages[0]), excelPath);
       await press('[data-offline=scan]');
       await wait(count(packages.length) + ' && !' + field(row('excel') + ' [role=alert]'));
+      await locate('excel');
       await press(action('excel', 'install'));
       await press(action('excel', 'disable'));
       await press(action('excel', 'enable'));
       await wait(field(action('excel', 'disable')));
       await uninstall('excel');
       await press('[data-offline=all]');
-      await wait(all(page + ' [data-plugin-id] input[type=checkbox]:checked') + '.length === ' + packages.length);
+      for (const p of packages) {
+        await locate(p.id);
+        assert.ok(await web('!!' + field(row(p.id) + ' input[type=checkbox]:checked')));
+      }
       // Hold the first or last IPC call until the user has left this view.
       const { pathToFileURL } = require('node:url');
       const { officialPlugins } = await import(pathToFileURL(path.join(process.env.DEVKIT_TEST_APP, 'server/official-plugins.mjs')).href);
@@ -280,10 +393,14 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
         await wait('!' + first(page));
         gate.resolve();
         if (width < 760) await click('.breadcrumb .icon-button');
-        await click('.sidebar-workspace [title="官方插件"]');
+        await click('.sidebar [title="官方插件"]');
         await wait(field('.plugin-batch summary') + '?.textContent.includes("成功 3 项，失败 0 项")');
         assert.equal(started, packages.length);
-        for (const p of packages) await wait(field(action(p.id, 'disable')));
+        await wait(field('[data-offline=scan]') + '?.matches(":enabled")');
+        for (const p of packages) {
+          await locate(p.id);
+          await wait(field(action(p.id,'disable')));
+        }
       } finally {
         gate.resolve();
         officialPlugins.installOffline = originalInstall;
@@ -326,18 +443,21 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
       await switchTo('catalog');
       for (const p of packages) {
         assert.deepEqual(await fs.readFile(path.join(folder, p.filename)), await fs.readFile(fixture(p)));
+        await locate(p.id);
         await wait(field(action(p.id, 'disable')));
         await uninstall(p.id);
       }
       const requests = [];
       requests.retryFile=packages[0].filename;
       const categories = new Set(catalog.map(p => p.category));
-      const grouped = all(page + ' [data-plugin-category] > .plugin-category-title') + '.length === ' + categories.size;
-      await wait(grouped);
+      await wait(count(groupCount));
+      assert.deepEqual(await categoriesInOrder(), [...categories]);
       await assertFit(width);
       allowDownloads(requests);
+      await web(field('[data-plugin-download=all]') + '.focus()');
       await press('[data-plugin-download=all]');
       await wait(field('[data-plugin-download=retry]'));
+      await wait('document.activeElement === ' + field('[data-plugin-download=retry]'));
       await assertFit(width);
       assert.equal(requests.length, signed.length);
       assert.ok(await web(field('.plugin-download-result') + '.textContent.includes("失败 1 个")'));
@@ -352,22 +472,24 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
       await assertFit(width);
       for (const item of signed) assert.equal((await fs.stat(path.join(downloaded,item.categoryName,item.filename))).size,item.size);
       await press('[data-plugin-download=use]');
-      await wait(field(source('offline')) + '?.getAttribute("aria-pressed") === "true" && ' + count(groupCount) + ' && ' + grouped);
+      await wait(field(source('offline')) + '?.getAttribute("aria-pressed") === "true" && ' + count(groupCount));
       assert.equal(await web('window.devkitPlugins.request("offline-folder")'), downloaded);
-      assert.deepEqual(await web(all(page + ' [data-plugin-category]') + '.map(el => el.dataset.pluginCategory)'), [...categories]);
+      assert.deepEqual(await categoriesInOrder(), [...categories]);
       const nested = path.join(downloaded, '混合存放', '随意命名', '多层目录');
       await fs.mkdir(nested,{recursive:true});
       await fs.rename(path.join(downloaded, packages[0].categoryName, packages[0].filename),path.join(nested,'任意文件名.devkit-plugin'));
       await press('[data-offline=scan]');
-      await wait(field(row('excel')) + '?.textContent.includes("任意文件名.devkit-plugin")');
-      assert.ok(await web(field('[data-plugin-category="' + packages[0].category + '"] ' + row('excel')) + ' != null'));
+      await wait(field('[data-offline=scan]') + '?.matches(":enabled")');
+      await inspect('excel','任意文件名.devkit-plugin');
+      assert.ok(await web(field('[data-plugin-category="' + packages[0].category + '"]' + row('excel')) + ' != null'));
       assert.ok(await web(count(groupCount)));
       await assertFit(width);
       await fs.writeFile(path.join(output, 'offline-library-' + width + '.png'), (await win.webContents.capturePage()).resize({ width }).toPNG());
+      await locate('excel');
       await press(action('excel', 'install'));
       await wait(field(action('excel','disable')));
       await uninstall('excel');
-      await shareLibrary(width, downloaded, grouped);
+      await shareLibrary(width, downloaded, categories);
       await press('[data-offline=clear]');
       await wait('!' + field('[data-offline=scan]') + ' && ' + count(0));
       await press('[aria-label="返回上一页"]');

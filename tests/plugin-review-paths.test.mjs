@@ -17,7 +17,7 @@ function controls({container,window}){
   button(label){return [...container.querySelectorAll('button')].find(b=>b.textContent.includes(label))},
   async click(label){const b=this.button(label);assert.ok(b,label);await act(async()=>b.click())},
   async select(i,value){await act(async()=>{
-   const element=container.querySelectorAll('select')[i];
+   const element=typeof i==='string'?container.querySelector(i):container.querySelectorAll('select')[i];
    element.value=value;element.dispatchEvent(new window.Event('change',{bubbles:true}));
   })}
  }
@@ -91,7 +91,7 @@ test('comparison refresh, export and grant changes discard stale sources and pen
    }}
  });
  const ui=controls(app);
- await ui.click('快照对照');await ui.select(0,'b');
+ await ui.click('快照对照');await ui.select('.incident-compare select','b');
  assert.match(app.container.textContent,/监控对象/);
  allowed=false;
  await ui.click('另存脱敏摘要');
@@ -101,11 +101,11 @@ test('comparison refresh, export and grant changes discard stale sources and pen
  assert.match(app.container.textContent,/容器对象/);
  allowed=true;await ui.click('刷新');
  assert.match(app.container.textContent,/监控对象/);
- hold=true;await ui.click('另存脱敏摘要');await ui.select(0,'c');
+ hold=true;await ui.click('另存脱敏摘要');await ui.select('.incident-compare select','c');
  await act(async()=>pending(data('监控')));
  assert.equal(saved.length,1);
  assert.doesNotMatch(app.container.textContent,/监控对象/);
- await ui.select(0,'b');
+ await ui.select('.incident-compare select','b');
  hold=true;await ui.click('另存脱敏摘要');
  allowed=false;restricted=true;await app.render();
  await act(async()=>pending(data('监控')));
@@ -226,7 +226,7 @@ test('database comparison confirms unknown SQLite identity, resets on changes an
    await act(async()=>Array.from(panel.querySelectorAll('button')).find(b=>b.textContent.includes('采集已选')).click());
  }
  const check=()=>Array.from(app.container.querySelectorAll('label')).find(e=>e.textContent.includes('确认将基准')).querySelector('input');
- assert.match(app.container.textContent,/确认跨库映射/);
+ assert.match(app.container.textContent,/确认将基准.*与对照.*配对/);
  assert.doesNotMatch(app.container.textContent,/筛选出/);
  await act(async()=>check().click());
  assert.match(app.container.textContent,/筛选出 1 \/ 1/);
@@ -235,7 +235,7 @@ test('database comparison confirms unknown SQLite identity, resets on changes an
  assert.match(content,/INTEGER/);assert.doesNotMatch(content,/\.sqlite/);
  await app.render({canDictionary:false});assert.equal(ui.button('另存筛选结果'),undefined);
  await ui.click('采集已选 1 张表');assert.equal(check().checked,false);
- await app.render({canQuery:false});assert.doesNotMatch(app.container.textContent,/确认跨库映射|结构快照对比/);
+ await app.render({canQuery:false});assert.doesNotMatch(app.container.textContent,/确认将基准|结构快照对比/);
 });
 
 test('schema capture issues one request per advertised batch, and cancellation drops a late batch', async t=>{
@@ -268,4 +268,25 @@ test('schema capture issues one request per advertised batch, and cancellation d
  await click('采集已选');
  assert.deepEqual(calls,[8,8,8,1]);
  assert.match(panel.textContent,/采集完成/);
+});
+
+test('the incident timeline does not add telemetry to a point-in-time snapshot',async t=>{
+ const root=await temporary(t);
+ const {createIncidentBlackbox}=await serviceFixture('incident-blackbox');
+ const points=Array.from({length:72},(_,i)=>({at:new Date(1700000000000+i*5000).toISOString(),elapsed:20+i,ok:i!==40,detail:'private sample details'}));
+ const item={name:'orders',interval:5,samples:points,id:'x'};
+ const manager=await createIncidentBlackbox(root,{monitor:()=>({request:()=>({monitors:[item]})})});
+ t.after(()=>manager.close());
+ const {snapshot}=await manager.request('capture',{title:'incident'});
+ const file=join(root,'incident-blackbox','snapshot-'+snapshot.id+'.json');
+ const saved=JSON.parse(await readFile(file,'utf8'));
+ for (const item of [saved,snapshot]) {
+   const monitor=item.sections.monitors[0];
+   assert.equal(monitor.latencyMs,points.at(-1).elapsed);
+   assert.equal(monitor.observedAt,points.at(-1).at);
+   assert.ok(!Object.hasOwn(monitor,'samples'));
+   assert.doesNotMatch(JSON.stringify(item),/private sample/);
+ }
+ const restricted=await manager.request('detail',{id:snapshot.id},{sources:{}});
+ assert.deepEqual(restricted.snapshot.sections.monitors,[]);
 });

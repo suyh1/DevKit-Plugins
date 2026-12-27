@@ -83,16 +83,22 @@ async function check(win) {
       if(id==='mock-data'){
         const count=field('.field-count input');
         await wait(count);
-        const detail=field('.tool-help');
-        await wait(detail);
-        await run(detail+'.querySelector("summary").click()');
-        await wait(detail+'.open');
+        const documentPanel=await run('!!'+field('.mock-editors'));
+        const detail=field(documentPanel?'.rp-help .action-popover':'.tool-help');
+        if(documentPanel) {
+          await run(field('.rp-help > button')+'.click()');
+          await wait(detail+'?.checkVisibility()');
+        } else {
+          await wait(detail);
+          await run(detail+'.querySelector("summary").click()');
+          await wait(detail+'.open');
+        }
         info.help=await run(detail+'.innerText');
         assert.ok(info.help.includes(item.desktop[0].description),info.help);
         assert.match(info.help,next?/默认 7 条/:/1–1,000/);
         info.constraints=await run('(()=>{const e='+count+';return [e.value,e.min,e.max]})()');
         assert.deepEqual(info.constraints,next?['7','1','37']:['10','1','1000']);
-        await snap('mock-'+phase,'.tool-help');
+        await snap('mock-'+phase,documentPanel?'.rp-help .action-popover':'.tool-help');
       }else{
         const format=field('.file-options select');
         await wait(next ? format : field('.file-format'));

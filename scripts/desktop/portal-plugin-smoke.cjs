@@ -78,6 +78,7 @@ module.exports = async function portalPluginSmoke({ window, fixture, js, wait, l
   await wait(draft);
   await wait(`document.activeElement === document.querySelector("${input}")`);
   await expire(2);
+  await button('访客账号', 'dialog[open] .portal-login-form button');
   await fill('dialog[open] input[autocomplete=username]', viewer);
   await fill('dialog[open] input[type=password]', password);
   await button('登录', 'dialog[open] button');
@@ -85,7 +86,8 @@ module.exports = async function portalPluginSmoke({ window, fixture, js, wait, l
   assert.equal(await js('[...document.querySelectorAll("input")].some(field => field.value === "draft-42")'), false);
   assert.equal(await js(`document.querySelector("${panel}").innerText.includes("新建定时任务")`), false);
   assert.equal(await js('window.pluginPoll.inline'), 2, 'reauthentication must include the current guest projection');
-  const pin = '.portal-sidebar .portal-nav-pin';
+  const pin = '.portal-drawer .portal-nav-pin';
+  await button('', '.portal-menu-button');
   await button('',pin);
   await wait(`document.querySelector("${pin}")?.getAttribute("aria-pressed") === "true"`);
   const saved = await js("JSON.parse(localStorage.getItem('devkit:portal-pinned'))");

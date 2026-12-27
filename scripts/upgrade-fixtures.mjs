@@ -12,7 +12,7 @@ import {root} from './descriptors.mjs';
 
 export async function upgradeFixtures(temp) {
   const cwd=path.join(temp,'plugins-src');
-  for (const name of ['package.json','registry','scripts','sdk','plugins/project-archive','plugins/mock-data',
+  for (const name of ['package.json','registry','scripts','sdk','tool-ui','plugins/project-archive','plugins/mock-data',
     'plugins/image-tools','plugins/mermaid','plugins/project-todos','plugins/task-search','plugins/ssh-node'])
     await cp(path.join(root,name),path.join(cwd,name),{recursive:true});
   await symlink(path.join(root,'node_modules'),path.join(cwd,'node_modules'),'junction');

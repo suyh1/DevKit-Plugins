@@ -2,6 +2,7 @@ const {hostRequire} = require('./harness.cjs');
 const assert = require('node:assert/strict');
 module.exports = async ({win, url, web, wait, capture, delay}) => {
   await win.loadURL(url);
+  assert.equal(await web('document.characterSet'), 'UTF-8');
   await wait("document.querySelector('[data-search-capsule]')");
   await hostRequire('./task-chain-smoke.cjs')(win, capture);
   win.setContentSize(1340,844);
@@ -77,8 +78,9 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
   await wait("q('.ops-table [role=alert]')?.textContent==='测试读取失败'");
   await web("finishOldRead()");
   assert.ok(await web("!q('.redis-inline-value') && q('.ops-table [role=alert]').closest('tr').previousElementSibling.innerText.includes('sample:149')"));
-  await web(`window.boardCount=2;window.createdBoard=null;window.boards=()=>createdBoard ? [createdBoard] : Array.from({length:boardCount},(_,i)=>({id:'b'+i,name:'画板样本 '+i,revision:1,count:0,width:1280,height:800,marks:[]}));
+  await web(`window.boardCount=2;window.createdBoard=null;window.boards=()=>createdBoard ? [createdBoard] : Array.from({length:boardCount},(_,i)=>({id:'b'+i,name:(i===79?'订单结算与财务复核'.repeat(8):'')+'画板样本 '+i,revision:i===79?2:1,created:1700000000000,count:0,width:1280,height:800,marks:[]}));
     window.devkitCollab={request:async(m,a,v)=>{
+      if(a==='list' && v?.view==='updates') return {data:{updates:boards().filter(b=>b.revision>1).map(b=>({id:b.id,revision:b.revision,updatedAt:1700000001000}))}};
       if(a==='create') { createdBoard={...v,id:'keyboard-board',revision:1,count:0,marks:[]}; boardCount=1; return {data:createdBoard}; }
       return {data:a==='list'?{version:String(boardCount),items:boards()}:boards().find(b=>b.id===v?.id)};
     }};location.hash='#whiteboard'`);
@@ -94,7 +96,7 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
         await web("q('.board-library-bar button').click()");
         await wait("qa('[data-board-id]').length==="+n);
         await web("{const b=q('[data-board-id=b"+i+"]');b.scrollIntoView({block:'nearest'});b.focus();b.click()}");
-        await wait("q('.board-name h2')?.textContent==='画板样本 "+i+"' && document.activeElement===q('.board-name h2')");
+        await wait("q('.board-name h2')?.textContent===boards()["+i+"].name && document.activeElement===q('.board-name h2')");
         await web("q('.board-library-bar button').click()");
         await wait("document.activeElement.dataset.boardId==='b"+i+"'");
         await wait(`(() => {
@@ -105,7 +107,16 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
               return r.height>0 && r.bottom<=Math.min(box.bottom,bounds.bottom)+1 && r.top>=Math.max(box.top,bounds.top)-1;
             });
         })()`);
-        if(n===80 && i===79) await capture('board-library-'+width);
+        if(n===80 && i===79) {
+          await wait("document.activeElement.querySelector('time')?.textContent.startsWith('更新于')");
+          assert.ok(await web(`(() => {
+            const row=document.activeElement, title=row.querySelector('strong'), end=title.lastElementChild;
+            return title.textContent===boards()[79].name && title.title===title.textContent &&
+              end?.textContent.endsWith('79') && end.scrollWidth<=end.clientWidth+1 &&
+              end.getBoundingClientRect().right<=row.getBoundingClientRect().right;
+          })()`));
+          await capture('board-library-'+width);
+        }
         await web("document.activeElement.click()");
         await wait("document.activeElement===q('.board-name h2')");
       }
@@ -157,8 +168,23 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
     await nav.openTool(tool.name);
     for(const [width,zoom] of [[1340,1],[1000,1],[800,1],[390,1],[1340,2]]) {
       win.setContentSize(width,844);win.webContents.setZoomFactor(zoom);
-      await delay(120);
-      const metrics=await web(`(()=>{const pane=q('.task-pane:not([hidden])'),h=pane.querySelector('h1');return {overflow:pane.scrollWidth-pane.clientWidth,lines:Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight))}})()`);
+      // Wait for the resize observer and the resulting React commit. Some
+      // tools use the top bar as their only visible title.
+      await wait("Math.abs(window.innerWidth-"+Math.round(width/zoom)+")<=1");
+      await web("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))");
+      if (id==='http-raw' && width/zoom<760) {
+        await wait("q('.task-pane:not([hidden]) .message-pair')?.dataset.split==='false'");
+      }
+      const metrics=await web(`(()=>{
+        const pane=q('.task-pane:not([hidden])'), h=pane.querySelector('h1');
+        const title=h.classList.contains('sr-only') ? q('.breadcrumb strong') : h;
+        const range=document.createRange();
+        range.selectNodeContents(title);
+        const tops=new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top)));
+        return {overflow:pane.scrollWidth-pane.clientWidth, lines:tops.size, title:title.textContent};
+      })()`);
+      assert.equal(metrics.title,tool.name);
+      assert.ok(metrics.lines>0,id+' 缺少可见标题');
       assert.ok(metrics.overflow<=1, id+' 横向溢出 '+width+' '+zoom+' '+metrics.overflow);
       if(width===390 && ['http-raw','snowflake'].includes(id)) {
         await capture(id+'-390');
@@ -174,26 +200,32 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
   for(const count of [0,1,12]) {
     await web("fixture.overview("+count+")");
     const group="document.querySelector('body>main .home-bento-primary')";
-    const expected = count===0 ? '常用工具' : count===1 ? '已打开 1 个' : '已打开 12 个 · 其中 2 个运行中';
-    await wait(group+"?.innerText.includes("+JSON.stringify(expected)+")");
+    await wait(group+"?.innerText.includes('常用工具')");
+    await wait("qa('body>main .resume-tasks button').length==="+Math.min(count,3));
+    const status="q('body>main .extension-status > button')";
+    await web(status+".click()");
+    await wait("q('body>main [data-layout-status=test-count] small')?.textContent==="+JSON.stringify(count?'已打开标签 '+count:'尚未打开标签'));
+    await web(status+".click()");
     if(count===12) {
-      const labels = await web("[..."+group+".querySelectorAll('.quick-start button')].map(b=>b.innerText)");
-      assert.ok(labels[0].includes('任务 12') && labels[0].includes('已取消'));
+      const labels = await web("qa('body>main .resume-tasks button').map(b=>b.innerText)");
+      assert.ok(labels[0].includes('12') && labels[0].includes('已取消'));
       assert.ok(labels[1].includes('需重新运行') && labels[2].includes('失败'));
-    }
+      assert.ok(await web("q('body>main .running-status').innerText.includes('运行中 · 2')"));
+    } else assert.equal(await web("q('body>main .running-status')"), null);
+    await capture('overview-'+count);
   }
   const cdp=win.webContents.debugger;
   cdp.attach('1.3');
   await cdp.sendCommand('DOM.enable');
   await cdp.sendCommand('CSS.enable');
   const {root} = await cdp.sendCommand('DOM.getDocument');
-  const {nodeId} = await cdp.sendCommand('DOM.querySelector',{nodeId:root.nodeId,selector:'body>main #overview-title'});
+  const {nodeId} = await cdp.sendCommand('DOM.querySelector',{nodeId:root.nodeId,selector:'body>main .intake-heading h2'});
   const {fonts} = await cdp.sendCommand('CSS.getPlatformFontsForNode',{nodeId});
   assert.ok(fonts.some(f=>f.glyphCount>0),'中文标题应有实际字体');
   console.log('中文标题的实际字体',fonts.map(f=>f.familyName+' '+f.glyphCount).join(', '));
   await cdp.sendCommand('Emulation.setTouchEmulationEnabled',{enabled:true});
   await cdp.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'},{name:'prefers-reduced-motion',value:'reduce'}]});
-  assert.ok(await web("document.querySelector('body>main .quick-start').innerText.includes('需重新运行')"));
+  assert.ok(await web("document.querySelector('body>main .resume-tasks').innerText.includes('需重新运行')"));
   await web("window.devkitOps=window.layoutResources;fixture.search()");
   const search="document.querySelector('body>main dialog[open]')";
   await wait(search);

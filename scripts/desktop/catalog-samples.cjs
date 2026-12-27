@@ -8,7 +8,7 @@ exports.sidebarSamples = async ({ sidebarModules }) => {
 exports.formatSample = async ({ window, openTool, waitFor, fs, path, output }) => {
   await openTool('前端代码格式化');
   await waitFor('document.querySelector(".task-pane:not([hidden]) h1")?.textContent === "前端代码格式化"');
-  await window.webContents.executeJavaScript('[...document.querySelectorAll(".task-pane:not([hidden]) .editor-footer button")].find(button => button.textContent.includes("示例")).click()');
+  await require('./select-example.cjs')(window);
   await window.webContents.executeJavaScript('document.querySelector(".task-pane:not([hidden]) .run-button").click()');
   await waitFor('document.querySelector(".task-pane:not([hidden]) .status-success") !== null');
   await waitFor('document.querySelector(".task-pane:not([hidden]) .output-card .cm-content")?.textContent.includes("const users")');
@@ -62,9 +62,24 @@ exports.inventory = async ({ count, openWorkspace, wait, js, hostCount, resize, 
   await click('.kb-resource-dialog footer .secondary-button');
 };
 exports.features = async ({ openTool, click, pane, fill, wait, js, snap }) => {
-  await openTool('批量 Mock 数据'); await click('示例', `${pane} .input-card`); await fill(`${pane} .field-rules input`, '{"id":"sequence","name":"name"}');
-  await click('生成 Mock 数据', pane); await wait(`!!document.querySelector('${pane} .status-success')`);
-  const mock = await js(`document.querySelector('${pane} .output-card .cm-content').textContent`); assert.match(mock, /1/); assert.match(mock, /[\u4e00-\u9fff]/);
+  await openTool('批量 Mock 数据');
+  await click('填入示例', `${pane} .rp-commands`);
+  await click('填入规则示例', `${pane} .field-rules`);
+  await click('生成 Mock 数据', pane);
+  const find = s => 'document.querySelector(' + JSON.stringify(pane + ' ' + s) + ')';
+  await wait(find('.status-success') + ' && ' + find('.mock-detail .output-card .cm-content'));
+  const record = find('.mock-detail .output-card .cm-content') + '.textContent';
+  const mock = JSON.parse(await js(record));
+  assert.equal(mock.id, 1);
+  assert.match(mock.name, /[\u4e00-\u9fff]/);
+  await fill(`${pane} .mock-picker input[type=number]`, '4');
+  await wait(find('.mock-picker input[type=range]') + '.value==="4" && JSON.parse(' + record + ').id===4');
+  await click('表格', `${pane} .mock-views`);
+  await wait(find('.mock-batch tbody button[aria-pressed=true]') + '?.textContent.includes("第 4 条")');
+  assert.equal(await js(find('.mock-batch tbody') + '.rows.length'),10);
+  await click('查看第 4 条 JSON', `${pane} .mock-batch`);
+  await wait(find('.mock-detail .output-card .cm-content') + ' && JSON.parse(' + record + ').id===4');
+  assert.match(await js(find('.mock-views') + '.textContent'), /导出 10 条 · JSON/);
   await snap('features-mock-light');
 };
 exports.search = async (window, wait) => {

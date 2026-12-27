@@ -261,13 +261,18 @@ test('whiteboard migrates on commit, rolls back failed writes and replaces only 
   const first = await open();
   const before = await first.request('list',{sync:true});
   assert.equal(writes.length,0);
+  const updates = () => first.request('list', { view: 'updates' });
   await failReplace(index,async()=>assert.rejects(first.request('mark',{id,mark})));
+  assert.deepEqual(await updates(), { updates: [] });
   assert.deepEqual(await readdir(folder),['whiteboard.json']);
   assert.deepEqual(JSON.parse(await readFile(index,'utf8')),boards);
   await first.request('mark',{id,mark});
   const {boards:refs}=JSON.parse(await readFile(index,'utf8'));
   assert.deepEqual(refs.map(r=>r.id),boards.map(b=>b.id));
   const file = join(folder,'board-'+refs[1].key+'.json');
+  const committed = await updates();
+  assert.equal(committed.updates.length, 1);
+  assert.equal(committed.updates[0].id, id);
   const {version}=await first.request('list',{sync:true,version:before.version});
   assert.notEqual(version,before.version);
   let checks=0;
@@ -275,6 +280,7 @@ test('whiteboard migrates on commit, rolls back failed writes and replaces only 
     if(++checks===2)throw Error('访客权限变更');
   }}),/权限变更/);
   await failReplace(file,async()=>assert.rejects(first.request('mark',{id,mark})));
+  assert.deepEqual(await updates(), committed);
   assert.deepEqual(await first.request('list',{sync:true,version}),{version});
   assert.equal(JSON.parse(await readFile(file,'utf8')).board.marks.length,1);
   writes.length=0;

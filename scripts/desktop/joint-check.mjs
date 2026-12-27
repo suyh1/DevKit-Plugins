@@ -8,7 +8,7 @@ const execute = promisify(execFile);
 export default async function jointCheck(t,source,invoke){
   const repo = await mkdtemp(path.join(tmpdir(), 'DevKit 联调 '));
   t.after(() => rm(repo, { recursive: true, force: true, maxRetries: 4 }));
-  for (const name of ['scripts', 'registry', 'sdk', 'package.json', 'plugins/cron-jobs', 'plugins/mermaid',
+  for (const name of ['scripts', 'registry', 'sdk', 'tool-ui', 'package.json', 'plugins/cron-jobs', 'plugins/mermaid',
     'plugins/project-todos', 'plugins/ssh-node', 'plugins/task-search'])
     await cp(path.join(source, name), path.join(repo, name), { recursive: true });
   await symlink(path.join(source, 'node_modules'), path.join(repo, 'node_modules'), 'junction');

@@ -11,8 +11,48 @@ const createControls = {
   projects:'添加项目', knowledge:'新建文档', 'dev-docs':'新建文档', 'project-todos':'新建清单',
   http:'新建API项目', mock:'创建第一个接口', relay:'新建规则', nginx:'添加实例', jar:'添加服务', monitor:'添加监控',
   'lan-hosts':'添加主机', 'db-workbench':'新增连接', containers:'登记 Compose', 'cron-jobs':'新建定时任务',
-  'env-vault':'新建配置集', runbooks:'新建手册模板', 'audit-release':'新建发布单', 'net-diag':'新建 Hosts 方案',
+  'env-vault':'新建配置集', runbooks:'新建手册模板', 'audit-release':'新建发布单', 'net-diag':'新建方案',
 };
+
+const workspaceChecks = {
+  nginx: { region: 'Nginx 配置工作区', title: 'Nginx 配置', empty: '尚未添加 Nginx 实例' },
+  'lan-hosts': { region: '远程主机与终端', title: '远程主机与终端' },
+  'net-diag': { title: '网络配置' },
+  relay: { title: '跨网路由与隧道' },
+};
+
+async function checkWorkspaceTree(win, id, width, title = workspaceChecks[id]?.title) {
+  if (!title) return;
+  const region = workspaceChecks[id]?.region;
+  const inspector = win.webContents.debugger;
+  // The viewport helper keeps its own session on window managers that cap the window size.
+  const attached = inspector.isAttached();
+  if (!attached) inspector.attach('1.3');
+  try {
+    await inspector.sendCommand('Accessibility.enable');
+    const { nodes } = await inspector.sendCommand('Accessibility.getFullAXTree');
+    const named = (role, name) => nodes.filter(node =>
+      !node.ignored && node.role?.value === role && node.name?.value === name);
+    if (region) assert.equal(named('region', region).length, 1, id + ' accessible region at ' + width);
+    const headings = named('heading', title);
+    assert.equal(headings.length, 1, id + ' unique title at ' + width);
+    assert.equal(headings[0].properties.find(item => item.name === 'level')?.value?.value, 1, id + ' heading level');
+    console.log('共享工作区', id, width, 'px', '一级标题', title);
+  } finally {
+    if (!attached) inspector.detach();
+  }
+}
+
+// The API library is loaded even when the default quick request tab is active.
+// Open its actual tab before checking the interrupted read and its retry action.
+async function openApiProjects(win, scope) {
+  const tabs = JSON.stringify(scope + ' .http-product-tabs [role="tab"]');
+  const tab = `[...document.querySelectorAll(${tabs})].find(t => t.checkVisibility() && t.textContent.trim() === '接口项目')`;
+  await wait(win, tab);
+  await win.webContents.executeJavaScript(tab + '.click()', true);
+  await wait(win, tab + '.getAttribute("aria-selected") === "true"');
+  await wait(win, 'document.querySelector(' + JSON.stringify(scope + ' .api-workspace') + ')?.checkVisibility()');
+}
 
 async function until(predicate, timeout = 3500) {
   const end = Date.now() + timeout;
@@ -74,7 +114,7 @@ module.exports = async function sharedFlows(desktop, output) {
   const start = await host('start', { host:'127.0.0.1', port, password:randomUUID(), allowDefault:false, services, visitors:[...visitors,operator,...restricted] });
   assert.equal(start.error, undefined);
   const results = [];
-  const recoverDesktop = () => require('./shared-desktop-recovery.cjs')(desktop, Object.keys(services), results, wait);
+  const recoverDesktop = () => require('./shared-desktop-recovery.cjs')(desktop, Object.keys(services), results, wait, openApiProjects, checkWorkspaceTree);
   const checkRecords = () => require('./shared-records-smoke.cjs')(desktop, url, [...visitors,operator], results, wait);
   try {
     if (desktopOnly || recordsOnly || phase === 'desktop') {
@@ -107,24 +147,24 @@ module.exports = async function sharedFlows(desktop, output) {
         for (const width of [1340,390]) {
           await hostRequire('./shared-viewport.cjs')(win,width);
           await win.loadURL(url + '?navigation=' + width);
-          const narrow = width < 780;
-          if (narrow) {
+          {
             const trigger = 'document.querySelector(\'[aria-label="打开共享导航"]\')';
             await wait(win,trigger + '?.checkVisibility()');
             await js(trigger + '.click()');
           }
-          const nav = narrow ? '.portal-drawer[open]' : '.portal-sidebar';
+          const nav = '.portal-drawer[open]';
           const icons = '[...document.querySelectorAll(' + JSON.stringify(nav + ' .portal-pinned-btn .shared-pinned-icon') + ')]';
           await wait(win,icons + '.some(icon=>icon.checkVisibility())');
           assert.equal(await js(`document.querySelector('${nav} .portal-pinned-list button:not(.portal-pinned-btn)')`), null);
           assert.ok(await js(icons + '.every(icon=>Math.abs(icon.clientWidth-icon.clientHeight)<=1)'), 'pinned icon width ' + width);
-          if (narrow) await js('document.querySelector(\'.portal-drawer[open] [aria-label="关闭共享导航"]\').click()');
+          await js('document.querySelector(\'.portal-drawer[open] [aria-label="关闭共享导航"]\').click()');
           for (const id of Object.keys(services)) {
             const scope = '.portal-content[data-page="' + id + '"] .portal-page:not([hidden])';
             const entry = url + '?case=' + visitor.name + '-' + width + '-' + id + '#' + (id === 'relay' ? 'relay/services' : id);
             block = id; interrupted = new Set(); completed = new Set();
             await win.loadURL(entry);
             assert.ok(await until(() => interrupted.size > 0, 8000), 'no real data request: ' + id);
+            if (id === 'http') await openApiProjects(win, scope);
             const message = '与共享主机的连接已中断';
             const reported = await until(() => js('document.body.innerText.includes(' + JSON.stringify(message) + ')'), 1600);
             block = '';
@@ -140,18 +180,43 @@ module.exports = async function sharedFlows(desktop, output) {
             if (!await until(recovered, 3200)) {
               recovery = '重新打开';
               await win.loadURL(entry);
+              if (id === 'http') await openApiProjects(win, scope);
             }
-            assert.ok(await until(recovered, 8000), 'data did not recover: ' + id);
-            await wait(win, 'document.querySelector(' + JSON.stringify(scope + ' h1') + ')');
+            assert.ok(await until(recovered, 8000), 'data did not recover: ' + id + ' ' + [...interrupted].join(', '));
+            const check = workspaceChecks[id];
+            const heading = id === 'nginx' ? '.ng-instance-heading h1' : 'h1';
+            await wait(win, 'document.querySelector(' + JSON.stringify(scope + ' ' + heading) + ')?.checkVisibility()');
             await wait(win, '![...document.querySelectorAll(' + JSON.stringify(scope + ' .loading-skeleton') + ')].some(e=>e.checkVisibility())');
+            assert.equal(await js('[...document.querySelectorAll(' + JSON.stringify(scope + ' h1') + ')].filter(h=>h.checkVisibility()).length'),
+              1, 'expected a single title: ' + visitor.name + '/' + id + '/' + width);
             const info = await js(`(() => {
               const pane = document.querySelector(${JSON.stringify(scope)});
-              return {title:pane.querySelector('h1').textContent, fits:document.documentElement.scrollWidth<=innerWidth+1,
+              return {title:pane.querySelector(${JSON.stringify(heading)}).textContent.trim(), fits:document.documentElement.scrollWidth<=innerWidth+1,
                 buttons:[...pane.querySelectorAll('button')].filter(b=>b.checkVisibility()&&!b.disabled)
                   .map(b=>b.innerText.trim()||b.getAttribute('aria-label')||b.title).filter(Boolean),
                 empty:pane.innerText.split(String.fromCharCode(10)).filter(t=>/暂无|尚未|还没有|第一个/.test(t)).slice(0,8)};
             })()`);
             assert.ok(info.fits, visitor.name + '/' + id + '/' + width);
+            assert.ok(info.title, 'missing title: ' + id);
+            if (check?.region) {
+              const empty = check.empty || (visitor.name === 'reader' ? '暂无可用连接' : '添加第一台主机');
+              await wait(win, `[...document.querySelectorAll(${JSON.stringify(scope + ' section[aria-label="' + check.region + '"] h2')})]
+                .some(h => h.checkVisibility() && h.textContent.trim() === ${JSON.stringify(empty)})`);
+            }
+            if (check) {
+              assert.equal(info.title, check.title);
+              await checkWorkspaceTree(win, id, width, info.title);
+            }
+            if (id === 'project-archive') {
+              if (visitor.name === 'reader') {
+                assert.equal(info.title, '代码项目打包');
+                await checkWorkspaceTree(win, id, width, info.title);
+                assert.ok(info.empty.includes('暂无可查看的执行结果'));
+                assert.equal(await js('document.querySelector(' + JSON.stringify(scope + ' .ar-toolbar') + ')'), null);
+              } else {
+                assert.ok(info.buttons.includes('新建规则'));
+              }
+            }
             const control = createControls[id];
             if (control) {
               const find = `[...document.querySelectorAll(${JSON.stringify(scope + ' button')})].find(b => b.checkVisibility() && !b.disabled && [b.innerText.trim(), b.textContent.trim(), b.getAttribute('aria-label'),b.title].includes(${JSON.stringify(control)}))`;

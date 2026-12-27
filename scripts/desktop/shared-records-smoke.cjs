@@ -66,13 +66,13 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
         for (const id of ids) {
           const granted = flag => !visitor || role === 'editor' || (role === 'operator' && operatorActions[id] === flag);
           const editable = granted('edit');
-          const scope = visitor ? '.portal-page:not([hidden]) .ops-workspace' : '.workspace:not([hidden]) .ops-workspace';
+          const scope = '#panel-' + id + ':not([hidden]) .ops-workspace';
           const q = selector => 'document.querySelector(' + JSON.stringify(scope + ' ' + selector) + ')';
           const buttons = selector => '[...document.querySelectorAll(' + JSON.stringify(scope + ' ' + selector) + ')]';
           const button = (label, selector='button') => buttons(selector) + '.find(b => b.checkVisibility() && !b.disabled && (b.textContent.trim().includes(' + JSON.stringify(label) + ') || b.getAttribute("aria-label")===' + JSON.stringify(label) + '))';
           const click = async expr => { await wait(win,expr); await js(expr + '.click()'); };
           const title = {'db-workbench':'数据库与缓存工作台',containers:'容器与 Compose 管理','cron-jobs':'定时任务调度中心',
-            'env-vault':'团队环境配置与密钥中心',runbooks:'运维脚本库与参数化手册','audit-release':'发布单与操作审计中心','net-diag':'Hosts 与端口进程管理'}[id];
+            'env-vault':'团队环境配置与密钥中心',runbooks:'运维脚本库与参数化手册','audit-release':'发布单与操作审计中心','net-diag':'网络配置'}[id];
           const composeFile = path.join(directory,'compose','compose.yml');
           const failRead = id === 'containers' && width === 1340;
           if (failRead) {
@@ -84,10 +84,19 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
           if (id === 'cron-jobs') {
             // A previous visit may have left execution history selected.
             await click(button('调度任务 ('));
-            await wait(win,q('tbody') + '?.textContent.includes("双端验收")');
+            await wait(win,q('.cron-card') + '?.textContent.includes("双端验收")');
+          } else if (id === 'net-diag') {
+            await click(q('.network-profiles>button'));
+            await click(button(name,'.network-profile-item button'));
           } else {
-            const back = q('button.ops-directory-back');
-            await wait(win,back + '?.checkVisibility() || Boolean(' + button(name,'aside button') + ')');
+            const back = q(id === 'db-workbench' ? '.db-directory-button[aria-expanded=false]' : 'button.ops-directory-back');
+            try {
+              await wait(win,back + '?.checkVisibility() || Boolean(' + button(name,'aside button') + ')');
+            } catch (error) {
+              const detail = await js(buttons('aside button, .ops-banner-note, .ops-empty, .ops-directory-back') +
+                '.map(b => [b.className, b.checkVisibility(), b.disabled, b.textContent.includes("双端验收")])');
+              throw Error(`${role} ${width} ${id} 目录不可用 ${JSON.stringify(detail)}`, { cause: error });
+            }
             if (await js(back + '?.checkVisibility()')) await js(back + '.click()');
             await click(button(name,'aside button'));
           }
@@ -102,6 +111,8 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
               await wait(win,q('.ops-table tbody') + '?.textContent.includes("shared-flow-ok")');
             } else assert.ok(!await js('Boolean(' + button('测试连通') + ')'));
           } else if (id === 'containers') {
+            await wait(win,q('.compose-option .ops-list-item'));
+            if(!await js(q('.compose-detail')+'?.checkVisibility()'))await click(q('.compose-option .ops-list-item'));
             if (failRead) {
               await wait(win,button('重新读取编排文件'));
               assert.equal(await js(q('textarea') + '.readOnly'),true);
@@ -144,6 +155,8 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
             await click(button('执行历史 ('));
             if (granted('control')) {
               await wait(win,q('.ops-list summary') + '?.textContent.includes("退出码 0")');
+              if (!await js(q('.ops-list details')+'.open')) await click(q('.ops-list summary'));
+              await wait(win,q('.ops-list details pre')+'?.textContent.includes("shared-flow-ok")');
               const latest = (await ops('cron-jobs','get')).history[0];
               assert.ok(!before.some(record => record.id === latest.id));
               assert.equal(latest.jobName, name);
@@ -212,12 +225,12 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
             await wait(win,q('input[placeholder*="操作人"]'));
             await click(button('发布单 ('));
             const back = q('button.ops-directory-back');
-            await wait(win, back + '?.checkVisibility() || Boolean(' + button('待审 (1)', 'aside button') + ')');
+            await wait(win, back + '?.checkVisibility() || Boolean(' + button('待审 (1)', '.ar-top button') + ')');
             if (await js(back + '?.checkVisibility()')) await js(back + '.click()');
-            await click(button('待审 (1)', 'aside button'));
+            await click(button('待审 (1)', '.ar-top button'));
             await click(button(pendingTitle, 'aside button'));
             await wait(win, q('.ar-review .ar-round') + '?.innerText.includes("验收提交人")');
-            assert.equal(await js('Boolean(' + button('管理复核成员') + ')'), !visitor);
+            assert.equal(await js('Boolean(' + button('复核成员') + ')'), !visitor);
             assert.equal(await js('Boolean(' + button('核准', '.ar-review button') + ')'), granted('review-release'));
             assert.equal(await js('Boolean(' + button('退回', '.ar-review button') + ')'), granted('review-release'));
             assert.equal(await js('Boolean(' + button('删除', '.ops-toolbar button') + ')'), false);
@@ -227,10 +240,14 @@ module.exports = async function records(desktop, url, visitors, results, wait) {
           } else {
             await wait(win,q('textarea') + '?.value.includes("example.test")');
             assert.equal(await js(q('textarea') + '.readOnly'),!editable);
-            if (editable) { await click(button('保存方案')); await wait(win,q('[role=status]') + '?.textContent.includes("已保存")'); }
-            await click(button('端口占用排查 ('));
-            await wait(win,q('input[placeholder]'));
-            await click(button('Hosts 方案管理 ('));
+            if (editable) {
+              await js(`{const el=${q('textarea')};Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,el.value+'\\n# '+${width});el.dispatchEvent(new Event('input',{bubbles:true}));}`);
+              await click(button('保存方案'));
+              await wait(win,q('.ops-banner-note[role=status]') + '?.textContent.includes("已保存")');
+            }
+            await click(button('端口排查'));
+            await wait(win,q('.network-ports .ops-search input') + '?.checkVisibility()');
+            await click(button('Hosts 方案'));
           }
           results.push({role,id,width,flow:'已有记录的读取与授权操作'});
         }

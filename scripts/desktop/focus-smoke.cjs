@@ -16,14 +16,19 @@ module.exports = async function focusSmoke(wc, wait, output, narrow) {
     wc.sendInputEvent({ type: 'keyUp', keyCode });
   };
   async function click(selector) {
-    const point = await run(`(() => {
+    const point = await run(`(async () => {
       const field = document.querySelector(${JSON.stringify(selector)});
       field.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // Escape can finish closing the native select after :open is cleared.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const r = field.getBoundingClientRect();
-      return { x: Math.round(r.x + r.width/2), y: Math.round(r.y + r.height/2) };
+      const x = Math.round(r.x + r.width/2), y = Math.round(r.y + r.height/2);
+      return { x, y, reachable: field.contains(document.elementFromPoint(x, y)) };
     })()`);
-    wc.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, ...point });
-    wc.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, ...point });
+    assert.ok(point.reachable, 'Pointer must reach ' + selector);
+    wc.sendInputEvent({ type: 'mouseMove', x: point.x, y: point.y });
+    wc.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, x: point.x, y: point.y });
+    wc.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, x: point.x, y: point.y });
   }
   function setTheme(theme, style) {
     return run(
@@ -31,11 +36,19 @@ module.exports = async function focusSmoke(wc, wait, output, narrow) {
     );
   }
   async function checkOutline(selector, highContrast = false) {
-    const value = await run(
-      'getComputedStyle(document.querySelector(' + JSON.stringify(selector) + ')).outlineWidth',
-    );
-    const width = parseFloat(value);
-    assert.ok(highContrast ? width > 1 && width <= 2 : width > 0 && width <= 1, selector + ': ' + value);
+    // Older hosts and the default theme use 1px. Installed themes may use 2px.
+    const { width, style, token } = await run(`(() => {
+      const outline = getComputedStyle(document.querySelector(${JSON.stringify(selector)}));
+      const root = getComputedStyle(document.documentElement);
+      return {
+        width: outline.outlineWidth,
+        style: outline.outlineStyle,
+        token: root.getPropertyValue('--focus-outline').trim().split(' ')[0],
+      };
+    })()`);
+    assert.ok(token === '2px' || (!highContrast && token === '1px'), selector + ': ' + token);
+    assert.equal(style, 'solid', selector);
+    assert.equal(width, token, selector);
   }
   const renderedColors = new Set();
   try {
@@ -73,8 +86,16 @@ module.exports = async function focusSmoke(wc, wait, output, narrow) {
         assert.notEqual(edge.color, edge.rest, style + ' ' + theme);
         renderedColors.add(edge.color);
         await focus(select);
-        const mark = await run('getComputedStyle(document.activeElement).boxShadow');
-        assert.ok(mark.includes(edge.color) && mark.includes('inset') && mark.includes('-1px'), mark);
+        const focusState = await run(`(() => {
+          const target = document.querySelector("select[aria-label=筛选目录]");
+          const css = getComputedStyle(target);
+          return { active: document.activeElement === target, focused: target.matches(':focus'),
+            mark: css.boxShadow, field: css.getPropertyValue('--field-mark'), transition: css.transition,
+            element: document.activeElement?.tagName, windowFocused: document.hasFocus() };
+        })()`);
+        const { mark } = focusState;
+        assert.ok(focusState.active && focusState.focused && mark.includes(edge.color) && mark.includes('inset') && mark.includes('-1px'),
+          JSON.stringify({ style, theme, narrow, edge, ...focusState }));
         assert.equal(await run('getComputedStyle(document.activeElement).outlineStyle'), 'none');
         if (style === (narrow ? hostRequire('./theme-fixtures.cjs').styles[2] : 'default') && theme === (narrow ? 'dark' : 'light')) {
           const filename = 'focus-' + (narrow ? 'narrow-dark' : 'desktop-light') + '.png';

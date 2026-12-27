@@ -5,7 +5,9 @@ const path = require('node:path');
 
 module.exports = async function workflowsSmoke(window, output) {
   window.webContents.setBackgroundThrottling(false);
-  const js = code => window.webContents.executeJavaScript(code, true);
+  const js = code => window.webContents.executeJavaScript(code, true).catch(error => {
+    throw Error('工具交互失败 ' + code.slice(0,160), { cause:error });
+  });
   const pane = '.task-pane:not([hidden])';
   async function wait(expression, attempts = 120) {
     for (let attempt = 0; attempt < attempts; attempt++) {
@@ -29,6 +31,42 @@ module.exports = async function workflowsSmoke(window, output) {
   assert.ok(registry.some(tool => tool.id === 'code-format'), 'The formatter keeps its original tool entry');
   const report = [];
   const audit = hostRequire('./interaction-audit-smoke.cjs')(window, output);
+  const codeCopy = 'button[data-copy-document="output"]';
+  const chooseView = async label => {
+    const control = `[...document.querySelectorAll('${pane} button')].find(button=>button.checkVisibility()&&button.textContent.trim()===${JSON.stringify(label)})`;
+    await wait(`!!${control}`);
+    await js(`${control}.click()`);
+  };
+  const sqlBody = output => {
+    assert.match(output, /^-- 方言转换：/u);
+    const separator = output.indexOf('\n\n');
+    assert.ok(separator > 0);
+    return output.slice(separator + 2);
+  };
+  const workflows = {
+    'sql-dialect': {
+      copySelector: codeCopy,
+      copiedText: sqlBody,
+      async verifyExtraExport(output) {
+        const notes = `document.querySelector('${pane} .sql-notes input')`;
+        assert.equal(await js(`${notes}.checked`), true);
+        await js(`${notes}.click()`);
+        await wait(`!${notes}.checked`);
+        const file = await hostRequire('./smoke-ipc.cjs').saveCase(window, 'uncommented', () =>
+          js(`document.querySelector('${pane} button[title="导出结果文件"]').click()`));
+        assert.equal(await fs.readFile(file, 'utf8'), sqlBody(output));
+        await js(`${notes}.click()`);
+      },
+    },
+    'mermaid-diagram': {
+      copySelector: codeCopy, exportSelector: 'button.mm-export',
+      beforeCopy: () => chooseView('查看 SVG'), beforeExport: () => chooseView('返回图表'),
+    },
+    'svg-optimize': {
+      copySelector: codeCopy, exportSelector: 'button.svo-download',
+      beforeCopy: () => js(`document.querySelector('${pane} button[aria-label="核对优化后源码"]').click()`),
+    },
+  };
   for (const { name, id: entryId } of registry) {
     console.log(`Checking workflow UI: ${name}`);
     await openTool(name);
@@ -46,16 +84,18 @@ module.exports = async function workflowsSmoke(window, output) {
       });
       report.push({ name, id:entryId, workflow:localFiles ? 'plugin-files' : 'plugin-review', status:'success', interaction });
     } else if (id) {
-      await js(`[...document.querySelectorAll('${pane} .editor-footer button')].find(button => button.textContent.includes('示例'))?.click()`);
+      await wait(`!!document.querySelector('${pane} .run-button')`);
+      await require('./select-example.cjs')(window, { optional: true });
       if (id === 'hmac') await fill(`${pane} .field-key input`, 'key');
       await js(`document.querySelector('${pane} .run-button').click()`);
       await wait(`!!document.querySelector('${pane} .status-success')`, id === 'mermaid-diagram' ? 440 : 120);
       if (id === 'geo-coordinates') await require('./geography-smoke.cjs')(window, output);
       if (id === 'json') {
         await wait(`getComputedStyle(document.querySelector('${pane} .input-card')).display === 'none'`);
-        await js(`document.querySelector('${pane} .document-tabs button').click()`);
+        await js(`document.querySelector('${pane} .output-card .document-tabs button[value=input]').click()`);
         await wait(`getComputedStyle(document.querySelector('${pane} .output-card')).display === 'none'`);
-        await js(`document.querySelectorAll('${pane} .document-tabs button')[1].click()`);
+        await js(`document.querySelector('${pane} .input-card .document-tabs button[value=output]').click()`);
+        await wait(`document.querySelector('${pane} .output-card').checkVisibility()`);
       }
       if (id === 'chmod') {
         await js(`document.querySelector('${pane} input[aria-label="所有者读取"]').click()`);
@@ -63,7 +103,7 @@ module.exports = async function workflowsSmoke(window, output) {
         assert.equal(await js(`!!document.querySelector('${pane} .result-preview')`), false);
         await js(`document.querySelector('${pane} .run-button').click()`);
         await wait(`!!document.querySelector('${pane} .status-success')`);
-        assert.equal(await js(`document.querySelector('${pane} .permission-value strong').textContent`), '4355');
+        assert.equal(await js(`document.querySelector('${pane} .perm-result strong').textContent`), '4355');
       }
       if (id === 'hash') {
         const digest = await js(`document.querySelector('${pane} .digest-value').textContent`);
@@ -77,7 +117,7 @@ module.exports = async function workflowsSmoke(window, output) {
       }
       if (id === 'ulid') {
         await js(`document.querySelector('${pane} .field-mode button[value=parse]').click()`);
-        await wait(`!!document.querySelector('${pane} .workflow-inspect')`);
+        await wait(`!!document.querySelector('${pane} .field-mode button[value=parse][aria-pressed=true]') && !!document.querySelector('${pane} .input-card .cm-content')`);
         await js(`document.querySelector('${pane} .run-button').click()`);
         await wait(`!!document.querySelector('${pane} .status-success')`);
         await wait(`!!document.querySelector('${pane} .ulid-results')`);
@@ -106,7 +146,7 @@ module.exports = async function workflowsSmoke(window, output) {
         assert.ok(await js(`document.querySelector('${pane} .input-card .cm-content').textContent.includes('1.2300e+2')`));
         await js(`document.querySelector('${pane} .request-input-tabs button').click()`);
       }
-      const interaction = id === 'geo-coordinates' ? { dedicatedGeographyFlow: true } : await audit(id);
+      const interaction = id === 'geo-coordinates' ? { dedicatedGeographyFlow: true } : await audit(id, workflows[id]);
       report.push({ name, id, workflow: await js(`document.querySelector('${pane} .text-workbench').className`), status: 'success', interaction });
       await js(`document.querySelector('button[aria-label="关闭通知"]')?.click()`);
       for (const theme of ['light', 'dark']) {
@@ -132,7 +172,7 @@ module.exports = async function workflowsSmoke(window, output) {
       await hostRequire('./basic-tools-smoke.cjs').live(window, liveId, output);
       report.push({ name, id: liveId, status: 'verified', workflow: 'live' });
     } else {
-      assert.equal(await js(`!!document.querySelector('${pane} .color-workbench')`), true, name);
+      await wait(`!!document.querySelector('${pane} .color-workbench .color-control-panel .color-value-input')`);
       const original = 'rgba(10, 20, 30, 0.5)';
       const primary = `${pane} .color-control-panel .color-value-input`;
       await fill(primary, original);
@@ -146,10 +186,10 @@ module.exports = async function workflowsSmoke(window, output) {
       if (name === '取色器') {
         await js(`[...document.querySelectorAll('${pane} button')].find(b=>b.textContent==='示例图片').click()`);
         await js(`[...document.querySelectorAll('${pane} button')].find(b=>b.textContent==='取此像素').click()`);
-        assert.equal(await js(`document.querySelector(${JSON.stringify(primary)}).value`), '#EF4444');
+        assert.equal(await js(`document.querySelector(${JSON.stringify(primary)}).value`), '#147D64');
         await fill(pane + ' [aria-label="像素 X 坐标"]', '400');
-        await wait(`document.querySelector('${pane} .color-image-meta code')?.textContent === '#3B82F6'`);
-        assert.equal(await js(`document.querySelector(${JSON.stringify(primary)}).value`), '#EF4444');
+        await wait(`document.querySelector('${pane} .color-image-meta code')?.textContent === '#FF966C'`);
+        assert.equal(await js(`document.querySelector(${JSON.stringify(primary)}).value`), '#147D64');
         await fill(primary, '#FF000080');
         await fill(pane + ' .color-control-panel input[type=color]', '#00ff00');
         await wait(`document.querySelector(${JSON.stringify(primary)}).value === 'rgb(0 255 0 / 50.2%)'`);
@@ -167,7 +207,10 @@ module.exports = async function workflowsSmoke(window, output) {
       } else if (await js(`!!document.querySelector('${pane} .color-export button')`)) {
         await js(`document.querySelector('${pane} .color-export button').click()`);
         await wait(`document.querySelector('${pane} .color-status').textContent.includes('已复制')`);
-        assert.ok((await clipboard.readText()).length > 10);
+        if (entryId === 'color-mix') {
+          const active = await js(`document.querySelector('${pane} .color-mixed[data-current=true] code').textContent`);
+          assert.equal(await clipboard.readText(), active);
+        } else assert.ok((await clipboard.readText()).length > 10);
       } else {
         assert.ok(await js(`Number.parseFloat(document.querySelector('${pane} .color-ratio strong').textContent)>1`));
       }
@@ -214,6 +257,7 @@ const reviewChecks = {
     assert.equal(out.timelines.length,1);
     assert.deepEqual(out.timelines[0].spans.map(s=>s.op), ['POST orders','validate']);
     assert.equal(out.timelines[0].spans[0].self,4800);
+    assert.equal(out.timelines[0].spans[1].offset,900);
   },
   'openapi-check': out => {
     assert.equal(out.openapi,'3.1.0');
@@ -251,7 +295,7 @@ async function reviewWorkflow({id, name, window, js, wait, fill, pane, output}) 
     await js('(()=>{const node='+ref+';node.scrollIntoView({block:"nearest"});node.focus();node.click()})()');
   };
   const sample = async () => {
-    await click('示例','.editor-footer button');
+    await click(id==='json-query'?'载入示例数据':'示例','.editor-footer button');
     await wait(current+'?.value === '+JSON.stringify(d.sample));
     if (d.analysis?.second) {
       const other = read(pane+' textarea[aria-label='+JSON.stringify(d.analysis.second)+']');
@@ -259,7 +303,7 @@ async function reviewWorkflow({id, name, window, js, wait, fill, pane, output}) 
     }
   };
   const run = async () => {
-    await click(d.action,'.run-button');
+    await click(id === 'xml-json' ? '转为 JSON' : d.action,'.run-button');
     await wait(status + '?.innerText.trim().length > 0', id === 'xsd-check' ? 400 : 150);
     assert.equal(await js(current+'.value'),d.sample,id+' retains the source while running');
   };
@@ -269,23 +313,27 @@ async function reviewWorkflow({id, name, window, js, wait, fill, pane, output}) 
   const clustered = id === 'table-cluster';
   if (clustered) {
     assert.ok(await js(action('另存清洗副本')+'.disabled'));
-    await click('第 1 组','summary');
-    await click('归并到此值');
+    assert.ok(await js(action('另存映射')+'.disabled'));
+    await click('01','.cluster-queue button');
+    await click('确认并下一组');
     await wait(read(pane)+'.innerText.includes("已确认 1 / 2 组")');
   }
-  const saveLabel = clustered ? '另存清洗副本' : '另存完整结果';
+  const saveLabel = clustered ? '另存清洗副本' : id === 'xml-json' ? '另存 JSON' : '另存完整结果';
+  const copyLabel = id === 'xml-json' ? '复制完整 JSON' : '复制完整结果';
   const file = await saveCase(window, 'review-'+id, () => click(saveLabel));
   const saved = (await fs.readFile(file,'utf8')).replace(/\r\n/g,'\n');
   reviewChecks[id](clustered ? saved : JSON.parse(saved));
   if (clustered) {
+    await click('01','.cluster-queue button');
     await click('保留原文');
     await wait(action(saveLabel)+'.disabled');
+    assert.ok(await js(action('另存映射')+'.disabled'));
   } else {
     const {clipboard} = require('electron');
     window.show(); window.focus(); window.webContents.focus();
     await wait('document.hasFocus()');
     await clipboard.clear();
-    await click('复制完整结果');
+    await click(copyLabel);
     await wait('document.querySelector(".app-toast")?.textContent.includes("已复制")');
     assert.equal((await clipboard.readText()).replace(/\r\n/g,'\n'),saved,id+' whole export matches clipboard');
   }
@@ -294,13 +342,37 @@ async function reviewWorkflow({id, name, window, js, wait, fill, pane, output}) 
     await click('只取编号');
     await wait('!'+status+' && !'+action(saveLabel));
     await run();
+    await click('源码');
+    await wait(read(pane+' pre')+'?.textContent.includes("002")');
     assert.deepEqual(JSON.parse(await js(read(pane+' pre')+'.textContent')),['001','002']);
+    // File import retains user options. Restore the query used by the next
+    // real-file workflow after testing the alternative projection.
+    const expression=pane+' input[aria-label='+JSON.stringify(d.fields[0].label)+']';
+    await fill(expression,d.defaults.expression);
+    await wait(read(expression)+'.value==='+JSON.stringify(d.defaults.expression)+' && !'+status);
+  }
+  // Compact previews keep the textarea mounted. Exercise its actual edit
+  // action and keyboard return before mutating the source.
+  const showSource = async () => {
+    if (await js(current+'.checkVisibility()')) return;
+    const trigger = current+'.closest(".dk-source").querySelector(".dk-show")';
+    await wait(trigger+'?.checkVisibility()');
+    await js(trigger+'.focus();'+trigger+'.click()');
+    await wait(current+'.checkVisibility() && document.activeElement==='+current);
+    return trigger;
+  };
+  const trigger = await showSource();
+  if (trigger) {
+    await js(current+'.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}))');
+    await wait('document.activeElement==='+trigger+' && !'+current+'.checkVisibility()');
+    await showSource();
   }
   await fill(source,d.sample+'\nchanged');
-  await wait('!'+status+' && !'+action(saveLabel)+' && !'+action('复制完整结果'));
+  await wait('!'+status+' && !'+action(saveLabel)+' && !'+action(copyLabel));
   await sample();
   await run();
   await wait('!!'+action(saveLabel));
+  await showSource();
   await pluginLayout({id,name,window,js,pane,output,current,status,read});
   return {inputPreserved:true,actualSave:true,clipboardChecked:!clustered,manualSelection:clustered,invalidatedResults:true,reran:true};
 }
@@ -336,6 +408,12 @@ async function pluginLayout({id,name,window,js,pane,output,current,status,read})
       assert.ok(await js('document.documentElement.scrollWidth <= innerWidth && '+current+
         '.checkVisibility() && '+status+'.checkVisibility() && '+read(pane+' .run-button')+'.checkVisibility()'),
         name+' '+theme+' '+width+'px review layout');
+      if (id === 'log-patterns' || id === 'ipv6-range') {
+        const activeWidth = current+'.closest(".dk-source").getBoundingClientRect().width';
+        const available = current+'.closest(".dk-content").clientWidth';
+        const ratio = id === 'ipv6-range' && await js(available+' > 980') ? .5 : .9;
+        assert.ok(await js(activeWidth+' >= '+available+' * '+ratio),name+' '+width+'px expanded source fits its column');
+      }
       if (['json-query','pdf-pages','screenshot-ocr','file-join'].includes(id) && [1440,375].includes(width)) {
         await fs.writeFile(path.join(output,'workflow-'+id+'-'+theme+'-'+width+'.png'),(await window.webContents.capturePage()).toPNG());
       }

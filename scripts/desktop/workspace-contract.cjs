@@ -7,7 +7,10 @@ exports.selector = slot => {
 exports.checkDraft = async ({ js, query, wait }) => {
   // Only the disposable cross-repository fixture declares this throw button.
   if (await js('!!document.querySelector("#panel-demo-panel [data-fail-panel]")')) {
-    const click = selector => js(query(selector) + '.click()');
+    const click = async selector => {
+      await wait(query(selector), '缺少操作入口 ' + selector);
+      await js(query(selector) + '.click()');
+    };
     const fill = (selector, text) => js(`{
       const input = ${query(selector)};
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set.call(input, ${JSON.stringify(text)});
@@ -22,7 +25,7 @@ exports.checkDraft = async ({ js, query, wait }) => {
       await js("location.hash = '#cron-jobs'");
       await wait(query(cron + ':not([hidden]) .ops-header-actions .run-button'), '未能返回定时任务');
     };
-    await click('.breadcrumb button:nth-child(2)');
+    await click('.task-strip .home-tab');
     await wait(query('.overview-workspace:not([hidden]) .smart-open textarea'), '未打开总览');
     const sample = '检查参数 /Home/Case Folder';
     const panelAction = '[...document.querySelectorAll(".smart-open .smart-suggestion")].find(b => b.textContent.includes("参数联调面板"))';
@@ -30,7 +33,7 @@ exports.checkDraft = async ({ js, query, wait }) => {
     await wait(panelAction, '总览未加载插件声明的命令');
     await js(panelAction + '.click()');
     await wait(query('#panel-demo-panel:not([hidden]) output') + '?.textContent === ' + JSON.stringify(sample), '工作区未收到原始参数');
-    await click('.breadcrumb button:nth-child(2)');
+    await click('.task-strip .home-tab');
     await wait(query('.overview-workspace:not([hidden]) .smart-open textarea'), '未返回总览');
     await js('window.devkitPlugins.request("disable","demo-panel")');
     await wait('!' + query('#panel-demo-panel') + ' && !(' + panelAction + ')', '停用后仍显示插件命令或面板');

@@ -40,7 +40,7 @@ for (const spec of (await descriptors()).filter(p => p.kind === 'workspace')) {
     const { container, render, unmount } = await mountWorkspace(t, spec.id, {
       active: false, portal: true, edit: false, canEdit: false, canControl: false, canCapture: false,
       canRun: false, canScan: false, canConnect: false, canWrite: false, canQuery: false, canReveal: false,
-      host: { name: 'Test host' }, key: 'first', recovery: {}, access: { create: false, download: false },
+      host: { name: 'Test host', address: '127.0.0.1', port: 5900, id: 'test-host' }, view: { text: () => '', hint: () => {} }, key: 'first', recovery: {}, access: { create: false, download: false },
     }, {
       'devkit:v1/operations': { opsRequest: request },
       // Allow VNC to mount its viewport, but never connect to a real endpoint.
@@ -152,25 +152,36 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
   assert.equal(find('datalist option').textContent, '研发/main');
   assert.equal(container.querySelectorAll('article').length, 30);
   assert.equal(find('.grb-pair input').value, 'https://old.example/team/');
+  const toggle = () => find('[aria-label="单独设置目标 local-copy · team.mirror"]');
+  await click(toggle());
+  assert.equal(toggle().getAttribute('aria-expanded'), 'true');
   await click(button('使用此前缀'));
   await fill(find('.grb-pair label:last-child input'), 'https://new.example/');
+  await click(toggle());
   await fill(find('[aria-label="目标地址 local-copy · team.mirror"]'), 'https://new.example/custom.git');
   await click(button('生成预览'));
   assert.deepEqual(calls.at(-1).input.overrides, [
     { relative: 'local-copy', remote: 'team.mirror', next: 'https://new.example/custom.git' },
   ]);
+  assert.equal(toggle().getAttribute('aria-expanded'), 'false');
+  await click(toggle());
   const target = find('[aria-label="目标地址 local-copy · team.mirror"]');
   const row = target.closest('article');
-  await click(row.querySelector('summary'));
   await fill(target, 'https://new.example/changed.git');
-  await click(row.querySelector('summary'));
-  assert.equal(row.querySelector('.grb-next'), null);
+  await click(toggle());
+  assert.equal(toggle().getAttribute('aria-expanded'), 'false');
+  assert.ok(!row.querySelector('.grb-next'));
   assert.match(row.textContent, /待重新预览/);
-  assert.equal(row.querySelector('.grb-pending').textContent, 'https://new.example/changed.git');
+  assert.equal(row.querySelector('.grb-pending code').textContent, 'https://new.example/changed.git');
   assert.equal(find('.grb-submit button').textContent, '重新生成预览');
   await click(button('重新生成预览'));
   assert.match(row.querySelector('.grb-next').textContent, /changed.git/);
+  await click(button('批量选择'));
+  assert.equal(button('批量选择').getAttribute('aria-expanded'), 'true');
+  assert.equal(document.activeElement.textContent, '全选本页');
   await click(button('清空选择'));
+  assert.equal(button('批量选择').getAttribute('aria-expanded'), 'false');
+  assert.ok(document.activeElement === button('批量选择'));
   await click(find('article input[type="checkbox"]'));
   await click(button('下一页'));
   await click(find('article input[type="checkbox"]'));
@@ -178,13 +189,13 @@ test('batch Git editor keeps remote-specific overrides and selections across pag
   assert.equal(container.querySelectorAll('article').length, 1);
   assert.equal(find('article input[type="checkbox"]').checked, false);
   assert.equal(find('.grb-remote').textContent, '远端 team.mirror');
-  await click(button('确认修改 2 个远端'));
+  await click(button('核对 2 个远端'));
   assert.deepEqual(calls.find(call => call.action === 'apply').input, { id: 'plan', selected: [0, 30] });
   assert.equal(find('.grb-footer [role=status] button').textContent, '停止剩余任务');
   await click(button('停止剩余任务'));
   assert.equal(button('停止剩余任务'), undefined);
   await render({ portal: true, canModify: false, canUndo: false });
-  assert.equal(find('article'), null);
+  assert.ok(!find('article'));
   assert.equal(button('选择目录'), undefined);
   await click(button('生成预览'));
   assert.equal(find('.grb-select'), null);
@@ -268,6 +279,7 @@ test('batch Git scan derives sources by mode and leaves ambiguous choices to the
   assert.equal(source(), '');
   assert.deepEqual([...container.querySelectorAll('#grb-sources option')].map(o => [o.value, o.getAttribute('label')]),
     [['one.example', '2 个远端'], ['two.example', '1 个远端']]);
+  await click(find('[aria-label="单独设置目标 project-0 · remote-0"]'));
   await click(button('使用此主机'));
   assert.equal(source(), 'one.example');
   await click(button('扫描项目'));
@@ -325,15 +337,21 @@ test('batch Git rename supports per-remote names and blocks selected conflicts w
   assert.equal(input.nextRemote, 'central');
   assert.match(find('.grb-remote').textContent, /one → central/);
   assert.match(find('[role=alert]').textContent, /名称冲突/);
-  assert.equal(button('确认修改 2 个远端').disabled, true);
+  assert.equal(button('核对 2 个远端').disabled, true);
   await click(find('article input[type=checkbox]'));
-  assert.equal(button('确认修改 1 个远端').disabled, false);
+  assert.equal(button('核对 1 个远端').disabled, false);
+  await click(find('[aria-label="单独设置目标 same · one"]'));
   await fill('[aria-label="新远端名称 same · one"]', 'backup');
   assert.match(find('.grb-pending').textContent, /backup/);
-  assert.equal(button('确认修改 1 个远端'), undefined);
+  assert.equal(button('核对 1 个远端'), undefined);
   await click(button('重新生成预览'));
   assert.deepEqual(input.overrides, [{ relative: 'same', remote: 'one', nextRemote: 'backup' }]);
-  assert.equal(button('确认修改 2 个远端').disabled, false);
-  assert.equal(find('.grb-next'), null);
+  // A regenerated preview keeps the explicit exclusion. Opt back in to check both remotes.
+  assert.equal(find('article input[type=checkbox]').checked, false);
+  assert.equal(button('核对 1 个远端').disabled, false);
+  await click(find('article input[type=checkbox]'));
+  assert.equal(button('核对 2 个远端').disabled, false);
+  assert.ok(!find('.grb-next'));
+  assert.match(find('.grb-target').textContent, /地址不变/);
   assert.match(find('.grb-remote').textContent, /one → backup/);
 });

@@ -106,7 +106,7 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
       }
       case 'table-cluster': {
         await has('1 组候选');
-        await js(all('summary') + '[0].click()');
+        await js(all('.cluster-queue button') + '[0].click()');
         await waitFor('!!' + button('归并到此值'));
         await click('归并到此值');
         await has('已确认 1 / 1 组');
@@ -327,11 +327,19 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         }).toString()+')()');
         await choose(0, [['订单确认.png', Buffer.from(screenshot,'base64'), 'image/png']]);
         await has('订单确认.png');
+        // Five distinct lines run through the local recognition engine. Keep
+        // the normal wait bound for each observed advance and for completion.
+        const message = all('.ocr-state') + '[0]?.textContent';
+        for (let step = 0; step < 5; step++) {
+          if (await js(status('success'))) break;
+          const before = await js(message);
+          await waitFor(`${status('success')} || ${status('error')} || ${message} !== ${JSON.stringify(before)}`);
+          if (await js(status('error'))) throw Error(await js(message));
+        }
         await waitFor(status('success'));
         await waitFor(all('.ocr-editor')+'[0].value.includes("126840")');
         await capture('review');
-        if (await js(all('.ocr-low summary') + '.length')) {
-          await js(all('.ocr-low summary')+'[0].click()');
+        if (await js(all('.ocr-low') + '.length')) {
           await waitFor(all('.ocr-low button')+'.length>0');
           await js(all('.ocr-low button')+'[0].click()');
           await waitFor('!!'+all('.ocr-highlight')+'[0]');
@@ -381,7 +389,7 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         await click('保留校对');
         await js(`Object.defineProperty(navigator, 'clipboard', {configurable:true,value:{writeText:async text=>{window.ocrCopied=text}}})`);
         try {
-          await click('复制');
+          await click('复制文字');
           await waitFor('window.ocrCopied==="订单 001"');
         } finally { await js('delete navigator.clipboard; delete window.ocrCopied'); }
         assert.equal((await save('另存 TXT','screenshot.txt')).toString('utf8'), '订单 001');
@@ -415,8 +423,8 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         await js(timeline + '.scrollLeft=245');
         const before = await js(timeline + '.scrollLeft');
         assert.ok(before > 0);
-        await js(all('summary') + '.at(-1).click()');
-        await waitFor('!!' + all('details[open]') + '[0]');
+        await js(all('.jt-row') + '.at(-1).click()');
+        await waitFor('!!' + all('.jt-row[aria-expanded=true]') + '[0]');
         const visibleInTimeline = node => '(' + ((element, panel) => {
           const rect = element.getBoundingClientRect(), bounds = panel.getBoundingClientRect();
           return rect.width > 0 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
@@ -424,9 +432,9 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         assert.ok(await js(visibleInTimeline(button('收起跨度详情'))));
         await js(timeline + '.scrollLeft=0');
         await click('收起跨度详情');
-        await waitFor('document.activeElement===' + all('summary') + '.at(-1)');
+        await waitFor('document.activeElement===' + all('.jt-row') + '.at(-1)');
         assert.equal(await js(timeline + '.scrollLeft'),before);
-        assert.ok(await js(visibleInTimeline(all('summary span') + '.at(-1)')));
+        assert.ok(await js(visibleInTimeline(all('.jt-row .jt-label') + '.at(-1)')));
         assert.equal(await js(all('input[type=range]') + '[0].value'),'5');
         break;
       }
@@ -440,12 +448,12 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
         break;
       }
       case 'xml-json': {
-        const result = JSON.parse(await save('另存完整结果 .json'));
+        const result = JSON.parse(await save('另存 JSON .json'));
         assert.deepEqual(result[0].children.map(child => child.kind), ['text', 'element', 'comment', 'text']);
         await upload(0, ['文档.json', JSON.stringify(result)]);
         await setField('select', 0, 'json');
         await run();
-        assert.equal(await save('另存完整结果 .xml'), sources[id][0][1]);
+        assert.equal(await save('另存 XML .xml'), sources[id][0][1]);
         break;
       }
     }
