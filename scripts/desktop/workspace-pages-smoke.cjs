@@ -195,6 +195,24 @@ module.exports = async function workspacePages(window, output) {
         assert.ok(metrics.room > 0 && metrics.content > metrics.room, name + ' scrolls within the directory ' + width + ' ' + JSON.stringify(metrics));
         assert.ok(metrics.bottom > metrics.viewport - 85, name + ' uses the remaining height at ' + width + ': ' + metrics.bottom);
       } else assert.ok(metrics.room > 0 && metrics.room <= metrics.content + 1 && metrics.room < 300, name + ' short directory stays compact ' + width + ' ' + JSON.stringify(metrics));
+      if (id === 'runbooks') {
+        // Compact rows must still show the full name, category, parameter count and risk.
+        const readable = await js(`(() => {
+          const rows = document.querySelectorAll('${selector}');
+          return [rows[0], rows[rows.length - 1]].every(row => {
+            const title = row.querySelector('.handbook-identity strong');
+            const info = row.querySelector('.handbook-identity small');
+            const risk = row.querySelector('.ops-badge');
+            const fits = el => el?.checkVisibility() && el.scrollWidth <= el.clientWidth + 1 &&
+              el.scrollHeight <= el.clientHeight + 1;
+            if (![title, info, risk].every(fits)) return false;
+            const a = title.getBoundingClientRect(), b = info.getBoundingClientRect(), c = risk.getBoundingClientRect();
+            return a.bottom <= Math.min(b.top, c.top) + 1 && b.right <= c.left + 1 &&
+              b.top < c.bottom && c.top < b.bottom;
+          });
+        })()`);
+        assert.ok(readable, name + ' labels and risk must fit without overlap at ' + width);
+      }
       for (const index of [0, total - 1]) {
         await waitFor(`(() => {const row = document.querySelectorAll('${selector}')[${index}];
           const button = row?.matches('button') ? row : row?.querySelector('button');

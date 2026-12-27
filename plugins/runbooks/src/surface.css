@@ -63,12 +63,13 @@
 }
 .handbook-directory .ops-list-item {
   grid-template-columns: 34px minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 5px 10px;
   align-items: center;
   min-height: 76px;
   padding: 12px;
 }
 .handbook-glyph {
+  grid-row: 1 / 3;
   display: grid;
   place-items: center;
   width: 34px;
@@ -86,15 +87,17 @@
   background: var(--error-tint);
 }
 .handbook-identity {
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-  text-align: start;
+  display: contents;
 }
 .handbook-identity strong {
+  grid-column: 2 / -1;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
+  white-space: normal;
+}
+.handbook-directory .handbook-identity small {
+  min-width: 0;
   white-space: normal;
 }
 .handbook-surface .handbook-detail {
