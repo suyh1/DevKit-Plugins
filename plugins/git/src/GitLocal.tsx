@@ -62,21 +62,19 @@ export function ApplyCommit({ id, source, generation, busy, mutate }: LocalProps
                 if (
                   await confirm({
                     title: verb + '此提交？',
-                    context: data.branch,
+                    context: '目标分支　' + data.branch,
                     detail:
-                      '将在 ' +
-                      data.branch +
-                      ' 上新增一次提交，保留原历史，不推送。若发生冲突，可继续或中止。',
+                      '原提交　' +
+                      source.slice(0, 10) +
+                      '\n预计标题　' +
+                      data.message +
+                      '\n新增一次' +
+                      (kind === 'revert' ? '反向' : '') +
+                      '提交，保留原历史，不推送。若发生冲突，可继续或中止。',
                     confirm: verb + '提交',
                   })
                 ) {
-                  if (
-                    await mutate(
-                      'apply-commit',
-                      { kind, source, token: data.token },
-                      '已完成' + verb + '，未推送。',
-                    )
-                  )
+                  if (await mutate('apply-commit', { kind, source, token: data.token }, '已完成' + verb + '，未推送。'))
                     choose('');
                 }
               }}
@@ -104,8 +102,7 @@ export function OperationBanner({
   const confirm = useConfirmation();
   const task = state.operation;
   if (!task) return null;
-  if (!editable || task.kind === 'external')
-    return <p role="status">本机有未完成的 Git 操作，请在主机核对。</p>;
+  if (!editable || task.kind === 'external') return <p role="status">本机有未完成的 Git 操作，请在主机核对。</p>;
   if (task.kind === 'rebase') {
     const stopLabel = task.closeOnly ? '结束变基记录' : '中止变基';
     const resume = async (stop: boolean) => {
@@ -116,10 +113,10 @@ export function OperationBanner({
           context: task.branch,
           confirm: verb,
           detail: task.closeOnly
-            ? '再次核对原分支、提交和本机文件后，仅结束本次记录。保留恢复引用，不更改仓库。'
+            ? '核对原分支、提交和本机文件后，仅结束本次记录。\n保留恢复引用，仓库保持原样。'
             : stop
-            ? '中止本次重放并核对原分支。遇到额外修改将停止，不覆盖文件。'
-            : '将按已确认顺序继续重放。请先核对冲突处理结果和暂存区。',
+              ? '中止本轮重放，核对上方原分支。\n遇到额外修改将停止，不覆盖文件。'
+              : '请核对冲突处理结果和暂存区，再按已确认的顺序继续重放。',
         })
       )
         await mutate(stop ? 'rebase-abort' : 'rebase-continue', { index: task.index }, verb + '完成');
@@ -131,19 +128,15 @@ export function OperationBanner({
             {task.closeOnly ? '待核对原分支' : '正在整理'} {task.branch} · 第 {task.step} / {task.total} 条
           </strong>
           <small>
-            {task.closeOnly ? '上次中断在' : '当前版本是 ' + task.branch + ' 已重放的结果。合入版本是'}{' '}
-            {task.source.slice(0, 10)} · {task.subject}。
+            {task.closeOnly ? '上次中断在' : '当前版本是 ' + task.branch + ' 已重放的结果。合入版本是'} {task.source.slice(0, 10)}{' '}
+            · {task.subject}。
           </small>
           <small role="status">{task.reason}</small>
         </div>
         <button className="secondary-button" onClick={review}>
           查看改动
         </button>
-        <button
-          className="run-button"
-          disabled={busy || !task.canContinue}
-          onClick={() => void resume(false)}
-        >
+        <button className="run-button" disabled={busy || !task.canContinue} onClick={() => void resume(false)}>
           继续变基
         </button>
         <button className="text-button" disabled={busy || !task.canAbort} onClick={() => void resume(true)}>
@@ -160,9 +153,7 @@ export function OperationBanner({
         <strong>
           正在{name} {task.source.slice(0, 8)} 到 {state.branch}
         </strong>
-        <small>
-          {conflicts ? '剩余 ' + conflicts + ' 个冲突文件' : '请核对已暂存的改动。结果为空时可中止。'}
-        </small>
+        <small>{conflicts ? '剩余 ' + conflicts + ' 个冲突文件' : '请核对已暂存的改动。结果为空时可中止。'}</small>
       </div>
       <button className="secondary-button" onClick={review}>
         查看改动
@@ -174,7 +165,8 @@ export function OperationBanner({
           if (
             await confirm({
               title: '继续' + name + '？',
-              detail: '将根据当前暂存区完成提交。',
+              context: state.branch,
+              detail: '本次' + name + '将按当前已暂存的内容完成提交。',
               confirm: '继续' + name,
             })
           )
@@ -190,7 +182,8 @@ export function OperationBanner({
           if (
             await confirm({
               title: '中止' + name + '？',
-              detail: 'Git 将恢复开始前的状态。如果文件已有其他修改，会停止并保留现有内容。',
+              context: state.branch,
+              detail: '恢复到本轮' + name + '开始前的状态。\n如有其他修改，将停止并保留现有内容。',
               confirm: '中止' + name,
             })
           )
@@ -289,18 +282,12 @@ function Recovery({ id, generation, busy, mutate, initialScope }: LocalProps & {
                     if (
                       await confirm({
                         title: '新建恢复分支？',
-                        detail:
-                          '新分支 ' +
-                          name +
-                          ' 将指向 ' +
-                          result.commit.slice(0, 10) +
-                          '。不会切换分支、覆盖工作区或推送。',
+                        context: name,
+                        detail: '目标提交　' + result.commit.slice(0, 10) + '\n不会切换分支、覆盖工作区或推送。',
                         confirm: '新建恢复分支',
                       })
                     ) {
-                      if (
-                        await mutate('recovery-branch', { key, recordScope, token: result.token, name }, '已新建恢复分支')
-                      )
+                      if (await mutate('recovery-branch', { key, recordScope, token: result.token, name }, '已新建恢复分支'))
                         select('');
                     }
                   }}
@@ -327,9 +314,7 @@ function Rearrange({ plan, busy, mutate }: { plan: Reorder } & LocalProps) {
     [next[i], next[i + delta]] = [next[i + delta], next[i]];
     update(next);
     set(merged.filter((x) => x !== next[0].id));
-    requestAnimationFrame(() =>
-      document.activeElement?.closest('.git-reorder')?.scrollIntoView?.({ block: 'nearest' }),
-    );
+    requestAnimationFrame(() => document.activeElement?.closest('.git-reorder')?.scrollIntoView?.({ block: 'nearest' }));
   }
   const changed = !!merged.length || rows.some((row, i) => row.id !== plan.rows[i].id);
   const allowed = !busy && !plan.blocked && !!plan.token && changed && ack;
@@ -341,15 +326,14 @@ function Rearrange({ plan, busy, mutate }: { plan: Reorder } & LocalProps) {
         context: plan.branch,
         confirm: '执行变基',
         detail:
-          '从 ' +
           plan.base.slice(0, 12) +
-          ' 到 ' +
+          ' … ' +
           plan.head.slice(0, 12) +
-          '，由 ' +
+          '\n整理前 ' +
           rows.length +
-          ' 条整理为 ' +
+          ' 条 → 整理后 ' +
           (rows.length - merged.length) +
-          ' 条。将先保存可恢复的原尖端。重放可能产生冲突，不会推送。',
+          ' 条\n先保留可恢复的原尖端，再执行重放。重放可能产生冲突，不会推送。',
       }))
     )
       return;
@@ -434,12 +418,7 @@ function Rearrange({ plan, busy, mutate }: { plan: Reorder } & LocalProps) {
             开始前将保留恢复引用。提交标识会变化。并入的内容沿用前一条说明，顺序变化可能引发冲突。执行后可在「本机恢复」中核对撤销条件。
           </small>
           <label>
-            <input
-              type="checkbox"
-              checked={ack}
-              disabled={busy || !changed}
-              onChange={(e) => acknowledge(e.target.checked)}
-            />
+            <input type="checkbox" checked={ack} disabled={busy || !changed} onChange={(e) => acknowledge(e.target.checked)} />
             我已核对顺序，确认这些提交从未发布或与他人共享。
           </label>
           <div className="git-actions">
@@ -530,20 +509,14 @@ function UndoReplay({ id, generation, busy, mutate }: LocalProps) {
                         context: data.branch,
                         confirm: '撤销变基',
                         detail:
-                          '当前分支将移回 ' +
-                          data.original +
-                          '。仅在没有其他修改且恢复记录仍有效时执行。不会推送。',
+                          data.head.slice(0, 12) +
+                          ' → ' +
+                          data.original.slice(0, 12) +
+                          '\n仅在没有其他修改且恢复记录仍有效时执行。不会推送。',
                       })
                     ) {
                       check(false);
-                      if (
-                        await mutate(
-                          'rebase-undo',
-                          { token: data.token, privateConfirmed: true },
-                          '已撤销变基',
-                        )
-                      )
-                        set(false);
+                      if (await mutate('rebase-undo', { token: data.token, privateConfirmed: true }, '已撤销变基')) set(false);
                     }
                   }}
                 >
@@ -563,12 +536,7 @@ export function LocalTools(props: LocalProps & { state: GitState; initial?: stri
     <section className="git-local">
       <div className="git-actions">
         {Object.entries({ recovery: '本机恢复', trees: '关联工作树', plan: '变基预演' }).map(([k, label]) => (
-          <button
-            key={k}
-            className="text-button"
-            aria-expanded={tool === k}
-            onClick={() => choose(tool === k ? '' : k)}
-          >
+          <button key={k} className="text-button" aria-expanded={tool === k} onClick={() => choose(tool === k ? '' : k)}>
             {label}
           </button>
         ))}

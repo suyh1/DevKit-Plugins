@@ -93,7 +93,7 @@ function OutlineWindow({ rows, render }: { rows: OutlineRow[]; render(item: Outl
   </div>;
 }
 
-export default function TodoOutline({ model, today, jump }: { model: TodoModel; today: string; jump(line: number): void }) {
+export default function TodoOutline({ model, today, jump,close }: { close?:()=>void; model: TodoModel; today: string; jump(line: number): void }) {
   const [search, setSearch] = useState(''), [status, setStatus] = useState('all');
   const normalized = search.trim().toLowerCase();
   const [filter, setFilter] = useState('');
@@ -132,7 +132,7 @@ export default function TodoOutline({ model, today, jump }: { model: TodoModel; 
     const next = steps[index]; setResumeLine(next.line); jump(next.line);
   }
   return <aside className="td-outline" aria-label="清单大纲">
-    <h3>大纲</h3>
+    <header><h3>任务大纲</h3>{close&&<button className="text-button" onClick={close}>收起大纲</button>}</header>
     <div className="td-outline-filters">
       <TextInput type="search" aria-label="筛选大纲" placeholder="搜索或输入 @标签" value={search} onChange={event => setSearch(event.target.value)} />
       <select aria-label="筛选任务状态" value={view ? status : mode} onChange={event => setStatus(event.target.value)}>

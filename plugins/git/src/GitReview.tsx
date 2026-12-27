@@ -1,7 +1,8 @@
 import { ConflictBlocks, splitConflicts, type ConflictSide } from './GitConflictBlocks';
 import { LineSelection } from './GitLineSelection';
 import { TextArea } from 'devkit:v1/TextControl';
-import { useEffect, useState } from 'react';
+import { diffRows } from './git-diff';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, GitMerge, Layers, Minus, Plus } from 'lucide-react';
 import { useGitRead, type Change, type GitMutation } from './git-api';
 import Skeleton from 'devkit:v1/Skeleton';
@@ -12,50 +13,58 @@ export function DiffText({
   text,
   onHunk,
   beforeLine,
+  compact = false,
   actionLabel,
   onDiscardHunk,
+  initialHunk,
   busy = false,
 }: {
   text: string;
+  compact?: boolean;
   beforeLine?: (index: number) => React.ReactNode;
   onHunk?: (index: number) => void;
   actionLabel?: string;
   onDiscardHunk?: (index: number) => void;
+  initialHunk?: number;
   busy?: boolean;
 }) {
-  const [limit, setLimit] = useState(400);
-  const lines = text.split('\n');
+  const { rows: lines, first } = useMemo(() => diffRows(text), [text]);
+  const [limit, setLimit] = useState(() => {
+    if (initialHunk === undefined) return 400;
+    // A refreshed patch is mounted from scratch, including its pagination.
+    let index = -1;
+    const start = lines.findIndex((row) => row.tone === 'hunk' && ++index === initialHunk);
+    return Math.max(400, 400 * Math.ceil((start + 1) / 400));
+  });
   let hunk = -1;
   return (
     <>
+      {compact && first > 0 && (
+        <details className="git-diff-meta">
+          <summary>补丁头</summary>
+          <pre>
+            {lines
+              .slice(0, first)
+              .map((row) => row.line)
+              .join('\n')}
+          </pre>
+        </details>
+      )}
       <pre className="git-diff" tabIndex={0} aria-label="代码差异">
-        {lines.slice(0, limit).map((line, i) => {
-          const isHunk = line.startsWith('@@ ');
+        {lines.slice(0, limit).map(({ line, tone, number }, i) => {
+          if (compact && first > 0 && i < first) return null;
+          const isHunk = tone === 'hunk';
           if (isHunk) hunk++;
           const index = hunk;
-          const tone = isHunk
-            ? 'hunk'
-            : /^(diff --git|index |--- |\+\+\+ )/.test(line)
-              ? 'meta'
-              : line.startsWith('+')
-                ? 'added'
-                : line.startsWith('-')
-                  ? 'removed'
-                  : '';
           return (
-            <span key={i} className={tone}>
+            <span key={i} className={tone} data-number={number || undefined} tabIndex={isHunk && onDiscardHunk ? -1 : undefined}>
               {isHunk && onHunk && (
                 <button type="button" className="git-hunk-button" disabled={busy} onClick={() => onHunk(index)}>
                   {actionLabel}此块
                 </button>
               )}
               {isHunk && onDiscardHunk && (
-                <button
-                  type="button"
-                  className="git-hunk-button"
-                  disabled={busy}
-                  onClick={() => onDiscardHunk(index)}
-                >
+                <button type="button" className="git-hunk-button" disabled={busy} onClick={() => onDiscardHunk(index)}>
                   放弃此块
                 </button>
               )}
@@ -109,15 +118,21 @@ export function FileReview({
   discardable: boolean;
   onReviewed: (path: string, staged: boolean, token: string) => void;
 }) {
-  const { data, error, loading } = useGitRead<Review>(
-    portal,
-    'review',
-    { id, path: file.path, staged },
-    true,
-    generation,
-  );
+  const { data, error, loading } = useGitRead<Review>(portal, 'review', { id, path: file.path, staged }, true, generation);
   const confirm = useConfirmation();
+  const stats = useMemo(() => (data?.text ? diffRows(data.text) : undefined), [data?.text]);
   const label = staged ? '取消暂存' : '暂存';
+  const inspector = useRef<HTMLElement>(null);
+  const [discarded, setDiscarded] = useState<{ generation: number; index: number }>();
+  const nextHunk =
+    discarded && discarded.generation !== generation && data?.hunks.length
+      ? Math.min(discarded.index, data.hunks.length - 1)
+      : undefined;
+  useEffect(() => {
+    if (!discarded || discarded.generation === generation || loading || busy) return;
+    setDiscarded(undefined);
+    if (nextHunk !== undefined) inspector.current?.querySelectorAll<HTMLElement>('.git-diff .hunk')[nextHunk]?.focus();
+  }, [discarded, generation, loading, busy, nextHunk]);
   useEffect(() => {
     if (data && !loading) onReviewed(file.path, staged, data.token);
   }, [data, loading, file.path, staged, onReviewed]);
@@ -135,30 +150,35 @@ export function FileReview({
     if (
       !data ||
       !(await confirm({
-        title:
-          hunk !== undefined
-            ? '放弃这个差异块？'
-            : file.work === '?'
-              ? '删除未跟踪文件？'
-              : '放弃文件的未暂存更改？',
+        title: hunk !== undefined ? '放弃这个差异块？' : file.work === '?' ? '删除未跟踪文件？' : '放弃整个文件的未暂存更改？',
         context: file.path,
         detail:
           file.work === '?'
             ? '文件将从工作目录删除，Git 中没有可恢复的版本。'
-            : '所选未暂存改动将从工作目录移除。已经暂存的内容会保留。',
+            : hunk !== undefined
+              ? '仅移除此差异块。\n其他差异和已暂存内容都会保留。'
+              : '移除此文件的全部未暂存改动。\n保留暂存区已有内容。',
         confirm: file.work === '?' ? '删除文件' : '放弃更改',
         cancel: '保留更改',
       }))
     )
       return;
-    if (await mutate('discard', { path: file.path, token: data.token, hunk }, '已放弃所选改动'))
+    if (await mutate('discard', { path: file.path, token: data.token, hunk }, '已放弃所选改动')) {
+      if (hunk !== undefined) setDiscarded({ generation, index: hunk });
       onChanged(file.path, false);
+    }
   };
   return (
-    <article className="git-inspector">
-      <header>
+    <article className="git-inspector" ref={inspector}>
+      <header tabIndex={-1} aria-label={file.path}>
         <Layers size={17} />
         <FileMeta name={file.path} encoding={staged ? '暂存区' : '工作区'} />
+        {stats && stats.first >= 0 && (
+          <span className="git-stat-lines" title={data?.truncated ? '仅统计显示部分' : '新增与删除行数'}>
+            <b>+{stats.added}</b>
+            <b>−{stats.removed}</b>
+          </span>
+        )}
       </header>
       {error ? (
         <p role="alert">{error}</p>
@@ -166,8 +186,39 @@ export function FileReview({
         <Skeleton kind="editor" label="正在读取差异" />
       ) : (
         <>
+          {data.truncated && <p className="git-quiet">预览已截断，整文件操作包含未显示的内容。</p>}
+          <LineSelection
+            key={data.token}
+            portal={portal}
+            id={id}
+            generation={generation}
+            path={file.path}
+            token={data.token}
+            staged={staged}
+            busy={busy || loading}
+            text={data.text}
+            label={label}
+            groups={data.lineGroups ?? []}
+            editable={edit && !!data.lineGroups?.length}
+            mutate={mutate}
+            onChanged={onChanged}
+          >
+            {(mark) => (
+              <DiffText
+                compact
+                beforeLine={mark}
+                initialHunk={nextHunk}
+                key={data.token}
+                text={data.text || '无文本差异。'}
+                onHunk={edit && data.hunks.length ? apply : undefined}
+                onDiscardHunk={edit && discardable && !staged && data.hunks.length ? discard : undefined}
+                actionLabel={label}
+                busy={busy || loading}
+              />
+            )}
+          </LineSelection>
           {edit && (
-            <div className="git-review-tools">
+            <div className="git-review-tools git-file-actions">
               <button
                 className="secondary-button"
                 disabled={busy || loading || !data.text}
@@ -189,35 +240,6 @@ export function FileReview({
               {data.hunks.length > 0 && <small>{data.hunks.length} 个差异块</small>}
             </div>
           )}
-          {data.truncated && <p className="git-quiet">预览已截断，整文件操作包含未显示的内容。</p>}
-          <LineSelection
-            key={data.token}
-            portal={portal}
-            id={id}
-            generation={generation}
-            path={file.path}
-            token={data.token}
-            staged={staged}
-            busy={busy || loading}
-            text={data.text}
-            label={label}
-            groups={data.lineGroups ?? []}
-            editable={edit && !!data.lineGroups?.length}
-            mutate={mutate}
-            onChanged={onChanged}
-          >
-            {(mark) => (
-              <DiffText
-                beforeLine={mark}
-                key={data.token}
-                text={data.text || '无文本差异。'}
-                onHunk={edit && data.hunks.length ? apply : undefined}
-                onDiscardHunk={edit && discardable && !staged && data.hunks.length ? discard : undefined}
-                actionLabel={label}
-                busy={busy || loading}
-              />
-            )}
-          </LineSelection>
         </>
       )}
     </article>
@@ -233,13 +255,7 @@ type ConflictProps = Props & {
 };
 export function ConflictReview(props: ConflictProps) {
   const { portal, id, file, generation } = props;
-  const { data, error, loading } = useGitRead<Conflict>(
-    portal,
-    'conflict',
-    { id, path: file.path },
-    true,
-    generation,
-  );
+  const { data, error, loading } = useGitRead<Conflict>(portal, 'conflict', { id, path: file.path }, true, generation);
   return (
     <article className="git-inspector">
       <header>
@@ -268,17 +284,15 @@ function ConflictEditor({ data, file, busy, edit, mutate, saved, setSaved }: Con
   }
   const resolve = async (side: 'ours' | 'theirs' | 'manual') => {
     const label =
-      side === 'manual'
-        ? unchanged
-          ? '暂存磁盘上的结果'
-          : '保存编辑结果'
-        : side === 'ours'
-          ? '采用当前版本'
-          : '采用合入版本';
+      side === 'manual' ? (unchanged ? '暂存磁盘上的结果' : '保存编辑结果') : side === 'ours' ? '采用当前版本' : '采用合入版本';
     if (
       !(await confirm({
         title: label + '？',
-        detail: file.path + ' 将按所选结果解决冲突并更新暂存区。',
+        context: file.path,
+        detail:
+          '来源　' +
+          (side === 'manual' ? (unchanged ? '磁盘上的工作文件' : '当前编辑内容') : side === 'ours' ? '当前版本' : '合入版本') +
+          '\n此文件将标为已解决，并同步更新暂存区。',
         confirm: label,
       }))
     )
@@ -293,14 +307,7 @@ function ConflictEditor({ data, file, busy, edit, mutate, saved, setSaved }: Con
   return (
     <div className="git-conflict-editor" data-view={blocks.length ? active : 'result'}>
       {edit && data.merged !== null && (
-        <ConflictBlocks
-          blocks={blocks}
-          busy={busy}
-          value={draft}
-          update={updateDraft}
-          active={active}
-          show={show}
-        />
+        <ConflictBlocks blocks={blocks} busy={busy} value={draft} update={updateDraft} active={active} show={show} />
       )}
       <details>
         <summary>查看完整版本与共同祖先</summary>

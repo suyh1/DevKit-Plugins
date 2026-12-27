@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal } from 'devkit:v1/forms';
-import { ArrowRight, ArrowUpFromLine, GitBranch, GitCommitHorizontal } from 'lucide-react';
+import { ArrowUpFromLine, GitCommitHorizontal } from 'lucide-react';
 import { useGitRead, type GitState, type GitMutation } from './git-api';
 type Plan = {
   token: string;
@@ -32,49 +32,38 @@ export default function GitDelivery({
   mutate: GitMutation;
 }) {
   const [choice, setChoice] = useState('');
-  const upstream = state.remotes
-    .filter((r) => state.upstream.startsWith(r + '/'))
-    .sort((a, b) => b.length - a.length)[0];
+  const upstream = state.remotes.filter((r) => state.upstream.startsWith(r + '/')).sort((a, b) => b.length - a.length)[0];
   const remote = upstream || (state.remotes.includes(choice) ? choice : state.remotes[0]) || '';
   const ready = !!remote && !!state.head && state.branch !== '(detached)' && !state.mergeHead;
-  const {
-    data: plan,
-    loading,
-    error,
-  } = useGitRead<Plan>(portal, 'push-plan', { id, remote }, open && ready, generation);
+  const { data: plan, loading, error } = useGitRead<Plan>(portal, 'push-plan', { id, remote }, open && ready, generation);
   const title = state.upstream ? '推送提交' : '首次发布分支';
   return (
     <section className="git-delivery">
       <div className="git-delivery-bar">
-        <div className="git-route">
-          <span>
-            <GitBranch size={15} />
-            {state.branch}
-          </span>
-          <ArrowRight size={15} />
-          <strong>{state.upstream || (remote ? remote + '/' + state.branch : '暂无远端')}</strong>
-        </div>
-        <button className="git-push" aria-haspopup="dialog" disabled={busy || !ready} onClick={() => setOpen(!open)}>
+        <button
+          className="git-push"
+          title={remote ? state.branch + ' → ' + (state.upstream || remote + '/' + state.branch) : '请在主机配置远端'}
+          aria-haspopup="dialog"
+          disabled={busy || !ready}
+          onClick={() => setOpen(!open)}
+        >
           <ArrowUpFromLine size={15} />
-          {title}
-          {!!state.upstream && state.ahead > 0 && <b>{state.ahead}</b>}
+          {state.upstream && state.tracked !== false ? '推送 ' + state.ahead + ' 个提交' : title}
         </button>
       </div>
-      {!ready && (
-        <small>
-          {!remote ? '请在主机配置远端。' : state.mergeHead ? '完成合并后即可推送。' : '创建分支提交后即可推送。'}
-        </small>
-      )}
       {open && ready && (
         <Modal
-          title={'推送预览 · ' + state.branch + ' → ' + (state.upstream || remote + '/' + state.branch)}
-          description="核对待推送的提交后确认。"
+          title={upstream ? '推送预览' : '首次发布分支'}
+          description="核对目标引用和待发送的提交。"
           closeLabel="关闭推送预览"
           close={() => setOpen(false)}
           busy={busy}
           className="git-push-dialog"
         >
           <div className="git-push-preview">
+            <div>
+              本地分支　<code>{state.branch}</code>
+            </div>
             <label>
               目标远端
               <select disabled={!!upstream || busy} value={remote} onChange={(e) => setChoice(e.target.value)}>
@@ -91,12 +80,14 @@ export default function GitDelivery({
               <>
                 <div>
                   <h3>
-                    {plan.first ? '发布到新上游' : '推送至'}{' '}
+                    {plan.first ? '↓ 新上游' : '↓ 目标引用'}{' '}
                     <code>
                       {plan.remote}/{plan.target}
                     </code>
                   </h3>
-                  <small>按本机远端记录计算 · {plan.total} 个待发送提交</small>
+                  <small>
+                    本地跟踪记录 · 待发送 {plan.total} 个提交 · 远端领先 {plan.incoming}
+                  </small>
                 </div>
                 {plan.commits.length > 0 && (
                   <ul>
@@ -113,13 +104,7 @@ export default function GitDelivery({
                   className="run-button"
                   disabled={busy || loading || plan.incoming > 0 || (!plan.total && !plan.first)}
                   onClick={async () => {
-                    if (
-                      await mutate(
-                        'push',
-                        { remote, token: plan.token },
-                        plan.first ? '分支已推送并设置上游' : '推送完成',
-                      )
-                    )
+                    if (await mutate('push', { remote, token: plan.token }, plan.first ? '分支已推送并设置上游' : '推送完成'))
                       setOpen(false);
                   }}
                 >

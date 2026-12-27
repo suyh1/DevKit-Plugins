@@ -38,7 +38,7 @@ module.exports = async (window, output, installation) => {
     throw Error(expr + '\n' + (await run(target, 'document.body.innerText.slice(-1400)')));
   }
   const button = (name) =>
-    '[...document.querySelectorAll(".grb button")].find(b=>b.textContent.trim()===' +
+    '[...document.querySelectorAll(".grb button")].find(b=>b.checkVisibility() && b.textContent.trim()===' +
     JSON.stringify(name) +
     ')';
   async function click(target, name) {
@@ -97,6 +97,8 @@ module.exports = async (window, output, installation) => {
     );
     if (readOnly) await click(target, '扫描项目');
     await wait(target, 'document.querySelector(".grb-pair input")?.value==="old.example.com"');
+    await click(target,'调整扫描范围');
+    await wait(target,'document.querySelector(".grb-names input")?.checkVisibility()');
     await fill(target, '.grb-names input[aria-label="新远端名称"]', newRemote);
     await layout(target, readOnly ? 'batch-auto-portal' : 'batch-auto-host');
     const field = '.grb-pair label:last-child input';
@@ -157,14 +159,16 @@ module.exports = async (window, output, installation) => {
     await wait(wc, 'document.querySelectorAll(".grb article").length===30');
     await preview(wc);
     await layout(wc, 'batch-desktop');
+    await click(wc, '批量选择');
     await click(wc, '清空选择');
+    await click(wc, '批量选择');
     await click(wc, '全选本页');
-    await approve('确认修改 2 个远端');
+    await approve('核对 2 个远端');
     const changed = repos.filter((repo) => repo.current() === newRemote);
     assert.equal(changed.length, 2);
     assert.ok(changed.every((repo) => repo.url(newRemote).startsWith(to)));
     await click(wc, '预览撤销');
-    await approve('确认撤销 2 个远端');
+    await approve('核对撤销 2 个远端');
     assert.ok(
       repos.every((repo) => repo.current() === repo.remote && repo.url(repo.remote).startsWith(from)),
     );
@@ -197,7 +201,12 @@ module.exports = async (window, output, installation) => {
     await wait(web, 'document.querySelector(".portal-login button[type=submit]:enabled")');
     await run(web, 'document.querySelector(".portal-login button[type=submit]").click()');
     await preview(web, true);
-    assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('确认修改 32 个远端') + ')')));
+    await click(web, '更多');
+    await click(web, '允许的目标地址');
+    await wait(web, 'document.querySelector(".grb-targets")?.textContent.includes("new.example.com")');
+    assert.equal(await run(web, '!!document.querySelector(".grb-targets textarea, .grb-targets button")'),false);
+    await click(web,'返回');
+    assert.ok(!(await run(web, '!!(' + button('选择目录') + ' || ' + button('核对 32 个远端') + ')')));
     await layout(web, 'batch-portal');
     console.log(
       '已验证 SSH 用户名保留、原主机自动识别、32 个项目分页、仅本页同时改名改址、撤销、窄屏共享网页预览与权限。',

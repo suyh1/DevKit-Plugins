@@ -9,7 +9,8 @@ import { todoRendering, todoSourceMode } from './todo-rendering';
 
 type Command = TodoLineAction | 'new' | 'child' | 'archive' | 'open-reference';
 export type TodoEditorHandle = {
-  run(command: Command): void;
+  run(command: Command, at?: number): void;
+  focus():void;
   jump(line: number): void;
   applySyntax(body: string, edits: [line: number, text: string][]): boolean;
 };
@@ -130,21 +131,28 @@ export default function TodoTextEditor(props: Props) {
   const { editorRef } = props;
   useLayoutEffect(() => {
     editorRef({
-      run(command) {
+      focus(){view.current?.focus()},
+      run(command,at) {
         const editor = view.current;
         if (!editor) return;
+        // A card action targets its row only, irrespective of any previous
+        // multi-selection in the text editor. Retain one shared undo history.
+        if(at!==undefined){
+          if(at<1||at>editor.state.doc.lines)return;
+          editor.dispatch({selection:{anchor:editor.state.doc.line(at).to}});
+        }
         if (command === 'archive') archive(editor);
         else if (command === 'new' || command === 'child') insertTask(editor, command);
         else if (command === 'open-reference') openReference(editor);
         else changeLines(editor, command);
-        if (!confirming.current) editor.focus();
+        if (!confirming.current && editor.dom.getClientRects().length) editor.focus();
       },
       jump(number) {
         const editor = view.current;
         if (!editor) return;
         const line = editor.state.doc.line(Math.max(1, Math.min(editor.state.doc.lines, number)));
         editor.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
-        editor.focus();
+        if(editor.dom.getClientRects().length)editor.focus();
       },
       applySyntax(body, edits) {
         const editor = view.current;

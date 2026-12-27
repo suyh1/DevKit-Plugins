@@ -74,6 +74,7 @@
 .git-diff .added { background: var(--diff-added-bg); }
 .git-diff .removed { background: var(--diff-deleted-bg); }
 .git-diff .meta, .git-diff .hunk { color: var(--muted); background: var(--soft); }
+.git-inspector > header:focus-visible, .git-diff .hunk:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
 .git-commit-row { position: relative; width: 100%; padding: 0 12px 0 14px; height: 56px; gap: 7px; }
 .git-commit-row > span, .git-ref > span { display: grid; gap: 4px; min-width: 0; }
 .git-commit-row strong, .git-ref strong { font-size: 13px; }

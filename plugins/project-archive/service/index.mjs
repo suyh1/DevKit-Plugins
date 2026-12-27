@@ -12,13 +12,13 @@ export async function open({ directory, section, managers, plugins, roots }) {
 
 export async function desktop(manager, action, value, { dialog, section }) {
   if (action === 'choose-directory') {
-    const selection = await dialog.showOpenDialog({ properties: ['openDirectory'] });
-    return { data: selection.filePaths[0] || '' };
+    const selection = await dialog.showOpenDialog({ title: value?.purpose === 'output' ? '选择本机成品保存目录' : '选择本机授权目录', properties: ['openDirectory'] });
+    return { data: selection.canceled ? '' : selection.filePaths[0] || '' };
   }
   if (action === 'download') {
     const file = await manager.download(value);
     try {
-      const result = await dialog.showSaveDialog({defaultPath:file.name});
+      const result = await dialog.showSaveDialog({ title: '下载归档成品', defaultPath: file.name });
       if (result.canceled || !result.filePath) return { data: '已取消保存' };
       await atomicFile(result.filePath,file.stream);
       return { data: `已保存：${result.filePath}` };

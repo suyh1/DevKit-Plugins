@@ -84,7 +84,7 @@ export default function ArchiveFolderAuthorization({
       return;
     }
     void run(async () => {
-      const selected = await request<string>('choose-directory');
+      const selected = await request<string>('choose-directory', { purpose: 'source' });
       if (selected) setPath(selected);
     });
   }
@@ -158,15 +158,17 @@ export default function ArchiveFolderAuthorization({
               </select>
             </label>
           ) : (
-            <DirectoryField title="授权路径" value={path} change={setPath} browse={browse} />
+            <DirectoryField title={hostId ? '远程授权路径' : '本机授权路径'} value={path} change={setPath} browse={browse} />
           )}
-          <small>授权后，有打包权限的访客也可在规则中选择此文件夹。</small>
+          <small className="ar-create-hint">授权后，有打包权限的访客也可在规则中选择此文件夹。</small>
         </form>
       </Modal>
       {picker && active && (
         <HostPathPicker
           name={host?.name || ''}
           kind="directory"
+          purpose="来源主机目录"
+          hint="选择后返回授权窗口，确认前不会授权。"
           request={(directory) => request<RemoteDirectory>('browse-host-directory', { hostId, directory })}
           close={() => setPicker(false)}
           select={(selected) => {

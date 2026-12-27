@@ -72,10 +72,15 @@ export function LineSelection({
   }
   return (
     <section className="git-lines">
-      <div className="git-review-tools">
-        <button className="text-button git-split-toggle" aria-pressed={split} onClick={() => toggle(!split)}>
-          {split ? '单栏差异' : '并排差异'}
-        </button>
+      <div className="git-review-tools git-line-actions">
+        <div className="git-split-toggle" role="group" aria-label="差异排列">
+          <button className="text-button" aria-pressed={!split} onClick={() => toggle(false)}>
+            统一
+          </button>
+          <button className="text-button" aria-pressed={split} onClick={() => toggle(true)}>
+            并排
+          </button>
+        </div>
         {editable && (
           <>
             <button
@@ -109,13 +114,7 @@ export function LineSelection({
                   className="run-button"
                   disabled={busy || !plan.data}
                   onClick={async () => {
-                    if (
-                      await mutate(
-                        staged ? 'unstage' : 'stage',
-                        { path, token, lines: payload.lines },
-                        '已更新所选行',
-                      )
-                    ) {
+                    if (await mutate(staged ? 'unstage' : 'stage', { path, token, lines: payload.lines }, '已更新所选行')) {
                       set(new Set());
                       show(false);
                       onChanged(path, staged);
@@ -142,7 +141,7 @@ export function SideBySide({ text, mark }: { text: string; mark?: (i: number) =>
   const pairs = useMemo(() => {
     const rows: { left?: number; right?: number; meta?: number }[] = [];
     let inHunk = false;
-    for (let i = 0; i < lines.length;) {
+    for (let i = 0; i < lines.length; ) {
       const s = lines[i];
       if (s.startsWith('@@ ')) inHunk = true;
       if (!inHunk || s.startsWith('@@ ') || s.startsWith('\\')) {
@@ -154,8 +153,7 @@ export function SideBySide({ text, mark }: { text: string; mark?: (i: number) =>
           right: number[] = [];
         while (lines[i]?.startsWith('-')) left.push(i++);
         while (lines[i]?.startsWith('+')) right.push(i++);
-        for (let k = 0; k < Math.max(left.length, right.length); k++)
-          rows.push({ left: left[k], right: right[k] });
+        for (let k = 0; k < Math.max(left.length, right.length); k++) rows.push({ left: left[k], right: right[k] });
       } else {
         rows.push({ left: i, right: i++ });
       }
@@ -172,7 +170,7 @@ export function SideBySide({ text, mark }: { text: string; mark?: (i: number) =>
     );
   }
   return (
-    <div className="git-pairs">
+    <div className="git-pairs" tabIndex={0} role="region" aria-label="并排差异">
       {pairs.slice(0, limit).map(({ left, right, meta }, i) =>
         meta === undefined ? (
           <div key={i}>

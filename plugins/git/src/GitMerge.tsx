@@ -26,8 +26,7 @@ export function MergePanel({
   const [open, setOpen] = useState(!!initialBranch);
   const [choice, setChoice] = useState(
       initialBranch
-        ? (state.references.some((r) => r.kind === 'heads' && r.name === initialBranch) ? 'heads/' : 'remotes/') +
-            initialBranch
+        ? (state.references.some((r) => r.kind === 'heads' && r.name === initialBranch) ? 'heads/' : 'remotes/') + initialBranch
         : '',
     ),
     confirm = useConfirmation();
@@ -55,11 +54,7 @@ export function MergePanel({
           <div className="git-merge-dialog-body">
             <label>
               将此分支合入 <b>{state.branch}</b>
-              <select
-                aria-label="比较目标分支"
-                value={target ? choice : ''}
-                onChange={(e) => setChoice(e.target.value)}
-              >
+              <select aria-label="比较目标分支" value={target ? choice : ''} onChange={(e) => setChoice(e.target.value)}>
                 <option value="">选择本地或远端分支</option>
                 {refs.map((r) => (
                   <option key={r.kind + '/' + r.name} value={r.kind + '/' + r.name}>
@@ -73,7 +68,7 @@ export function MergePanel({
                 <CommitComparison
                   portal={portal}
                   id={id}
-                  key={state.head+target.hash}
+                  key={state.head + target.hash}
                   base={state.head}
                   target={target.hash}
                   generation={generation}
@@ -91,13 +86,14 @@ export function MergePanel({
                     onClick={async () => {
                       if (
                         await confirm({
-                          title: '合并到 ' + state.branch + '？',
+                          title: '合并到当前分支？',
+                          context: '目标　' + state.branch,
                           detail:
                             '来源 ' +
                             target.name +
                             ' · ' +
                             target.hash.slice(0, 8) +
-                            '。可以快进时直接更新，分叉时停在合并提交前供核对。',
+                            '\n可快进时直接更新。\n分叉时停在合并提交前，供核对和处理冲突。',
                           confirm: '开始合并',
                         })
                       )
@@ -144,8 +140,7 @@ export function MergeProgress({
       <div>
         <strong>正在合并到 {state.branch}</strong>
         <small>
-          {conflicts ? '还有 ' + conflicts + ' 个文件需要解决冲突' : '已就绪，可完成合并提交'} ·{' '}
-          {state.mergeHead.slice(0, 8)}
+          {conflicts ? '还有 ' + conflicts + ' 个文件需要解决冲突' : '已就绪，可完成合并提交'} · {state.mergeHead.slice(0, 8)}
         </small>
       </div>
       {conflicts > 0 && (
@@ -169,7 +164,7 @@ export function MergeProgress({
               if (
                 await confirm({
                   title: '中止当前合并？',
-                  detail: 'Git 将恢复合并前的状态，已做的冲突解决会被撤回。',
+                  detail: '撤回本轮冲突处理，恢复合并前的状态。',
                   confirm: '中止合并',
                 })
               )

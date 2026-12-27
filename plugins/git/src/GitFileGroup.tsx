@@ -1,3 +1,4 @@
+import { pickedFiles } from './git-diff';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { CircleDot, Layers, Minus, Plus, Undo2 } from 'lucide-react';
 import ResultPager from 'devkit:v1/ResultPager';
@@ -53,7 +54,7 @@ export default function GitFileGroup({
     if (scroll.current) scroll.current.scrollTop = 0;
   }, [page]);
   const all = useRef<HTMLInputElement>(null);
-  const eligible = useMemo(() => files.filter(file => !file.conflict).map(file => file.path), [files]);
+  const eligible = useMemo(() => files.filter((file) => !file.conflict).map((file) => file.path), [files]);
   useEffect(() => {
     const remaining = new Set(allFiles.filter((file) => !file.conflict).map((file) => file.path));
     setChecked((previous) =>
@@ -61,7 +62,7 @@ export default function GitFileGroup({
     );
   }, [allFiles]);
   const picked = useMemo(() => new Set(checked), [checked]);
-  const selected = useMemo(() => eligible.filter(path => picked.has(path)), [eligible, picked]);
+  const selected = useMemo(() => eligible.filter((path) => picked.has(path)), [eligible, picked]);
   const onPage = shown.filter((file) => !file.conflict).map((file) => file.path);
   const pagePicked = onPage.filter((path) => picked.has(path)).length;
   const name = staged ? '已暂存' : '未暂存';
@@ -79,7 +80,7 @@ export default function GitFileGroup({
     }
   };
   return (
-    <section className="git-file-group" aria-label={name}>
+    <section className="git-file-group" aria-label={name} hidden={!allFiles.length}>
       <header>
         {edit && (
           <input
@@ -100,15 +101,17 @@ export default function GitFileGroup({
           />
         )}
         <h4 ref={headingRef} tabIndex={-1}>
-          {staged ? <Layers size={14} /> : <CircleDot size={14} />} {name} <small>本页 {shown.length} · {filtered ? '匹配' : '共'} {files.length} · 已选 {checked.length}{checked.length !== selected.length && '（当前匹配 ' + selected.length + '）'}</small>
+          {staged ? <Layers size={14} /> : <CircleDot size={14} />} {name}{' '}
+          <small>
+            {pages > 1 && '本页 ' + shown.length + ' · '}
+            {filtered ? '匹配 ' : ''}
+            {files.length}
+            {!!checked.length && ' · 已选 ' + checked.length}
+            {checked.length !== selected.length && '（当前匹配 ' + selected.length + '）'}
+          </small>
         </h4>
         {edit && targets.length > 0 && (
-          <button
-            type="button"
-            className="text-button git-batch-action"
-            disabled={busy}
-            onClick={() => void apply(targets)}
-          >
+          <button type="button" className="text-button git-batch-action" disabled={busy} onClick={() => void apply(targets)}>
             {action}
             {scope}
           </button>
@@ -139,7 +142,12 @@ export default function GitFileGroup({
           {edit && checked.length > 0 && (
             <>
               {onPage.length > 0 && pagePicked === onPage.length && selected.length < eligible.length && (
-                <button type="button" className="text-button" disabled={busy} onClick={() => setChecked(eligible)}>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={busy}
+                  onClick={() => setChecked([...new Set([...checked, ...eligible])])}
+                >
                   选中全部 {eligible.length} 个匹配文件
                 </button>
               )}
@@ -161,9 +169,7 @@ export default function GitFileGroup({
                   aria-label={'选择' + name + '文件 ' + file.path}
                   disabled={busy || file.conflict}
                   checked={!file.conflict && picked.has(file.path)}
-                  onChange={(e) =>
-                    setChecked(e.target.checked ? [...selected, file.path] : selected.filter((p) => p !== file.path))
-                  }
+                  onChange={(e) => setChecked(pickedFiles(checked, file.path, e.target.checked))}
                 />
               )}
               <button
@@ -173,7 +179,9 @@ export default function GitFileGroup({
                 onClick={() => onSelect(file.path)}
                 title={file.path}
               >
-                <span dir="auto">{file.path}</span>
+                <span dir="auto" className="git-filename">
+                  {file.path}
+                </span>
                 <em data-code={status}>{file.conflict ? '冲突' : statusNames[status] || '改动'}</em>
               </button>
               {edit && onDiscard && !staged && !file.conflict && (

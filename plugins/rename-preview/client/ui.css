@@ -1,0 +1,89 @@
+@import '../../../tool-ui/TaskSurface.css';
+.dk-surface.rn .dk-command input {
+  width: 15ch;
+}
+.dk-surface.rn .dk-command .rn-number {
+  width: 14ch;
+}
+.dk-surface.rn .dk-command label:nth-of-type(3) .rn-number {
+  width: 6ch;
+}
+.dk-surface.rn .rn-example {
+  white-space: nowrap;
+  color: var(--success);
+  overflow: hidden;
+  max-width: 34ch;
+  text-overflow: ellipsis;
+}
+.dk-surface.rn .rn-results .dk-head {
+  padding-block: 7px;
+}
+.dk-surface.rn .rn-list {
+  max-height: min(60.5dvh, 651px);
+}
+.dk-surface.rn .rn-list .dk-table {
+  table-layout: fixed;
+}
+.dk-surface.rn .rn-list .dk-table th:first-child {
+  width: 8%;
+  min-width: 54px;
+}
+.dk-surface.rn .rn-list .dk-table th:last-child {
+  width: 18%;
+  min-width: 130px;
+}
+.dk-surface.rn .rn-list .dk-table td {
+  padding: 6.5px 14px;
+  height: 36px;
+}
+.dk-surface.rn .rn-list .dk-table th {
+  padding: 7px 14px;
+}
+.dk-surface.rn .rn-list code {
+  display: inline;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.dk-surface.rn .rn-list mark {
+  font-weight: 600;
+  border-radius: 4px;
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+.dk-surface.rn .rn-list td:nth-child(3) mark {
+  background: var(--success-tint);
+  color: var(--success);
+}
+.dk-surface.rn .rn-list .dk-table td:is(:first-child, :last-child) {
+  color: var(--muted);
+}
+.dk-surface.rn .rn-list .dk-table td:last-child {
+  font-size: 13px;
+}
+.dk-surface.rn .rn-list .dk-table [scope='col']:last-child,
+.dk-surface.rn .rn-list .dk-table td:last-child {
+  text-align: right;
+}
+@container dk-surface (max-width:1260px) {
+  .dk-surface.rn .rn-example {
+    display: none;
+  }
+}
+@container dk-surface (max-width:850px) {
+  .dk-surface.rn .rn-list .dk-table th:first-child {
+    width: 60px;
+  }
+  .dk-surface.rn .rn-list .dk-table td,
+  .dk-surface.rn .rn-list .dk-table th {
+    padding: 6px 8px;
+  }
+}
+@container dk-surface (max-width:540px) {
+  .dk-surface.rn .rn-list .dk-table {
+    min-width: 470px;
+  }
+  .dk-surface.rn .dk-command input {
+    width: min(22ch, 54cqw);
+  }
+}

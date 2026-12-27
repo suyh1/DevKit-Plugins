@@ -59,7 +59,7 @@ module.exports = async function archiveRules(window, installation, wait) {
   };
   async function confirmation(text, choice) {
     const modal = 'dialog.confirm-dialog[open]';
-    await wait(`document.querySelector('${modal} p')?.textContent.includes(${JSON.stringify(text)}) && document.activeElement?.matches('.confirm-cancel')`);
+    await wait(`document.querySelector('${modal} .confirm-detail')?.textContent.includes(${JSON.stringify(text)}) && document.activeElement?.matches('.confirm-cancel')`);
     if (choice === 'escape') await js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
     else await js(`document.querySelector('${modal} .${choice}').click()`);
     await wait(`!document.querySelector('${modal}')`);
@@ -117,7 +117,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       await js("document.querySelector('.ar-projects [aria-label^=浏览成品保存目录]').click()");
       await wait(`document.querySelector('.ar-projects .ar-path-controls input').value === ${JSON.stringify(output)}`);
       await click('保存规则');
-      await wait("document.querySelector('.ar-projects .ar-card-heading small').textContent === '已保存'");
+      await wait("document.querySelector('.ar-rule-title small')?.textContent === '已保存'");
       const first = (await getState()).presets[0];
       await setName('改名并换路径');
       await click('选择目录');
@@ -136,7 +136,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       assert.equal(await js("document.querySelector('.ar-project-path').textContent"), project);
       await wait("document.querySelector('.ar-directory-list').innerText.includes('.config')");
       assert.ok(await js("!document.querySelector('.ar-directory-list').innerText.includes('first-child')"));
-      await click('2 · 归档与排除');
+      await click('2归档与排除');
       await wait("document.querySelector('.ar-side select')?.checkVisibility() && !document.querySelector('.ar-projects').checkVisibility()");
       const format = await js(`(() => {
         const select = document.querySelector('.ar-side select');
@@ -148,7 +148,7 @@ module.exports = async function archiveRules(window, installation, wait) {
         [...document.querySelectorAll('.ar-toolbar button')].some(b =>
           b.textContent.trim() === label && b.checkVisibility() && !b.disabled))`));
       await click('保存规则');
-      await wait("document.querySelector('.ar-projects .ar-card-heading small').textContent === '已保存'");
+      await wait("document.querySelector('.ar-rule-title small')?.textContent === '已保存'");
       const [edited] = (await getState()).presets;
       assert.equal((await getState()).presets.length, 1);
       assert.equal(edited.id, first.id);
@@ -169,7 +169,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       await wait("!!document.querySelector('.ar-dir input')");
       await js("document.querySelector('.ar-dir input').click()");
       await click('保存规则');
-      await wait("document.querySelector('.ar-projects .ar-card-heading small').textContent === '已保存'");
+      await wait("document.querySelector('.ar-rule-title small')?.textContent === '已保存'");
       const twins = (await getState()).presets;
       assert.deepEqual(twins[0], edited);
       const independent = twins[1];
@@ -180,7 +180,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       await js("document.querySelector('.ar-preset button').click()");
       await wait(`document.querySelector('.ar-project-path').textContent === ${JSON.stringify(project)}`);
       const beforePreview = (await getState()).jobs.length;
-      await click('3 · 预览');
+      await click('预览打包内容');
       await wait("document.querySelector('.ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
       assert.ok(await js("!document.querySelector('.ar-file-list').innerText.includes('outside-project')"));
       assert.ok(await js(`document.querySelector('dialog[open] .ar-confirm')?.innerText.includes(${JSON.stringify(output)})`));
@@ -203,12 +203,15 @@ module.exports = async function archiveRules(window, installation, wait) {
       await click('关闭');
       await wait("!document.querySelector('.project-archive dialog[open]')");
       assert.equal((await getState()).jobs.length, beforePreview, 'Cancelling preview cannot start an archive job');
-      await click('3 · 预览');
+      await click('预览打包内容');
       await wait("document.querySelector('dialog[open] .ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
       await click('执行规则');
       await wait("!!document.querySelector('.ar-results .ar-product button')");
-      assert.ok(await js("document.querySelector('.ar-projects').checkVisibility() && !document.querySelector('dialog[open]')"));
+      assert.ok(await js("!document.querySelector('.ar-projects').checkVisibility() && document.querySelector('.ar-results').checkVisibility() && !document.querySelector('dialog[open]')"));
       assert.equal((await getState()).jobs[0].label, edited.name);
+      await wait("document.querySelector('.ar-results .ar-summary')?.textContent.includes('整个项目文件夹')");
+      await click('返回来源');
+      await wait("document.querySelector('.ar-projects').checkVisibility()");
       await click('切换规则');
       const trash = `document.querySelector('.ar-presets [aria-label^="删除规则"]')`;
       await js(`{ const b = ${trash}; b.focus(); b.click(); }`);
@@ -278,7 +281,7 @@ module.exports = async function archiveRules(window, installation, wait) {
         assert.equal(await js("document.querySelector('.ar-project-path').textContent"), roots[index % roots.length].label);
       }
       await wait("document.querySelectorAll('.ar-dir').length === 50");
-      await click('3 · 预览');
+      await click('预览打包内容');
       await wait("document.querySelectorAll('.ar-file-list .ar-path').length === 50");
       assert.equal(await js("document.querySelector('.ar-preview .ar-pager small').textContent"), '1 / 2000');
       await click('下一页');
@@ -300,7 +303,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       const page = "document.querySelector('#panel-project-archive')";
       const directory = "document.querySelector('.ar-directory-list')";
       await js(page + '.scrollTop = 0');
-      await wheel('.ar-hero', 2000);
+      await wheel('.ar-rule-title h1', 2000);
       await wait(page + '.scrollTop >= ' + page + '.scrollHeight - ' + page + '.clientHeight - 2');
       await wheel('.ar-directory-list', 650);
       await wait(directory + '.scrollTop > 0');

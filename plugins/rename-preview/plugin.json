@@ -162,6 +162,7 @@
     }
   ],
   "client": true,
+  "styles": true,
   "service": {},
   "components": [
     "BatchRename"

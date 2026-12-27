@@ -33,12 +33,12 @@ test('archive preview orders all paths by size, retries a failed exclusion, and 
   });
   const find = selector => container.querySelector(selector);
   const click = name => act(async () => {
-    const button = [...container.querySelectorAll('button')].find(b => b.textContent === name);
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === name);
     assert.ok(button && !button.disabled, name);
     button.click();
   });
-  await click('3 · 预览');
-  assert.ok(find('footer .ar-primary').disabled);
+  await click('预览打包内容');
+  assert.ok(find('footer:not(.ar-bottom) .ar-primary').disabled);
   assert.equal(find('.ar-path code').textContent, 'repo/cache');
   assert.equal(find('.ar-path strong').textContent, '17.00 GiB');
   assert.equal(container.querySelectorAll('.ar-path').length, 50);
@@ -53,14 +53,14 @@ test('archive preview orders all paths by size, retries a failed exclusion, and 
   await click('大文件夹');
   await click('排除');
   assert.match(container.textContent, /扫描失败/);
-  assert.ok(find('footer .ar-primary').disabled);
+  assert.ok(find('footer:not(.ar-bottom) .ar-primary').disabled);
   fail = false;
   await click('排除');
-  assert.ok(!find('footer .ar-primary').disabled);
+  assert.ok(!find('footer:not(.ar-bottom) .ar-primary').disabled);
   assert.match(find('.ar-stats').textContent, /250 B/);
   await click('已排除');
   await click('恢复');
-  assert.ok(find('footer .ar-primary').disabled);
+  assert.ok(find('footer:not(.ar-bottom) .ar-primary').disabled);
 });
 
 test('archive settings work with only the original path input and no search plugin', async t => {
@@ -86,7 +86,7 @@ test('archive settings work with only the original path input and no search plug
   } });
   const find = selector => container.querySelector(selector);
   const click = text => act(async () => {
-    const button = [...container.querySelectorAll('button')].find(b => b.textContent === text);
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === text);
     assert.ok(button && !button.disabled, text);
     button.click();
   });
@@ -100,7 +100,7 @@ test('archive settings work with only the original path input and no search plug
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, '备份');
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
-  await click('编辑');
+  await click('编辑排除规则');
   const names = () => [...container.querySelectorAll('.ar-exclude-list code')].map(el => el.textContent);
   assert.deepEqual(names(), ['node_modules', 'dist', '.vite', 'devkit-vite-cache']);
   for (const name of ['.git', 'target', 'build', '.gradle']) {

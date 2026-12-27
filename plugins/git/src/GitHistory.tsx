@@ -1,3 +1,4 @@
+import FloatingDetails from 'devkit:v1/FloatingDetails';
 import { ApplyCommit, type LocalProps } from './GitLocal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GitBranch, GitCommitHorizontal, GitFork, GitMerge, Radio, Search, Tag } from 'lucide-react';
@@ -8,13 +9,7 @@ import Skeleton from 'devkit:v1/Skeleton';
 import FileMeta from 'devkit:v1/FileMeta';
 import { DiffText } from './GitReview';
 
-const colors = [
-  'var(--accent)',
-  'var(--syntax-string)',
-  'var(--warning)',
-  'var(--syntax-keyword)',
-  'var(--success)',
-];
+const colors = ['var(--accent)', 'var(--syntax-string)', 'var(--warning)', 'var(--syntax-keyword)', 'var(--success)'];
 const laneX = (column: number) => 12 + column * 16;
 const ink = (color: number) => colors[color % colors.length];
 
@@ -155,8 +150,7 @@ export function GitHistory({
     [base, setBase] = useState('');
   const [pageStarts, setPageStarts] = useState<GraphCursor[]>([graphStart]);
   const offset = cursor.offset;
-  const showGraph =
-    !filter.query && !filter.path && !filter.author && !filter.since && !filter.until && !filter.branch;
+  const showGraph = !filter.query && !filter.path && !filter.author && !filter.since && !filter.until && !filter.branch;
   const filtered = !showGraph || offset > 0;
   const viewed = useRef(new Set<string>()),
     previous = useRef<HTMLButtonElement | null>(null),
@@ -212,6 +206,11 @@ export function GitHistory({
           className="git-history-filter"
           onSubmit={(e) => {
             e.preventDefault();
+            const panel = e.currentTarget.querySelector('details[open]');
+            if (panel instanceof HTMLDetailsElement) {
+              panel.open = false;
+              panel.querySelector('summary')?.focus({ preventScroll: true });
+            }
             setPageStarts([graphStart]);
             setFilter({ field, query: query.trim(), path: path.trim(), ...advanced });
             setCursor({ offset: 0, snapshot: '' });
@@ -219,26 +218,13 @@ export function GitHistory({
           }}
         >
           <select aria-label="搜索字段" value={field} onChange={(e) => setField(e.target.value)}>
-            {Object.entries({ message: '提交消息', author: '作者', ref: '分支或标签', hash: '提交哈希' }).map(
-              ([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ),
-            )}
+            {Object.entries({ message: '提交消息', author: '作者', ref: '分支或标签', hash: '提交哈希' }).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
           </select>
-          <input
-            aria-label="搜索提交"
-            placeholder="检索全部历史"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <input
-            aria-label="文件历史路径"
-            placeholder="文件路径（可选）"
-            value={path}
-            onChange={(e) => setPath(e.target.value)}
-          />
+          <input aria-label="搜索提交" placeholder="检索全部历史" value={query} onChange={(e) => setQuery(e.target.value)} />
           <select
             aria-label="限制分支"
             value={advanced.branch}
@@ -253,28 +239,42 @@ export function GitHistory({
                 </option>
               ))}
           </select>
-          <input
-            placeholder="作者"
-            aria-label="限制作者"
-            value={advanced.author}
-            onChange={(e) => configure({ ...advanced, author: e.target.value })}
-          />
-          <label>
-            开始日期
-            <input
-              type="date"
-              value={advanced.since}
-              onChange={(e) => configure({ ...advanced, since: e.target.value })}
-            />
-          </label>
-          <label>
-            截至日期
-            <input
-              type="date"
-              value={advanced.until}
-              onChange={(e) => configure({ ...advanced, until: e.target.value })}
-            />
-          </label>
+          <FloatingDetails className="git-filter-more" panelTitle="筛选提交">
+            <summary className="secondary-button">
+              筛选{[path, advanced.author, advanced.since, advanced.until].filter(Boolean).length || ''}
+            </summary>
+            <div className="git-filter-fields">
+              <label>
+                文件路径
+                <input
+                  aria-label="文件历史路径"
+                  placeholder="文件路径（可选）"
+                  value={path}
+                  onChange={(e) => setPath(e.target.value)}
+                />
+              </label>
+              <label>
+                作者
+                <input
+                  placeholder="作者"
+                  aria-label="限制作者"
+                  value={advanced.author}
+                  onChange={(e) => configure({ ...advanced, author: e.target.value })}
+                />
+              </label>
+              <label>
+                开始日期
+                <input type="date" value={advanced.since} onChange={(e) => configure({ ...advanced, since: e.target.value })} />
+              </label>
+              <label>
+                截至日期
+                <input type="date" value={advanced.until} onChange={(e) => configure({ ...advanced, until: e.target.value })} />
+              </label>
+              <button type="submit" className="run-button">
+                应用筛选
+              </button>
+            </div>
+          </FloatingDetails>
           <button className="secondary-button">
             <Search size={14} />
             检索
@@ -290,6 +290,15 @@ export function GitHistory({
         ) : !page ? (
           <Skeleton kind="list" label="正在检索提交" />
         ) : null}
+        <div className="git-compare-base">
+          {base ? (
+            <button className="text-button" onClick={() => setBase('')}>
+              清除起点 {base.slice(0, 7)}
+            </button>
+          ) : (
+            <small>打开提交可设为比较起点</small>
+          )}
+        </div>
         <div className="git-rows git-graph-scroll" key={JSON.stringify([offset, filter])}>
           {visible?.map((c, i) => (
             <button
@@ -304,12 +313,7 @@ export function GitHistory({
               }}
             >
               {showGraph && (
-                <Lane
-                  row={graph.rows[i]}
-                  width={graph.width}
-                  merge={c.parents.length > 1}
-                  head={c.id === state.head}
-                />
+                <Lane row={graph.rows[i]} width={graph.width} merge={c.parents.length > 1} head={c.id === state.head} />
               )}
               <span>
                 <span className="git-commit-subject">
@@ -318,8 +322,7 @@ export function GitHistory({
                 </span>
                 <small>
                   <RefLabels refs={refsByCommit.get(c.id)} head={c.id === state.head} />
-                  <code>{c.id.slice(0, 7)}</code> · {c.author} ·{' '}
-                  {new Date(c.date).toLocaleString('zh-CN', { hour12: false })}
+                  <code>{c.id.slice(0, 7)}</code> · {c.author} · {new Date(c.date).toLocaleString('zh-CN', { hour12: false })}
                 </small>
               </span>
             </button>
@@ -348,13 +351,6 @@ export function GitHistory({
           >
             下一页
           </button>
-          {base ? (
-            <button className="text-button" onClick={() => setBase('')}>
-              清除起点 {base.slice(0, 7)}
-            </button>
-          ) : (
-            <small>打开提交可设为比较起点</small>
-          )}
         </div>
       </section>
       <div className="git-history-detail">
@@ -387,11 +383,9 @@ export function GitHistory({
                 <RefLabels refs={refsByCommit.get(current.id)} head={current.id === state.head} />
               </div>
             </header>
-            {local && current.parents.length < 2 && (
-              <ApplyCommit key={current.id} {...local} source={current.id} />
-            )}
+            {local && current.parents.length < 2 && <ApplyCommit key={'apply:'+current.id} {...local} source={current.id} />}
             <CommitComparison
-              key={current.id + base}
+              key={'compare:'+current.id+':'+base}
               portal={portal}
               id={id}
               base={base !== current.id ? base : ''}

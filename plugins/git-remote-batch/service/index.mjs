@@ -43,9 +43,10 @@ const visible = ({ rows, ...batch }) => ({
 export async function desktop(manager, action, input, { dialog, authorize }) {
   if (action === 'choose') {
     const result = await dialog.showOpenDialog({
+      title: '选择 Git 批量扫描目录',
       properties: ['openDirectory'],
     });
-    return { data: result.filePaths[0] || '' };
+    return { data: result.canceled ? '' : result.filePaths[0] || '' };
   }
   return {
     data: await manager.request(action, input, {

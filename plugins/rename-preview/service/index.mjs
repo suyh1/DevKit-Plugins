@@ -235,14 +235,20 @@ export function createRename(store) {
     if (action==='apply') return execute(input,ctx);
     if (action==='record') return record(input.record);
     if (action==='export') {
-      let bytes;
-      if (input.record) bytes=await readRecord(store,grant,input.record);
+      let bytes, mode;
+      if (input.record) {
+        bytes=await readRecord(store,grant,input.record);
+        // Even an unreadable legacy receipt remains exportable for manual inspection.
+        try { mode=replay(bytes,grant).mode; } catch { mode='unknown'; }
+      }
       else {
         if (!plan || plan.id!==input.plan) throw Error('请重新预演。');
+        mode=plan.mode;
         bytes=Buffer.from(JSON.stringify({mode:plan.mode,directory:grant.root,preview:true,rows:plan.rows.map(view)},null,2));
       }
-      const save=await ctx.dialog.showSaveDialog({title:'另存清单（仅新文件）',
-        defaultPath:'文件改名-'+today(Date.now())+(input.record?'.jsonl':'.json')});
+      const title=(mode==='undo'?'文件撤回':mode==='rename'?'文件改名':'本机文件')+(input.record?'回执':'预演');
+      const save=await ctx.dialog.showSaveDialog({title:'另存'+title+'（仅新文件）',
+        defaultPath:title+'-'+today(Date.now())+(input.record?'.jsonl':'.json')});
       if (save.canceled || !save.filePath) return null;
       verify(input,ctx);
       const file=await fs.open(save.filePath,'wx',0o600).catch(()=>{throw Error('请另选未占用且可写入的文件名。');});

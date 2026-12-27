@@ -211,7 +211,7 @@ module.exports = async function gitSmoke(window, output, installation) {
     })()`);
     await fs.writeFile(path.join(repo, 'discard-a.txt'), 'A');
     await fs.writeFile(path.join(repo, 'discard-b.txt'), 'B');
-    await click(desktop, '[aria-label="刷新仓库"]');
+    await click(desktop, '[aria-label="更新仓库状态"]');
     await filterFiles('discard-');
     await click(desktop, '[aria-label="放弃更改 discard-a.txt"]');
     await click(desktop, 'dialog[open] [data-modal-focus]');
@@ -250,7 +250,9 @@ module.exports = async function gitSmoke(window, output, installation) {
     await wait(desktop, 'document.activeElement.matches(\'.git-file-group[aria-label="已暂存"] h4\')');
     await click(desktop, '.git-open-commit');
     await wait(desktop, 'document.querySelector("#git-message")?.value === "网页审阅样本"');
-    await click(desktop, '.git-submit-next');
+    await click(desktop, '.git-submit-next input');
+    assert.equal(await desktop('document.querySelector(".git-submit-next input").checked'),true);
+    await click(desktop, '.git-commit-dialog button[type="submit"]');
     await wait(desktop, 'document.querySelector(".git-push-preview ul")?.textContent.includes("网页审阅样本")');
     await desktop('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
     await checkAppearance(desktop, window.webContents, '.git-hero', 'git-push');
@@ -274,6 +276,8 @@ module.exports = async function gitSmoke(window, output, installation) {
     await click(desktop, '.git-workspace button[aria-label="工作区"]');
     await wait(desktop, 'document.querySelector(".git-open-commit")');
     const beforePublish = await actionTop();
+    const repositoryMenu='.git-repository-menu summary';
+    await click(desktop,repositoryMenu);
     await chooseText(desktop, '发布到网页');
     await click(desktop, '.confirm-dialog[open] .confirm-discard');
     await wait(desktop, 'document.querySelector(".git-repo-bar")?.textContent.includes("撤下共享")');
@@ -332,9 +336,8 @@ module.exports = async function gitSmoke(window, output, installation) {
     await fs.writeFile(path.join(output, 'git-portal-mobile.png'), (await browser.webContents.capturePage()).toPNG());
     // Restart with editor access and use a fresh session to exercise the HTTP write path.
     await desktop('window.devkitProjects.request("stop")');
-    const grants = '.git-repo-bar button[aria-haspopup="dialog"]';
-    await desktop('document.querySelector(' + JSON.stringify(grants) + ').focus()');
-    await click(desktop, grants);
+    await click(desktop, repositoryMenu);
+    await chooseText(desktop,'仓库访问权限');
     await wait(desktop, 'document.querySelector(".git-grants-dialog:modal")');
     await wait(desktop, 'document.querySelector(".git-visitor-policy")?.innerText.includes("生效权限 · 仅提交历史")');
     await desktop('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
@@ -344,8 +347,9 @@ module.exports = async function gitSmoke(window, output, installation) {
     await click(desktop, '.git-grants-dialog [aria-label="关闭仓库访问权限"]');
     await chooseText(desktop, '放弃更改');
     await wait(desktop, '!document.querySelector(".git-grants-dialog")');
-    assert.equal(await desktop('document.activeElement.matches(' + JSON.stringify(grants) + ')'), true);
-    await click(desktop, grants);
+    assert.equal(await desktop('document.activeElement.matches(' + JSON.stringify(repositoryMenu) + ')'), true);
+    await click(desktop, repositoryMenu);
+    await chooseText(desktop,'仓库访问权限');
     await wait(desktop, 'document.querySelector("#git-default-grant")?.value === "history"');
     await desktop(
       '(()=>{const field=document.querySelector("select[aria-label=默认仓库权限]");field.value="collaborate";field.dispatchEvent(new Event("change",{bubbles:true}));})()',
@@ -400,8 +404,8 @@ module.exports = async function gitSmoke(window, output, installation) {
     await fs.appendFile(path.join(repo, 'README.md'), 'long diff\n'.repeat(400));
     await chooseText(web, '工作区');
     for (const execute of [desktop, web]) {
-      await click(execute, '[aria-label="刷新仓库"]');
-      await wait(execute, 'document.querySelector(\'.git-file-group[aria-label="已暂存"] h4 small\')?.textContent === "本页 50 · 共 1000 · 已选 0"');
+      await click(execute, '[aria-label="更新仓库状态"]');
+      await wait(execute, 'document.querySelector(\'.git-file-group[aria-label="已暂存"] h4 small\')?.textContent === "本页 50 · 1000"');
       await click(execute, '.git-path[title="README.md"]');
       await wait(execute, 'document.querySelector(".git-diff")?.textContent.includes("long diff")');
       const metrics = await execute(`(() => {
@@ -413,28 +417,28 @@ module.exports = async function gitSmoke(window, output, installation) {
           const button = document.querySelector(selector), rect = button.getBoundingClientRect();
           return rect.top >= 0 && rect.bottom <= innerHeight && button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
         };
-        const initiallyVisible = accessible('.git-open-commit') && accessible('.git-push');
-        const offsets = ['.git-open-commit', '.git-push'].map(selector => Math.round(box(selector).top - start));
+        const rows = box('.git-file-groups');
         const diff = document.querySelector('.git-diff');
+        const before = diff.getBoundingClientRect();
         diff.scrollTop = diff.scrollHeight;
-        diff.scrollIntoView({block:'end'});
-        const afterReview = accessible('.git-open-commit') && accessible('.git-push');
-        diff.scrollTop = 0;
-        if (root) root.scrollTop = 0;
-        return { width: innerWidth, height: innerHeight, fileRows: document.querySelectorAll('.git-file-row').length,
-          bothVisible: initiallyVisible && afterReview,
-          commit: offsets[0], push: offsets[1] };
+        const narrow = !document.querySelector('.git-files-panel').checkVisibility();
+        return {width:innerWidth,fileRows:document.querySelectorAll('.git-file-row').length,
+          independent:diff.scrollTop>0 && diff.getBoundingClientRect().top===before.top,
+          push:accessible('.git-push'),back:accessible('.git-file-navigation button'),
+          commitAfterRows:narrow || box('.git-open-commit').top>=rows.bottom-1};
       })()`);
-      assert.ok(metrics.fileRows <= 51 && metrics.commit < 60 && metrics.push < 60 && metrics.bothVisible, JSON.stringify(metrics));
+      assert.ok(metrics.fileRows<=51 && metrics.independent && metrics.push && metrics.back && metrics.commitAfterRows,JSON.stringify(metrics));
       console.log('Git 1000 staged files', metrics);
       const contents = (execute === desktop ? window : browser).webContents;
       await fs.writeFile(path.join(output, execute === desktop ? 'git-many-files-desktop.png' : 'git-many-files-mobile.png'),
         (await contents.capturePage()).toPNG());
-      await execute("document.querySelector('.git-open-commit').focus()");
-      contents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
-      contents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
-      await wait(execute, "document.activeElement.matches('.git-push')");
-      await chooseText(execute, '返回文件');
+      await execute("document.querySelector('.git-file-navigation button').focus()");
+      await wait(execute,"document.activeElement.matches('.git-file-navigation button')");
+      contents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
+      contents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+      await wait(execute,`document.activeElement.matches('.git-path[title="README.md"]')`);
+      await wait(execute,`document.querySelector('.git-open-commit')?.checkVisibility()`);
+      assert.equal(await execute(`document.querySelector('.git-open-commit').getBoundingClientRect().top >= document.querySelector('.git-file-groups').getBoundingClientRect().bottom - 1`), true);
       const group = '.git-file-group[aria-label="已暂存"] ';
       await click(execute, group + '[aria-label="选择已暂存文件 many-files/0000.txt"]');
       await click(execute, group + '[aria-label="下一页"]');
@@ -456,6 +460,7 @@ module.exports = async function gitSmoke(window, output, installation) {
     const cloneParent = path.join(installation, 'clone-parent');
     await fs.mkdir(cloneParent);
     dialog.showOpenDialog = async () => ({ canceled:false, filePaths:[cloneParent] });
+    await click(desktop, repositoryMenu);
     await chooseText(desktop, '克隆仓库');
     await wait(desktop, 'document.querySelector(".git-clone-dialog:modal input")');
     await desktop('(()=>{const input=document.querySelector(".git-clone-dialog input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,' + JSON.stringify(remote) + ');input.dispatchEvent(new Event("input",{bubbles:true}));})()');

@@ -34,6 +34,7 @@ async function git(t, portal) {
       if (Object.hasOwn(responses, action)) return responses[action];
       host.writes.push({ isPortal, action, input });
       if (host.fail) throw Error('save failed');
+      if (action === 'remove') host.repos = host.repos.filter((repo) => repo.id !== input.id);
       return {};
     };
   }
@@ -221,7 +222,11 @@ test('large directory limits in-flight reads and preserves the last page and foc
     },
   );
   const click = (label) =>
-    act(async () => [...container.querySelectorAll('button')].find((b) => b.textContent === label).click());
+    act(async () => {
+      const button = [...container.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || b.textContent) === label);
+      assert.ok(button, label);
+      button.click();
+    });
   assert.equal(calls.length, 25);
   assert.equal(peak, 3);
   for (let i = 0; i < 7; i++) await click('下一页');
@@ -662,11 +667,11 @@ test('portal conflict drafts are memory-only, scoped to a login, removed on revo
   assert.equal(draft().value, 'source text');
   await write('private second');
   allowed = false;
-  await click('[aria-label="刷新仓库"]');
+  await click('[aria-label="更新仓库状态"]');
   assert.equal(draft(), null);
   assert.equal(second.text(), '[]');
   allowed = true;
-  await click('[aria-label="刷新仓库"]');
+  await click('[aria-label="更新仓库状态"]');
   await click('.git-path');
   assert.equal(draft().value, 'source text');
   await write('private third');
@@ -821,6 +826,14 @@ test('worktree picker cancellation, platform gate, confirmation and registration
   await input(find('.git-tree-form input'), '工作树');
   await click('选择父目录并预览');
   assert.equal(find('.git-tree-preview'), null);
+  assert.equal(container.ownerDocument.activeElement, find('.git-tree-form input'));
+  let cancel;
+  response = new Promise(resolve => { cancel = resolve; });
+  await click('选择父目录并预览');
+  const selector = find('.git-repo-select select');
+  selector.focus();
+  await act(async () => cancel(null));
+  assert.equal(container.ownerDocument.activeElement, selector);
   response = preview;
   await click('选择父目录并预览');
   assert.equal(button('创建并登记工作树'), undefined);
@@ -903,12 +916,12 @@ test('rebase recovery binds undo, continue and abort requests to the reviewed re
     canAbort: true,
     index: 'first',
   };
-  await click(find('[aria-label="刷新仓库"]'));
+  await click(find('[aria-label="更新仓库状态"]'));
   assert.match(container.textContent, /修正说明/);
   assert.equal(button('继续变基').disabled, true);
   await click('中止变基');
   host.operation = { ...host.operation, canContinue: true, canAbort: false, index: 'second' };
-  await click(find('[aria-label="刷新仓库"]'));
+  await click(find('[aria-label="更新仓库状态"]'));
   assert.equal(button('中止变基').disabled, true);
   await click('继续变基');
   for (const [action, index] of [
@@ -921,7 +934,7 @@ test('rebase recovery binds undo, continue and abort requests to the reviewed re
       index,
     });
   host.operation = { ...host.operation, canContinue: false, canAbort: true, closeOnly: true, index: 'closed' };
-  await click(find('[aria-label="刷新仓库"]'));
+  await click(find('[aria-label="更新仓库状态"]'));
   assert.equal(button('继续变基').disabled, true);
   assert.match(container.textContent, /待核对原分支/);
   host.approved = false;
@@ -953,4 +966,109 @@ test('local recovery keeps the selected reference scope and returns focus to the
     await click('返回操作记录');
     assert.equal(container.ownerDocument.activeElement, rows[i]);
   }
+});
+
+test('discarding a hunk restores focus in the refreshed patch, including later pages', async (t) => {
+  const file = { path: 'orders.txt', index: '.', work: 'M' };
+  const repo = { id: 'orders', name: '订单服务' };
+  const chunks = [
+    '@@ -1 +1 @@\n-' + 'old\n-'.repeat(405) + 'end\n+first',
+    '@@ -451 +45 @@\n-before\n+middle',
+    '@@ -551 +145 @@\n-after\n+last',
+  ];
+  const events = [];
+  const { container, window } = await mountWorkspace(
+    t,
+    'git',
+    { edit: true },
+    {
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/Confirmation': { useConfirmation: () => async () => true },
+      'devkit:v1/operations': {
+        opsRequest: async (_, action, input) => {
+          switch (action) {
+            case 'list':
+              return [repo];
+            case 'state':
+              return {
+                revision: String(chunks.length), branch: 'main', head: 'abc12345', worktree: true,
+                files: [file], commits: [], references: [], remotes: [],
+              };
+            case 'review':
+              return { text: chunks.join('\n'), token: 'v' + chunks.length, hunks: chunks.map((_, index) => ({ index })) };
+            case 'discard':
+              events.push([input.path, input.token, input.hunk]);
+              chunks.splice(input.hunk, 1);
+              return {};
+            default:
+              throw Error(action);
+          }
+        },
+      },
+    },
+  );
+  await act(async () => container.querySelector('.git-path').click());
+  const more = Array.from(container.querySelectorAll('button')).find((button) => button.textContent.includes('继续显示'));
+  assert.ok(more);
+  await act(async () => more.click());
+  const discard = () => container.querySelectorAll('.git-diff .hunk')[1].querySelectorAll('button')[1];
+  await act(async () => discard().click());
+  assert.deepEqual(events, [['orders.txt', 'v3', 1]]);
+  assert.match(container.querySelector('.git-diff').textContent, /last/);
+  assert.equal(window.document.activeElement, container.querySelectorAll('.git-diff .hunk')[1]);
+  await act(async () => discard().click());
+  assert.deepEqual(events[1], ['orders.txt', 'v2', 1]);
+  assert.equal(window.document.activeElement, container.querySelector('.git-diff .hunk'));
+});
+
+test('removing a repository returns to the directory even when a single repository remains', async (t) => {
+  const { host, container, window } = await git(t, false);
+  const remove = Array.from(container.querySelectorAll('.git-repository-options button'))
+    .find(button => button.textContent === '移除登记');
+  assert.ok(remove);
+  host.approve = false;
+  await act(async () => remove.click());
+  assert.equal(host.repos.length, 2);
+  assert.equal(container.querySelector('.git-repo-select select').value, 'a');
+  host.approve = true;
+  await act(async () => remove.click());
+  assert.deepEqual(host.repos.map(repo => repo.id), ['b']);
+  assert.equal(container.querySelector('.git-repo-select'), null);
+  assert.match(container.querySelector('.git-directory-row').textContent, /repo-b/);
+  assert.equal(window.document.activeElement, container.querySelector('.git-directory input'));
+});
+
+test('first repository chooser restores a disabled trigger on cancel and respects later focus', async (t) => {
+  let finish;
+  const requests = [];
+  const { container, window } = await mountWorkspace(
+    t,
+    'git',
+    { edit: true },
+    {
+      'devkit:v1/FileMeta': { default: () => null },
+      'devkit:v1/operations': {
+        opsRequest: async (_, action) => {
+          requests.push(action);
+          if (action === 'list') return [];
+          if (action === 'choose') return new Promise((resolve) => { finish = resolve; });
+          throw Error(action);
+        },
+      },
+    },
+  );
+  const { document } = window;
+  const picker = container.querySelector('.git-empty button');
+  const outside = document.body.appendChild(document.createElement('button'));
+  for (const move of [false, true]) {
+    picker.focus();
+    await act(async () => picker.click());
+    assert.equal(picker.disabled, true);
+    picker.blur();
+    if (move) outside.focus();
+    await act(async () => finish(null));
+    assert.equal(picker.disabled, false);
+    assert.equal(document.activeElement, move ? outside : picker);
+  }
+  assert.deepEqual(requests, ['list', 'choose', 'choose']);
 });

@@ -178,3 +178,27 @@ it('stops after the current operation without attempting subsequent files',async
   expect(await read('b.txt')).toBe('b.txt');
   expect((await call('retry',{record:r.record})).rows).toHaveLength(2);
 },25000);
+
+it('names the exported preview and receipt by direction and keeps the selection on cancel',async({skip})=>{
+  const {ctx,call,plan,apply}=await sandbox();
+  const view=await call('choose');
+  if(view.notice){skip();return;}
+  const names:string[]=[];
+  const cancel={...ctx,dialog:{...ctx.dialog,showSaveDialog:async({defaultPath}:{defaultPath:string})=>{
+    names.push(defaultPath);
+    return {canceled:true};
+  }}};
+  const check=async(stage:any)=>{
+    expect(await call('export',{plan:stage.plan},cancel)).toBeNull();
+    const receipt=await apply(stage);
+    expect(await call('export',{record:receipt.record},cancel)).toBeNull();
+    expect((await call('record',{record:receipt.record})).complete).toBe(true);
+    return receipt.record;
+  };
+  const record=await check(await plan(view.rows));
+  await check(await call('undo',{record}));
+  expect(names).toEqual([
+    expect.stringMatching(/^文件改名预演-.+\.json$/),expect.stringMatching(/^文件改名回执-.+\.jsonl$/),
+    expect.stringMatching(/^文件撤回预演-.+\.json$/),expect.stringMatching(/^文件撤回回执-.+\.jsonl$/),
+  ]);
+},25000);

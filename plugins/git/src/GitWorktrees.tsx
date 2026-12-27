@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useActionFocus } from '../../../tool-ui/useActionFocus';
+import { pathSuffix } from 'devkit:v1/PathSummary';
+import { useRef, useState } from 'react';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { gitRequest, useGitRead, type GitState } from './git-api';
 import type { LocalProps } from './GitLocal';
@@ -25,11 +27,12 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
     [choosing, setChoosing] = useState(false);
   const [created, show] = useState('');
   const locked = loading || busy || choosing;
-  const available = state.references.filter(
-    (r) => r.kind === 'heads' && !data?.some((t) => t.branch === r.name),
-  );
+  const folder = useRef<HTMLInputElement>(null);
+  const returnToPicker = useActionFocus(locked);
+  const available = state.references.filter((r) => r.kind === 'heads' && !data?.some((t) => t.branch === r.name));
   async function preview() {
     if (!name.trim() || !branch || locked) return;
+    returnToPicker(folder.current);
     setChoosing(true);
     report('');
     show('');
@@ -57,11 +60,12 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
         confirm: title,
         detail:
           plan.target +
+          '\n' +
           (retry
-            ? '。只补登记，不重建目录。'
-            : '。' +
-              (plan.createBranch ? '从当前提交新建分支。' : '检出所选分支。') +
-              '新目录默认不共享，与原工作树共用引用和贮藏。移除登记会保留磁盘文件。'),
+            ? '仅新增登记，不重建此目录。'
+            : (plan.createBranch ? '新建分支，来源 ' : '检出分支，来源 ') +
+              plan.tip.slice(0, 12) +
+              '。\n新工作树默认不共享。与原工作树共用引用和贮藏。\n移除登记会保留磁盘文件。'),
       }))
     )
       return;
@@ -110,19 +114,9 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
             <label>
               {createBranch ? '新分支名称' : '未占用的本地分支'}
               {createBranch ? (
-                <input
-                  disabled={locked}
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  placeholder="fix/order"
-                />
+                <input disabled={locked} value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="fix/order" />
               ) : (
-                <select
-                  title={branch}
-                  disabled={locked}
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                >
+                <select title={branch} disabled={locked} value={branch} onChange={(e) => setBranch(e.target.value)}>
                   <option value="">{available.length ? '选择分支' : '无可用分支，可新建'}</option>
                   {available.map((r) => (
                     <option key={r.name} value={r.name} title={r.name}>
@@ -135,6 +129,7 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
             <label>
               新文件夹名称
               <input
+                ref={folder}
                 disabled={locked}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -142,11 +137,7 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
                 maxLength={100}
               />
             </label>
-            <button
-              className="secondary-button"
-              disabled={locked || !branch || !name.trim()}
-              onClick={() => void preview()}
-            >
+            <button className="secondary-button" disabled={locked || !branch || !name.trim()} onClick={() => void preview()}>
               选择父目录并预览
             </button>
           </div>
@@ -194,7 +185,13 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
             <b>{tree.branch}</b> · {tree.current ? '当前工作树' : '已占用'} {tree.locked ? ' · 已锁定' : ''}
             {tree.missing ? ' · 目录可能缺失' : ''}
             <br />
-            <code>{tree.folder}</code>
+            <code title={tree.folder}>{pathSuffix(tree.folder)}</code>
+            {pathSuffix(tree.folder) !== tree.folder && (
+              <details>
+                <summary>完整目录</summary>
+                <code>{tree.folder}</code>
+              </details>
+            )}
           </div>
         ))}
       </div>

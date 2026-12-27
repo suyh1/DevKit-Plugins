@@ -12,20 +12,7 @@ const labels: Record<RepoLevel, string> = {
   sync: '查看与远端同步',
   collaborate: '读写与同步',
 };
-export function RepoGrants({ repo, onSaved }: { repo: Repository; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <ShieldCheck size={15} />
-        仓库访问权限
-      </button>
-      {open && <GrantsDialog repo={repo} close={() => setOpen(false)} onSaved={onSaved} />}
-    </>
-  );
-}
-
-function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () => void; onSaved: () => void }) {
+export function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () => void; onSaved: () => void }) {
   const [policy, setPolicy] = useState<RepoPolicy>(repo.policy ?? { default: 'history', visitors: [] });
   const [sharing, setSharing] = useState<VisitorGrant[]>();
   const [busy, setBusy] = useState(false);
@@ -45,10 +32,10 @@ function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () =>
       live = false;
     };
   }, []);
-  const names = [...new Set([...(sharing ?? []).map(v => v.name), ...policy.visitors.map(v => v.name)])];
+  const names = [...new Set([...(sharing ?? []).map((v) => v.name), ...policy.visitors.map((v) => v.name)])];
   function effectiveGrant(name: string, level: RepoLevel) {
     if (!sharing) return '共享权限待读取';
-    const visitor = sharing.find(item => item.name === name);
+    const visitor = sharing.find((item) => item.name === name);
     if (!visitor) return '访客未登记';
     if (!repo.published) return '仓库未共享';
     const limits = visitor.grants;
@@ -117,36 +104,36 @@ function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () =>
             <Users size={16} />
             访客例外
           </h3>
-          {names.map(name => {
-            const override = policy.visitors.find(v => v.name === name)?.level;
-            return <div className="git-visitor-policy" key={name}>
-              <span>{name}</span>
-              <select
-                aria-label={name + '的仓库权限'}
-                value={override ?? ''}
-                onChange={(e) => {
-                  const level = e.target.value as RepoLevel | '';
-                  setPolicy({
-                    ...policy,
-                    visitors: [...policy.visitors.filter((v) => v.name !== name), ...(level ? [{ name, level }] : [])],
-                  });
-                }}
-              >
-                <option value="">继承默认权限</option>
-                {options}
-              </select>
-              <small>生效权限 · {effectiveGrant(name, override ?? policy.default)}</small>
-            </div>;
+          <p className="git-grants-note">实际访问范围同时受共享栏目的编辑和同步权限限制。</p>
+          {names.map((name) => {
+            const override = policy.visitors.find((v) => v.name === name)?.level;
+            return (
+              <div className="git-visitor-policy" key={name}>
+                <span>{name}</span>
+                <select
+                  aria-label={name + '的仓库权限'}
+                  value={override ?? ''}
+                  onChange={(e) => {
+                    const level = e.target.value as RepoLevel | '';
+                    setPolicy({
+                      ...policy,
+                      visitors: [...policy.visitors.filter((v) => v.name !== name), ...(level ? [{ name, level }] : [])],
+                    });
+                  }}
+                >
+                  <option value="">继承默认权限</option>
+                  {options}
+                </select>
+                <small>生效权限 · {effectiveGrant(name, override ?? policy.default)}</small>
+              </div>
+            );
           })}
           {loadError ? (
             <p role="alert">{loadError}</p>
           ) : (
-            !names.length && (
-              <p>{sharing ? '在局域网共享设置中添加命名访客后，可在这里逐人授权。' : '正在读取访客…'}</p>
-            )
+            !names.length && <p>{sharing ? '在局域网共享设置中添加命名访客后，可在这里逐人授权。' : '正在读取访客…'}</p>
           )}
         </section>
-        <p className="git-grants-note">实际访问范围同时受共享栏目的编辑和同步权限限制。</p>
         {saveError && (
           <p className="git-error" role="alert">
             {saveError}
@@ -156,25 +143,7 @@ function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () =>
     </Modal>
   );
 }
-export function CloneRepo({ onAdded, initialSource }: { initialSource?: string; onAdded: (repo: Repository) => void }) {
-  const [open, setOpen] = useState(!!initialSource);
-  useEffect(() => {
-    if (initialSource) setOpen(true);
-  }, [initialSource]);
-  return (
-    <>
-      <button className="secondary-button" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <FolderDown size={15} />
-        克隆仓库
-      </button>
-      {open && (
-        <CloneDialog key={initialSource} initialSource={initialSource} close={() => setOpen(false)} onAdded={onAdded} />
-      )}
-    </>
-  );
-}
-
-function CloneDialog({
+export function CloneDialog({
   onAdded,
   initialSource = '',
   close,
@@ -222,15 +191,10 @@ function CloneDialog({
       >
         <label className="pc-field">
           <span>仓库地址</span>
-          <input
-            placeholder="HTTPS、SSH 或本地仓库路径"
-            value={source}
-            required
-            onChange={(e) => setSource(e.target.value)}
-          />
+          <input placeholder="HTTPS、SSH 或本地仓库路径" value={source} required onChange={(e) => setSource(e.target.value)} />
         </label>
         <div className="pc-field">
-          <span>保存到</span>
+          <span>目标父目录</span>
           <button
             type="button"
             className="secondary-button"
@@ -243,8 +207,16 @@ function CloneDialog({
               }
             }}
           >
-            <span className="git-clone-parent" title={parent}>{parent ? pathSuffix(parent) : '选择父目录'}</span>
+            <span className="git-clone-parent" title={parent}>
+              {parent ? pathSuffix(parent) : '选择父目录'}
+            </span>
           </button>
+          {parent && (
+            <details className="git-location">
+              <summary>查看完整路径</summary>
+              <code>{parent}</code>
+            </details>
+          )}
         </div>
         {error && (
           <p role="alert" className="git-error">
