@@ -1,5 +1,5 @@
 import { archiveInput, findArchiveFolder, type ArchiveSeed } from './archive-path';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   SegmentedControl,
   HostPathPicker,
@@ -15,12 +15,13 @@ import {
 import ArchiveFolderAuthorization, { DirectoryField } from './ArchiveFolderAuthorization';
 import ArchiveSourcePicker, { projectFolderPath } from './ArchiveSourcePicker';
 import {
+  ArrowLeft,
+  ArrowRight,
   Bookmark,
   Plus,
   Check,
   ChevronDown,
   ChevronRight,
-  Eye,
   FileArchive,
   Folder,
   FolderOpen,
@@ -38,6 +39,10 @@ import {
 import { ArchiveJobs, ArchivePreview, ArchiveSearch, type Job, type Preview } from './ArchiveResults';
 import { captureScope, scopeFor, type ArchiveScope } from './archive-scope';
 import './project-archive.css';
+
+const stages = ['选择项目', '打包设置', '预览确认', '打包结果'] as const;
+type EditorStep = 1 | 2 | 3;
+type Step = EditorStep | 4;
 
 const shortcuts = ['.git', 'target', 'build', '.gradle', '.idea', '.vscode', 'out', '__pycache__'];
 type Rule = {
@@ -152,7 +157,8 @@ export default function ProjectArchive({
     [password, setPassword] = useState(recovery.draft?.password ?? '');
   const [authorizationPath, setAuthorizationPath] = useState<string>();
   const [resultId, setResultId] = useState('');
-  const [resultsOpen, setResultsOpen] = useState(false);
+  const [step, setStep] = useState<Step>(1);
+  const [historyFrom, setHistoryFrom] = useState<EditorStep>();
   const [scopes, setScopes] = useState(() => new Map<string, ArchiveScope>());
   useEffect(() => {
     setScopes((previous) => {
@@ -175,9 +181,7 @@ export default function ProjectArchive({
   const nameInput = useRef<HTMLInputElement>(null);
   const focusName = useRef(false);
   const [downloading, setDownloading] = useState(false);
-  const [panel, setPanel] = useState<'rules' | 'exclude' | 'options' | 'preview' | null>(null);
-
-  const [section, setSection] = useState<'projects' | 'settings'>('projects');
+  const [panel, setPanel] = useState<'rules' | 'exclude' | 'options' | null>(null);
   const [presetId, setPresetId] = useState(recovery.draft?.presetId ?? '');
   const [presetFilter, setPresetFilter] = useState('');
   const root = state?.roots.find((r) => r.id === rule.rootId);
@@ -207,13 +211,21 @@ export default function ProjectArchive({
   }, [panel]);
   const exclusionList = useRef<HTMLDivElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
-  const goTo = (next: typeof section) => {
-    setResultsOpen(false);
-    setSection(next);
-    requestAnimationFrame(() => steps.current?.querySelector<HTMLButtonElement>('[aria-current=step]')?.focus());
-  };
+  const goTo = useCallback((next: Step) => {
+    setStep(next);
+    setError('');
+    setNotice('');
+    if (next < 3) setPreview(undefined);
+  }, []);
+  useLayoutEffect(() => {
+    if (!steps.current) return;
+    steps.current.parentElement?.scrollIntoView({ block: 'start' });
+    if (step === 4 || focusName.current) return;
+    const target = steps.current.querySelector<HTMLButtonElement>('[aria-current=step]');
+    target?.focus({ preventScroll: true });
+  }, [step]);
   const allowReplace = useCallback(
-    (action: 'new' | 'switch' | 'execute' | 'external', target = '', authorize = false) =>
+    (action: 'new' | 'switch' | 'external', target = '', authorize = false) =>
       !(dirty || newName.trim()) ||
       confirm({
         title: '放弃当前打包规则的修改？',
@@ -223,18 +235,16 @@ export default function ProjectArchive({
             <span className="ar-confirm-target">当前规则　{presetName.trim() || selected?.name || '未命名规则'}</span>
             {target && (
               <span className="ar-confirm-target">
-                {action === 'external' ? '项目来源' : action === 'execute' ? '执行规则' : '切换到'}　{target}
+                {action === 'external' ? '项目来源' : '切换到'}　{target}
               </span>
             )}
             {action === 'new'
               ? '放弃后将新建一条空白规则。'
-              : action === 'execute'
-                ? '将使用已保存的版本执行。加密规则需要先填写本次密码。'
-                : action === 'switch'
-                  ? '放弃后载入目标规则的来源、范围和归档设置。'
-                  : authorize
-                    ? '此路径尚未授权。下一步将打开文件夹授权窗口。'
-                    : '放弃后将从该项目路径建立新规则。'}
+              : action === 'switch'
+                ? '放弃后载入目标规则的来源、范围和归档设置。'
+                : authorize
+                  ? '此路径尚未授权。下一步将打开文件夹授权窗口。'
+                  : '放弃后将从该项目路径建立新规则。'}
           </>
         ),
         confirm: '放弃修改',
@@ -335,7 +345,7 @@ export default function ProjectArchive({
     };
   }, [active, runningIds]);
   useEffect(() => {
-    if (!active || !state || !seed || lastSeed.current === seed) return;
+    if (!active || busy || !create || !state || !seed || lastSeed.current === seed) return;
     lastSeed.current = seed;
     seed.consume?.();
     const input = archiveInput(seed);
@@ -354,29 +364,27 @@ export default function ProjectArchive({
     }
     void (async () => {
       if (!(await allowReplace('external', input.path)) || lastSeed.current !== seed) return;
-      setSection('projects');
-      setResultsOpen(false);
+      goTo(1);
       setPanel(null);
       setNewName('');
       setChoosingPath(false);
-      setError('');
-      setNotice('');
       setPresetId('');
       setPresetName('');
       setPassword('');
-      setPreview(undefined);
       setRule({ ...defaultRule(match.root, input.level), folder: match.folder });
       setAuthorizationPath(undefined);
     })();
-  }, [active, admin, allowReplace, seed, state]);
+  }, [active, admin, allowReplace, busy, create, goTo, seed, state]);
   const folderKey = JSON.stringify(rule.folder);
   const browseKey = JSON.stringify([rule.rootId, rule.folder]);
   useEffect(() => {
     generation.current++;
-    setListedPath('');
     setPreview(undefined);
     setFilter('');
     setPage(0);
+  }, [browseKey, create]);
+  useEffect(() => {
+    setListedPath('');
     setDirs([]);
     if (!active || !create || !rule.rootId) {
       setLoading(false);
@@ -384,7 +392,7 @@ export default function ProjectArchive({
     }
     let disposed = false;
     setLoading(true);
-    request<string[]>('browse', { ...rule, hidden: false })
+    browseFolder(rule.rootId, rule.folder)
       .then((list) => {
         if (disposed) return;
         setDirs(list);
@@ -416,17 +424,14 @@ export default function ProjectArchive({
     }
   }
   function newDraft(next?: Root, level?: number) {
-    setResultsOpen(false);
+    goTo(1);
+    setPanel(null);
     setChoosingPath(false);
     setRule(defaultRule(next, level));
     setPresetId('');
     setPresetName('');
     setPassword('');
-    setPreview(undefined);
     setNewName('');
-    setSection('projects');
-    setNotice('');
-    setError('');
     setFilter('');
     setPage(0);
   }
@@ -474,36 +479,37 @@ export default function ProjectArchive({
       focusName.current = false;
     }
   });
-  async function start(input: Rule, name: string, scan?: Preview) {
-    if (input.encrypt && (password.length < 8 || password.length > 256))
-      throw new Error('请输入本次 ZIP 密码（8–256 字）。');
+  async function start() {
+    if (!canStart || !preview) return;
     const result = await request<Job>('start', {
-      ...input,
-      ruleName: name.trim(),
+      ...rule,
+      ruleName: presetName.trim(),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      password: input.encrypt ? password : undefined,
+      password: rule.encrypt ? password : undefined,
       requestId: requestId(),
     });
     setPassword('');
+    // A successful submission already owns a job. A failed refresh must not invite a duplicate run.
+    setResultId(result.id);
+    setHistoryFrom(undefined);
+    goTo(4);
+    setState((s) => s && { ...s, jobs: [result, ...s.jobs.filter((job) => job.id !== result.id)] });
     const data = await refresh();
-    if (data.jobs.some((job) => job.id === result.id && job.rootId === input.rootId)) {
-      const scope = captureScope(input, result.created, scan?.items);
+    if (data.jobs.some((job) => job.id === result.id && job.rootId === rule.rootId)) {
+      const scope = captureScope(rule, result.created, preview.items);
       setScopes((previous) => new Map(previous).set(result.id, scope));
     }
-    setPanel(null);
-    setResultId(result.id);
-    setChoosingPath(false);
-    setResultsOpen(true);
-    setNotice('');
   }
-  const filtered = dirs.filter(
-    (n) => (!rule.hidden || !n.startsWith('.')) && n.toLocaleLowerCase().includes(filter.toLocaleLowerCase()),
-  );
+  const filtered =
+    rule.mode === 'current' || step !== 1
+      ? []
+      : dirs.filter(
+          (n) => (!rule.hidden || !n.startsWith('.')) && n.toLocaleLowerCase().includes(filter.toLocaleLowerCase()),
+        );
   const pages = Math.max(1, Math.ceil(filtered.length / 50));
   const currentPage = Math.min(page, pages - 1);
   const resetPreset = (p: ArchiveState['presets'][number]) => {
-    if (resultsOpen) setSection('projects');
-    setResultsOpen(false);
+    goTo(1);
     setNewName('');
     setPage(0);
     setFilter('');
@@ -511,11 +517,8 @@ export default function ProjectArchive({
     setRule(p.rule);
     setPresetId(p.id);
     setPanel(null);
-    setNotice('');
-    setError('');
     setPresetName(p.name);
     setPassword('');
-    setPreview(undefined);
   };
   async function saveRule() {
     const name = presetName.trim();
@@ -582,7 +585,8 @@ export default function ProjectArchive({
     });
   }
   const count = !root ? 0 : rule.mode === 'current' ? 1 : rule.projects.length;
-  const invalidVolume = !!rule.splitMiB && (!Number.isInteger(rule.splitMiB) || rule.splitMiB < 0 || rule.splitMiB > 4096);
+  const invalidVolume =
+    !!rule.splitMiB && (!Number.isInteger(rule.splitMiB) || rule.splitMiB < 0 || rule.splitMiB > 4096);
   const invalidPassword = rule.encrypt && (password.length < 8 || password.length > 256);
   useEffect(() => {
     if (panel === 'options' && rule.encrypt) {
@@ -590,32 +594,26 @@ export default function ProjectArchive({
       return () => cancelAnimationFrame(id);
     }
   }, [panel, rule.encrypt]);
-  const ready = !invalidVolume && !!root && listedPath === browseKey && !loading && count > 0;
+  const hasScope = !!root && listedPath === browseKey && !loading && count > 0;
+  const canPreview = hasScope && !invalidVolume && !invalidPassword;
+  const canStart = step === 3 && canPreview && !!preview?.files && !preview.overLimit;
+  useEffect(() => {
+    if (!create) {
+      setPanel(null);
+      setChoosingPath(false);
+      setOutputPicker(false);
+    }
+    if ((!create && step !== 1) || (state && !root && (step === 2 || step === 3))) goTo(1);
+  }, [create, state, root, step, goTo]);
   function savedProjectPath(rule: Rule) {
     const source = state?.roots.find((r) => r.id === rule.rootId);
     return source ? projectFolderPath(source, rule.folder) : '';
   }
   const projectPath = root ? projectFolderPath(root, rule.folder) : '';
-  const previewOrigin = useRef<HTMLElement | null>(null);
-  const optionsAction = useRef<HTMLButtonElement>(null);
   const close = () => {
     setPanel(null);
-    if (panel === 'preview') {
-      const trigger = previewOrigin.current;
-      requestAnimationFrame(() => {
-        if (trigger?.isConnected && !document.querySelector('dialog[open]')) trigger.focus();
-      });
-    }
     if (panel === 'options') setError('');
   };
-  function run() {
-    if (invalidPassword) {
-      setSection('settings');
-      setResultsOpen(false);
-      setPanel('options');
-      setError('请输入本次 ZIP 密码（8–256 字）。');
-    } else void act(() => start(rule, presetName, preview));
-  }
   function loadPreview(excludes = rule.excludes) {
     void act(async () => {
       const seq = generation.current;
@@ -628,14 +626,8 @@ export default function ProjectArchive({
     });
   }
   function showPreview() {
-    // The scan disables the triggering button before the dialog mounts.
-    previewOrigin.current =
-      panel === 'options'
-        ? optionsAction.current
-        : document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
-    setPanel('preview');
+    if (!canPreview || busy) return;
+    goTo(3);
     setPreview(undefined);
     loadPreview();
   }
@@ -643,10 +635,22 @@ export default function ProjectArchive({
     rules: '切换打包规则',
     exclude: '排除规则',
     options: '归档选项',
-    preview: '归档预览',
   };
-
-  const step = panel === 'preview' ? 3 : resultsOpen ? 4 : section === 'settings' ? 2 : 1;
+  // Looking up history never unlocks later stages of the draft.
+  const returnStep = historyFrom ?? (rule.encrypt ? 2 : 3);
+  const progress = step === 4 ? (historyFrom ?? step) : step;
+  function canVisit(target: Step) {
+    if (target === step) return true;
+    if (busy || target === 4) return false;
+    if (target <= progress) return target === 1 || (!!root && (target === 2 || !invalidPassword));
+    if (step === 4) return false;
+    return target === 2 ? hasScope : step === 2 && canPreview;
+  }
+  function visit(target: Step) {
+    if (target === step || !canVisit(target)) return;
+    if (target === 3 && step === 2) showPreview();
+    else goTo(target);
+  }
   const title = presetName.trim() || '新规则';
   const status = selected ? (modified ? '已修改' : '已保存') : '新规则';
   const separate = rule.mode === 'children' && rule.separate;
@@ -678,12 +682,45 @@ export default function ProjectArchive({
       </label>
     </div>
   );
-  const workingRoot = root || state?.roots[0];
-  const activePath = workingRoot ? projectFolderPath(workingRoot, []) : '';
+  const scopeHint = !root
+    ? state?.roots.length
+      ? '请选择项目文件夹'
+      : admin
+        ? '请先添加文件夹授权'
+        : '请联系管理员授权文件夹'
+    : loading
+      ? '正在读取目录…'
+      : listedPath !== browseKey
+        ? '请重新读取项目目录'
+        : !count
+          ? '请至少选择一个直属子目录'
+          : '';
+  const settingsHint = invalidVolume
+    ? '请在「分卷与加密」中输入 0 至 4096 之间的整数'
+    : invalidPassword
+      ? '请在「分卷与加密」中填写本次 ZIP 密码（8–256 字）'
+      : '';
+  const previewHint = preview?.overLimit
+    ? '超过 16 GiB，请排除部分文件或文件夹'
+    : preview && !preview.files
+      ? '没有可打包的文件，请调整来源或排除项'
+      : '';
+  const hint = scopeHint || (step >= 2 && settingsHint) || (step === 3 && previewHint);
+
   return (
-    <section className="project-archive">
-      {!create && <h1 className="sr-only">代码项目打包</h1>}
-      {error && !panel && (
+    <section
+      className="project-archive"
+      onFocusCapture={(event) => {
+        // Nested lists scroll independently. Keep the focused row above the sticky actions.
+        const list = event.target.closest<HTMLElement>('fieldset .ar-scroll');
+        const footer = event.currentTarget.querySelector('.ar-bottom');
+        if (list && footer && event.target.getBoundingClientRect().bottom > footer.getBoundingClientRect().top) {
+          list.scrollIntoView({ block: 'nearest' });
+        }
+      }}
+    >
+      <h1 className="sr-only">代码项目打包</h1>
+      {error && !panel && step !== 3 && (
         <p className="ar-alert" role="alert">
           {error}
         </p>
@@ -716,8 +753,25 @@ export default function ProjectArchive({
               <span className="ar-icon">
                 <FileArchive />
               </span>
-              <h1>{title}</h1>
-              {selected && <small>{status}</small>}
+              {step === 4 ? (
+                <strong>打包结果</strong>
+              ) : (
+                <>
+                  <input
+                    ref={nameInput}
+                    aria-label="规则名称"
+                    maxLength={100}
+                    disabled={busy}
+                    value={presetName}
+                    placeholder="规则名称（保存规则时填写）"
+                    onChange={(e) => {
+                      setPresetName(e.target.value);
+                      setNotice('');
+                    }}
+                  />
+                  {selected && <small>{status}</small>}
+                </>
+              )}
             </div>
             <div className="ar-actions">
               <button
@@ -743,53 +797,122 @@ export default function ProjectArchive({
                   切换规则
                 </button>
               )}
-              <button disabled={busy || !ready || !presetName.trim()} onClick={() => void act(saveRule)}>
-                <Save />
-                {selected && !selected.editable ? '另存为我的规则' : '保存规则'}
-              </button>
-              {selected?.editable && (
-                <button disabled={busy} onClick={() => removePreset(selected)}>
-                  <Trash2 />
-                  删除规则
-                </button>
+              {step !== 4 && (
+                <>
+                  <button
+                    disabled={busy || !hasScope || invalidVolume || !presetName.trim()}
+                    onClick={() => void act(saveRule)}
+                  >
+                    <Save />
+                    {selected && !selected.editable ? '另存为我的规则' : '保存规则'}
+                  </button>
+                  {selected?.editable && (
+                    <button disabled={busy} onClick={() => removePreset(selected)}>
+                      <Trash2 />
+                      删除规则
+                    </button>
+                  )}
+                  {!!state.jobs.length && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        setHistoryFrom(step);
+                        goTo(4);
+                      }}
+                    >
+                      <History />
+                      历史任务
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
           <nav className="ar-steps" aria-label="打包步骤" ref={steps}>
-            {(['项目来源', '归档与排除', '预览', '成品'] as const).map((label, i) => (
-              <button
-                key={label}
-                aria-current={step === i + 1 ? 'step' : undefined}
-                disabled={busy || (i === 1 && !root) || (i === 2 && !ready) || (i === 3 && !state.jobs.length)}
-                onClick={() =>
-                  i === 3 ? setResultsOpen(true) : i === 2 ? showPreview() : goTo(i === 1 ? 'settings' : 'projects')
-                }
-              >
-                <span>{i + 1}</span>
-                {label}
-              </button>
-            ))}
+            {stages.map((label, i) => {
+              const target = (i + 1) as Step;
+              const completed = target < progress;
+              return (
+                <button
+                  key={label}
+                  aria-current={step === target ? 'step' : undefined}
+                  aria-label={'第 ' + target + ' 步，' + label}
+                  data-complete={completed}
+                  disabled={!canVisit(target)}
+                  onClick={() => visit(target)}
+                >
+                  <span>
+                    <b>{completed ? <Check /> : target}</b>
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
           </nav>
-          <fieldset className="ar-grid" data-section={section} disabled={busy} hidden={resultsOpen}>
-            <section className="ar-card ar-projects" hidden={section !== 'projects'}>
-              <div className="ar-card-heading">
-                <span className="ar-icon">
-                  <FolderOpen />
-                </span>
-                <h2>来源与保存位置</h2>
-                <small>{workingRoot && (!admin || workingRoot.hostId) ? workingRoot.host : '本机'}</small>
-              </div>
-              <div className="ar-grants" aria-label="文件夹授权管理">
-                {workingRoot ? (
-                  <>
-                    <div className="ar-delivery">
-                      <FolderTree />
-                      <div>
-                        <strong>{workingRoot.label}</strong>
-                        <small>{activePath}</small>
-                      </div>
+          {step === 1 && (
+            <fieldset className="ar-grid" aria-label="选择项目" disabled={busy}>
+              <section className="ar-card ar-projects">
+                <div className="ar-card-heading">
+                  <span className="ar-icon">
+                    <FolderOpen />
+                  </span>
+                  <h2>项目文件夹</h2>
+                  {root && <small>{admin && !root.hostId ? '本机' : root.host}</small>}
+                </div>
+                {!!state.roots.length && (
+                  <div className="ar-field">
+                    <div className="ar-path-controls">
+                      <output className="ar-project-path" aria-label="项目文件夹">
+                        {root ? projectPath : '请选择此规则的项目文件夹'}
+                      </output>
+                      <button
+                        className={root ? undefined : 'ar-primary'}
+                        aria-haspopup="dialog"
+                        onClick={() => setChoosingPath(true)}
+                      >
+                        <FolderOpen />
+                        选择目录
+                      </button>
                     </div>
-                    {admin && (
+                    {root && !loading && listedPath !== browseKey && (
+                      <button
+                        onClick={() => {
+                          setError('');
+                          retryBrowse((n) => n + 1);
+                        }}
+                      >
+                        重新读取目录
+                      </button>
+                    )}
+
+                    {!!recentFolders.length && (
+                      <details className="ar-recent">
+                        <summary>
+                          <History />
+                          最近目录 · {recentFolders.length}
+                        </summary>
+                        {recentFolders.slice(0, 3).map((item) => (
+                          <button
+                            key={JSON.stringify([item.rootId, item.folder])}
+                            className="ar-link"
+                            onClick={() => choosePath(item.rootId, item.folder)}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </details>
+                    )}
+                  </div>
+                )}
+                <div className="ar-grants" aria-label="文件夹授权管理">
+                  {!state.roots.length ? (
+                    <p>
+                      {admin
+                        ? '添加项目所在的文件夹，授权后即可选择其中的项目。'
+                        : '请联系管理员授权项目所在的文件夹。'}
+                    </p>
+                  ) : (
+                    admin && (
                       <details>
                         <summary>管理授权 · {state.roots.length}</summary>
                         <ul className="ar-scroll ar-grant-list">
@@ -802,295 +925,151 @@ export default function ProjectArchive({
                                   {r.path && r.mode !== 'share' && ' · ' + r.path}
                                 </small>
                               </div>
-                              <button disabled={busy} aria-label={'撤销授权 ' + r.label} onClick={() => removeSource(r)}>
+                              <button
+                                disabled={busy}
+                                aria-label={'撤销授权 ' + r.label}
+                                onClick={() => removeSource(r)}
+                              >
                                 撤销授权
                               </button>
                             </li>
                           ))}
                         </ul>
                       </details>
-                    )}
-                  </>
-                ) : (
-                  <small>{admin ? '请先授权一个项目所在的文件夹。' : '请联系管理员授权文件夹。'}</small>
-                )}
-                {admin && (
-                  <button
-                    className={workingRoot ? 'ar-link' : 'ar-primary'}
-                    disabled={busy}
-                    onClick={() => setAuthorizationPath('')}
-                  >
-                    <Plus />
-                    添加授权
-                  </button>
-                )}
-              </div>
-              <label className="ar-field">
-                规则名称
-                <input
-                  ref={nameInput}
-                  maxLength={100}
-                  value={presetName}
-                  placeholder="例如：前端源码备份"
-                  onChange={(e) => {
-                    setPresetName(e.target.value);
-                    setNotice('');
-                  }}
-                />
-              </label>
-              <div className="ar-field">
-                <span id="ar-path-label">项目文件夹</span>
-                <div className="ar-path-controls">
-                  <output className="ar-project-path" aria-labelledby="ar-path-label">
-                    {root
-                      ? projectPath
-                      : state.roots.length
-                        ? '请选择此规则的项目文件夹'
-                        : admin
-                          ? '请先在上方添加授权文件夹'
-                          : '请联系管理员授权文件夹'}
-                  </output>
-                  <button disabled={!state.roots.length} aria-haspopup="dialog" onClick={() => setChoosingPath(true)}>
-                    <FolderOpen />
-                    选择目录
-                  </button>
-                </div>
-                {root && !loading && listedPath !== browseKey && (
-                  <button
-                    onClick={() => {
-                      setError('');
-                      retryBrowse((n) => n + 1);
-                    }}
-                  >
-                    重新读取目录
-                  </button>
-                )}
-
-                {!!recentFolders.length && (
-                  <details className="ar-recent">
-                    <summary>
-                      <History />
-                      最近目录 · {recentFolders.length}
-                    </summary>
-                    {recentFolders.slice(0, 3).map((item) => (
-                      <button
-                        key={JSON.stringify([item.rootId, item.folder])}
-                        className="ar-link"
-                        onClick={() => choosePath(item.rootId, item.folder)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </details>
-                )}
-              </div>
-              {root &&
-                (admin ? (
-                  <>
-                    <DirectoryField
-                      title="成品保存目录（可选）"
-                      value={rule.outputPath || ''}
-                      change={changeOutput}
-                      browse={browseOutput}
-                    />
-                    <small className="ar-output-hint">
-                      {root?.hostId && root.mode !== 'share' ? root.host : '本机'}保存。留空时可在执行结果中下载，保留 24
-                      小时。
-                    </small>
-                    {rule.saveOutput && !rule.outputPath && rule.outputRef && (
-                      <button onClick={() => changeOutput('')}>取消沿用旧远端保存位置</button>
-                    )}
-                  </>
-                ) : selected?.rule.saveOutput && selected.rule.rootId === rule.rootId ? (
-                  <label className="ar-output-choice">
-                    <input
-                      type="checkbox"
-                      checked={!!rule.saveOutput}
-                      onChange={(e) =>
-                        update({ saveOutput: e.target.checked, outputRef: e.target.checked ? selected.id : '' })
-                      }
-                    />
-                    另存到此规则的成品目录
-                  </label>
-                ) : (
-                  <small className="ar-output-hint">成品可在执行结果中下载。</small>
-                ))}
-            </section>
-            {section === 'projects' && root && (
-              <section className="ar-card ar-scope">
-                <div className="ar-card-heading">
-                  <span className="ar-icon">
-                    <FolderTree />
-                  </span>
-                  <h2>项目范围</h2>
-                  <SegmentedControl
-                    label="项目范围"
-                    value={rule.mode}
-                    options={[
-                      { value: 'children', label: '勾选直属子目录' },
-                      { value: 'current', label: '整个项目文件夹' },
-                    ]}
-                    onChange={(mode) => update({ mode })}
-                  />
-                </div>
-                <div className="ar-filter-row">
-                  <ArchiveSearch
-                    label="筛选目录"
-                    value={filter}
-                    change={(q) => {
-                      setFilter(q);
-                      setPage(0);
-                    }}
-                  />
-                  <div className="ar-list-tools">
-                    <small>
-                      {filtered.length} 个直属目录
-                      {rule.mode === 'children' && ' · 已选 ' + rule.projects.length + ' 个'}
-                    </small>
-                    {rule.mode === 'children' && (
-                      <>
-                        <button
-                          disabled={!filtered.length}
-                          onClick={() => update({ projects: [...new Set([...rule.projects, ...filtered])] })}
-                        >
-                          全选筛选结果
-                        </button>
-                        <button disabled={!count} onClick={() => update({ projects: [] })}>
-                          清空选择
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                {loading && <Skeleton kind="list" label="正在扫描直属目录…" />}
-                <div className="ar-scroll ar-directory-list" key={currentPage + ':' + filter + folderKey}>
-                  {filtered.slice(currentPage * 50, currentPage * 50 + 50).map((name) => (
-                    <div
-                      className="ar-dir"
-                      data-checked={rule.mode === 'current' || rule.projects.includes(name)}
-                      key={name}
+                    )
+                  )}
+                  {admin && (
+                    <button
+                      className={state.roots.length ? 'ar-link' : 'ar-primary'}
+                      onClick={() => setAuthorizationPath('')}
                     >
-                      <label>
-                        <Folder size={18} />
-                        <span>
-                          <strong>{name}</strong>
-                          <small>
-                            {rule.folder.at(-1) || root.label} / {name}
-                          </small>
-                        </span>
-                        {rule.mode === 'children' && (
-                          <input
-                            type="checkbox"
-                            aria-label={name}
-                            checked={rule.projects.includes(name)}
-                            onChange={(e) =>
-                              update({
-                                projects: e.target.checked
-                                  ? [...rule.projects, name]
-                                  : rule.projects.filter((n) => n !== name),
-                              })
-                            }
-                          />
-                        )}
-                      </label>
-                    </div>
-                  ))}
-                </div>
-
-                {!loading && listedPath === browseKey && !filtered.length && (
-                  <p className="ar-empty">
-                    {filter
-                      ? '没有匹配的子目录'
-                      : rule.mode === 'current'
-                        ? '没有可见的子目录，仍会检查项目文件。'
-                        : '此处没有可选的子目录。'}
-                  </p>
-                )}
-                {pages > 1 && (
-                  <div className="ar-pager">
-                    <button disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>
-                      上一页
+                      <Plus />
+                      添加授权
                     </button>
-                    <small>
-                      {currentPage + 1} / {pages}
-                    </small>
-                    <button disabled={currentPage + 1 === pages} onClick={() => setPage(currentPage + 1)}>
-                      下一页
-                    </button>
-                  </div>
-                )}
-
-                <div className="ar-selection">
-                  {rule.mode === 'current' ? (
-                    <>
-                      打包整个文件夹 <strong>{rule.folder.at(-1) || root.label}</strong>
-                    </>
-                  ) : count ? (
-                    <>
-                      <small>已选 {count}</small>
-                      <div className="ar-tags ar-scroll">
-                        {rule.projects.slice(0, 50).map((name) => (
-                          <button
-                            className="ar-chip"
-                            key={name}
-                            aria-label={'取消选择 ' + name}
-                            onClick={() => update({ projects: rule.projects.filter((n) => n !== name) })}
-                          >
-                            {name} ×
-                          </button>
-                        ))}
-                        {count > 50 && <small>另有 {count - 50} 项，可筛选目录查看</small>}
-                      </div>
-                    </>
-                  ) : (
-                    <small role="status">请至少选择一个直属子目录，选好后即可预览。</small>
                   )}
                 </div>
-                <div className="ar-summary">
-                  <div className="ar-card-heading">
-                    <h3>归档摘要</h3>
-                    <button className="ar-link" onClick={() => goTo('settings')}>
-                      <Settings2 />
-                      更改规则
-                    </button>
-                  </div>
-                  <div className="ar-tags">
-                    <span>{rule.format.toUpperCase()}</span>
-                    <span>{rule.level === 0 ? '不压缩' : (rule.level ?? 6) + ' 级压缩'}</span>
-                    <span>{separate ? '分别打包' : '整体打包'}</span>
-                    <span>排除 {rule.excludes.length} 项</span>
-                    {rule.encrypt && <span>AES-256</span>}
-                    {!!rule.splitMiB && <span>每卷 {rule.splitMiB} MiB</span>}
-                  </div>
-                  <small>
-                    {[
-                      rule.excludes.length
-                        ? '排除 ' +
-                          rule.excludes
-                            .slice(0, 4)
-                            .map((e) => e.name)
-                            .join('、') +
-                          (rule.excludes.length > 4 ? ' 等' : '')
-                        : '',
-                      rule.hidden && '忽略点目录',
-                      rule.env && '排除环境变量文件',
-                    ]
-                      .filter(Boolean)
-                      .join('，')}
-                  </small>
-                  <div className="ar-delivery">
-                    <FileArchive />
-                    <div>
-                      <strong>打包目标</strong>
-                      <small>
-                        {title} · {packages} 个压缩包 · {rule.saveOutput ? '另存到指定目录' : '执行后下载'}
-                      </small>
-                    </div>
-                  </div>
-                </div>
               </section>
-            )}
-            <div className="ar-side" hidden={section !== 'settings'}>
+              {root && (
+                <section className="ar-card ar-scope">
+                  <div className="ar-card-heading">
+                    <span className="ar-icon">
+                      <FolderTree />
+                    </span>
+                    <h2>项目范围</h2>
+                    <SegmentedControl
+                      label="项目范围"
+                      value={rule.mode}
+                      options={[
+                        { value: 'current', label: '整个项目文件夹' },
+                        { value: 'children', label: '勾选直属子目录' },
+                      ]}
+                      onChange={(mode) => update({ mode })}
+                    />
+                  </div>
+                  {rule.mode === 'current' ? (
+                    <p className="ar-whole">
+                      <strong>{rule.folder.at(-1) || root.label}</strong>
+                      包含项目根目录下的文件和所有子目录。
+                    </p>
+                  ) : (
+                    <>
+                      <div className="ar-filter-row">
+                        <ArchiveSearch
+                          label="筛选目录"
+                          value={filter}
+                          change={(q) => {
+                            setFilter(q);
+                            setPage(0);
+                          }}
+                        />
+                        <div className="ar-list-tools">
+                          <small>
+                            {filtered.length} 个直属目录
+                            {' · 已选 ' + count + ' 个'}
+                          </small>
+                          <button
+                            disabled={!filtered.length}
+                            onClick={() => update({ projects: [...new Set([...rule.projects, ...filtered])] })}
+                          >
+                            全选筛选结果
+                          </button>
+                          <button disabled={!count} onClick={() => update({ projects: [] })}>
+                            清空选择
+                          </button>
+                        </div>
+                      </div>
+                      {loading && <Skeleton kind="list" label="正在扫描直属目录…" />}
+                      <div className="ar-scroll ar-directory-list" key={currentPage + ':' + filter + folderKey}>
+                        {filtered.slice(currentPage * 50, currentPage * 50 + 50).map((name) => (
+                          <div className="ar-dir" data-checked={rule.projects.includes(name)} key={name}>
+                            <label>
+                              <Folder size={18} />
+                              <span>
+                                <strong>{name}</strong>
+                                <small>
+                                  {rule.folder.at(-1) || root.label} / {name}
+                                </small>
+                              </span>
+                              <input
+                                type="checkbox"
+                                aria-label={name}
+                                checked={rule.projects.includes(name)}
+                                onChange={(e) =>
+                                  update({
+                                    projects: e.target.checked
+                                      ? [...rule.projects, name]
+                                      : rule.projects.filter((n) => n !== name),
+                                  })
+                                }
+                              />
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+
+                      {!loading && listedPath === browseKey && !filtered.length && (
+                        <p className="ar-empty">{filter ? '没有匹配的子目录' : '此目录没有可选的子目录。'}</p>
+                      )}
+                      {pages > 1 && (
+                        <div className="ar-pager">
+                          <button disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>
+                            上一页
+                          </button>
+                          <small>
+                            {currentPage + 1} / {pages}
+                          </small>
+                          <button disabled={currentPage + 1 === pages} onClick={() => setPage(currentPage + 1)}>
+                            下一页
+                          </button>
+                        </div>
+                      )}
+
+                      {count > 0 && (
+                        <div className="ar-selection">
+                          <small>已选 {count}</small>
+                          <div className="ar-tags ar-scroll">
+                            {rule.projects.slice(0, 50).map((name) => (
+                              <button
+                                className="ar-chip"
+                                key={name}
+                                aria-label={'取消选择 ' + name}
+                                onClick={() => update({ projects: rule.projects.filter((n) => n !== name) })}
+                              >
+                                {name} ×
+                              </button>
+                            ))}
+                            {count > 50 && <small>另有 {count - 50} 项，可筛选目录查看</small>}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+              )}
+            </fieldset>
+          )}
+          {step === 2 && (
+            <fieldset className="ar-grid ar-side" aria-label="打包设置" disabled={busy}>
               <section className="ar-card">
                 <div className="ar-card-heading">
                   <span className="ar-icon violet">
@@ -1159,12 +1138,44 @@ export default function ProjectArchive({
                   </div>
                 )}
                 {rule.format === 'zip' && (
-                  <button className="ar-link" ref={optionsAction} onClick={() => setPanel('options')}>
+                  <button className="ar-link" onClick={() => setPanel('options')}>
                     <Settings2 />
                     分卷与加密
                     <ChevronRight />
                   </button>
                 )}
+                {root &&
+                  (admin ? (
+                    <>
+                      <DirectoryField
+                        title="成品保存目录（可选）"
+                        value={rule.outputPath || ''}
+                        change={changeOutput}
+                        browse={browseOutput}
+                      />
+                      <small className="ar-output-hint">
+                        {root?.hostId && root.mode !== 'share' ? root.host : '本机'}保存。留空时仅在打包结果中提供下载。
+                      </small>
+                      {rule.saveOutput && !rule.outputPath && rule.outputRef && (
+                        <button onClick={() => changeOutput('')}>取消沿用旧远端保存位置</button>
+                      )}
+                    </>
+                  ) : selected?.rule.saveOutput && selected.rule.rootId === rule.rootId ? (
+                    <label className="ar-output-choice">
+                      <input
+                        type="checkbox"
+                        checked={!!rule.saveOutput}
+                        onChange={(e) =>
+                          update({ saveOutput: e.target.checked, outputRef: e.target.checked ? selected.id : '' })
+                        }
+                      />
+                      另存到此规则的成品目录
+                    </label>
+                  ) : (
+                    <small className="ar-output-hint">
+                      {download ? '成品可在打包结果中下载。' : '当前账号没有成品下载权限。'}
+                    </small>
+                  ))}
                 <div className="ar-delivery">
                   <FileArchive size={18} />
                   <div>
@@ -1178,7 +1189,7 @@ export default function ProjectArchive({
                     )}
                     <small>
                       {rule.splitMiB ? '每卷 ' + rule.splitMiB + ' MiB · ' : ''}
-                      {rule.encrypt ? 'AES-256 加密 · ' : ''}执行结果中可下载 24 小时
+                      {rule.encrypt ? 'AES-256 加密 · ' : ''}临时成品保留 24 小时
                     </small>
                   </div>
                 </div>
@@ -1224,40 +1235,113 @@ export default function ProjectArchive({
                   </div>
                 </div>
               </section>
-            </div>
-          </fieldset>
-          {!resultsOpen && invalidVolume && (
-            <p className="ar-alert" role="alert">
-              请在「分卷与加密」中输入 0 至 4096 之间的整数。
-            </p>
+            </fieldset>
           )}
-          {!resultsOpen && root && (
-            <footer className="ar-bottom" aria-label="当前打包范围">
-              <span className="ar-icon violet">
-                <PackageOpen />
-              </span>
-              <div>
-                <strong>{title}</strong> <small>{scopeTitle}</small>
+          {step === 3 && (
+            <fieldset className="ar-grid ar-review" aria-label="预览确认" disabled={busy}>
+              <section className="ar-card ar-confirm">
+                <div className="ar-card-heading">
+                  <span className="ar-icon">
+                    <PackageOpen />
+                  </span>
+                  <h2>打包清单</h2>
+                </div>
+                <dl>
+                  <dt>来源</dt>
+                  <dd>
+                    {root && (admin && !root.hostId ? '本机' : root.host)} · {projectPath}
+                  </dd>
+                  <dt>范围</dt>
+                  <dd>
+                    {scopeTitle}
+                    {rule.mode === 'children' && (separate ? '，分别打包' : '，整体打包')}
+                  </dd>
+                  <dt>格式</dt>
+                  <dd>
+                    {rule.format.toUpperCase()} · {rule.level === 0 ? '不压缩' : (rule.level ?? 6) + ' 级压缩'}
+                    {rule.splitMiB ? ' · 每卷 ' + rule.splitMiB + ' MiB' : ''}
+                    {rule.encrypt && ' · AES-256 加密'}
+                  </dd>
+                  <dt>成品</dt>
+                  <dd>
+                    {rule.saveOutput
+                      ? '另存到 ' + (rule.outputPath || '已授权规则的成品目录')
+                      : download
+                        ? '在打包结果中下载'
+                        : '当前账号没有成品下载权限'}
+                    <small>{separate ? '每个项目生成一个同名压缩包' : '生成一个压缩包'}，临时成品保留 24 小时。</small>
+                  </dd>
+                </dl>
+              </section>
+              <section className="ar-card ar-contents">
+                <h2 className="sr-only">打包内容</h2>
+                {error && (
+                  <p className="ar-alert" role="alert">
+                    {error}
+                  </p>
+                )}
+                {!preview ? (
+                  busy ? (
+                    <Skeleton kind="list" label="正在扫描打包内容…" />
+                  ) : (
+                    <p className="ar-empty">请重新扫描项目，或返回上一步调整设置。</p>
+                  )
+                ) : (
+                  <ArchivePreview
+                    data={preview}
+                    packages={packages}
+                    current={rule.mode === 'current'}
+                    full={rule.excludes.length >= 100}
+                    excludedPaths={rule.excludes.filter((e) => e.scope === 'path').map((e) => e.name)}
+                    togglePath={(name, restore) =>
+                      loadPreview(
+                        restore
+                          ? rule.excludes.filter((e) => e.scope !== 'path' || e.name !== name)
+                          : [...rule.excludes, { name, scope: 'path' }],
+                      )
+                    }
+                  />
+                )}
+              </section>
+            </fieldset>
+          )}
+          {step !== 4 && (
+            <footer className="ar-bottom" aria-label="打包步骤操作">
+              <div role="status" aria-live="polite">
+                {hint || (step === 3 ? (busy ? '正在处理…' : preview && '确认无误后开始打包') : scopeTitle)}
               </div>
-              {section === 'projects' ? (
-                <button disabled={busy} onClick={() => goTo('settings')}>
-                  <SlidersHorizontal />
-                  设置归档规则
-                </button>
-              ) : (
-                <button disabled={busy} onClick={() => goTo('projects')}>
-                  返回来源
+              {step > 1 && (
+                <button disabled={busy} onClick={() => visit(step === 2 ? 1 : 2)}>
+                  <ArrowLeft />
+                  上一步：{stages[step - 2]}
                 </button>
               )}
-              <button className="ar-primary" disabled={busy || !ready} onClick={showPreview}>
-                <Eye />
-                预览打包内容
-              </button>
+              {step === 3 ? (
+                !busy && !preview ? (
+                  <button className="ar-primary" disabled={!canPreview} onClick={showPreview}>
+                    重新扫描
+                  </button>
+                ) : (
+                  <button className="ar-primary" disabled={busy || !canStart} onClick={() => void act(start)}>
+                    <Play />
+                    开始打包
+                  </button>
+                )
+              ) : (
+                <button
+                  className="ar-primary"
+                  disabled={busy || (step === 1 ? !hasScope : !canPreview)}
+                  onClick={() => visit(step === 1 ? 2 : 3)}
+                >
+                  下一步：{stages[step]}
+                  <ArrowRight />
+                </button>
+              )}
             </footer>
           )}
         </>
       )}
-      {state && (resultsOpen || !create) && (
+      {state && (step === 4 || !create) && (
         <div role="region" aria-label="执行结果">
           <ArchiveJobs
             jobs={state.jobs}
@@ -1275,8 +1359,9 @@ export default function ProjectArchive({
                 ? (admin && !source.hostId ? '本机' : source.host) + ' · ' + projectFolderPath(source, folder)
                 : '';
             }}
-            back={() => goTo('settings')}
-            edit={() => goTo('projects')}
+            backLabel={'返回' + stages[returnStep - 1]}
+            back={() => goTo(returnStep)}
+            edit={returnStep === 1 ? undefined : () => goTo(1)}
             action={(type, id, name) => {
               if (type === 'download') {
                 setDownloading(true);
@@ -1342,46 +1427,11 @@ export default function ProjectArchive({
           active={active}
           closeLabel={'关闭' + panelTitles[panel]}
           close={close}
-          busy={panel === 'preview' && busy}
-          className={panel === 'preview' ? 'ar-modal ar-preview-modal' : 'ar-modal'}
-          icon={panel === 'preview' ? <Eye /> : <SlidersHorizontal />}
+          className="ar-modal"
+          icon={<SlidersHorizontal />}
           footer={
             <footer>
-              {panel === 'preview' && preview && (preview.overLimit || !preview.files) && (
-                <small role="alert">
-                  {preview.overLimit
-                    ? '超过单次打包上限 16 GiB，请排除部分文件或文件夹。'
-                    : '没有可打包的文件，请检查已排除的条目或调整来源。'}
-                </small>
-              )}
-              {panel === 'preview' && busy && preview && <small role="status">正在更新…</small>}
-              <button onClick={close} disabled={panel === 'preview' && busy}>
-                {panel === 'options' || panel === 'exclude' ? '完成' : '关闭'}
-              </button>
-              {(panel === 'preview' || panel === 'options') && (
-                <button
-                  className="ar-primary"
-                  disabled={
-                    busy ||
-                    !ready ||
-                    (panel === 'preview' && (!preview?.files || preview.overLimit)) ||
-                    (panel === 'options' && invalidPassword)
-                  }
-                  onClick={panel === 'options' ? showPreview : run}
-                >
-                  {panel === 'options' ? (
-                    <>
-                      <Eye />
-                      预览
-                    </>
-                  ) : (
-                    <>
-                      <Play />
-                      执行规则
-                    </>
-                  )}
-                </button>
-              )}
+              <button onClick={close}>{panel === 'rules' ? '关闭' : '完成'}</button>
             </footer>
           }
         >
@@ -1390,43 +1440,6 @@ export default function ProjectArchive({
               {error}
             </p>
           )}
-          {panel === 'preview' &&
-            (busy && !preview ? (
-              <Skeleton kind="list" label="正在扫描归档条目…" />
-            ) : (
-              preview && (
-                <>
-                  <div className="ar-delivery ar-confirm">
-                    <div>
-                      <strong>
-                        {rule.format.toUpperCase()} ·{' '}
-                        {rule.separate && rule.mode === 'children' ? count + ' 个项目分别打包' : '整体打包'}
-                        {rule.splitMiB ? ' · 每卷 ' + rule.splitMiB + ' MiB' : ''}
-                      </strong>
-                      <small>来源　{projectPath}</small>
-                      <small>
-                        {rule.saveOutput ? '另存到 ' + (rule.outputPath || '已授权规则的成品目录') : '在执行结果中下载'} ·
-                        执行结果保留 24 小时
-                      </small>
-                    </div>
-                  </div>
-                  <ArchivePreview
-                    data={preview}
-                    packages={packages}
-                    current={rule.mode === 'current'}
-                    full={rule.excludes.length >= 100}
-                    excludedPaths={rule.excludes.filter((e) => e.scope === 'path').map((e) => e.name)}
-                    togglePath={(name, restore) =>
-                      loadPreview(
-                        restore
-                          ? rule.excludes.filter((e) => e.scope !== 'path' || e.name !== name)
-                          : [...rule.excludes, { name, scope: 'path' }],
-                      )
-                    }
-                  />
-                </>
-              )
-            ))}
           {panel === 'rules' && (
             <>
               <small>
@@ -1454,21 +1467,6 @@ export default function ProjectArchive({
                           </small>
                         </span>
                         {p.id === presetId && <Check />}
-                      </button>
-                      <button
-                        disabled={busy}
-                        aria-label={'执行规则 ' + p.name}
-                        title="执行规则"
-                        onClick={async () => {
-                          if (!(await allowReplace('execute', p.name))) return;
-                          resetPreset(p);
-                          if (p.rule.encrypt) {
-                            setSection('settings');
-                            setPanel('options');
-                          } else void act(() => start(p.rule, p.name));
-                        }}
-                      >
-                        <Play />
                       </button>
                       {p.editable && (
                         <button disabled={busy} aria-label={'删除规则 ' + p.name} onClick={() => removePreset(p)}>

@@ -297,6 +297,7 @@ export function ArchiveJobs({
   scopes,
   source,
   back,
+  backLabel,
   edit,
 }: {
   jobs: Job[];
@@ -311,7 +312,8 @@ export function ArchiveJobs({
   scopes: ReadonlyMap<string, ArchiveScope>;
   source: (job: Job, folder: string[]) => string;
   back: () => void;
-  edit: () => void;
+  backLabel: string;
+  edit?: () => void;
 }) {
   const job = jobs.find((j) => j.id === selectedId) ?? jobs[0];
   const [productFilter, setProductFilter] = useState('');
@@ -364,7 +366,12 @@ export function ArchiveJobs({
           <h2 tabIndex={-1} ref={heading}>
             执行结果
           </h2>
-          {create && <button onClick={back}>返回规则</button>}
+          {create && (
+            <button onClick={back}>
+              <ArrowLeft />
+              {backLabel}
+            </button>
+          )}
         </div>
         {!job && <p className="ar-empty">暂无可查看的执行结果</p>}
         {job && (
@@ -497,9 +504,11 @@ export function ArchiveJobs({
               <div className="ar-summary">
                 <div className="ar-card-heading">
                   <h3>本次打包范围</h3>
-                  <button className="ar-link" onClick={edit}>
-                    返回来源
-                  </button>
+                  {edit && (
+                    <button className="ar-link" onClick={edit}>
+                      返回来源
+                    </button>
+                  )}
                 </div>
                 {scope ? (
                   <>

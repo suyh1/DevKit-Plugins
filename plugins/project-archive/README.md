@@ -1,32 +1,75 @@
 # 代码项目打包
 
-在工作台打开「代码项目打包」，选择已授权的项目目录。可以在总览输入 `快速压缩项目 "D:\My Projects\Api"` 或 `极限压缩代码项目 /srv/repos/api` 带入路径和压缩等级。支持命令的客户端会打开规则供核对，仍需点击「执行规则」才生成文件。没有命令入口时直接在「归档设置」中选择等级。
+在工作台打开「代码项目打包」。支持总览命令的客户端还可以输入 `快速压缩项目 "D:\My Projects\Api"` 或 `极限压缩代码项目 /srv/repos/api`，带入路径和压缩等级。只有在第 3 步点「开始打包」才会生成文件。
 
-## 选择范围和预览
+临时打包可以不填规则名称。要复用配置，在顶部填写名称并点「保存规则」。点「新建规则」或用「切换规则」载入已保存的规则，都会从第 1 步开始。
 
-在「项目来源」核对来源主机、授权目录和成品位置。选「整个项目文件夹」会包含项目根目录下的文件。要单独打包几个项目，选「勾选直属子目录」。例如，先勾选 `src`，再搜索 `tests`，点「全选筛选结果」会把所有匹配目录加入选择，原来选中的 `src` 仍在。每页显示 50 个目录。「清空选择」会清除全部选择，重新勾选后才可预览。
+## 1. 选择项目
 
-- ZIP 和 tar.gz 可选仅打包（0）、极速压缩（1）、快速压缩（3）、普通压缩（6）、极限压缩（9）。旧规则默认普通压缩。仅打包仍保留格式封装。远程代打包需要远端插件支持所选等级。
-- 新规则保留 `.git`。点「编辑排除规则」，按需点击 `.git`、`target`、`build`、`.gradle` 等快捷项。默认作用于任意深度，可改成只排除项目第一层。勾选「递归忽略点目录」也会跳过 `.git`。
-- 点「预览打包内容」打开「归档预览」弹窗。关闭预览可回到原操作位置。在「包内条目」中搜索路径，或切换到「大文件夹」「大文件」看哪些内容占空间。列表按大小降序排列，点文件夹可逐层查看。文件夹大小是将打包的所有下级文件的原始大小之和，已扣除排除项。父子目录的大小有重叠，合计请看「源文件大小」。
-- 点条目旁的「排除」会重新计算预览，只有该包内路径会被跳过，其他目录中的同名文件仍保留。可在「已排除」中恢复，也可在「排除规则」中移除指定路径。要保留修改请点「保存规则」。超过 16 GiB 时仍可预览，请缩减至上限内再执行。单次扫描最多 10 万项、64 层。远程代打包需更新远端插件才能查看大小和按路径排除。
+点「选择目录」，在已授权的文件夹中打开项目，点「选择此文件夹」。桌面端可先点「添加授权」。
 
-## 查找成品
+- 「整个项目文件夹」包含项目根目录下的文件。
+- 「勾选直属子目录」只打包选中的项目。每页显示 50 个目录。例如，先勾选 `src`，再搜索 `tests`，点「全选筛选结果」会跨页加入所有匹配项，保留原选的 `src`。点「清空选择」后，需要重新勾选至少一个目录。
 
-在预览中核对项目范围、文件数量和保存位置，点「执行规则」。预览为空或超过 16 GiB 时，先修改选择或排除项。打开「成品」后，可在「历史任务」搜索，选择一次执行查看处理总量、产物名称和保存路径，或在下载期限内下载相应压缩包。当前标签页还会显示本次选择的范围。逐目录文件数和大小取自执行前的预览，实际处理总量以执行结果为准。直接执行已保存规则时只列出所选目录。关闭标签页后不保留这些范围明细。临时成品保留 24 小时。
+选好范围后，点「下一步：打包设置」。
 
-执行结果显示已处理文件和成品位置。前台只轮询未完成的任务，收到一次响应后再安排下一次查询。离开页面不会停止任务，返回时重新读取可见记录。速度和剩余时间按近期处理的源文件大小估计，不含排队、扫描和另存时间。可以停止、重试保存或查看先前记录。
+## 2. 打包设置
+
+- 选择 ZIP 或 tar.gz。压缩等级包括仅打包（0）、极速（1）、快速（3）、普通（6，旧规则默认值）和极限（9）。仅打包仍保留格式封装。远程代打包需要远端插件支持所选等级。
+- 勾选子目录时可整体打包或按项目分别打包。ZIP 支持分卷和加密。启用加密后先输入本次密码，密码不会随规则保存。
+- 新规则保留 `.git`。点「编辑排除规则」可添加 `.git`、`target`、`build`、`.gradle` 等。默认按名称在任意深度排除，也可改为仅项目第一层。勾选「递归忽略点目录」也会跳过 `.git`。
+- 桌面端可指定成品保存目录。留空时可在打包结果中下载。
+
+点「下一步：预览确认」扫描文件。返回上一步会保留已填内容，再次进入预览时会重新扫描。
+
+## 3. 预览确认
+
+在「包内条目」中搜索路径，或切换到「大文件夹」「大文件」按大小降序查看。点文件夹可逐层查看。文件夹大小包含排除后保留的所有下级文件的原始大小。为避免重复计算，合计请看「源文件大小」。
+
+点条目旁的「排除」会更新预览，只跳过该路径，保留其他目录中的同名文件。可在「已排除」中恢复，也可在「排除规则」中移除指定路径。要复用这些修改，点「保存规则」。远程代打包需更新远端插件才能查看大小和按路径排除。
+
+核对来源、文件数量和保存位置，点「开始打包」。预览为空或源文件超过 16 GiB 时，请先调整项目范围或排除项。单次扫描最多 10 万项、64 层。
+
+## 4. 打包结果
+
+在「执行结果」查看进度、成品名称和保存路径。可停止执行、重试保存或在 24 小时内下载临时成品。选「历史任务」可搜索先前的记录，也可从前三步顶部直接进入。
+
+当前标签页保留本次打包范围。逐目录文件数和大小来自预览，实际处理总量以执行结果为准。关闭标签页会清除范围明细。离开页面不会停止任务，返回时会刷新可见记录。前台只轮询未完成的任务，每次等待响应后再查询。速度和剩余时间按近期处理的源文件大小估计，不含排队、扫描和另存时间。
 
 ## Source project archives
 
-Choose an authorized folder in the archive workspace. On clients supporting overview commands, enter `快速压缩项目 "D:\My Projects\Api"` to prefill a path and compression level. Review the settings before running the job.
+Open **代码项目打包** in the workspace. On clients that support Overview commands, enter `快速压缩项目 "D:\My Projects\Api"` or `极限压缩代码项目 /srv/repos/api` to prefill the path and compression level. Files are created only when you choose **开始打包** in step 3.
 
-Choose the entire folder to include files at its root, or select direct subfolders to package individual projects. With `src` selected, filter for `tests` and choose **全选筛选结果** to add every match across pages while keeping `src` selected. Each page shows 50 folders. Clearing all selections disables preview until you select another folder.
+A rule name is optional for a one-time job. To reuse the settings, enter a name at the top and select **保存规则**. Both **新建规则** and loading a saved rule with **切换规则** start at step 1.
 
-ZIP and tar.gz support store (0), fastest (1), fast (3), normal (6, the default for older rules) and maximum (9). Remote jobs require a compatible remote plugin. New rules include Git history. Add `.git`, `target`, `build` or `.gradle` individually from the exclusion editor. Ignoring hidden directories recursively also skips `.git`.
+### 1. Select projects
 
-Preview the archive to search paths or view folders and files from largest to smallest. Open a folder to inspect its contents. Folder sizes include all uncompressed files below them after exclusions. Use the source total to avoid counting nested folders twice. Excluding an entry recalculates the preview and skips only that archive path. Restore it from the excluded list or remove its rule in the exclusion editor. Save the rule to reuse it. Previews can exceed the 16 GiB input limit so you can reduce the selection before running. Scans are limited to 100,000 entries and 64 levels. Update the remote plugin to see sizes and exclude individual paths on a peer.
+Select **选择目录**, open the project in an authorized folder and choose **选择此文件夹**. On desktop, use **添加授权** to authorize a folder first if needed.
 
-Select **预览打包内容** to check the contents in a dialog. Close it to return to your selection. If the scan finds no files or exceeds 16 GiB, adjust the scope or exclusions. Check the output location and choose **执行规则**. Under **成品**, search the job history and select a run to inspect the actual totals, product names, saved location and download expiry. The current tab also shows the submitted scope. Per-directory counts and sizes come from the preview, so they can differ from the final totals. Running a saved rule directly shows only the selected directories. Closing the tab clears this detail. Temporary downloads are kept for 24 hours.
+- Choose the entire folder to include files at its root.
+- Choose direct subfolders to package selected projects. Each page shows 50 folders. With `src` selected, filter for `tests` and choose **全选筛选结果** to add every match across pages while keeping `src` selected. After clearing the selection, choose at least one folder before continuing.
 
-The foreground view checks pending jobs one request at a time. Returning to the workspace refreshes the records you can access. Progress estimates cover compression only. Stop a job, retry saving or inspect earlier results in the results view.
+Select **下一步：打包设置**.
+
+### 2. Configure the archive
+
+- ZIP and tar.gz support store (0), fastest (1), fast (3), normal (6, the default for older rules) and maximum (9). Store keeps the archive format without compressing the contents. Remote jobs require a compatible remote plugin.
+- Combine selected projects or create a separate archive for each. ZIP supports splitting and encryption. Enter a password before previewing an encrypted ZIP. The rule does not store it.
+- New rules include Git history. Add `.git`, `target`, `build` or `.gradle` in the exclusion editor. Name exclusions apply at any depth by default and can be limited to the first level of each project. Ignoring hidden directories recursively also skips `.git`.
+- On desktop, choose an output folder or leave it blank to download from the results.
+
+Select **下一步：预览确认** to scan the files. Going back preserves your settings. Returning to the preview scans the files again.
+
+### 3. Review and confirm
+
+Search archive paths or view folders and files from largest to smallest. Open a folder to inspect its contents. Folder sizes include all uncompressed files below them after exclusions. Use the source total to avoid counting nested folders twice.
+
+Excluding an entry recalculates the preview and skips only that path. Restore it from the excluded list or remove its rule in the exclusion editor. Choose **保存规则** to reuse these changes. Update the remote plugin to see sizes and exclude individual paths on a peer.
+
+Check the source, file count and destination, then select **开始打包**. If the preview is empty or exceeds 16 GiB, adjust the selection or exclusions first. Scans are limited to 100,000 entries and 64 levels.
+
+### 4. View results
+
+Check progress, archive names and saved locations. You can stop a job, retry saving or download temporary files within 24 hours. Search previous runs in **历史任务**, also available at the top of the first three steps.
+
+The current tab shows the submitted scope until you close it. Per-directory counts and sizes come from the preview. Check the results for actual totals. Jobs continue when you leave the page. Returning refreshes the records you can access. The foreground view checks pending jobs one request at a time. Speed and time estimates use recent processing rates and cover compression only.

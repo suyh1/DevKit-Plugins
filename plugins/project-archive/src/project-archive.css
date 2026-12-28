@@ -135,7 +135,7 @@ section.project-archive {
 .ar-preset strong {
   overflow-wrap: anywhere;
 }
-.ar-card-heading > :last-child:not(h2) {
+.ar-card-heading > :last-child:not(h2, h3) {
   margin-inline-start: auto;
 }
 .ar-icon {
@@ -266,7 +266,7 @@ section.project-archive {
   min-width: 0;
 }
 .ar-directory-list {
-  max-height: clamp(168px, calc(100dvh - 710px), 300px);
+  max-height: clamp(200px, 34dvh, 390px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -643,7 +643,7 @@ section.project-archive {
 }
 .ar-preview .ar-file-list {
   padding: 4px;
-  max-height: clamp(120px, calc(100dvh - 542px), 360px);
+  max-height: clamp(160px, calc(100dvh - 600px), 380px);
   scroll-padding-block: 6px;
 }
 .ar-preview .ar-path {
@@ -745,8 +745,12 @@ section.project-archive {
     gap: 5px;
     padding-block: 7px;
   }
+  .ar-toolbar .ar-actions {
+    gap: 5px;
+  }
   .ar-toolbar button {
-    padding: 5px 7px;
+    padding: 5px;
+    font-size: 12px;
   }
   .ar-actions button:not(.ar-primary) svg {
     display: none;
@@ -773,9 +777,6 @@ section.project-archive {
   }
 }
 
-.project-archive [hidden] {
-  display: none !important;
-}
 .ar-rule-title,
 .ar-bottom,
 .ar-filter-row,
@@ -790,11 +791,12 @@ section.project-archive {
 .ar-rule-title {
   flex: 1 1 250px;
 }
-.ar-rule-title h1 {
-  font-size: 19px;
-  line-height: 1.4;
-  font-weight: 680;
-  overflow-wrap: anywhere;
+.ar-rule-title input {
+  flex: 1;
+  font-weight: 600;
+}
+.ar-rule-title strong {
+  font-size: 18px;
 }
 .ar-rule-title small,
 .ar-card-heading h2 {
@@ -805,54 +807,90 @@ section.project-archive {
 }
 .ar-steps {
   gap: 0;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--line);
+  margin: 10px 0 18px;
+  background: linear-gradient(var(--line), var(--line)) center / 75% 2px no-repeat;
 }
-
 .project-archive .ar-steps button {
-  position: relative;
+  flex: 1;
   min-width: 0;
   border: 0;
   background: transparent;
   color: var(--muted);
-  border-radius: 0;
-  min-height: 43px;
-  white-space: normal;
-  padding: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 550;
 }
-.project-archive .ar-steps button[aria-current='step'] {
-  color: var(--accent);
-  font-weight: 650;
-  box-shadow: inset 0 -3px var(--accent);
+.project-archive .ar-steps button:focus-visible {
+  outline: none;
 }
-.ar-steps button span {
+.ar-steps button:focus-visible > span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ar-steps button > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg);
+  padding: 4px 12px;
+  border-radius: 10px;
+}
+.ar-steps button b {
   display: grid;
   place-items: center;
   flex: none;
-  height: 24px;
-  width: 24px;
-  background: var(--soft);
+  height: 26px;
+  width: 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 50%;
+  font-variant-numeric: tabular-nums;
 }
-.ar-steps [aria-current='step'] span {
-  color: var(--surface);
+.project-archive .ar-steps button:disabled {
+  opacity: 1;
+  color: var(--subtle);
+}
+.project-archive .ar-steps button:not(:disabled):hover {
+  background: transparent;
+}
+.ar-steps button:not(:disabled):hover > span,
+.ar-steps button[data-complete='true'] b {
+  background: var(--tint);
+  border-color: transparent;
+  color: var(--accent);
+}
+.ar-steps button[aria-current='step'] span {
+  color: var(--accent);
+  font-weight: 700;
+}
+.ar-steps [aria-current='step'] b {
   background: var(--accent);
-}
-.ar-steps button:not(:last-child) {
-  margin-inline-end: auto;
-}
-.ar-steps button:not(:first-child) {
-  margin-inline-start: auto;
-}
-.ar-side {
-  grid-column: 1/-1;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: start;
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 .ar-grid:not(:has(.ar-scope)) > .ar-projects {
   grid-column: 1/-1;
-  width: min(100%, 680px);
+}
+.ar-grid:has(.ar-whole),
+.ar-grid.ar-side {
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+}
+.ar-side .ar-delivery {
+  margin-top: 12px;
+}
+.ar-side .ar-field {
+  margin-top: 10px;
+}
+.ar-card .ar-whole {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ar-whole strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  margin-bottom: 4px;
 }
 .ar-card-heading {
   flex-wrap: wrap;
@@ -909,11 +947,11 @@ section.project-archive {
   color: var(--text);
   gap: 8px;
 }
-.ar-projects .ar-field input {
-  font-weight: 400;
-}
 .ar-output-hint {
   margin-bottom: 0;
+}
+.ar-projects .ar-path-controls {
+  align-items: center;
 }
 .ar-path-controls output {
   border: 1px solid var(--line);
@@ -1017,33 +1055,49 @@ section.project-archive {
   cursor: pointer;
 }
 .ar-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: 0 30px var(--bg);
   flex-wrap: wrap;
   border-top: 1px solid var(--line);
-  padding: 14px 0 0;
   margin-top: 18px;
+  padding: 12px 0;
+  background: var(--bg);
 }
 .ar-bottom > div {
-  flex: 1 1 180px;
+  flex: 1 1 160px;
   min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
-.ar-bottom small {
-  margin-inline-start: 10px;
+.project-archive .ar-bottom button {
+  min-height: 38px;
 }
-.ar-preview-modal.pc-dialog {
-  width: min(940px, calc(100vw - 24px));
+.project-archive fieldset :is(button, input, select, .ar-scroll, summary) {
+  scroll-margin-block-end: 76px;
 }
-.ar-modal footer [role='alert'] {
-  color: var(--error);
-  flex: 1;
-  min-width: 0;
+.ar-confirm dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+.ar-confirm dt {
+  color: var(--muted);
+}
+.ar-confirm dd {
+  margin: 0;
+}
+.ar-confirm small {
+  display: block;
+  margin-top: 5px;
 }
 .ar-preview .ar-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.ar-confirm {
-  overflow-wrap: anywhere;
-  margin-bottom: 12px;
-}
+
 .ar-history .ar-scroll {
   max-height: 55dvh;
 }
@@ -1112,7 +1166,8 @@ section.project-archive {
   .ar-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ar-grid > .ar-side {
+  .ar-grid:has(.ar-whole),
+  .ar-grid.ar-side {
     grid-template-columns: minmax(0, 1fr);
   }
   .ar-history .ar-scroll {
@@ -1126,31 +1181,50 @@ section.project-archive {
   }
 }
 @container (max-width:540px) {
+  .ar-projects .ar-field {
+    margin-bottom: 6px;
+    gap: 4px;
+  }
+  .ar-grants {
+    margin-bottom: 0;
+  }
+  .ar-card-heading {
+    margin-bottom: 10px;
+  }
+  .ar-confirm dl {
+    gap: 8px 12px;
+  }
   .ar-directory-list {
     grid-template-columns: minmax(0, 1fr);
     max-height: min(36dvh, 300px);
   }
-  .ar-rule-title h1 {
-    font-size: 17px;
-  }
   .ar-bottom > div {
-    flex-basis: calc(100% - 56px);
+    flex-basis: 100%;
   }
   .ar-bottom {
     gap: 6px;
+    padding: 8px 0;
   }
-  .ar-bottom button {
+  .project-archive .ar-bottom button {
     flex: 1;
+    padding-inline: 4px;
     white-space: normal;
   }
-  .ar-steps button {
-    flex: 1;
+  .project-archive fieldset :is(button, input, select, .ar-scroll, summary) {
+    scroll-margin-block-end: 110px;
   }
-  .project-archive .ar-steps button {
-    padding: 4px 1px;
+  .ar-steps {
+    background-position: center 15px;
+  }
+  .ar-steps button > span {
     flex-direction: column;
     gap: 3px;
+    padding: 2px;
     font-size: 12px;
+    background: transparent;
+  }
+  .ar-steps button:not(:disabled):hover > span {
+    background: transparent;
   }
   .ar-scope .segmented-control {
     flex-basis: 100%;
@@ -1163,9 +1237,6 @@ section.project-archive {
   }
   .ar-modal footer {
     flex-wrap: wrap;
-  }
-  .ar-modal footer [role='alert'] {
-    flex-basis: 100%;
   }
   .ar-excludes .archive-row input {
     flex-basis: 100%;
@@ -1222,7 +1293,7 @@ section.project-archive {
       padding-block: 5px;
     }
     .ar-directory-list {
-      max-height: clamp(140px, calc(100dvh - 714px), 208px);
+      max-height: clamp(168px, calc(100dvh - 560px), 300px);
       gap: 8px;
     }
     .ar-dir label {

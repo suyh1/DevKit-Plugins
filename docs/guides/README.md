@@ -2,6 +2,15 @@
 
 See the [catalog](../../README.md) for packages and [Chinese guides](README.zh-CN.md) for detailed workflows.
 
+## Source project archives
+
+1. In **选择项目**, open an authorized project folder and choose the entire folder or select direct subfolders. Select **下一步：打包设置**.
+2. In **打包设置**, choose ZIP or tar.gz, compression level, exclusions and destination. Combine selected projects or create one archive per project. For encrypted ZIPs, enter a password for this run. Choose **下一步：预览确认**.
+3. In **预览确认**, check the contents, sizes and destination. Exclude or restore individual paths. Going back preserves your settings and returning to the preview rescans the files. Select **开始打包** to create the archives.
+4. In **打包结果**, check progress and saved locations, retry saving or download temporary archives within 24 hours. The **历史任务** shortcut at the top of the first three steps opens previous runs.
+
+A name is required only to save a rule. New and saved rules both start at step 1. See the [archive guide](../../plugins/project-archive/README.md#source-project-archives) for selection, exclusion and size limits.
+
 ## Large workspaces and data previews
 
 - Back up the full configuration before upgrading Whiteboard. The first edit migrates existing data to separate board files. Restore the index, boards and screenshots from the same backup. Before downgrading, export new work and restore your pre-upgrade backup.

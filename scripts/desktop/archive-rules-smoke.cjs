@@ -23,6 +23,37 @@ module.exports = async function archiveRules(window, installation, wait) {
     await wait('!!' + selector);
     await js(`{ const button = ${selector}; button.focus(); button.click(); }`);
   };
+  async function checkStep(number) {
+    const stages = ['.ar-projects', '.ar-side', '.ar-preview', '.ar-results'];
+    await wait(`document.querySelector('${stages[number - 1]}')?.checkVisibility()`);
+    const details = await js(`(() => {
+      const archive = document.querySelector('.project-archive');
+      const steps = [...archive.querySelectorAll('.ar-steps button')];
+      const next = archive.querySelector('.ar-bottom .ar-primary');
+      return {
+        active: steps.flatMap((button, i) => button.matches('[aria-current=step]') ? [i + 1] : []),
+        mounted: ${JSON.stringify(stages)}.filter(selector => archive.querySelector(selector)),
+        primary: next?.textContent.trim(),
+        primaryVisible: !next || (() => {
+          const r = next.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight &&
+            next.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        })(),
+        overflow: [...archive.querySelectorAll('.ar-toolbar, .ar-steps, .ar-card, .ar-path-controls, .ar-bottom')]
+          .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className),
+      };
+    })()`);
+    assert.deepEqual(details.active, [number]);
+    assert.deepEqual(details.mounted, [stages[number - 1]]);
+    assert.equal(details.primary, ['下一步：打包设置', '下一步：预览确认', '开始打包'][number - 1]);
+    assert.deepEqual(details.overflow, [], 'Archive layout at step ' + number);
+    assert.ok(details.primaryVisible, 'Archive primary action at step ' + number);
+    assert.ok(await js("!document.querySelector('.project-archive dialog[open]')"));
+    if (number === 1) {
+      assert.ok(await js(`!document.querySelector('.project-archive :is(.ar-summary, .ar-confirm, [aria-label^=浏览成品保存目录])') &&
+        [...document.querySelectorAll('.ar-steps button')].slice(2).every(b => b.disabled)`));
+    }
+  }
   async function resize(width) {
     for (let attempt=0; attempt<4; attempt++) {
       window.setContentSize(width, 780);
@@ -51,7 +82,7 @@ module.exports = async function archiveRules(window, installation, wait) {
   }
   const setName = async name => {
     await js(`{
-      const input = document.querySelector('.ar-projects input[maxlength]');
+      const input = document.querySelector('.ar-rule-title input[maxlength]');
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(name)});
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }`);
@@ -73,9 +104,9 @@ module.exports = async function archiveRules(window, installation, wait) {
   try {
     if (attachInspector) inspector.attach();
     await openWorkspace('代码项目打包');
-    await wait("!!document.querySelector('.project-archive .ar-projects input[maxlength]')");
+    await wait("!!document.querySelector('.project-archive .ar-rule-title input[maxlength]')");
     await setName('未保存的规则');
-    await wait("document.querySelector('.ar-projects input[maxlength]')?.value === '未保存的规则'");
+    await wait("document.querySelector('.ar-rule-title input[maxlength]')?.value === '未保存的规则'");
     // Reopening this tab starts a fresh read even if the editor is already visible.
     // Keep the host's active-task guard and retry only its explicit busy response.
     const deadline = Date.now() + 5000;
@@ -91,7 +122,7 @@ module.exports = async function archiveRules(window, installation, wait) {
     await wait('!document.querySelector("#tab-project-archive, #panel-project-archive")');
     await js('window.devkitPlugins.request("enable", "project-archive")');
     await openWorkspace('代码项目打包');
-    await wait("document.querySelector('.ar-projects input[maxlength]')?.value === '未保存的规则'");
+    await wait("document.querySelector('.ar-rule-title input[maxlength]')?.value === '未保存的规则'");
     await setName('');
     window.setMinimumSize(360, 580);
     for (const width of [1340, 390]) {
@@ -111,19 +142,26 @@ module.exports = async function archiveRules(window, installation, wait) {
       assert.equal(granted.roots.length, 2);
       assert.equal(granted.presets.length, 0);
       await click('新建规则');
-      await wait("document.activeElement === document.querySelector('.ar-projects input[maxlength]')");
-      assert.ok(await js("!document.querySelector('dialog[open]')"));
+      await wait("document.activeElement === document.querySelector('.ar-rule-title input[maxlength]')");
+      await checkStep(1);
+      assert.ok(await js("document.querySelector('.ar-bottom .ar-primary').disabled"));
       assert.equal(await js("document.querySelector('.ar-project-path').textContent"), '请选择此规则的项目文件夹');
       await setName('源码交付');
       await click('选择目录');
       await openFolder(granted.roots[0].id);
       await click('选择此文件夹');
+      await wait("document.querySelector('.ar-bottom .ar-primary:enabled') !== null");
+      await checkStep(1);
+      await click('下一步：打包设置');
+      await checkStep(2);
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [output] });
-      await js("document.querySelector('.ar-projects [aria-label^=浏览成品保存目录]').click()");
-      await wait(`document.querySelector('.ar-projects .ar-path-controls input').value === ${JSON.stringify(output)}`);
+      await js("document.querySelector('.ar-side [aria-label^=浏览成品保存目录]').click()");
+      await wait(`document.querySelector('.ar-side .ar-path-controls input').value === ${JSON.stringify(output)}`);
       await click('保存规则');
       await wait("document.querySelector('.ar-rule-title small')?.textContent === '已保存'");
       const first = (await getState()).presets[0];
+      await click('上一步：选择项目');
+      await checkStep(1);
       await setName('改名并换路径');
       await click('选择目录');
       await openFolder(granted.roots[1].id);
@@ -139,10 +177,14 @@ module.exports = async function archiveRules(window, installation, wait) {
       await openFolder('frontend');
       await click('选择此文件夹');
       assert.equal(await js("document.querySelector('.ar-project-path').textContent"), project);
-      await wait("document.querySelector('.ar-directory-list').innerText.includes('.config')");
+      assert.ok(await js("!document.querySelector('.ar-directory-list')"));
+      await click('勾选直属子目录');
+      await wait("document.querySelector('.ar-directory-list')?.innerText.includes('.config')");
       assert.ok(await js("!document.querySelector('.ar-directory-list').innerText.includes('first-child')"));
-      await click('2归档与排除');
-      await wait("document.querySelector('.ar-side select')?.checkVisibility() && !document.querySelector('.ar-projects').checkVisibility()");
+      await click('整个项目文件夹');
+      await click('下一步：打包设置');
+      await checkStep(2);
+      assert.equal(await js("document.querySelector('.ar-side .ar-path-controls input').value"), output);
       const format = await js(`(() => {
         const select = document.querySelector('.ar-side select');
         select.value = select.value === 'zip' ? 'tar.gz' : 'zip';
@@ -172,6 +214,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       await click('选择此文件夹');
       await click('勾选直属子目录');
       await wait("!!document.querySelector('.ar-dir input')");
+      assert.ok(await js("document.querySelector('.ar-bottom .ar-primary').disabled && document.querySelectorAll('.ar-steps button')[1].disabled"));
       await js("document.querySelector('.ar-dir input').click()");
       await click('保存规则');
       await wait("document.querySelector('.ar-rule-title small')?.textContent === '已保存'");
@@ -185,10 +228,15 @@ module.exports = async function archiveRules(window, installation, wait) {
       await js("document.querySelector('.ar-preset button').click()");
       await wait(`document.querySelector('.ar-project-path').textContent === ${JSON.stringify(project)}`);
       const beforePreview = (await getState()).jobs.length;
-      await click('预览打包内容');
+      await checkStep(1);
+      await click('下一步：打包设置');
+      await checkStep(2);
+      assert.equal(await js("document.querySelector('.ar-side select').value"), format);
+      await click('下一步：预览确认');
       await wait("document.querySelector('.ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
+      await checkStep(3);
       assert.ok(await js("!document.querySelector('.ar-file-list').innerText.includes('outside-project')"));
-      assert.ok(await js(`document.querySelector('dialog[open] .ar-confirm')?.innerText.includes(${JSON.stringify(output)})`));
+      assert.ok(await js(`document.querySelector('.ar-confirm')?.innerText.includes(${JSON.stringify(output)})`));
       await click('大文件夹');
       await wait("document.querySelectorAll('.ar-file-list .ar-path').length === 2");
       assert.deepEqual(await js("[...document.querySelectorAll('.ar-file-list strong')].map(el => el.textContent)"), ['3.0 KiB', '2 B']);
@@ -205,18 +253,24 @@ module.exports = async function archiveRules(window, installation, wait) {
       await wait(`!!document.querySelector('[aria-label="恢复 frontend/assets"]')`);
       await click('恢复');
       await wait("document.querySelector('.ar-preview .ar-stats')?.innerText.includes('3.0 KiB')");
-      await click('关闭');
-      await wait("!document.querySelector('.project-archive dialog[open]')");
+      await click('上一步：打包设置');
+      await checkStep(2);
+      assert.equal(await js("document.querySelector('.ar-side .ar-path-controls input').value"), output);
       assert.equal((await getState()).jobs.length, beforePreview, 'Cancelling preview cannot start an archive job');
-      await click('预览打包内容');
-      await wait("document.querySelector('dialog[open] .ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
-      await click('执行规则');
+      await click('下一步：预览确认');
+      await wait("document.querySelector('.ar-file-list')?.innerText.includes('frontend/.config/settings.json')");
+      await click('开始打包');
       await wait("!!document.querySelector('.ar-results .ar-product button')");
-      assert.ok(await js("!document.querySelector('.ar-projects').checkVisibility() && document.querySelector('.ar-results').checkVisibility() && !document.querySelector('dialog[open]')"));
+      await checkStep(4);
       assert.equal((await getState()).jobs[0].label, edited.name);
       await wait("document.querySelector('.ar-results .ar-summary')?.textContent.includes('整个项目文件夹')");
       await click('返回来源');
-      await wait("document.querySelector('.ar-projects').checkVisibility()");
+      await checkStep(1);
+      await click('历史任务');
+      await checkStep(4);
+      assert.ok(await js("!document.querySelector('.ar-steps button[data-complete=true]')"));
+      await click('返回选择项目');
+      await checkStep(1);
       await click('切换规则');
       const trash = `document.querySelector('.ar-presets [aria-label^="删除规则"]')`;
       await js(`{ const b = ${trash}; b.focus(); b.click(); }`);
@@ -228,7 +282,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       assert.equal((await getState()).presets.length, 2);
       await click('删除规则');
       await confirmation(edited.name, 'confirm-discard');
-      await wait("document.querySelector('.ar-projects input[maxlength]').value === ''");
+      await wait("document.querySelector('.ar-rule-title input[maxlength]').value === ''");
       assert.deepEqual((await getState()).presets, [independent]);
       assert.equal((await getState()).roots.length, 2);
       await js("document.querySelector('.ar-grants details').open = true");
@@ -268,7 +322,7 @@ module.exports = async function archiveRules(window, installation, wait) {
     window.setContentSize(1340, 780);
     await openWorkspace('待办清单');
     await openWorkspace('代码项目打包');
-    for (const width of [1340, 390]) {
+    for (const width of [1340, 820, 390]) {
       await resize(width);
       for (const index of [0, 999]) {
         await click('切换规则');
@@ -282,33 +336,43 @@ module.exports = async function archiveRules(window, installation, wait) {
             footer.bottom <= innerHeight && document.activeElement === button;
         })()`));
         await js(`document.querySelectorAll('.ar-preset')[${index}].querySelector('button').click()`);
-        await wait(`document.querySelector('.ar-projects input[maxlength]').value === '交付规则 ${index}'`);
+        await wait(`document.querySelector('.ar-rule-title input[maxlength]').value === '交付规则 ${index}'`);
         assert.equal(await js("document.querySelector('.ar-project-path').textContent"), roots[index % roots.length].label);
       }
+      await click('勾选直属子目录');
       await wait("document.querySelectorAll('.ar-dir').length === 50");
-      await click('预览打包内容');
+      await checkStep(1);
+      await click('整个项目文件夹');
+      await click('下一步：打包设置');
+      await checkStep(2);
+      await click('下一步：预览确认');
       await wait("document.querySelectorAll('.ar-file-list .ar-path').length === 50");
+      await checkStep(3);
       assert.equal(await js("document.querySelector('.ar-preview .ar-pager small').textContent"), '1 / 2000');
       await click('下一页');
       await wait("document.querySelector('.ar-preview .ar-pager small').textContent === '2 / 2000'");
       for (const index of [0, 49]) {
         assert.ok(await js(`(() => {
-          const dialog = document.querySelector('.ar-modal');
-          const row = dialog.querySelectorAll('.ar-file-list .ar-path')[${index}];
+          const archive = document.querySelector('.project-archive');
+          const row = archive.querySelectorAll('.ar-file-list .ar-path')[${index}];
           const button = row.querySelector('button');
           button.focus(); button.scrollIntoView({block:'nearest'});
-          const rect = button.getBoundingClientRect(), footer = dialog.querySelector('footer').getBoundingClientRect();
+          const rect = button.getBoundingClientRect(), footer = archive.querySelector('.ar-bottom').getBoundingClientRect();
           return document.activeElement === button && row.querySelector('strong').getBoundingClientRect().right <= rect.left &&
             rect.top >= 0 && rect.bottom <= footer.top + 1 && footer.bottom <= innerHeight + 1 &&
-            [...dialog.querySelectorAll('.ar-preview, .ar-file-list, .ar-path, .ar-stats, .segmented-control')]
+            button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)) &&
+            [...archive.querySelectorAll('.ar-preview, .ar-file-list, .ar-path, .ar-stats, .segmented-control')]
               .every(el => el.scrollWidth <= el.clientWidth + 1);
         })()`), 'Archive preview controls at ' + width + ' px, row ' + index);
       }
-      await click('关闭');
+      await click('上一步：打包设置');
+      await click('上一步：选择项目');
+      await click('勾选直属子目录');
+      await wait("document.querySelectorAll('.ar-dir').length === 50");
       const page = "document.querySelector('#panel-project-archive')";
       const directory = "document.querySelector('.ar-directory-list')";
       await js(page + '.scrollTop = 0');
-      await wheel('.ar-rule-title h1', 2000);
+      await wheel('.ar-rule-title input[maxlength]', 2000);
       await wait(page + '.scrollTop >= ' + page + '.scrollHeight - ' + page + '.clientHeight - 2');
       await wheel('.ar-directory-list', 650);
       await wait(directory + '.scrollTop > 0');
@@ -316,6 +380,7 @@ module.exports = async function archiveRules(window, installation, wait) {
       await wait(directory + '.scrollTop === 0');
       await wheel('.ar-directory-list', -1800);
       await wait(page + '.scrollTop === 0');
+      await click('整个项目文件夹');
       await click('选择目录');
       await wait("document.querySelectorAll('.ar-picker-list button').length === 50");
       await click('下一页');
@@ -336,14 +401,14 @@ module.exports = async function archiveRules(window, installation, wait) {
       await setName('未保存的交付规则');
       await click('新建规则');
       await confirmation('当前规则还有未保存的内容', 'confirm-cancel');
-      await wait("document.querySelector('.ar-projects input[maxlength]').value === '未保存的交付规则'");
+      await wait("document.querySelector('.ar-rule-title input[maxlength]').value === '未保存的交付规则'");
       await click('切换规则');
       await wait("document.querySelectorAll('.ar-preset').length === 1000");
       await js("document.querySelector('.ar-preset button').click()");
       await confirmation('当前规则还有未保存的内容', 'confirm-discard');
-      await wait("document.querySelector('.ar-projects input[maxlength]').value === '交付规则 0'");
+      await wait("document.querySelector('.ar-rule-title input[maxlength]').value === '交付规则 0'");
     }
-    console.log('Verified folder grants, inline rule editing, path changes, execution results and large lists at 1340 and 390 px.');
+    console.log('Verified four archive steps, folder grants, rule editing, execution results and large lists at 1340, 820 and 390 px.');
   } finally {
     if (attachInspector && inspector.isAttached()) inspector.detach();
     window.webContents.ipc.removeHandler('devkit:ops');
