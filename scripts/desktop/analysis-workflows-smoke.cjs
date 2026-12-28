@@ -206,36 +206,56 @@ module.exports = async function analysisWorkflows(window) {
       await js(find('button[aria-label=关闭记录详情]') + '.click()');
       await wait('返回原记录与页码', 'document.activeElement === ' + long + ' && ' + long + '.textContent === "52"');
     }
+    // The runner's original window can put the document desk in single-editor mode.
+    const wide = async () => {
+      window.setContentSize(1440, 844);
+      await wait('文档工作区宽窗', 'innerWidth > 1200');
+    };
+    await wide();
+    await open('json');
+    await wait('JSON Patch 入口', '!!' + find('.doc-settings'));
+    await clickLabel('.doc-settings', 'JSON Patch');
+    const patch = 'dialog.doc-patch';
+    await wait('三份 JSON 文档可编辑', find(patch) + '?.querySelectorAll(".patch-documents section:not([hidden]) .cm-content[contenteditable=true]").length === 3');
+    const tabs = patch + ' [role=group][aria-label="当前文档"]';
+    const editors = '.patch-documents section:not([hidden]) .cm-content[contenteditable=true]';
+    window.setContentSize(390, 844);
+    await wait('窄窗文档切换', 'innerWidth < 450 && ' + find(tabs) + '?.checkVisibility()');
+    for (const name of ['目标 JSON', '应用补丁的文档', '源 JSON']) {
+      await clickLabel(tabs, name);
+      const active = find(patch + ' ' + editors);
+      await wait('窄窗编辑并聚焦' + name,
+        find(patch) + '.querySelectorAll("' + editors + '").length === 1 && ' +
+        find(tabs + ' [aria-pressed=true]') + '?.getAttribute("aria-label") === ' + JSON.stringify(name) + ' && ' +
+        active + '?.getAttribute("aria-label") === ' + JSON.stringify(name) + ' && document.activeElement === ' + active);
+    }
+    await wide();
+    await wait('回到三份 JSON 文档', find(patch) + '.querySelectorAll("' + editors + '").length === 3');
+    await clickLabel(patch, '填入示例');
+    await clickLabel(patch, '生成并预演');
+    await wait('生成补丁', find(patch + ' .patch-preview .cm-content') + '?.textContent.includes("/state")');
+    await clickLabel(patch, '应用预演');
+    await wait('第三份文档预演', find(patch + ' .patch-preview .cm-content') + `?.textContent.includes('"state": "closed"')`);
+    await clickLabel(patch, '应用补丁');
+    await wait('补丁编辑器', '!!' + find(patch + ' section:not([hidden]) [role=textbox][aria-label="JSON Patch"]'));
+    await clickLabel(patch, '填入示例');
+    await clickLabel(patch, '预演应用');
+    await wait('补丁应用到预演文档', find(patch + ' .patch-preview .cm-content') + `?.textContent.includes('"state": "closed"')`);
+    assert.equal(await js(find(patch) + '.querySelectorAll(".patch-documents section:not([hidden]) .cm-content[contenteditable=true]").length'), 2);
+    await clickLabel(patch, '关闭补丁面板');
+    await open('yaml');
+    await wait('独立转换入口', '!!' + find('.rp-commands'));
+    await clickLabel('.rp-commands', '独立转换 YAML ↔ TOML');
+    const trial = 'dialog.toml-dialog';
+    await wait('独立转换面板', '!!' + find(trial + ' .cm-content'));
+    await clickLabel(trial, '填入示例');
+    await js(find(trial + ' .run-button') + '.click()');
+    await wait('独立转换的结果', find(trial + ' section:last-child .cm-content[aria-readonly=true]') + '?.textContent.includes("1420")');
+    await clickLabel(trial, '关闭独立转换');
   } finally {
     window.setSize(...size);
     window.setMinimumSize(...minimum);
   }
-  await open('json');
-  await wait('JSON Patch 入口', '!!' + find('.doc-settings'));
-  await clickLabel('.doc-settings', 'JSON Patch');
-  const patch = 'dialog.doc-patch';
-  await wait('三份 JSON 文档可编辑', find(patch) + '?.querySelectorAll(".patch-documents section:not([hidden]) .cm-content[contenteditable=true]").length === 3');
-  await clickLabel(patch, '填入示例');
-  await clickLabel(patch, '生成并预演');
-  await wait('生成补丁', find(patch + ' .patch-preview .cm-content') + '?.textContent.includes("/state")');
-  await clickLabel(patch, '应用预演');
-  await wait('第三份文档预演', find(patch + ' .patch-preview .cm-content') + `?.textContent.includes('"state": "closed"')`);
-  await clickLabel(patch, '应用补丁');
-  await wait('补丁编辑器', '!!' + find(patch + ' section:not([hidden]) [role=textbox][aria-label="JSON Patch"]'));
-  await clickLabel(patch, '填入示例');
-  await clickLabel(patch, '预演应用');
-  await wait('补丁应用到预演文档', find(patch + ' .patch-preview .cm-content') + `?.textContent.includes('"state": "closed"')`);
-  assert.equal(await js(find(patch) + '.querySelectorAll(".patch-documents section:not([hidden]) .cm-content[contenteditable=true]").length'), 2);
-  await clickLabel(patch, '关闭补丁面板');
-  await open('yaml');
-  await wait('独立转换入口', '!!' + find('.rp-commands'));
-  await clickLabel('.rp-commands', '独立转换 YAML ↔ TOML');
-  const trial = 'dialog.toml-dialog';
-  await wait('独立转换面板', '!!' + find(trial + ' .cm-content'));
-  await clickLabel(trial, '填入示例');
-  await js(find(trial + ' .run-button') + '.click()');
-  await wait('独立转换的结果', find(trial + ' section:last-child .cm-content[aria-readonly=true]') + '?.textContent.includes("1420")');
-  await clickLabel(trial, '关闭独立转换');
   await open('sql');
   await wait('SQL 工作区', '!!' + find('.sql-mode'));
   await clickLabel('.sql-mode', '批量 INSERT');
