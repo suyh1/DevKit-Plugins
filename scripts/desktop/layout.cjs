@@ -34,7 +34,7 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
   await capture('search-100');
   await web("q('.command-search button').click()");
   await web(`window.keyCount=2; window.longValue=false;
-    window.devkitOps={request:async(_,action,p)=>{if(action==='get')return {data:{connections:[{id:'fixture',name:'本地样例',engine:'redis',host:'localhost',port:6379,readOnly:true}],savedQueries:[]}};
+    window.devkitOps={request:async(_,action,p)=>{if(action==='get')return {data:{connections:[{id:'fixture',name:'本地样例',engine:'redis',host:'localhost',port:6379,db:0,readOnly:true}],savedQueries:[]}};
     if(action==='schema')return {data:{keys:Array.from({length:keyCount},(_,i)=>({key:'sample:'+i,type:'string',ttl:60}))}};
     if(action==='redis-get')return {data:{key:p.key,type:'string',ttl:60,value:longValue?{items:Array.from({length:40},(_,i)=>i)}:'示例值 '+p.key}};
     throw Error(action);}};location.hash='#db-workbench'`);
@@ -42,6 +42,8 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
     win.setContentSize(width,800);
     await wait("q('.ops-list-item')");
     await web("q('.ops-list-item').click()");
+    await wait("q('.db-location')");
+    assert.equal(await web("q('.db-location').textContent"), 'localhost:6379 / 0');
     for(const count of [2,150]) {
       await wait("btn('扫描 Key')");
       await web("keyCount="+count+";btn('扫描 Key').click()");
@@ -85,6 +87,18 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
       return {data:a==='list'?{version:String(boardCount),items:boards()}:boards().find(b=>b.id===v?.id)};
     }};location.hash='#whiteboard'`);
   await wait("qa('[data-board-id]').length === 2 && !q('.board-library-bar')");
+  async function checkBoardSearch() {
+    const gap = await web(`(() => {
+      const input=q('.board-index input[aria-label="查找白板"]');
+      const icon=input.parentElement.querySelector('svg');
+      if (!input.checkVisibility() || !icon.checkVisibility()) return null;
+      const style=getComputedStyle(input);
+      const start=input.getBoundingClientRect().left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft);
+      return start-icon.getBoundingClientRect().right;
+    })()`);
+    assert.ok(gap >= 8, '画板搜索文本与图标间距不足 8 px，实测 ' + gap);
+  }
+  await checkBoardSearch();
   await web("q('[data-board-id=b0]').click()");
   await wait("q('.board-name h2')?.textContent==='画板样本 0'");
   for(const n of [2,80]) {
@@ -116,6 +130,7 @@ module.exports = async ({win, url, web, wait, capture, delay}) => {
               end.getBoundingClientRect().right<=row.getBoundingClientRect().right;
           })()`));
           await capture('board-library-'+width);
+          await checkBoardSearch();
         }
         await web("document.activeElement.click()");
         await wait("document.activeElement===q('.board-name h2')");

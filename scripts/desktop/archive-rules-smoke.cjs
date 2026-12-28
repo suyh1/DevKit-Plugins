@@ -37,7 +37,12 @@ module.exports = async function archiveRules(window, installation, wait) {
     const point = await js(`(() => {
       const target = document.querySelector(${JSON.stringify(selector)});
       const rect = target.getBoundingClientRect();
-      const x = Math.round(rect.left + rect.width / 2), y = Math.round(rect.top + rect.height / 2);
+      // A short screen may leave the list's full-box midpoint behind the workspace tabs.
+      const viewport = target.closest('dialog[open], #panel-project-archive').getBoundingClientRect();
+      const top = Math.max(0, rect.top, viewport.top);
+      const bottom = Math.min(innerHeight, rect.bottom, viewport.bottom);
+      if (bottom <= top) throw Error('滚动区域不可见 ' + ${JSON.stringify(selector)});
+      const x = Math.round(rect.left + rect.width / 2), y = Math.round((top + bottom) / 2);
       if (!target.contains(document.elementFromPoint(x, y))) throw Error('无法滚动 ' + ${JSON.stringify(selector)});
       return {x, y};
     })()`);
