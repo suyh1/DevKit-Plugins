@@ -1,4 +1,4 @@
-import { useMemo, useRef, useId, useState } from 'devkit:react';
+import { useLayoutEffect, useMemo, useRef, useId, useState } from 'devkit:react';
 import { Pager, goTo } from '../../../tool-ui/TaskSurface';
 import { exportTable } from '../export';
 import { normalize } from '../rules';
@@ -189,11 +189,18 @@ export function Details({ result, save, o, source, load }) {
   const picked = proposal ?? decisions[active] ?? group?.[0].value;
   const basis = useMemo(() => groups.map((g) => reason(g, o)), [groups]);
   const short = result.data.length <= 9;
+  // Focus the new group as it mounts. A later frame could steal focus from the source editor.
+  const focusTarget = useRef(null);
+  useLayoutEffect(() => {
+    if (focusTarget.current) goTo(root.current?.querySelector(focusTarget.current));
+    focusTarget.current = null;
+  }, [active]);
   function choose(i, focus = false) {
+    const queue = '.cluster-queue [aria-pressed=true]';
+    if (i === active && focus) goTo(root.current?.querySelector(queue));
+    focusTarget.current = i !== active && focus ? queue : null;
     select(i);
     setProposal(null);
-    if (focus)
-      requestAnimationFrame(() => goTo(root.current?.querySelector('.cluster-queue [aria-pressed=true]')));
   }
   function decide(ok) {
     const next = { ...decisions };
@@ -203,7 +210,7 @@ export function Details({ result, save, o, source, load }) {
     setSkipped({ ...skipped, [active]: !ok });
     if (active + 1 < groups.length) {
       choose(active + 1);
-      requestAnimationFrame(() => goTo(root.current?.querySelector('.cluster-choices :checked')));
+      focusTarget.current = '.cluster-choices :checked';
     } else setProposal(null);
   }
   const exports = (

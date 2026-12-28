@@ -317,6 +317,7 @@ async function reviewWorkflow({id, name, window, js, wait, fill, pane, output}) 
     await click('01','.cluster-queue button');
     await click('确认并下一组');
     await wait(read(pane)+'.innerText.includes("已确认 1 / 2 组")');
+    await wait('document.activeElement==='+read(pane+' .cluster-choices :checked'));
   }
   const saveLabel = clustered ? '另存清洗副本' : id === 'xml-json' ? '另存 JSON' : '另存完整结果';
   const copyLabel = id === 'xml-json' ? '复制完整 JSON' : '复制完整结果';
@@ -325,7 +326,20 @@ async function reviewWorkflow({id, name, window, js, wait, fill, pane, output}) 
   reviewChecks[id](clustered ? saved : JSON.parse(saved));
   if (clustered) {
     await click('01','.cluster-queue button');
-    await click('保留原文');
+    // Open the source before the next frame can run a stale group-focus callback.
+    await js(`(async () => {
+      const keep = ${action('保留原文')};
+      keep.focus();
+      keep.click();
+      await Promise.resolve();
+      const edit = ${current}.closest('.dk-source').querySelector('.dk-show');
+      edit.focus();
+      edit.click();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    })()`);
+    assert.ok(await js(current+'.checkVisibility() && document.activeElement==='+current));
+    await js(current+'.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}))');
+    await wait('!'+current+'.checkVisibility()');
     await wait(action(saveLabel)+'.disabled');
     assert.ok(await js(action('另存映射')+'.disabled'));
   } else {
