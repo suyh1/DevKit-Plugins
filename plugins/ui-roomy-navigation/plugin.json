@@ -1,7 +1,7 @@
 {
   "id": "ui-roomy-navigation",
   "logicalId": "ui-roomy-navigation",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "宽松导航",
   "nameEn": "Spacious navigation",
   "description": "加大分类和工具行距，侧栏宽度与位置保持不变。",

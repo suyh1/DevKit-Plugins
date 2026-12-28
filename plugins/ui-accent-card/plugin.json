@@ -1,7 +1,7 @@
 {
   "id": "ui-accent-card",
   "logicalId": "ui-accent-card",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "强调色卡片",
   "nameEn": "Accented cards",
   "description": "用起始侧色条标出当前工具。卡片和列表独立显示键盘焦点。",

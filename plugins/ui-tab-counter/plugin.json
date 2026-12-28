@@ -1,7 +1,7 @@
 {
   "id": "ui-tab-counter",
   "logicalId": "ui-tab-counter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "标签计数",
   "nameEn": "Tab count",
   "description": "底栏分列工具任务和共享栏目总数。点按计数可定位当前标签。",

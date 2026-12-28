@@ -1,7 +1,7 @@
 {
   "id": "ui-right-frame",
   "logicalId": "ui-right-frame",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "右侧工作台",
   "nameEn": "Right-hand workspace",
   "description": "导航和窄窗抽屉靠右。可用键盘在导航与正文间跳转。",

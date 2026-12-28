@@ -1,7 +1,7 @@
 {
   "id": "ui-stack-overview",
   "logicalId": "ui-stack-overview",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "纵向总览",
   "nameEn": "Stacked overview",
   "description": "常用工具与共享栏目上下排列，可用键盘在两组间跳转。",

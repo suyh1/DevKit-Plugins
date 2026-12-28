@@ -1,7 +1,7 @@
 {
   "id": "ui-side-navigation",
   "logicalId": "ui-side-navigation",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "紧凑导航",
   "nameEn": "Compact navigation",
   "description": "收紧分类和工具行距，左右位置由主框架决定。",
