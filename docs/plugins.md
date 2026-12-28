@@ -152,7 +152,7 @@ Extract, rotate and reorder pages from one or two static PDF files. Signed, encr
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install pdf-pages` · [pdf-pages-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/pdf-pages-1.1.0.devkit-plugin)
 
-#### Source project archives · v1.7.0
+#### Source project archives · v1.8.0
 
 Preview files in approved folders, apply exclusions and package projects together or separately.
 
@@ -160,7 +160,7 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Input** Authorized local or remote directories, projects, exclusions, archive format and destination
 - **Result** A file and size preview, plus ZIP or tar.gz archives for saving or authorized download
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install project-archive` · [project-archive-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-archive-1.7.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-af2ef7de83a0/project-archive-1.8.0.devkit-plugin)
 
 #### Offline Screenshot OCR · v1.6.0
 

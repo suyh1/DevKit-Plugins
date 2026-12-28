@@ -85,9 +85,9 @@
     "release": "plugins-20261228-27a895e98b03"
   },
   "project-archive": {
-    "version": "1.7.0",
-    "sha256": "a833d343807f50f291d71edc1968d0e0e88245117141058eb86b9218b9226849",
-    "release": "plugins-20261228-27a895e98b03"
+    "version": "1.8.0",
+    "sha256": "bdbac13a82845c3ecda46c04d5c331f7f14b6504048633fed05846f7dd55a034",
+    "release": "plugins-20261228-af2ef7de83a0"
   },
   "protobuf": {
     "version": "1.6.0",

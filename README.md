@@ -57,7 +57,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons. Save a re-encoded JPEG without the original metadata.
 - **PDF Page Organizer** · [pdf-pages-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/pdf-pages-1.1.0.devkit-plugin)<br>
   Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
-- **Source project archives** · [project-archive-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-archive-1.7.0.devkit-plugin)<br>
+- **Source project archives** · [project-archive-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-af2ef7de83a0/project-archive-1.8.0.devkit-plugin)<br>
   Preview files in approved folders, apply exclusions and package projects together or separately.
 - **Offline Screenshot OCR** · [screenshot-ocr-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/screenshot-ocr-1.6.0.devkit-plugin)<br>
   Select a screen region in DevKit 3.11.0 or later for automatic offline OCR in English and Simplified Chinese. DevKit 3.12.0 adds recognition from the screenshot editor. You can also paste or import an image, review the text, and copy or save the text and screenshot.

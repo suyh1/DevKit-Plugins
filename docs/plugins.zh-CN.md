@@ -152,7 +152,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install pdf-pages` · [pdf-pages-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/pdf-pages-1.1.0.devkit-plugin)
 
-#### 代码项目打包 · v1.7.0
+#### 代码项目打包 · v1.8.0
 
 预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 
@@ -160,7 +160,7 @@
 - **输入** 本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置
 - **结果** 文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install project-archive` · [project-archive-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-archive-1.7.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-af2ef7de83a0/project-archive-1.8.0.devkit-plugin)
 
 #### 截图离线文字识别 · v1.6.0
 
