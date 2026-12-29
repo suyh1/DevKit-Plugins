@@ -93,7 +93,7 @@ $env:DEVKIT_PLUGINS_REPO = 'D:\code\DevKit-Plugins'
 仅在已明确要求发布时执行本节。使用仅含本次交付内容的源码，确保试验插件和其他未完成改动不会进入完整构建。插件按自身版本独立发布，无需给主程序升版或创建主程序标签。
 
 1. 核对受影响的 `plugins/<id>/plugin.json`。版本使用三段数字，如 `1.0.0`。修复增加修订号，兼容功能增加次版本，破坏性变更先协调接口与数据迁移，再增加主版本。核实所有目标平台使用同一版本。
-2. 依次准备插件包版本和目录序号。前两条命令只写本地文件。请对最终候选做正式校验，并完成第 3 节的宿主联调。
+2. 运行第一条命令时联网核验当前已发布的签名快照，按该基线重新分配所有未发布包，生成两份锁及指南。下一条命令可单独重新核对草稿。重复准备不会占用新序号。完成第 3 节的宿主检查。
 
 ```sh
 npm run release:prepare
@@ -104,7 +104,7 @@ npm run verify
 npm run test:docs
 node scripts/catalog-release.mjs --check
 node --test tests/rehearse-release.mjs
-git diff -- registry/versions.json registry/catalog-release.json
+git diff -- registry/versions.json registry/catalog-release.json registry/catalog-predecessor.json
 git diff --cached
 ```
 
@@ -116,7 +116,7 @@ git diff --cached
 
 ## 5. 签名、发布和回读
 
-[插件工作流](../../.github/workflows/plugins.yml)对 PR、手动触发和普通推送执行检查。只有向官方 `main` 推送经过验证、恰好递增一个序号的目录锁才会发布。单独修改包版本锁会报错。工作流在签名和写入前均核对发布提交仍为分支最新提交。
+从序号 2 起一并提交 `registry/catalog-predecessor.json`，保留已发布的前序锁。只有向官方 main 推送经过核对的下一序号才启动新的[正式发布](../../.github/workflows/plugins.yml)。普通手动运行只检查。
 
 1. 正式校验核对完整候选和发布锁。[隔离演练](../../tests/rehearse-release.mjs)使用临时密钥和模拟仓库验证重试及更高序号修复。 签名前，发布构建使用固定版本的 DevKit 执行 `node scripts/validate-host-candidate.mjs`。临时签名的完整候选需要通过在线及离线读取，并核对每个声明的平台。缺少主程序、包不兼容或依赖有歧义时停止发布。签名任务再次核对候选文件原始字节和发布锁。
 2. Actions 中仅[签名步骤](../../scripts/sign-catalog.mjs)读取 `DEVKIT_CATALOG_SIGNING_KEY`。每个逻辑插件的所有平台包及当前入口分别使用 Ed25519 签名，再以[仓库公钥](../../registry/catalog-key.json)验证。[V3 协议](../../sdk/plugin-catalog-v3.mjs)签署格式版本、对象类型和完整正文的 UTF-8 JSON 字节。父节点绑定子对象的摘要、字节数、位置、类型和条目数。未变化对象复用原地址。
@@ -137,3 +137,7 @@ git diff --cached
 | 切换入口时响应丢失 | 回读当前序号和摘要。重试时会识别已成功发布的相同内容。若入口缺失，须用已完整上传的同序号快照恢复 |
 | 入口未知、出现新提交或缺失历史包 | 停止写入，保留现场，对照前一份签名快照及可信备份。不可覆盖未知变更或用部分文件重建历史批次 |
 | 已发布结果需要修正 | 保留已有快照。已核验发布成功后仅需修复目录时，运行一次 `node scripts/catalog-release.mjs --prepare --advance`，再做完整的正式检查。插件本身有变动时以更高包版本恢复预期功能。不得降低序号或包版本 |
+
+### 恢复已中断的官方发布
+
+先核实公开目录头、原运行和前序快照。同一个提交可直接重试失败任务。若 main 已前进但本次候选、版本锁、公钥和前序仍一致，在官方 main 手动运行，填写原工作流运行 ID `recover_run_id` 及对应序号 `recover_sequence`。优先复用原签名产物，重新核对必要的证明。仅在未完成签名、未写入增量资产且构建输入可核对时才选择 `restart_unsigned`。已出现不明变更时停止写入。切换目录前后均核对新包实际下载内容，发布页链接指向原发布提交。

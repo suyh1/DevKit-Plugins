@@ -230,7 +230,7 @@ Before committing, check each applicable item.
 
 For ordinary source commits, keep the released versions and [registry/versions.json](../registry/versions.json) unchanged. Editing this guide alone creates no new plugin version. Changes to packaged help, categories or permissions may change the package digest. Include affected packages in the next release.
 
-**For an explicitly requested release**, bump the affected plugins, run `npm run release:prepare`, then `node scripts/catalog-release.mjs --prepare`. Review both locks and the generated guides. Complete the [release checks](developer/delivery.md) before pushing. Only a push that advances `registry/catalog-release.json` on the official `main` branch can publish. A manual workflow dispatch runs checks only.
+**For an explicitly requested release**, bump the affected plugins, run `npm run release:prepare`, then `node scripts/catalog-release.mjs --prepare`. Review both locks and the generated guides. Complete the [release checks](developer/delivery.md) before pushing. An ordinary manual run only verifies. Follow the [same-sequence recovery instructions](developer/delivery.md) for an interrupted official release.
 
 After publication, verify the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3) and installed versions. Retain referenced historical batches and restorable data backups. When troubleshooting, distinguish development packages, artifacts that passed strict verification and signed packages available online.
 

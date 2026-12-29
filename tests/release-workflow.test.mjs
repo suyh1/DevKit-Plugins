@@ -20,12 +20,12 @@ test('the release lock gates the only signing step and publication requires all 
   assert.match(sign.if,/outputs\.release == 'true'/);
   assert.match(sign.if,/event_name == 'push'/);
   assert.deepEqual(workflow.permissions,{contents:'read'});
-  assert.equal(sign.permissions,undefined);
+  assert.deepEqual(sign.permissions,{contents:'read',actions:'read'});
   assert.deepEqual(attest.permissions,{contents:'read','id-token':'write',attestations:'write'});
   assert.deepEqual(publish.permissions,{contents:'write'});
   assert.equal(sign.needs,'build');
   assert.equal(attest.needs,'sign');
-  assert.equal(publish.needs,'attest');
+  assert.deepEqual(publish.needs,['sign','attest']);
   assert.equal(publish.concurrency,'official-plugins');
   const secretSteps = Object.values(workflow.jobs).flatMap(job=>job.steps)
     .filter(step=>step.env?.DEVKIT_CATALOG_SIGNING_KEY);
@@ -35,12 +35,47 @@ test('the release lock gates the only signing step and publication requires all 
   assert.deepEqual(paths(build),['dist/*.devkit-plugin','dist/catalog-candidate.json']);
   assert.deepEqual(paths(sign),['dist/release/','dist/signed-snapshot.json','dist/previous-snapshot.json']);
   for (const [job,names] of [[sign,['official-plugins']],[attest,['signed-v3']],[publish,['official-plugins','signed-v3']]]) {
-    assert.deepEqual(step(job,'download-artifact').map(s=>s.with.name), names);
-    assert.ok(step(job,'download-artifact').every(s=>s.with.path==='dist'));
+    const local = step(job,'download-artifact').filter(s=>!s.with['run-id']);
+    assert.deepEqual(local.map(s=>s.with.name),names);
+    assert.ok(local.every(s=>s.with.path==='dist'));
   }
   const proof = attest.steps.find(s=>s.uses?.startsWith('actions/attest@'));
   assert.equal(proof.with['subject-path'],'dist/subjects/*');
   assert.equal(proof.with['create-storage-record'],false);
+});
+
+test('manual recovery keeps signing secrets out of artifact restore and requires fresh attestations',()=>{
+  const {inputs}=workflow.on.workflow_dispatch;
+  assert.equal(inputs.restart_unsigned.default,false);
+  for (const name of ['recover_run_id','recover_sequence']) {
+    assert.equal(inputs[name].required,false);
+    assert.equal(inputs[name].default,undefined);
+    assert.ok(sign.if.includes("inputs."+name+" != ''"));
+  }
+  const authorize=sign.steps.find(s=>s.id==='recovery');
+  assert.equal(authorize.run,'node scripts/recover-release.mjs --authorize');
+  assert.equal(authorize.if,"github.event_name == 'workflow_dispatch'");
+  assert.equal(step(sign,'checkout')[0].with['fetch-depth'],0);
+  const archives=step(sign,'download-artifact').filter(s=>s.with['run-id']);
+  assert.deepEqual(archives.map(s=>s.with.name),['official-plugins','signed-v3']);
+  const restore=sign.steps.find(s=>s.run==='node scripts/recover-release.mjs --restore');
+  const signer=sign.steps.find(s=>s.env?.DEVKIT_CATALOG_SIGNING_KEY);
+  for (const archive of archives) {
+    assert.equal(archive.with['run-id'],'${{ inputs.recover_run_id }}');
+    assert.ok(archive.with.path.startsWith('.original/'));
+    assert.ok(sign.steps.indexOf(authorize)<sign.steps.indexOf(archive));
+    assert.ok(sign.steps.indexOf(archive)<sign.steps.indexOf(restore));
+  }
+  for (const s of [...archives,restore])
+    assert.equal(s.if,"github.event_name == 'workflow_dispatch' && !inputs.restart_unsigned");
+  assert.equal(signer.if,"github.event_name == 'push' || (inputs.restart_unsigned && steps.recovery.outputs.release_commit != '')");
+  assert.equal(signer.env.RELEASE_COMMIT,sign.outputs.release_commit);
+  assert.equal(publish.steps.at(-1).env.RELEASE_COMMIT,'${{ needs.sign.outputs.release_commit }}');
+  assert.match(attest.if,/needs.sign.result == 'success'/);
+  for (const job of [build,sign,attest,publish]) {
+    assert.equal(job['continue-on-error'],undefined);
+    assert.ok(job.steps.every(s=>!s['continue-on-error']));
+  }
 });
 
 test('the released host must accept the locked candidate before the signing job receives it',()=>{

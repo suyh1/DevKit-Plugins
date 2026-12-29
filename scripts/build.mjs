@@ -5,6 +5,7 @@ import { buildClient } from './build-client.mjs';
 import { buildService } from './build-service.mjs';
 import { buildWorkspace } from './build-workspace.mjs';
 import { buildTool } from './build-tool.mjs';
+import { isDeepStrictEqual } from 'node:util';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,7 +14,7 @@ import { out, verify, verifyAdapter, previewCatalog, orderCatalogPlugins } from 
 import { buildDevOutput } from './dev-output.mjs';
 import { packageUrl, descriptors, readJson, root, targets } from './descriptors.mjs';
 import { updateGuides } from './downloads.mjs';
-import { prepareVersions } from './release-plan.mjs';
+import { prepareVersions, planReleases } from './release-plan.mjs';
 
 const prepare = process.argv[2] === '--prepare-release';
 const development = process.argv[2] === '--dev-output';
@@ -106,14 +107,21 @@ if (development) {
   const candidate = {schema:3, type:'candidate', plugins};
   if (prepare) {
     const file = path.join(root, 'registry/versions.json');
-    const { pins, batches } = prepareVersions(await readJson(file), plugins);
+    const { publishedBaseline } = await import('./published-baseline.mjs');
+    const baseline = await publishedBaseline();
+    const { pins, batches } = prepareVersions(baseline.pins, plugins);
     for (const item of plugins) item.url = packageUrl(pins[item.id].release, item.filename);
     await verify({ candidate, versions: pins });
-    if (batches.length) {
+    planReleases(plugins,pins,baseline.plugins);
+    if (!isDeepStrictEqual(pins,await readJson(file))) {
       await writeOutput(file, json(pins));
       console.log('Prepared', batches.join(', '), '— review registry/versions.json and the generated guides before committing.');
     } else console.log('No new package versions.');
+    // Both locks are derived from the same authenticated predecessor. A
+    // failed handoff is rejected by --check and is safe to prepare again.
+    const { prepareDraft,lockPath } = await import('./catalog-release.mjs');
+    await prepareDraft({baseline,current:await readJson(lockPath),plugins,pins});
   } else if (!selected.length) previewCatalog(plugins);
-  await updateGuides();
+  if (!prepare) await updateGuides();
   if (!selected.length) await writeOutput(path.join(out, 'catalog-candidate.json'), JSON.stringify(candidate));
 }

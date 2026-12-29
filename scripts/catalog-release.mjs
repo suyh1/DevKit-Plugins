@@ -69,8 +69,17 @@ export async function loadPlan() {
   return { lock, pins, plugins:candidate.plugins };
 }
 
-function inspectPush() {
+async function inspectPush() {
   const {GITHUB_REPOSITORY:repositoryName,GITHUB_REF:ref,GITHUB_EVENT_NAME:event,GITHUB_SHA:sha,BEFORE:before} = process.env;
+  if (event === 'workflow_dispatch') {
+    const { recoveryRequest } = await import('./recovery-request.mjs');
+    const request = recoveryRequest(process.env,repository);
+    if (!request) return false;
+    const lock = await readJson(lockPath);
+    checkLock(lock);
+    if (request.sequence !== lock.sequence) throw Error('Recovery sequence differs from the main release lock');
+    return true;
+  }
   if (event !== 'push' || repositoryName !== repository || ref !== 'refs/heads/main') return false;
   for (const commit of [before,sha])
     if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('Expected a main push with a valid predecessor');
@@ -83,29 +92,53 @@ function inspectPush() {
 
 async function prepare(advance) {
   const { verify } = await import('./catalog.mjs');
-  const { json, writeOutput } = await import('../sdk/package.mjs');
-  const { updateGuides } = await import('./downloads.mjs');
   const plugins = await verify();
   const pins = await readJson(versionPath);
-  const previous = await readJson(lockPath).catch(error => {
+  const current = await readJson(lockPath).catch(error => {
     if (error.code !== 'ENOENT') throw error;
     return null;
   });
+  const {publishedBaseline} = await import('./published-baseline.mjs');
+  const baseline = current && await publishedBaseline(current);
+  return prepareDraft({advance,baseline,current,pins,plugins});
+}
+
+export async function prepareDraft({advance=false,baseline,current,pins,plugins}) {
+  const { json, writeOutput } = await import('../sdk/package.mjs');
+  const { updateGuides } = await import('./downloads.mjs');
+  const { predecessorPath } = await import('./published-baseline.mjs');
+  const previous = baseline?.lock;
+  planReleases(plugins,pins,baseline?.plugins ?? []);
   const lock = releaseLock(previous,pins,plugins);
   if (!advance && previous?.candidateSha256 === lock.candidateSha256 &&
       previous.versionsSha256 === lock.versionsSha256) {
+    if (!isDeepStrictEqual(current,previous) && !isDeepStrictEqual(current,lock))
+      throw Error('Draft reverts all changes. Restore the published lock and predecessor before preparing again.');
+    await updateGuides(false,current.sequence);
+    if (isDeepStrictEqual(current,lock)) return;
     console.log('Release plan unchanged at sequence', previous.sequence);
     return;
   }
+  if (previous) await writeOutput(predecessorPath,json(previous));
   await updateGuides(false, lock.sequence);
   await writeOutput(lockPath, json(lock));
   console.log('Review the V3 release lock, package pins and guides before pushing to main.', lock);
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+async function main() {
   const mode = process.argv.slice(2).join(' ');
-  if (mode === '--scope') console.log('release=' + inspectPush());
-  else if (mode === '--check') await loadPlan();
+  if (mode === '--scope') console.log('release=' + await inspectPush());
+  else if (mode === '--check') {
+    const {lock,pins,plugins} = await loadPlan();
+    if (lock.sequence>1) {
+      const {previousRelease} = await import('./published-baseline.mjs');
+      const baseline = await previousRelease(lock);
+      planReleases(plugins,pins,baseline.plugins);
+    }
+  }
   else if (mode === '--prepare' || mode === '--prepare --advance') await prepare(mode.endsWith('--advance'));
   else throw Error('Expected --scope, --check or --prepare [--advance]');
 }
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
+  main().catch(error=>{console.error(error);process.exitCode=1;});

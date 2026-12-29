@@ -4,6 +4,7 @@ import { buildSnapshot, verifyCatalog, libraryName, objectName, snapshotRefs, li
 import { loadPlan, packageDigest, repository, validatePlan } from './catalog-release.mjs';
 import { readJson } from './descriptors.mjs';
 import { planReleases } from './release-plan.mjs';
+import { recoveryRequest } from './recovery-request.mjs';
 
 export const headName = 'catalog-head.json';
 export const stage = 'dist/release';
@@ -26,10 +27,14 @@ export function signedRelease({ plugins, pins, lock, previous, privateKey, publi
   return { snapshot, library };
 }
 
-export function officialPush() {
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== repository ||
-      process.env.GITHUB_REF !== 'refs/heads/main' || process.env.GITHUB_EVENT_NAME !== 'push')
-    throw Error('Release from the official main push workflow only');
+export function officialPush({publication=false,env=process.env}={}) {
+  if (env.GITHUB_ACTIONS === 'true' && env.GITHUB_REPOSITORY === repository &&
+      env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_EVENT_NAME === 'push') return;
+  const request = recoveryRequest(env,repository);
+  // RELEASE_COMMIT is emitted only after independently checking the source
+  // run and immutable state. Resuming signed files never invokes the signer.
+  if (request && (publication || request.restart) && /^[a-f0-9]{40}$/.test(env.RELEASE_COMMIT)) return;
+  throw Error('Release from the official main push or an authorized recovery only');
 }
 
 async function sign() {

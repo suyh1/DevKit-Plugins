@@ -93,7 +93,7 @@ For upgrades, retain the previous package, its signed catalog and a separate dat
 Proceed only when a release has been explicitly requested. Use a checkout containing the intended changes and keep experiments and unfinished work out of the full build. Plugins ship independently of host versions and host tags.
 
 1. Review each affected `plugins/<id>/plugin.json`. Use three numeric components such as `1.0.0`. Bump patch for fixes and minor for compatible features. Coordinate contract and data migration changes before a breaking major release. All targets must share a version.
-2. Prepare the package versions and the catalog sequence. The first two commands write local files. They do not publish. Test the exact candidate with strict verification and run the host checks from section 3.
+2. The first command verifies the published signed snapshot online, regroups all pending packages, and prepares both locks and the guides. The second command can recheck this draft independently. Repeated preparations keep the same sequence. Run the host checks in section 3.
 
 ```sh
 npm run release:prepare
@@ -104,7 +104,7 @@ npm run verify
 npm run test:docs
 node scripts/catalog-release.mjs --check
 node --test tests/rehearse-release.mjs
-git diff -- registry/versions.json registry/catalog-release.json
+git diff -- registry/versions.json registry/catalog-release.json registry/catalog-predecessor.json
 git diff --cached
 ```
 
@@ -116,7 +116,7 @@ The [catalog planner](../../scripts/catalog-release.mjs) records the sequence, p
 
 ## 5. Sign, publish and verify downloads
 
-The [plugin workflow](../../.github/workflows/plugins.yml) checks PRs, manual dispatches and ordinary pushes without publishing. Only a push to the official `main` that advances the catalog lock by one verified sequence can publish. A change to package pins alone fails. The workflow verifies that the release commit remains the branch tip before signing and before writes.
+From sequence 2, include the last published lock in `registry/catalog-predecessor.json`. Only a verified single increment pushed to the official main branch starts a new [release](../../.github/workflows/plugins.yml). Ordinary manual runs only verify.
 
 1. Strict verification checks the entire candidate against the lock. The [isolated rehearsal](../../tests/rehearse-release.mjs) tests retries and forward recovery with temporary keys and a simulated repository. Before signing, the release build runs `node scripts/validate-host-candidate.mjs` against a pinned DevKit release. It uses a temporary key to exercise both the online and offline readers on the complete candidate and checks each declared platform. A missing host, incompatible package or ambiguous dependency stops the release. The signing job rechecks the exact bytes and the release lock.
 2. Only the [signing step](../../scripts/sign-catalog.mjs) receives the Actions secret `DEVKIT_CATALOG_SIGNING_KEY`. It signs each group of variants and the current head separately with Ed25519, then verifies them with the [repository public key](../../registry/catalog-key.json). The [V3 protocol](../../sdk/plugin-catalog-v3.mjs) covers the schema, object type and complete body as UTF-8 JSON bytes. Each authenticated parent binds the digest, size, location, type and count of its children. Unchanged objects keep their URLs.
@@ -137,3 +137,7 @@ The head is limited to 16 KiB. Indexes have at most four levels, 128 children pe
 | The head upload lost its response | Read back the current sequence and digest. A retry recognizes the same bytes. A missing head can be repaired from the fully staged snapshot for the same sequence |
 | A different head, newer commit or missing historical package appears | Stop, retain evidence and compare the previous signed snapshot with trusted backups. Do not overwrite unknown changes or reconstruct a partial historical batch |
 | The published result needs correction | Keep all existing snapshots. For a metadata-only repair after a verified publication, run `node scripts/catalog-release.mjs --prepare --advance` once and repeat strict checks. For a package change, restore the intended behavior in a higher package version. Never republish a lower sequence or version |
+
+### Resume an interrupted official release
+
+Check the public head, original run and predecessor. Retry failed jobs on the same commit first. If main has advanced with identical candidate, pins, public key and predecessor, dispatch on official main with the original `recover_run_id` and `recover_sequence`. Reuse signed artifacts and verify provenance. Only select `restart_unsigned` for an unfinished signing step with no new release assets and verified build inputs. Stop on unexplained changes. New package downloads are checked before and after the head switch. Release links use the original release commit.

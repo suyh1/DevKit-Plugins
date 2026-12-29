@@ -85,6 +85,16 @@ export function planReleases(plugins, pins, previous) {
     batch.push(item);
     if (batch.length > batchLimit) throw Error('Package batch too large: ' + pin.release);
   }
+  if (previous.length) {
+    const history = new Set(previous.map(p=>new URL(p.url).pathname.split('/').at(-2)));
+    for (const [tag,items] of batches) {
+      if (history.has(tag)) {
+        if (items.some(p=>published.get(p.id)?.url!==p.url)) throw Error('Cannot append to a historical release: '+tag);
+      } else if (!tag.endsWith('-'+fingerprint(items))) {
+        throw Error('Incomplete unpublished batch: '+tag+'. Prepare every draft from the published baseline.');
+      }
+    }
+  }
   return batches;
 }
 

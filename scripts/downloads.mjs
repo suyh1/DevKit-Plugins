@@ -8,7 +8,10 @@ const defaultSequence = await readJson(lockPath).then(lock=>lock.sequence).catch
   return 1;
 });
 const unpublished = english => english ? 'In development · not yet published' : '开发中 · 尚未发布';
-const source = 'https://github.com/suyh1/DevKit-Plugins/blob/main/';
+function releaseSource(commit) {
+  if (typeof commit !== 'string' || !/^[a-f0-9]{40}$/.test(commit)) throw Error('Expected a release commit SHA');
+  return 'https://github.com/suyh1/DevKit-Plugins/blob/' + commit + '/';
+}
 const categoryName = (node, english) => english ? node.en : node.zh;
 const byOrder = (a, b) => a.node.order - b.node.order;
 
@@ -73,7 +76,8 @@ export function downloads(plugins, english, sequence = defaultSequence) {
   return lines.join('\n');
 }
 
-export function releaseNotes(plugins, sequence = defaultSequence) {
+export function releaseNotes(plugins, sequence, commit) {
+  const source = releaseSource(commit);
   const groups = byCategory(plugins);
   return [true, false].map(english => {
     const suffix = english ? '.md' : '.zh-CN.md';
@@ -86,10 +90,12 @@ export function releaseNotes(plugins, sequence = defaultSequence) {
   }).join('\n\n') + '\n';
 }
 
-export function batchNotes(plugins) {
-  if (plugins.length > 100) return plugins.length + ' packages / ' + plugins.length + ' 个插件包\n\n' +
-    '[Downloads and signatures / 下载与签名文件](' + releaseUrl + ')';
-  const lines = ['[All plugins by category / 全部插件分类目录](' + releaseUrl + ')'];
+export function batchNotes(plugins, sequence, commit) {
+  const source = releaseSource(commit);
+  const index = '[All downloads](' + source + 'README.md) · [完整下载目录](' + source + 'README.zh-CN.md) · ' +
+    '[Offline signatures / 离线签名文件](' + libraryUrl(sequence) + ')';
+  if (plugins.length > 100) return plugins.length + ' packages / ' + plugins.length + ' 个插件包\n\n' + index;
+  const lines = [index];
   for (const { node, children } of byCategory(plugins)) {
     lines.push('', '## ' + node.en + ' / ' + node.zh);
     for (const { node: child, items } of children) {

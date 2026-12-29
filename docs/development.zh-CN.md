@@ -230,7 +230,7 @@ npm run test:docs
 
 普通源码提交保留正式版本和 [registry/versions.json](../registry/versions.json)。只改本手册不会生成插件新版本。修改已打包的帮助、分类或权限也可能改变包摘要，需要纳入下一次发布范围。
 
-**仅在明确准备正式发布时**，为受影响插件升版，先运行 `npm run release:prepare`，再运行 `node scripts/catalog-release.mjs --prepare`。审阅两份锁和生成的指南，完成[发布验收](developer/delivery.zh-CN.md)后再推送。只有向官方 `main` 推送有效的 `registry/catalog-release.json` 序号变更才可能真实发布。手动触发工作流仅做检查。
+**仅在明确准备正式发布时**，为受影响插件升版，先运行 `npm run release:prepare`，再运行 `node scripts/catalog-release.mjs --prepare`。审阅两份锁和生成的指南，完成[发布验收](developer/delivery.zh-CN.md)后再推送。普通手动运行只检查。已失败的官方发布使用[同序号恢复流程](developer/delivery.zh-CN.md)。
 
 发布后核对[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)与实际安装版本。保留仍被引用的历史批次和可回退的数据副本。排查时区分开发包、已通过正式校验的产物、线上已签名且可下载的包。
 

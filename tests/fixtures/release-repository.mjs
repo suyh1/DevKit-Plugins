@@ -8,13 +8,24 @@ export function releaseRepository(load) {
   const releases = new Map();
   const files = new Map();
   const writes = [];
-  const commit = 'main-sha';
-  function add(tag, name, bytes) {
-    const id = files.size + 1;
-    const digest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
-    files.set(id, bytes);
+  const reads = [];
+  const commit = 'a'.repeat(40);
+  let nextId = 1;
+  function asset(tag, name, sha256, size) {
+    const id = nextId++;
     if (!releases.has(tag)) releases.set(tag, { assets: new Map() });
-    releases.get(tag).assets.set(name, { id, name, digest });
+    releases.get(tag).assets.set(name, { id, name, size, digest: 'sha256:' + sha256 });
+    return id;
+  }
+  function add(tag, name, bytes) {
+    const id = asset(tag, name, createHash('sha256').update(bytes).digest('hex'), bytes.length);
+    files.set(id, bytes);
+  }
+  // Signed historical metadata satisfies the releases API. A public GET
+  // still needs actual uploaded bytes, so no new download can be faked.
+  function addHistorical(tag, {filename, sha256, size}) {
+    assert.ok(!releases.get(tag)?.assets.has(filename));
+    asset(tag, filename, sha256, size);
   }
   function download(tag, name) {
     const asset = releases.get(tag)?.assets.get(name);
@@ -52,7 +63,8 @@ export function releaseRepository(load) {
     const [tag,name] = new URL(url).pathname.split('/').slice(-2);
     const bytes = download(tag,name);
     assert.ok(bytes?.length && bytes.length<=max,'Missing or oversized public file: '+name);
+    reads.push(url);
     return bytes;
   }
-  return { releases, writes, add, download, get, gh, commit };
+  return { releases, writes, reads, add, addHistorical, download, get, gh, commit };
 }

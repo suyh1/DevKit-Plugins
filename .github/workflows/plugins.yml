@@ -5,6 +5,25 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      recover_run_id:
+        type: string
+        description: Original main push run ID (leave both fields blank for checks only)
+        required: false
+      recover_sequence:
+        type: string
+        description: Catalog sequence to recover without advancing it
+        required: false
+      restart_unsigned:
+        type: boolean
+        description: Restart signing only if the original run has no published changes
+        required: false
+        default: false
+
+env:
+  RECOVER_RUN_ID: ${{ inputs.recover_run_id }}
+  RECOVER_SEQUENCE: ${{ inputs.recover_sequence }}
+  RESTART_UNSIGNED: ${{ inputs.restart_unsigned || false }}
 
 permissions:
   contents: read
@@ -79,13 +98,21 @@ jobs:
 
   sign:
     needs: build
-    if: needs.build.outputs.release == 'true' && github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: >-
+      needs.build.outputs.release == 'true' && github.repository == 'suyh1/DevKit-Plugins' &&
+      github.ref == 'refs/heads/main' && (github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.recover_run_id != '' && inputs.recover_sequence != ''))
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     outputs:
       groups: ${{ steps.plan.outputs.groups }}
+      release_commit: ${{ steps.recovery.outputs.release_commit }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -103,15 +130,43 @@ jobs:
           digest=$(sha256sum dist/catalog-candidate.json)
           test "${digest%% *}" = "$VALIDATED_CANDIDATE_SHA256"
       - name: Check main and authenticate the previous V3 snapshot
+        if: github.event_name == 'push'
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           node scripts/publish.mjs --baseline
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+      - name: Authorize same-sequence recovery from an official push
+        id: recovery
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/recover-release.mjs --authorize
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && !inputs.restart_unsigned
+        with:
+          name: official-plugins
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.recover_run_id }}
+          path: .original/official
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && !inputs.restart_unsigned
+        with:
+          name: signed-v3
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.recover_run_id }}
+          path: .original/signed
+      - name: Validate the original signed files before repeating provenance checks
+        if: github.event_name == 'workflow_dispatch' && !inputs.restart_unsigned
+        run: node scripts/recover-release.mjs --restore
+        env:
+          ATTESTED_GROUPS: ${{ steps.recovery.outputs.attested_groups }}
       - name: Sign and verify the new snapshot
+        if: github.event_name == 'push' || (inputs.restart_unsigned && steps.recovery.outputs.release_commit != '')
         run: node scripts/sign-catalog.mjs
         env:
+          RELEASE_COMMIT: ${{ steps.recovery.outputs.release_commit }}
           DEVKIT_CATALOG_SIGNING_KEY: ${{ secrets.DEVKIT_CATALOG_SIGNING_KEY }}
       - name: Partition provenance subjects
         id: plan
@@ -158,7 +213,7 @@ jobs:
           create-storage-record: false
 
   publish:
-    needs: attest
+    needs: [sign, attest]
     runs-on: ubuntu-24.04
     concurrency: official-plugins
     permissions:
@@ -181,5 +236,6 @@ jobs:
       - name: Verify packages, publish immutable objects and switch the signed head
         run: node scripts/publish.mjs
         env:
+          RELEASE_COMMIT: ${{ needs.sign.outputs.release_commit }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

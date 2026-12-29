@@ -5,12 +5,16 @@ import { developmentTag, libraryUrl, catalogUrl, descriptors, releaseUrl, valida
 import { batchNotes, guide, packages, readme, releaseNotes } from '../scripts/downloads.mjs';
 
 const repo = 'https://github.com/suyh1/DevKit-Plugins/';
+const commit = 'a'.repeat(40);
+const source = repo + 'blob/' + commit + '/';
 const template = english => '# DevKit\n\n[' + (english ? 'Downloads' : '下载插件') +
   '](' + repo + 'releases/tag/official-plugins)\n\n<!-- downloads -->\nOld list\n<!-- end downloads -->\n\nCopyright\n';
 
 test('the bilingual index links once to each README category without repeating the package list', async () => {
   const specs = await descriptors();
-  const notes = releaseNotes(packages(specs));
+  const notes = releaseNotes(packages(specs), 42, commit);
+  assert.throws(() => releaseNotes([], 42, 'main'), /commit SHA/);
+  assert.doesNotMatch(notes, /blob\/main\//);
   assert.equal(releaseUrl, repo + 'releases/tag/plugin-catalog-v3');
   assert.equal(catalogUrl, repo + 'releases/download/plugin-catalog-v3/catalog-head.json');
   assert.doesNotMatch(notes, /\.devkit-plugin/);
@@ -21,11 +25,11 @@ test('the bilingual index links once to each README category without repeating t
     assert.equal(readme(page, specs, english), page);
     assert.ok(page.split('<!-- downloads -->')[0].includes('](' + releaseUrl + ')'));
     assert.ok(page.endsWith('<!-- end downloads -->\n\nCopyright\n'));
-    assert.ok(notes.includes(repo + 'blob/main/docs/plugins' + suffix));
+    assert.ok(notes.includes(source + 'docs/plugins' + suffix));
     for (const [spec] of Object.values(Object.groupBy(specs, p => p.category))) {
       const category = english ? spec.categoryEn : spec.categoryName;
       const anchor = 'category-' + spec.category;
-      const destination = repo + 'blob/main/README' + suffix + '#' + anchor;
+      const destination = source + 'README' + suffix + '#' + anchor;
       assert.equal(notes.split('[' + category + '](' + destination + ')').length, 2);
       for (const text of [page, doc]) {
         assert.equal(text.split('[' + category + '](#' + anchor + ')').length, 2);
@@ -47,7 +51,7 @@ test('downloads, guides and release notes group populated categories in registry
   ];
   const headings = text => text.split('\n').filter(line => /^#{2,4} /.test(line));
   const links = text => [...text.matchAll(/#category-([\w.-]+)\)/g)].map(m => m[1]);
-  const notes = releaseNotes(items);
+  const notes = releaseNotes(items, 42, commit);
   for (const english of [true, false]) {
     const label = id => categories[id][english ? 'en' : 'zh'];
     const page = readme(template(english), specs, english), doc = guide(specs, english);
@@ -70,9 +74,9 @@ test('downloads, guides and release notes group populated categories in registry
     }
   }
   const pair = id => categories[id].en + ' / ' + categories[id].zh;
-  assert.deepEqual(headings(batchNotes(items)), groups.flatMap(([parent, children]) =>
+  assert.deepEqual(headings(batchNotes(items, 42, commit)), groups.flatMap(([parent, children]) =>
     ['## ' + pair(parent), ...children.map(id => '### ' + pair(id))]));
-  assert.deepEqual(headings(batchNotes([items[0]])), ['## ' + pair('support'), '### ' + pair('support.runtime')]);
+  assert.deepEqual(headings(batchNotes([items[0]], 42, commit)), ['## ' + pair('support'), '### ' + pair('support.runtime')]);
 });
 
 test('development placeholders remain unpublished and batch notes only list changed files', async () => {
@@ -85,8 +89,13 @@ test('development placeholders remain unpublished and batch notes only list chan
   assert.ok(first.url.endsWith('/' + developmentTag + '/' + first.filename));
 
   assert.equal(updates.length, 4);
-  const notes = batchNotes(updates);
-  assert.ok(notes.includes(releaseUrl));
+  const notes = batchNotes(updates, 42, commit);
+  for (const text of [notes, batchNotes(Array(101).fill(first), 42, commit)]) {
+    assert.ok(text.includes(source + 'README.md'));
+    assert.ok(text.includes(source + 'README.zh-CN.md'));
+    assert.ok(text.includes(libraryUrl(42)));
+    assert.doesNotMatch(text, /blob\/main\//);
+  }
   assert.ok(!notes.includes(first.filename));
   for (const item of updates) {
     assert.equal(item.url, repo + 'releases/download/' + release + '/' + item.filename);
@@ -102,7 +111,7 @@ test('development placeholders remain unpublished and batch notes only list chan
 });
 
 test('offline folder instructions remain available in both languages and point to the signed release', () => {
-  const notes = releaseNotes([], 42);
+  const notes = releaseNotes([], 42, commit);
   for (const english of [true, false]) {
     const doc = guide([], english, 42);
     const workflow = english ? 'Offline installation → Choose folder' : '离线安装 → 选择文件夹';

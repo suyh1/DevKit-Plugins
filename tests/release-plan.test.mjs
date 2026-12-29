@@ -11,7 +11,7 @@ import { releaseRepository } from './fixtures/release-repository.mjs';
 
 function plugin(id,version,release) {
   const filename = id+'-'+version+'.devkit-plugin';
-  return {id,logicalId:id,publisher:'example',version,filename,url:packageUrl(release,filename),sha256:sha256(filename),
+  return {id,logicalId:id,publisher:'example',version,filename,url:packageUrl(release,filename),sha256:sha256(filename),size:Buffer.byteLength(filename),
     category:'task.lookup',categoryName:'查找与查阅',categoryEn:'Lookup',name:id,nameEn:id};
 }
 const tag = 'plugins-20260315-333333333333';
@@ -99,7 +99,7 @@ test('a stale main, damaged archive, bad signature or incomplete candidate preve
   const {options,writes,releases} = fixture();
   await assert.rejects(publish({...options,plugins:plugins.slice(1)}),/incomplete/);
   await assert.rejects(publish({...options,commit:'old'}),/newer/);
-  await assert.rejects(publish({...options,load:()=>Buffer.from('bad')}),/Checksum/);
+  await assert.rejects(publish({...options,load:()=>Buffer.alloc(first.size)}),/Checksum/);
   const bad = structuredClone(options.library);
   bad.receipts[0].plugins[0].name='mismatch';
   await assert.rejects(publish({...options,library:bad}),/签名/);
