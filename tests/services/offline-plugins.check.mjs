@@ -11,6 +11,7 @@ import test from 'node:test';
 const JSZip=hostDependency('jszip');
 const { pluginManifest, publicKey, signedCatalog, onlineFixture }=await fromHost("scripts/plugin-fixture.mjs");
 const { createOfficialPluginStore }=await fromHost("server/official-plugins.mjs");
+const { createOfflineSource }=await fromHost("server/offline-plugins.mjs");
 const { validateCatalog, pluginBase } = await fromHost('server/plugin-catalog.mjs');
 const { createCronManager } = await serviceFixture('cron-jobs');
 const { runPluginCommand }=await fromHost("server/plugin-commands.mjs");
@@ -213,3 +214,196 @@ test('the CLI and both offline readers reject a bare package matched only by a d
   assert.equal((await client.check())[0].version,'1.0.1');
   await assert.rejects(client.previewImport(archive),/校验失败/);
 });
+
+// Neither the new provider nor the new consumer can be enabled first.
+// Use actual V3 receipts and a loopback listener for all three update paths.
+async function linkedFixture(t, origin) {
+  const pair = api=>Promise.all(['sample-adaptor','sample-reader'].map((id,i)=>pack(api+'.0.0',{
+    id,contributes:{tools:[id]},
+    permissions:[api===1 ? {id:'inspect',label:'查看示例',risk:'read'} : {id:'edit-sample',label:'修改示例',risk:'write'}],
+    ...(i===0 ? {provides:[{id:'sample-stream',version:api}]} :
+      {requires:[{id:'sample-stream',min:api,max:api,optional:false}]}),
+  })));
+  const before = await pair(1), after = await pair(2);
+  const { root, folder, put } = await fixture(t,...before.map(p=>p.item));
+  for (const row of before) await put(row.item.filename,row.bytes);
+  const {files} = onlineFixture(after.map(p=>p.item),2);
+  for (const {item,bytes} of after) files.set(pluginBase+item.filename,bytes);
+  const get = async url=>{
+    assert.ok(files.has(url),'Unrecognized URL '+url);
+    return new Response(files.get(url));
+  };
+  const directory = path.join(root,'client');
+  const reopen = () => createOfficialPluginStore({
+    directory,publicKey,catalogFile:path.join(root,'base.json'),
+    fetchPackage: origin==='online' ? get : ()=>assert.fail('Unexpected online fallback'),
+  });
+  const client = reopen();
+  await client.setOfflineFolder(folder);
+  for (const {item} of before) {
+    await client.installOffline(item.id,item.sha256,item.filename);
+    assert.equal(client.current(item.id).version,'1.0.0');
+  }
+  let address, library, host;
+  if (origin==='online') await client.check();
+  else {
+    host=createOfficialPluginStore({directory:path.join(root,'sender'),publicKey,fetchPackage:get});
+    const saved=await host.downloadAll(root);
+    assert.deepEqual(saved.errors,[]);
+    library=saved.folder;
+    if (origin==='offline') await client.setOfflineFolder(library);
+    else {
+      await host.setOfflineFolder(library);
+      address=await sharing(t,host);
+    }
+  }
+  const row = (id,store=client)=>store.list().find(p=>p.id===id);
+  async function choose(id) {
+    if (origin==='online') return {plugin:row(id)};
+    const scan=origin==='offline' ? await client.scanOffline() : await client.library.scan(address);
+    return scan.packages.find(p=>p.plugin?.id===id);
+  }
+  const update = ({plugin,filename}) => origin==='online' ? client.install(plugin.id,true,true,plugin)
+    : origin==='offline' ? client.installOffline(plugin.id,plugin.sha256,filename,plugin)
+      : client.library.install({address,id:plugin.id,sha256:plugin.sha256,expected:plugin});
+  function check(expected,store=client) {
+    for (const {item} of expected) {
+      assert.equal(store.current(item.id)?.sha256,item.sha256);
+      assert.equal(row(item.id,store).status,'enabled');
+      assert.equal(row(item.id,store).installedVersion,item.version);
+    }
+  }
+  return {before,after,client,choose,update,row,reopen,check,library,host,files,address};
+}
+
+for (const origin of ['offline','lan']) test(origin+' rechecks the selected snapshot between loading peers and committing',async t=>{
+  const { after, host, files, address, library }=await linkedFixture(t,origin);
+  const [first,peer]=after;
+  const root=path.dirname(library);
+  let checks=0;
+  const probe=createOfflineSource({
+    directory:path.join(root,'probe'),publicKey,readBaseline:()=>({plugins:[]}),readCache:()=>null,list:()=>[],
+    async activate(bytes,plugin,proof,updating,source,expected,relatedSource) {
+      assert.equal(source,origin==='lan'?'lan':'folder');
+      assert.equal(plugin.sha256,first.item.sha256);
+      const related=await relatedSource();
+      const target=related.plugins.find(item=>item.id===peer.item.id);
+      const loaded=await related.load(target);
+      assert.equal(loaded.proof.type,'receipt');
+      assert.deepEqual(loaded.bytes,peer.bytes);
+      await related.check();
+      // Even if the chosen bytes are unchanged, a new source generation
+      // cannot be substituted between the approval and the final write.
+      const extra=await pack('1.0.0',{id:'sample-extra',contributes:{tools:['sample-extra']}});
+      const next=onlineFixture([...after,extra].map(row=>row.item),3);
+      for (const [url,data] of next.files) files.set(url,data);
+      files.set(pluginBase+extra.item.filename,extra.bytes);
+      assert.deepEqual((await host.downloadAll(root)).errors,[]);
+      if (origin==='lan') await host.library.refresh();
+      await assert.rejects(related.check(),/变化/);
+      checks++;
+    },
+  });
+  if (origin==='offline') await probe.setOfflineFolder(library);
+  const scan=origin==='offline' ? await probe.scanOffline() : await probe.library.scan(address);
+  const {plugin,filename}=scan.packages.find(row=>row.plugin.id===first.item.id);
+  if (origin==='offline') await probe.installOffline(plugin.id,plugin.sha256,filename,plugin);
+  else await probe.library.install({address,id:plugin.id,sha256:plugin.sha256,expected:plugin});
+  assert.equal(checks,1);
+});
+
+test('linked offline updates discover renamed archives and revalidate each detached receipt',async t=>{
+  const {before,after,client,choose,update,check,library}=await linkedFixture(t,'offline');
+  const manual=path.join(path.dirname(library),'手工收集');
+  const receipts=JSON.parse(signedCatalog(...after.map(row=>row.item))).receipts;
+  for (const [index,{bytes}] of after.entries()) {
+    const part=path.join(manual,String(index));
+    await mkdir(part,{recursive:true});
+    await writeFile(path.join(part,'已改名.devkit-plugin'),bytes);
+    await writeFile(path.join(part,'plugin-catalog-v3.json'),JSON.stringify(receipts[index]));
+  }
+  await client.setOfflineFolder(manual);
+  const choice=await choose(after[1].item.id);
+  assert.ok(choice.plugin.linkedUpdates.some(row=>row.id===after[0].item.id));
+  const companion=path.join(manual,'0','plugin-catalog-v3.json');
+  await writeFile(companion,'{}');
+  await assert.rejects(update(choice));
+  check(before);
+  await writeFile(companion,JSON.stringify(receipts[0]));
+  await update(await choose(after[1].item.id));
+  check(after);
+});
+
+for (const origin of ['online','offline','lan']) {
+  for (const selected of [0,1]) test(origin+' updates and rolls back an enabled dependency pair from '+(selected?'consumer':'provider'),async t=>{
+    const {before,after,client,choose,update,row,reopen,check}=await linkedFixture(t,origin);
+    check(before);
+    const {id}=after[selected].item, peer=after[1-selected].item;
+    const choice=await choose(id);
+    const linked=choice.plugin.linkedUpdates?.find(item=>item.id===peer.id);
+    assert.equal(linked?.sha256,peer.sha256);
+    assert.equal(linked.installedVersion,'1.0.0');
+    assert.equal(linked.preference,'enabled');
+    assert.deepEqual(linked.permissions,peer.permissions);
+    const unconfirmed=structuredClone(choice);
+    delete unconfirmed.plugin.linkedUpdates;
+    await assert.rejects(update(unconfirmed));
+    const stale=structuredClone(choice);
+    stale.plugin.linkedUpdates.find(item=>item.id===peer.id).sha256='0'.repeat(64);
+    await assert.rejects(update(stale));
+    const altered=structuredClone(choice);
+    altered.plugin.linkedUpdates.find(item=>item.id===peer.id).permissions=[];
+    await assert.rejects(update(altered),/权限|变化/);
+    check(before);
+    await client.withPlugin(peer.id,()=>assert.rejects(update(choice),/正在处理任务/));
+    check(before);
+    await update(choice);
+    check(after);
+    check(after,reopen());
+    const rollback=row(id);
+    assert.equal(rollback.rollbackVersion,'1.0.0');
+    const prior=before[1-selected].item;
+    const target=rollback.linkedRollbacks?.find(item=>item.id===prior.id);
+    assert.equal(target?.sha256,prior.sha256);
+    assert.deepEqual(target.permissions,prior.permissions);
+    await assert.rejects(client.change(id,'rollback',{...rollback,linkedRollbacks:[]}));
+    check(after);
+    await client.change(id,'rollback',rollback);
+    check(before);
+    const restored=reopen();
+    check(before,restored);
+    for (const {item} of after) assert.equal(row(item.id,restored).skipVersion,item.version);
+  });
+
+  test(origin+' refuses a changed peer and preserves a disabled consumer through rollback', async t=>{
+    const {before,after,client,choose,update,row,reopen,check,library,files}=await linkedFixture(t,origin);
+    const [provider,reader]=after;
+    const choice=await choose(reader.item.id);
+    const setPeer = bytes=>origin==='online' ? files.set(pluginBase+provider.item.filename,bytes)
+      : writeFile(path.join(library,provider.item.categoryName,provider.item.filename),bytes);
+    await setPeer(Buffer.alloc(provider.bytes.length));
+    await assert.rejects(update(choice));
+    check(before);
+    check(before,reopen());
+    await setPeer(provider.bytes);
+    await update(await choose(reader.item.id));
+    check(after);
+    const stale=row(provider.item.id);
+    await client.change(reader.item.id,'disable',row(reader.item.id));
+    await assert.rejects(client.change(provider.item.id,'rollback',stale));
+    assert.equal(row(provider.item.id).installedSha256,provider.item.sha256);
+    await client.change(provider.item.id,'rollback',row(provider.item.id));
+    const restored=reopen();
+    assert.equal(restored.current(provider.item.id).sha256,before[0].item.sha256);
+    const disabled=row(reader.item.id,restored);
+    assert.equal(disabled.status,'disabled');
+    assert.equal(disabled.preference,'disabled');
+    assert.equal(disabled.installedSha256,reader.item.sha256);
+    await restored.change(reader.item.id,'rollback',disabled);
+    const rolledBack=row(reader.item.id,restored);
+    assert.equal(rolledBack.status,'disabled');
+    assert.equal(rolledBack.installedSha256,before[1].item.sha256);
+    await restored.change(reader.item.id,'enable',rolledBack);
+    check(before,restored);
+  });
+}
