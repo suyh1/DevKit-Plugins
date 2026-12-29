@@ -8,6 +8,7 @@ export const root = fileURLToPath(new URL('../', import.meta.url));
 export const targets = { 'win32-x64': 'Windows x64', 'linux-x64': 'Linux x64', 'linux-arm64': 'Linux ARM64', 'darwin-arm64': 'macOS Apple Silicon' };
 const releases = 'https://github.com/suyh1/DevKit-Plugins/releases/';
 export const developmentTag = 'plugins-20000101-000000000000';
+export const lockPath = 'registry/catalog-release.json';
 export const catalogTag = 'plugin-catalog-v3';
 export const releaseUrl = releases + 'tag/' + catalogTag;
 export { catalogUrl } from '../sdk/plugin-catalog-v3.mjs';

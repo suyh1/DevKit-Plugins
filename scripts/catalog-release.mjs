@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { readJson } from './descriptors.mjs';
+import { lockPath, readJson } from './descriptors.mjs';
 import { planReleases, sha256 } from './release-plan.mjs';
 
 export const repository = 'suyh1/DevKit-Plugins';
-export const lockPath = 'registry/catalog-release.json';
+export { lockPath };
 export const versionPath = 'registry/versions.json';
 export const candidatePath = 'dist/catalog-candidate.json';
 // No prior catalog is trusted at bootstrap. This is the canonical digest of

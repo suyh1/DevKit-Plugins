@@ -2,7 +2,10 @@
 // production signatures or edits to the repository are needed.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { cp, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import JSZip from 'jszip';
@@ -17,6 +20,39 @@ import { releaseRepository } from './fixtures/release-repository.mjs';
 
 const load = file => readFileSync(join(root,file));
 const digest = file => sha256(load(file));
+
+test('the preparation CLI completes in a scratch checkout and leaves the live locks untouched', async t=>{
+  const registryState = () => [digest(versionPath),existsSync(join(root,lockPath)) ? digest(lockPath) : null];
+  const before = registryState();
+  const cwd = await mkdtemp(join(tmpdir(),'devkit-catalog-prepare-'));
+  t.after(async()=>{
+    await rm(cwd,{recursive:true,force:true,maxRetries:3});
+    assert.deepEqual(registryState(),before);
+  });
+  // Only dependencies, source plugins and built archives are shared read-only.
+  // Both registry files and every generated document live in this checkout.
+  for (const name of ['scripts','sdk','registry','README.md','README.zh-CN.md'])
+    await cp(join(root,name),join(cwd,name),{recursive:true});
+  await mkdir(join(cwd,'docs'));
+  for (const dir of ['node_modules','plugins','dist'])
+    await symlink(join(root,dir),join(cwd,dir),'junction');
+  const lockFile = join(cwd,lockPath);
+  const prior = existsSync(lockFile) ? await readJson(lockFile) : null;
+  const bootstrap = !prior || prior.sequence===1;
+  if (bootstrap) await rm(lockFile,{force:true});
+  const run = (...args)=>execFileSync(process.execPath,['scripts/catalog-release.mjs',...args],{
+    cwd,encoding:'utf8',timeout:180000,maxBuffer:8*1024*1024,windowsHide:true,
+    env:{PATH:process.env.PATH,...(process.platform==='win32'?{SystemRoot:process.env.SystemRoot}:{})}
+  });
+  run('--prepare');
+  const prepared = await readJson(lockFile);
+  const pins = await readJson(join(cwd,versionPath)), candidate = await readJson(join(cwd,candidatePath));
+  assert.deepEqual(prepared,bootstrap ? releaseLock(null,pins,candidate.plugins) : prior);
+  run('--check');
+  assert.equal(sha256(readFileSync(join(cwd,versionPath))),before[0]);
+  if (bootstrap) assert.equal(prepared.sequence,1);
+  t.diagnostic('Prepared and verified isolated sequence '+prepared.sequence);
+});
 
 test('V3 locked build, publication, interrupted update and same-content repair',async t=>{
   const inputs = [candidatePath,versionPath,'registry/catalog-key.json'];

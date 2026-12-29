@@ -1,8 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import categories from '../registry/categories.json' with { type: 'json' };
-import { lockPath } from './catalog-release.mjs';
-import { libraryUrl, descriptors, packageUrl, readJson, releaseUrl, targets } from './descriptors.mjs';
+import { lockPath, libraryUrl, descriptors, packageUrl, readJson, releaseUrl, targets } from './descriptors.mjs';
 
 const defaultSequence = await readJson(lockPath).then(lock=>lock.sequence).catch(error=>{
   if (error.code !== 'ENOENT') throw error;

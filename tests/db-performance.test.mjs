@@ -37,7 +37,7 @@ async function manager(t) {
   const service = await createDbWorkbench(directory);
   t.after(async () => {
     await service.close();
-    await rm(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true, maxRetries: 3 });
   });
   return { directory, service };
 }
@@ -45,10 +45,11 @@ async function manager(t) {
 test('SQLite batches match single reads, preserve selected order and respect query permission', async t => {
   const { directory, service } = await manager(t);
   const filePath = join(directory, 'tables.db');
-  const db = new DatabaseSync(filePath);
   const tables = Array.from({length:8}, (_,i) => ({ table:'items_'+i })).reverse();
-  for (const { table } of tables) db.exec('CREATE TABLE '+table+' (a TEXT UNIQUE, b REAL, c REAL AS (b+1))');
-  db.close();
+  {
+    using db = new DatabaseSync(filePath);
+    for (const { table } of tables) db.exec('CREATE TABLE '+table+' (a TEXT UNIQUE, b REAL, c REAL AS (b+1))');
+  }
   const { connections: [{ id }] } = await service.request('save-connection', { engine: 'sqlite', name: 'local', filePath });
   const list = await service.request('schema', { id, summary:true });
   assert.equal(list.detailBatch, 8);
@@ -101,9 +102,10 @@ test('wide PostgreSQL fields preserve embedded delimiters, quoted text, blank ce
 test('SQLite stops at a full row or byte budget, preserves duplicate names and distinguishes exact totals', async t => {
   const { directory, service } = await manager(t);
   const filePath = join(directory, 'items.db');
-  const db = new DatabaseSync(filePath);
-  db.exec('CREATE TABLE items AS WITH RECURSIVE n(id) AS (VALUES(1) UNION ALL SELECT id+1 FROM n WHERE id<100000) SELECT id FROM n');
-  db.close();
+  {
+    using db = new DatabaseSync(filePath);
+    db.exec('CREATE TABLE items AS WITH RECURSIVE n(id) AS (VALUES(1) UNION ALL SELECT id+1 FROM n WHERE id<100000) SELECT id FROM n');
+  }
   const { connections: [{ id }] } = await service.request('save-connection', { engine: 'sqlite', name: 'local', filePath });
   const query = sql => service.request('query', { id, sql });
   const full = await query('SELECT id FROM items LIMIT 500');
@@ -147,7 +149,7 @@ test('Redis hash and set browsing uses the returned cursor, including an empty f
   const { service } = await manager(t);
   let type = 'hash';
   const scans = [];
-  const server = createServer(socket => {
+  await using server = createServer(socket => {
     socket.on('error', () => {});
     socket.on('data', chunk => {
       const command = chunk.toString('utf8');
@@ -162,7 +164,6 @@ test('Redis hash and set browsing uses the returned cursor, including an empty f
     });
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => server.close());
   const { connections: [{ id }] } = await service.request('save-connection', {
     engine: 'redis', host: '127.0.0.1', name: 'local', port: server.address().port,
   });
@@ -179,8 +180,8 @@ test('Redis hash and set browsing uses the returned cursor, including an empty f
 test('database write review is single-use, bound to SQL and connection, and rechecks grants before execution', async t => {
   const { directory, service } = await manager(t);
   const filePath = join(directory, 'review.db');
-  const db = new DatabaseSync(filePath);
-  t.after(() => db.close());
+  // Dispose before manager's cleanup hook unlinks review.db on Windows.
+  using db = new DatabaseSync(filePath);
   db.exec('CREATE TABLE items(id INTEGER)');
   const { connections: [conn] } = await service.request('save-connection', { name: 'sandbox', engine: 'sqlite', filePath, readOnly: false });
   const payload = { id: conn.id, updatedAt: conn.updatedAt, sql: 'INSERT INTO items VALUES (1)' };

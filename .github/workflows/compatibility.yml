@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'sdk/plugin-catalog-v3.mjs'
+      - 'sdk/plugin-contract-v2.mjs'
+      - 'scripts/catalog-release.mjs'
+      - 'scripts/catalog.mjs'
       - '.github/workflows/compatibility.yml'
   workflow_dispatch:
     inputs:
