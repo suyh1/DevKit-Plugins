@@ -1,10 +1,12 @@
+import { buildSnapshot, limits, verifyCatalog } from '../sdk/plugin-catalog-v3.mjs';
+import { generateKeyPairSync } from 'node:crypto';
 import { declaration } from './taxonomy.mjs';
 import { adapterTypes, matchesAdapter, serviceActions, entryKey, validateVariants, themePreview } from '../sdk/plugin-contract-v2.mjs';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
-import { descriptors, packageUrl, root, readJson, targets, validateGuide } from './descriptors.mjs';
+import { developmentTag, descriptors, packageUrl, root, readJson, targets, validateGuide } from './descriptors.mjs';
 import { checkIdentity, digest } from '../sdk/package.mjs';
 import JSZip from 'jszip';
 
@@ -29,15 +31,17 @@ export function verifyPackage(item, bytes, pin, { development = false } = {}) {
 // A development build can differ from the pinned release, but must still
 // satisfy every package, archive and host contract. Publication calls verify()
 // without this option and requires every SHA-256 to match the release lock.
-export async function verify({ development = false } = {}) {
-  const { schema, plugins } = await readJson(path.join(out, 'official-plugins.json'));
-  if (schema !== 2) throw Error('Expected schema 2');
+export async function verify({ development = false, candidate, versions } = {}) {
+  const source = candidate ?? await readJson(path.join(out, 'catalog-candidate.json'));
+  if (source.schema !== 3 || source.type !== 'candidate' || Object.keys(source).length !== 3 ||
+      !Array.isArray(source.plugins)) throw Error('Expected an unsigned V3 candidate');
+  const { plugins } = source;
   validateVariants(plugins);
-  const pins = await readJson(path.join(root, 'registry/versions.json'));
+  const pins = versions ?? await readJson(path.join(root, 'registry/versions.json'));
   const remaining = new Set(Object.keys(pins));
   const categories = await readJson(path.join(root, 'registry/categories.json'));
   const declarations = new Map();
-  for (const spec of await descriptors()) {
+  for (const spec of await descriptors(root, pins)) {
     for (const target of spec.targets || [null]) declarations.set(target ? spec.id + '-' + target : spec.id, spec);
   }
   const expected = new Set(declarations.keys());
@@ -58,7 +62,7 @@ export async function verify({ development = false } = {}) {
         item.platforms.length !== 1 || (['runtime','driver'].includes(item.kind) ? !targets[item.platforms[0]] || targets[item.platforms[0]] !== item.targetName : item.platforms[0] !== 'all'))
       throw new Error('Invalid metadata: ' + item.id);
     const { id, filename, version } = item;
-    if (!expected.delete(id) || (!remaining.delete(id) && !development) ||
+    if ((!development && pins[id]?.release === developmentTag) || !expected.delete(id) || (!remaining.delete(id) && !development) ||
         !isDeepStrictEqual(declaration(item),declaration(declarations.get(id))) ||
         filename !== id + '-' + version + '.devkit-plugin' || (!pins[id]?.release && !(development && !pins[id])) ||
         item.url !== packageUrl(pins[id]?.release, filename))
@@ -117,5 +121,24 @@ export async function verify({ development = false } = {}) {
     console.log(item.sha256 === pins[id]?.sha256 ? 'Verified' : 'Development only', filename, item.sha256);
   }
   if (remaining.size || expected.size) throw new Error('Incomplete catalog');
+  previewCatalog(plugins);
   return plugins;
+}
+
+// Exercise the exact wire format with an ephemeral key. No test signature or
+// private key is written to disk. The official signer checks the actual bytes again.
+export function previewCatalog(plugins) {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const snapshot = buildSnapshot(plugins, privateKey);
+  const { receipts } = verifyCatalog(snapshot, publicKey);
+  const size = value => Buffer.byteLength(JSON.stringify(value));
+  const nodes = Object.values(snapshot.objects);
+  const metrics = { count: plugins.length, total: size(snapshot), objects: nodes.length,
+    head: size(snapshot.head), receipt: Math.max(...receipts.map(size)) };
+  for (const type of ['page','index']) metrics[type] = Math.max(0,...nodes.filter(n => n.type === type).map(size));
+  console.log('V3 catalog estimate', metrics);
+  for (const field of ['count','total','objects','head','receipt','index','page']) {
+    if (metrics[field] >= limits[field]*0.7) console.warn('Catalog capacity:',field,metrics[field],'of',limits[field]);
+  }
+  return metrics;
 }

@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync } from 'node:crypto';
+import { sealCatalog, buildSnapshot, snapshotFiles, fetchSnapshot, objectUrl } from '../sdk/plugin-catalog-v3.mjs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readJson, root, targets, validateContributions } from './descriptors.mjs';
@@ -12,7 +13,10 @@ assert.equal((await readFile(path.join(host,'shared/plugin-contract-v2.mjs'),'ut
 const { supportedPlugin, supportedPluginFor, validateCatalog } = await import(
   pathToFileURL(path.join(host, 'server/plugin-catalog.mjs'))
 );
-const { schema, plugins } = await readJson(process.argv[2] || path.join(root, 'dist/official-plugins.json'));
+const candidate = await readJson(process.argv[2] || path.join(root, 'dist/catalog-candidate.json'));
+assert.equal(candidate.schema, 3);
+assert.equal(candidate.type, 'candidate');
+const { plugins } = candidate;
 const {createPluginRegistry}=await import(pathToFileURL(path.join(host,'shared/workspace-plugins.mjs')));
 const plain=createPluginRegistry(plugins.filter(p=>!p.contributes.features?.includes('linux-manual')));
 const full=createPluginRegistry(plugins);
@@ -53,8 +57,15 @@ for(const p of plugins)for(const e of p.desktop??[])for(const ref of e.guide?.re
 // Validate the pre-release catalog in memory, without access to a signing secret.
 // Neither the host trust root nor the artifact is modified.
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
-const signature = sign(null, Buffer.from(JSON.stringify({ schema, plugins })), privateKey).toString('base64');
-for (const item of validateCatalog({ schema, plugins, signature }, publicKey)) {
+const library = sealCatalog(plugins, privateKey);
+const snapshot = buildSnapshot(plugins, privateKey);
+const files = snapshotFiles(snapshot);
+const downloaded = await fetchSnapshot(snapshot.head, publicKey, ref => files.get(objectUrl(ref)));
+const index = rows => new Map(rows.map(item => [item.id, item]));
+assert.deepEqual(index(validateCatalog(downloaded, publicKey)), index(plugins));
+assert.deepEqual(index(validateCatalog(library, publicKey)), index(plugins));
+assert.equal(library.receipts.length, new Set(plugins.map(p => p.publisher + '/' + p.logicalId)).size);
+for (const item of plugins) {
   for (const platform of Object.keys(targets)) {
     assert.equal(supportedPluginFor(item, platform), item.kind !== 'driver' || item.platforms.includes(platform),
       item.id + ' on ' + platform);
@@ -68,7 +79,9 @@ for (const plugin of plugins) {
 }
 for(const target of Object.keys(targets))
   assert.ok(plugins.some(p=>p.kind==='driver' && supportedPluginFor(p,target)),target);
-assert.throws(()=>validateCatalog({schema,signature,plugins:plugins.map((p,i)=>i?p:{...p,version:'99.0.0'})},publicKey),/签名/);
+assert.throws(() => validateCatalog(candidate, publicKey));
+library.receipts[0].plugins[0] = { ...library.receipts[0].plugins[0], version:'99.0.0' };
+assert.throws(() => validateCatalog(library, publicKey), /签名/);
 const entry = plugins.find(item => item.id === 'frontend-performance');
 assert.ok(entry, 'Missing multi-tool contract fixture');
 for (const { name, valid, value } of toolContractCases(entry)) {

@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pack, digest as checksum, json, writeOutput } from '../sdk/package.mjs';
-import { out, verifyAdapter } from './catalog.mjs';
+import { out, verify, verifyAdapter, previewCatalog } from './catalog.mjs';
 import { buildDevOutput } from './dev-output.mjs';
 import { packageUrl, descriptors, readJson, root, targets } from './descriptors.mjs';
 import { updateGuides } from './downloads.mjs';
@@ -96,20 +96,22 @@ async function buildPackages(directory) {
     } else throw new Error('Missing builder for ' + id);
   }
   validateVariants(plugins);
-  if (Buffer.byteLength(JSON.stringify({schema:2,plugins,signature:'x'.repeat(88)})) > 256*1024) throw Error('Catalog exceeds 256 KiB');
   // Hosts import a batch one package at a time, in catalog order. Keep the
   // category order for unrelated entries and emit required providers first.
-  const ordered = new Set(), visiting = new Set();
+  const ordered = new Set(), visiting = new Set(), providers = new Map();
+  for (const item of plugins) for (const offer of item.provides ?? []) {
+    if (!providers.has(offer.id)) providers.set(offer.id, []);
+    providers.get(offer.id).push({item,version:offer.version});
+  }
   function visit(item) {
     if (ordered.has(item)) return;
     if (visiting.has(item)) throw Error('Circular plugin dependency: ' + item.id);
     visiting.add(item);
     for (const rule of item.requires ?? []) {
       if (rule.optional) continue;
-      for (const provider of plugins) {
-        if (provider.provides?.some(p => p.id === rule.id && p.version >= rule.min && p.version <= rule.max))
-          visit(provider);
-      }
+      const matches = providers.get(rule.id)?.filter(p=>p.version >= rule.min && p.version <= rule.max) ?? [];
+      if (!selected.length && !matches.length) throw Error(item.id + ': missing dependency ' + rule.id);
+      for (const provider of matches) visit(provider.item);
     }
     visiting.delete(item);
     ordered.add(item);
@@ -122,15 +124,17 @@ if (development) {
   await buildDevOutput(process.argv[3], buildPackages);
 } else {
   const plugins = await buildPackages(out);
+  const candidate = {schema:3, type:'candidate', plugins};
   if (prepare) {
     const file = path.join(root, 'registry/versions.json');
-    const { pins, batch } = prepareVersions(await readJson(file), plugins);
-    if (batch) {
+    const { pins, batches } = prepareVersions(await readJson(file), plugins);
+    for (const item of plugins) item.url = packageUrl(pins[item.id].release, item.filename);
+    await verify({ candidate, versions: pins });
+    if (batches.length) {
       await writeOutput(file, json(pins));
-      for (const item of plugins) item.url = packageUrl(pins[item.id].release, item.filename);
-      console.log('Prepared', batch, '— review registry/versions.json and the generated guides before committing.');
+      console.log('Prepared', batches.join(', '), '— review registry/versions.json and the generated guides before committing.');
     } else console.log('No new package versions.');
-  }
+  } else if (!selected.length) previewCatalog(plugins);
   await updateGuides();
-  if (!selected.length) await writeOutput(path.join(out, 'official-plugins.json'), JSON.stringify({ schema: 2, plugins }));
+  if (!selected.length) await writeOutput(path.join(out, 'catalog-candidate.json'), JSON.stringify(candidate));
 }

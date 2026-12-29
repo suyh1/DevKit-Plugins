@@ -7,13 +7,14 @@ import { fileURLToPath } from 'node:url';
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const targets = { 'win32-x64': 'Windows x64', 'linux-x64': 'Linux x64', 'linux-arm64': 'Linux ARM64', 'darwin-arm64': 'macOS Apple Silicon' };
 const releases = 'https://github.com/suyh1/DevKit-Plugins/releases/';
-export const legacyTag = 'official-plugins';
-export const catalogTag = 'plugin-catalog-v2';
+export const developmentTag = 'plugins-20000101-000000000000';
+export const catalogTag = 'plugin-catalog-v3';
 export const releaseUrl = releases + 'tag/' + catalogTag;
-export const catalogUrl = releases + 'download/' + catalogTag + '/official-plugins.json';
-export const base = releases + 'download/' + legacyTag + '/';
-export function packageUrl(tag = legacyTag, filename) {
-  if (tag !== legacyTag && !/^plugins-\d{8}-[a-f0-9]{12}$/.test(tag)) throw new Error('Invalid release: ' + tag);
+export { catalogUrl } from '../sdk/plugin-catalog-v3.mjs';
+export const snapshotTag = sequence => 'catalog-v3-snapshot-' + sequence;
+export const libraryUrl = sequence => releases + 'download/' + snapshotTag(sequence) + '/plugin-catalog-v3.json';
+export function packageUrl(tag = developmentTag, filename) {
+  if (!/^plugins-\d{8}-[a-f0-9]{12}$/.test(tag)) throw new Error('Invalid release: ' + tag);
   if (!/^[a-z0-9-]+-\d+\.\d+\.\d+\.devkit-plugin$/.test(filename)) throw new Error('Invalid package: ' + filename);
   return releases + 'download/' + tag + '/' + filename;
 }
@@ -75,14 +76,14 @@ export function validateContributions(specs) {
   return resolved;
 }
 
-export async function descriptors(rootDirectory = root) {
+export async function descriptors(rootDirectory = root, versions) {
   const vocabulary = {};
   for (const key of ['categories','domains','tags','entry-groups']) {
     vocabulary[key] = await readJson(path.join(rootDirectory,'registry',key+'.json'));
     checkVocabulary(vocabulary[key],key === 'categories',key);
   }
   const {categories} = vocabulary;
-  const pins = await readJson(path.join(rootDirectory, 'registry/versions.json'));
+  const pins = versions ?? await readJson(path.join(rootDirectory, 'registry/versions.json'));
   const folders = await readdir(path.join(rootDirectory, 'plugins'), {withFileTypes:true});
   const result = [];
   for (const id of folders.filter(d => d.isDirectory()).map(d => d.name).sort()) {

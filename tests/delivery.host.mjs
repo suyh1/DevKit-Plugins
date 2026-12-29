@@ -13,21 +13,16 @@ const {releaseTargets}=await load('scripts/release-integrity');
 
 process.env.DEVKIT_PLUGINS_REPO = path.resolve(import.meta.dirname,'..');
 const {catalog,fixtureOptions,signed,testPackage}=await load('scripts/test-plugins');
-const {publicKey}=await load('scripts/sign-fixture');
+const {publicKey,onlineFixture}=await load('scripts/sign-fixture');
 const workspaceIds = catalog.filter(p=>p.capability==='workspace-ui-v1').map(p=>p.id);
 const supportedPluginFor = (item,platform)=>supports(item,platform,catalog);
 const supportedPlugin = item=>supportedPluginFor(item,process.platform+'-'+process.arch);
 const targets = ['win32-x64','linux-x64','linux-arm64','darwin-arm64'];
 
-test('the original signed catalog authenticates but cannot authorize a single V1 package', async () => {
-  const proof = JSON.parse(await readFile(new URL('./fixtures/v1-signed.json',import.meta.url)));
-  assert.equal(proof.plugins.length,43);
-  assert.throws(()=>validateCatalog(proof),/旧版.*更新/);
-  for (const platform of targets) {
-    assert.deepEqual(proof.plugins.filter(item=>supports(item,platform)),[]);
+test('unsigned development and release inputs cannot act as signed plugin libraries', () => {
+  for (const type of ['development', 'candidate']) {
+    assert.throws(() => validateCatalog({ schema: 3, type, plugins: catalog }, publicKey));
   }
-  proof.plugins[0].version='99.0.0';
-  assert.throws(()=>validateCatalog(proof),/签名无效/);
 });
 
 test('only compatible, explicitly bound UI and driver packages can load', () => {
@@ -73,19 +68,31 @@ test('official tools, workspaces and local drivers install from independent sign
   await mkdir(offlineFolder);
   const offline = createOfficialPluginStore({...proof,directory:path.join(root,'offline'),fetchPackage:() => assert.fail('offline network access')});
   await offline.setOfflineFolder(offlineFolder);
-  const online = createOfficialPluginStore({...proof,directory:path.join(root,'online'),
+  const { files } = onlineFixture(catalog);
+  const requests = new Set();
+  const online = createOfficialPluginStore({publicKey,directory:path.join(root,'online'),
     fetchPackage:async url => {
-      if (url === catalogUrl) return new Response(signed);
+      if (files.has(url)) {
+        requests.add(url);
+        return new Response(files.get(url));
+      }
       const item = selected.find(row => row.url === url);
+      assert.ok(item, 'Unexpected download ' + url);
       return new Response(await readFile(await testPackage(item.id)));
     },
   });
   const remote = await online.check();
+  assert.ok(requests.has(catalogUrl) && requests.size > 1);
+  assert.deepEqual(requests, new Set(files.keys()));
   for (const item of selected) {
     assert.ok(remote.some(row => row.online && row.id === item.id));
     await copyFile(await testPackage(item.id), path.join(offlineFolder,item.filename));
     await online.install(item.id,false,true);
     assert.equal(online.current(item.id).sha256,item.sha256);
+    const marker = JSON.parse(await readFile(path.join(root, 'online', item.id + '.json')));
+    assert.equal(marker.proof.type, 'receipt');
+    assert.ok(marker.proof.plugins.every(p => p.logicalId === item.logicalId));
+    assert.ok(validateCatalog(marker.proof, publicKey).some(p => p.sha256 === item.sha256));
   }
   const local = (await offline.scanOffline()).packages.map(row => row.plugin);
   assert.deepEqual(local.map(item => item.id).sort(),selected.map(item => item.id).sort());
@@ -121,13 +128,13 @@ test('the offline catalog is signed and contains all supported adapters', async 
   for (const id of ['mermaid','project-todos','ssh-node-linux-arm64','ssh-node-linux-x64','ssh-node-win32-x64','task-search',
     ...plugins.filter(p=>['tool-worker-v1','workspace-ui-v1'].includes(p.capability)).map(p=>p.id), 'project-archive','linux-manual','file-transfer','telnet', ...platforms.map(p => 'serial-driver-' + p)])
     assert.ok(plugins.some(p => p.id === id), 'Missing adapter: ' + id);
-  doc.plugins[0].version = '99.0.0';
+  doc.receipts[0].plugins[0].version = '99.0.0';
   assert.throws(() => validateCatalog(doc,publicKey), /签名/);
 });
 
 // Separate opt-in, read-only verification uses only the host's real release trust root.
-if (process.env.DEVKIT_LIVE_CATALOG === '1') test('online V2 release packages install independently of local candidates', async t => {
-  const root = await mkdtemp(path.join(tmpdir(),'devkit-live-v2-'));
+if (process.env.DEVKIT_LIVE_CATALOG === '1') test('online V3 catalog packages install independently of local candidates', async t => {
+  const root = await mkdtemp(path.join(tmpdir(),'devkit-live-v3-'));
   t.after(()=>rm(root,{force:true,recursive:true,maxRetries:3}));
   const online = createOfficialPluginStore({directory:path.join(root,'online')});
   const live = (await online.check()).filter(row=>row.online);

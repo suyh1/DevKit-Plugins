@@ -31,19 +31,20 @@ test('builds selected adapters and new plugins without changing release files or
     await cp(path.join(root, 'examples', id), path.join(repo, 'plugins', id), { recursive: true });
   await symlink(path.join(root, 'node_modules'), path.join(repo, 'node_modules'), 'junction');
   await mkdir(path.join(repo, 'dist'));
-  await writeFile(path.join(repo, 'dist/official-plugins.json'), 'untouched');
+  await writeFile(path.join(repo, 'dist/catalog-candidate.json'), 'untouched');
   const pins = await readJson(path.join(repo, 'registry/versions.json'));
   const cron = path.join(repo, 'plugins/cron-jobs/src/CronJobsWorkspace.tsx');
   await writeFile(cron, 'export default function CronJobsWorkspace() { return <p>local-change</p>; }');
   await run(repo, out, 'cron-jobs', 'protobuf', 'demo-upper', 'demo-panel');
   assert.deepEqual(await readJson(path.join(repo, 'registry/versions.json')), pins);
-  assert.deepEqual(await readdir(path.join(repo, 'dist')), ['official-plugins.json']);
-  assert.equal(await readFile(path.join(repo, 'dist/official-plugins.json'), 'utf8'), 'untouched');
+  assert.deepEqual(await readdir(path.join(repo, 'dist')), ['catalog-candidate.json']);
+  assert.equal(await readFile(path.join(repo, 'dist/catalog-candidate.json'), 'utf8'), 'untouched');
   assert.ok(!(await readdir(repo)).some(file => file === 'docs' || file.startsWith('README')));
 
   const catalog = await readJson(path.join(out, 'dev-plugins.json'));
-  assert.deepEqual(Object.keys(catalog), ['schema', 'plugins']);
-  assert.equal(catalog.schema, 2);
+  assert.deepEqual(Object.keys(catalog), ['schema', 'type', 'plugins']);
+  assert.equal(catalog.schema, 3);
+  assert.equal(catalog.type, 'development');
   assert.deepEqual(catalog.plugins.map(p => p.id).sort(), ['cron-jobs', 'demo-panel', 'demo-upper', 'protobuf']);
   assert.deepEqual((await readdir(out)).sort(), ['dev-plugins.json', ...catalog.plugins.map(p => p.filename)].sort());
   for (const item of catalog.plugins) {

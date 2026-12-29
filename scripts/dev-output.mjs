@@ -2,7 +2,6 @@ import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { json } from '../sdk/package.mjs';
 import { root } from './descriptors.mjs';
 
 // Resolve existing parents before creating any directories. A link to dist/
@@ -50,7 +49,7 @@ export async function buildDevOutput(destination, build) {
       console.log(file, sha256);
     }
     const catalog = path.join(out, 'dev-plugins.json');
-    await writeFile(catalog, JSON.stringify({ schema: 2, plugins }), { flag: 'wx' });
+    await writeFile(catalog, JSON.stringify({ schema: 3, type: 'development', plugins }), { flag: 'wx' });
     console.log(catalog);
   } finally {
     await rm(stage, { recursive: true, force: true, maxRetries: 3 });

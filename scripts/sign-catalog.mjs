@@ -1,12 +1,70 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { sign, verify } from 'node:crypto';
+import { mkdir, readFile, copyFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { buildSnapshot, verifyCatalog, libraryName, objectName, snapshotRefs, limits } from '../sdk/plugin-catalog-v3.mjs';
+import { loadPlan, packageDigest, repository, validatePlan } from './catalog-release.mjs';
+import { readJson } from './descriptors.mjs';
+import { planReleases } from './release-plan.mjs';
 
-const key = process.env.DEVKIT_CATALOG_SIGNING_KEY;
-if (!key) throw new Error('Missing catalog signing key');
-const { publicKey } = JSON.parse(await readFile('registry/catalog-key.json'));
-const filename = 'dist/official-plugins.json';
-const { schema, plugins } = JSON.parse(await readFile(filename));
-const data = Buffer.from(JSON.stringify({ schema, plugins }));
-const signature = sign(null, data, key);
-if (!verify(null, data, publicKey, signature)) throw new Error('Unexpected catalog signing key');
-await writeFile(filename, JSON.stringify({ schema, plugins, signature: signature.toString('base64') }));
+export const headName = 'catalog-head.json';
+export const stage = 'dist/release';
+export const encode = value => Buffer.from(JSON.stringify(value));
+
+export function signedRelease({ plugins, pins, lock, previous, privateKey, publicKey }) {
+  validatePlan(lock,pins,{schema:3,type:'candidate',plugins});
+  if ((previous?.head?.sequence ?? 0) !== lock.sequence - 1) throw Error('Missing previous signed snapshot');
+  const prior = previous ? verifyCatalog(previous, publicKey).plugins : [];
+  planReleases(plugins, pins, prior);
+  const snapshot = buildSnapshot(plugins,privateKey,lock.sequence,previous);
+  const {plugins:verified, receipts} = verifyCatalog(snapshot, publicKey);
+  if (packageDigest(verified) !== lock.candidateSha256) throw Error('Signed snapshot does not match the lock');
+  // The offline file contains one signed receipt per logical plugin. Keep
+  // providers before consumers even though the network tree uses hash order.
+  const rank = new Map(plugins.map((p,i)=>[p.id,i]));
+  receipts.sort((a,b)=>rank.get(a.plugins[0].id)-rank.get(b.plugins[0].id));
+  const library = {schema:3,type:'library',receipts};
+  verifyCatalog(library,publicKey);
+  return { snapshot, library };
+}
+
+export function officialPush() {
+  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== repository ||
+      process.env.GITHUB_REF !== 'refs/heads/main' || process.env.GITHUB_EVENT_NAME !== 'push')
+    throw Error('Release from the official main push workflow only');
+}
+
+async function sign() {
+  officialPush();
+  const privateKey = process.env.DEVKIT_CATALOG_SIGNING_KEY;
+  if (!privateKey) throw Error('Missing catalog signing key');
+  const {publicKey} = await readJson('registry/catalog-key.json');
+  const plan = await loadPlan();
+  const previous = plan.lock.sequence > 1 ? await readJson('dist/previous-snapshot.json') : null;
+  const { snapshot, library } = signedRelease({...plan, previous, publicKey, privateKey});
+  await mkdir(stage);
+  const write = (filename,data) => writeFile(stage+'/'+filename,encode(data),{flag:'wx'});
+  await write(headName,snapshot.head);
+  await write(libraryName,library);
+  const refs = snapshotRefs(snapshot);
+  for (const ref of refs) if (ref.release.startsWith('catalog-v3-'+plan.lock.sequence+'-'))
+    await write(objectName(ref),snapshot.objects[ref.sha256]);
+  // Bootstrap references already published packages. Only changes after the
+  // first sequence need new package attestations.
+  if (previous) {
+    const before = new Map(verifyCatalog(previous,publicKey).plugins.map(p=>[p.id,p.sha256]));
+    for (const item of plan.plugins) {
+      if (before.get(item.id) !== item.sha256)
+        await copyFile('dist/'+item.filename,stage+'/'+item.filename);
+    }
+  }
+  // Local handoff only. The snapshot contains repeated historical objects
+  // and is never globbed into the public release or its attestation.
+  const bytes = encode(snapshot);
+  await writeFile('dist/signed-snapshot.json',bytes,{flag:'wx'});
+  console.log('V3 signed and verified', {sequence:snapshot.head.sequence,count:snapshot.head.count,
+    bytes:bytes.length,objects:refs.length,headBytes:encode(snapshot.head).length,root:snapshot.head.root.sha256});
+  for (const [name, used] of [['total',bytes.length],['count',snapshot.head.count],['objects',refs.length]]) {
+    if (used >= limits[name]*0.7) console.warn('::warning::Catalog capacity '+name+' '+used+'/'+limits[name]);
+  }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) await sign();
