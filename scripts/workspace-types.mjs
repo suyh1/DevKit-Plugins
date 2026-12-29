@@ -7,6 +7,7 @@ import { root } from './descriptors.mjs';
 
 const host = path.resolve(process.env.DEVKIT_HOST_REPO || path.join(root, '../DevKit'));
 const files = [
+  ['plugin-catalog-v3.mjs', 'sdk/plugin-catalog-v3.mjs'],
   ['plugin-contract-v2.mjs', 'sdk/plugin-contract-v2.mjs'],
   ['sdk/workspace-v1.d.ts', 'sdk/host/workspace-v1.d.ts'],
   ['sdk/workspace-exports-v1.json', 'scripts/workspace-exports.json'],
