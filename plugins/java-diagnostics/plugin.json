@@ -23,7 +23,7 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "tools": [
     "thread-dump",
     "gc-pauses",
