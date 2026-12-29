@@ -7,6 +7,7 @@ on:
       - 'sdk/plugin-contract-v2.mjs'
       - 'scripts/catalog-release.mjs'
       - 'scripts/catalog.mjs'
+      - 'scripts/test-node.mjs'
       - '.github/workflows/compatibility.yml'
   workflow_dispatch:
     inputs:
