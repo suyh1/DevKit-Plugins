@@ -44,6 +44,17 @@ test('the release lock gates the only signing step and publication requires all 
   assert.equal(proof.with['create-storage-record'],false);
 });
 
+test('an explicit retry validates the original build before signing, without a signing key',()=>{
+  const check=sign.steps.find(s=>s.run==='node scripts/recover-release.mjs --check-retry');
+  assert.equal(build.outputs.retry_run,'${{ steps.scope.outputs.retry_run }}');
+  assert.equal(check.env.RETRY_RUN,'${{ needs.build.outputs.retry_run }}');
+  assert.equal(check.env.BEFORE,'${{ github.event.before }}');
+  assert.equal(check.if,"github.event_name == 'push' && needs.build.outputs.retry_run != ''");
+  assert.ok(sign.steps.indexOf(byteCheck)<sign.steps.indexOf(check));
+  assert.ok(sign.steps.indexOf(check)<sign.steps.findIndex(s=>s.run?.includes('publish.mjs --baseline')));
+  assert.equal(check.env.DEVKIT_CATALOG_SIGNING_KEY,undefined);
+});
+
 test('manual recovery keeps signing secrets out of artifact restore and requires fresh attestations',()=>{
   const {inputs}=workflow.on.workflow_dispatch;
   assert.equal(inputs.restart_unsigned.default,false);

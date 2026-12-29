@@ -1,9 +1,28 @@
 import { catalogUrl, libraryUrl, lockPath, readJson } from './descriptors.mjs';
-import { verifyCatalog, libraryName } from '../sdk/plugin-catalog-v3.mjs';
+import { verifyCatalog, libraryName, fetchSnapshot, limits, objectUrl } from '../sdk/plugin-catalog-v3.mjs';
 import { checkLock, fingerprint, validatePlan } from './catalog-release.mjs';
-import { readSnapshot } from './publish.mjs';
 
 export const predecessorPath = 'registry/catalog-predecessor.json';
+
+// Baseline reads must not import either CLI. They run while the entry point
+// awaits the release plan for every non-bootstrap sequence.
+export async function download(url, max) {
+  const res = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(60000)});
+  if (!res.ok || Number(res.headers.get('content-length')) > max)
+    throw Error('Cannot read release asset: ' + url + ' (' + res.status + ')');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body) {
+    if ((size += chunk.length) > max) throw Error('Oversized release asset: ' + url);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks,size);
+}
+
+export async function readSnapshot(url, publicKey, get = download) {
+  const head = JSON.parse(await get(url,limits.head));
+  return fetchSnapshot(head, publicKey, ref=>get(objectUrl(ref),ref.size));
+}
 
 // The V3 publication remains the authority. Local files only identify which
 // reviewed release lock the signed snapshot must match.

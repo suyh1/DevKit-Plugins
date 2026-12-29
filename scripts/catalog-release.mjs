@@ -137,7 +137,23 @@ async function inspectPush() {
   const previous = git('ls-tree','--name-only',before,'--',lockPath) ? JSON.parse(git('show',before+':'+lockPath)) : null;
   const next = git('ls-tree','--name-only',sha,'--',lockPath) ? JSON.parse(git('show',sha+':'+lockPath)) : null;
   const versionsChanged = Boolean(git('diff','--name-only',before,sha,'--',versionPath,historyPath));
-  return releaseScope({ event, repositoryName, ref, previous, next, versionsChanged });
+  const release=releaseScope({ event, repositoryName, ref, previous, next, versionsChanged });
+  const trailer=git('show','-s','--format=%(trailers:key=Retry-Unsigned-Catalog,valueonly)',sha);
+  if (!trailer) return release;
+  const run=unsignedRetry(trailer,previous,next,git('show','-s','--format=%P',sha),before);
+  console.log('retry_run='+run);
+  return true;
+}
+
+// Require an explicit, single follow-up on the failed release commit. This
+// requests a full build only. The sign job checks the original run and bytes.
+export function unsignedRetry(trailer,previous,next,parents,before) {
+  const parts=/^([1-9]\d*) ([1-9]\d*)$/.exec(trailer);
+  checkLock(next);
+  if (!parts || !Number.isSafeInteger(Number(parts[2])) || parts[1]!==String(next.sequence) ||
+      next.sequence<2 || parents!==before || !isDeepStrictEqual(previous,next))
+    throw Error('Expected the same release lock and a direct Retry-Unsigned-Catalog sequence and run');
+  return parts[2];
 }
 
 async function prepare(advance) {

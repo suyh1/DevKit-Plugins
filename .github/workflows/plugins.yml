@@ -32,6 +32,7 @@ jobs:
   build:
     outputs:
       release: ${{ steps.scope.outputs.release }}
+      retry_run: ${{ steps.scope.outputs.retry_run }}
       candidate_sha256: ${{ steps.host_candidate.outputs.sha256 }}
     runs-on: ubuntu-24.04
     steps:
@@ -129,6 +130,13 @@ jobs:
         run: |
           digest=$(sha256sum dist/catalog-candidate.json)
           test "${digest%% *}" = "$VALIDATED_CANDIDATE_SHA256"
+      - name: Check original unsigned build before retrying the same lock
+        if: github.event_name == 'push' && needs.build.outputs.retry_run != ''
+        run: node scripts/recover-release.mjs --check-retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY_RUN: ${{ needs.build.outputs.retry_run }}
+          BEFORE: ${{ github.event.before }}
       - name: Check main and authenticate the previous V3 snapshot
         if: github.event_name == 'push'
         run: |

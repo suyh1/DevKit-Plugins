@@ -3,36 +3,21 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as pause } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import {
-  catalogUrl, fetchSnapshot, limits, libraryName, objectName, objectUrl, snapshotRefs,
+  catalogUrl, limits, libraryName, objectName, snapshotRefs,
   verifyCatalog, verifyHead,
 } from '../sdk/plugin-catalog-v3.mjs';
+import { download, readSnapshot, verifyBaseline, predecessorPath } from './published-baseline.mjs';
 import { batchNotes, releaseNotes } from './downloads.mjs';
 import { catalogTag, snapshotTag, readJson, libraryUrl } from './descriptors.mjs';
 import { loadPlan, packageDigest, verifyHistoryLock, repository, validatePlan } from './catalog-release.mjs';
 import { encode, headName, officialPush, stage } from './sign-catalog.mjs';
 import { missingAssets, planReleases, sha256 } from './release-plan.mjs';
 
+export { readSnapshot };
+
 const checksum = bytes => 'sha256:' + sha256(bytes);
 const title = 'Plugin downloads by category / 官方插件分类下载';
 const archiveUrl = sequence => libraryUrl(sequence).replace(libraryName,headName);
-
-async function download(url, max) {
-  const res = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(60000)});
-  if (!res.ok || Number(res.headers.get('content-length')) > max)
-    throw Error('Cannot read release asset: ' + url + ' (' + res.status + ')');
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of res.body) {
-    if ((size += chunk.length) > max) throw Error('Oversized release asset: ' + url);
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks,size);
-}
-
-export async function readSnapshot(url, publicKey, get = download) {
-  const head = JSON.parse(await get(url,limits.head));
-  return fetchSnapshot(head, publicKey, ref=>get(objectUrl(ref),ref.size));
-}
 
 function releaseAPI(gh,commit) {
   const api = endpoint => JSON.parse(gh('api','repos/'+repository+'/'+endpoint));
@@ -230,7 +215,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   if (process.argv[2]==='--baseline') {
     if (plan.lock.sequence>1) {
       const baseline = await readSnapshot(archiveUrl(plan.lock.sequence-1),publicKey,retryDownload);
-      const {verifyBaseline,predecessorPath}=await import('./published-baseline.mjs');
       verifyBaseline(await readJson(predecessorPath),baseline,publicKey);
       await writeFile('dist/previous-snapshot.json',encode(baseline),{flag:'wx'});
     }

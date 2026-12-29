@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { appendFile, mkdir, readFile, copyFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, copyFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { libraryName, objectName, snapshotRefs, verifyCatalog } from '../sdk/plugin-catalog-v3.mjs';
 import { candidatePath, fingerprint, loadPlan, lockPath, packageDigest, verifyHistoryLock, repository, versionPath } from './catalog-release.mjs';
@@ -33,15 +35,19 @@ export function checkSource({request,lock,run,current,git=gitCommand}) {
   git('diff','--exit-code','--quiet',source,current,'--',...sourceFiles);
   if (request.restart) {
     if (run.conclusion==='success') throw Error('Cannot restart a completed release');
-    // An ordinary push with an unchanged lock never grants signing authority.
-    if (git('log','-1','--format=%H',source,'--',lockPath)!==source)
-      throw Error('The source commit did not request a release');
-    if (lock.sequence>1 && fingerprint(JSON.parse(git('show',source+'^:'+lockPath)))!==lock.predecessor)
-      throw Error('The source commit did not advance the reviewed predecessor');
+    checkReleaseCommit(git,source,lock);
     git('diff','--exit-code','--quiet',source,current,'--','.',':(exclude)docs/**',
       ':(exclude)README.md',':(exclude)README.zh-CN.md');
   }
   return source;
+}
+
+function checkReleaseCommit(git,source,lock) {
+  // An ordinary push with an unchanged lock never grants signing authority.
+  if (git('log','-1','--format=%H',source,'--',lockPath)!==source)
+    throw Error('The source commit did not request a release');
+  if (lock.sequence>1 && fingerprint(JSON.parse(git('show',source+'^:'+lockPath)))!==lock.predecessor)
+    throw Error('The source commit did not advance the reviewed predecessor');
 }
 
 export function attestedGroups(jobs) {
@@ -120,14 +126,18 @@ export function verifiedFiles({lock,plugins,pins,history=[],previous,originalPre
   return files;
 }
 
-async function restore(plan) {
-  const official = '.original/official/', signed = '.original/signed/';
+async function compareBuild(plan,official) {
   if (!(await readFile(candidatePath)).equals(await readFile(official+'catalog-candidate.json')))
     throw Error('The candidate bytes differ from the original build');
   for (const item of plan.plugins)
     if (sha256(await readFile(official+item.filename))!==item.sha256 ||
         sha256(await readFile('dist/'+item.filename))!==item.sha256)
       throw Error('Original or rebuilt package mismatch: '+item.filename);
+}
+
+async function restore(plan) {
+  const signed = '.original/signed/';
+  await compareBuild(plan,'.original/official/');
   const files = verifiedFiles({...plan,publicKey:(await readJson(keyPath)).publicKey,
     previous:plan.lock.sequence>1 ? await readJson(previousFile) : null,
     originalPrevious:plan.lock.sequence>1 ? await readJson(signed+'previous-snapshot.json') : null,
@@ -142,11 +152,55 @@ async function restore(plan) {
   await copyFile(signed+'signed-snapshot.json','dist/signed-snapshot.json');
 }
 
+// A reader repair can be reviewed in the direct child of an unsigned
+// release. Never reuse this path once signing has started or a release exists.
+export function checkFailedBaseline({run,jobs,artifacts,source}) {
+  const sign=jobs.find(j=>j.name==='sign');
+  const step=name=>sign?.steps?.find(s=>s.name===name)?.conclusion;
+  if (run.head_sha!==source || run.conclusion!=='failure' || run.run_attempt!==1 ||
+      !jobs.some(j=>j.name==='build' && j.conclusion==='success') || sign?.conclusion!=='failure' ||
+      step('Check main and authenticate the previous V3 snapshot')!=='failure' ||
+      step('Sign and verify the new snapshot')!=='skipped' ||
+      jobs.some(j=>/^(attest|publish)/.test(j.name) && j.conclusion!=='skipped') ||
+      artifacts.length!==1 || artifacts[0].name!=='official-plugins' || artifacts[0].expired)
+    throw Error('Expected an original build that stopped before signing');
+}
+
+async function checkRetry(plan) {
+  const {RETRY_RUN:id,BEFORE:source,GITHUB_SHA:current}=process.env;
+  if (process.env.GITHUB_ACTIONS!=='true' || process.env.GITHUB_EVENT_NAME!=='push' || process.env.GITHUB_REF!=='refs/heads/main' ||
+      process.env.GITHUB_REPOSITORY!==repository || process.env.DEVKIT_BASELINE_FILE ||
+      !/^[1-9]\d*$/.test(id) || !/^[a-f0-9]{40}$/.test(current) || api('commits/main').sha!==current ||
+      gitCommand('show','-s','--format=%P',current)!==source ||
+      gitCommand('show','-s','--format=%(trailers:key=Retry-Unsigned-Catalog,valueonly)',current)!==plan.lock.sequence+' '+id)
+    throw Error('Expected an explicit retry on the current main commit');
+  const runPath='actions/runs/'+id;
+  const run=api(runPath);
+  checkSource({request:{run:id,sequence:plan.lock.sequence},lock:plan.lock,run,current});
+  checkFailedBaseline({run,source,jobs:api(runPath+'/jobs?per_page=100').jobs,
+    artifacts:api(runPath+'/artifacts?per_page=100').artifacts});
+  checkReleaseCommit(gitCommand,source,plan.lock);
+  gitCommand('diff','--exit-code','--quiet',source,current,'--','.',':(exclude)docs/**',':(exclude)tests/**',
+    ':(exclude)scripts/published-baseline.mjs',':(exclude)scripts/publish.mjs',
+    ':(exclude)scripts/catalog-release.mjs',':(exclude)scripts/recover-release.mjs',
+    ':(exclude).github/workflows/plugins.yml');
+  const previous=await previousRelease(plan.lock);
+  const tags=gh('--paginate',endpoint('releases?per_page=100'),'--jq','.[].tag_name').trim().split(/\r?\n/);
+  checkRestart({...plan,previous,tags,fixed:api('releases/tags/'+catalogTag)});
+  const dir=await mkdtemp(join(tmpdir(),'original-plugins-'));
+  try {
+    execFileSync('gh',['run','download',id,'--repo',repository,'--name','official-plugins','--dir',dir]);
+    await compareBuild(plan,dir+'/');
+  } finally { await rm(dir,{recursive:true,force:true}); }
+  console.log('Verified unsigned source run',id,'and all original packages',plan.plugins.length);
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   const request = recoveryRequest(process.env,repository);
   const plan = await loadPlan();
-  if (!request || request.sequence!==plan.lock.sequence) throw Error('Recovery was not requested for this lock');
-  if (process.argv[2]==='--authorize') await authorize(request,plan);
+  if (process.argv[2]==='--check-retry' && !request) await checkRetry(plan);
+  else if (!request || request.sequence!==plan.lock.sequence) throw Error('Recovery was not requested for this lock');
+  else if (process.argv[2]==='--authorize') await authorize(request,plan);
   else if (process.argv[2]==='--restore' && !request.restart) await restore(plan);
   else throw Error('Invalid recovery command');
 }

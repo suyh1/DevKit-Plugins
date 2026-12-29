@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSnapshot, libraryName, objectName, snapshotRefs } from '../sdk/plugin-catalog-v3.mjs';
-import { fingerprint, packageDigest, releaseLock, repository } from '../scripts/catalog-release.mjs';
-import { catalogTag, packageUrl, root, snapshotTag } from '../scripts/descriptors.mjs';
+import { fingerprint, packageDigest, releaseLock, repository, unsignedRetry } from '../scripts/catalog-release.mjs';
+import { catalogTag, catalogUrl, libraryUrl, packageUrl, root, snapshotTag } from '../scripts/descriptors.mjs';
 import { publish } from '../scripts/publish.mjs';
-import { attestedGroups, checkRestart, checkSource, verifiedFiles } from '../scripts/recover-release.mjs';
+import { attestedGroups, checkRestart, checkSource, verifiedFiles, checkFailedBaseline } from '../scripts/recover-release.mjs';
 import { recoveryRequest } from '../scripts/recovery-request.mjs';
 import { prepareVersions, sha256 } from '../scripts/release-plan.mjs';
 import { encode, headName, officialPush, signedRelease, stage } from '../scripts/sign-catalog.mjs';
@@ -23,7 +23,7 @@ const run={id:123,head_sha:source,path:'.github/workflows/plugins.yml',status:'c
   head_branch:'main',event:'push',repository:{full_name:repository},head_repository:{full_name:repository}};
 const jobs=['build','sign','attest (0)'].map(name=>({name,status:'completed',conclusion:'success'}));
 
-function fixture() {
+function fixture(sameVersion=false) {
   const files=new Map(), load=key=>files.get(key), repo=releaseRepository(load);
   const keys=generateKeyPairSync('ed25519');
   function prepare(version,prior={}) {
@@ -40,7 +40,7 @@ function fixture() {
     candidateSha256:packageDigest(before.plugins)};
   before.snapshot=buildSnapshot(before.plugins,keys.privateKey,2);
   repo.add(catalogTag,headName,encode(before.snapshot.head));
-  const {plugins,pins}=prepare('1.1.0',before.pins);
+  const {plugins,pins}=prepare(sameVersion?'1.0.0':'1.1.0',before.pins);
   const lock=releaseLock(before.lock,pins,plugins);
   const plan={lock,plugins,pins,previous:before.snapshot};
   const {snapshot,library}=signedRelease({...plan,...keys});
@@ -49,8 +49,82 @@ function fixture() {
   files.set(stage+'/'+libraryName,encode(library));
   for (const ref of snapshotRefs(snapshot)) files.set(stage+'/'+objectName(ref),encode(snapshot.objects[ref.sha256]));
   for (const p of plugins) files.set(stage+'/'+p.filename,load('dist/'+p.filename));
-  return {options,repo,before,files,verified:{...options,groups:1,originalPrevious:before.snapshot}};
+  return {options,repo,before,files,privateKey:keys.privateKey,verified:{...options,groups:1,originalPrevious:before.snapshot}};
 }
+
+for (const sameVersion of [true,false]) {
+  test('fresh CLI processes read the predecessor, sign and publish '+(sameVersion?'a catalog-only advance':'an upgrade'),async t=>{
+    const cwd=await mkdtemp(join(tmpdir(),'catalog-cli-'));
+    t.after(()=>rm(cwd,{recursive:true,force:true}));
+    const {options,before,files,privateKey}=fixture(sameVersion);
+    const {lock,pins,plugins,snapshot,library}=options;
+    const save=(name,data)=>writeFile(join(cwd,name),Buffer.isBuffer(data)?data:encode(data));
+    const read=name=>readFile(join(cwd,name));
+    const requests=async()=>JSON.parse(await read('requests.json'));
+    await mkdir(join(cwd,'registry'));
+    await mkdir(join(cwd,'dist'));
+    await save('registry/catalog-key.json',{publicKey:options.publicKey.export({type:'spki',format:'pem'})});
+    await save('registry/catalog-release.json',lock);
+    await save('registry/catalog-predecessor.json',before.lock);
+    await save('registry/versions.json',pins);
+    await save('dist/catalog-candidate.json',{schema:3,type:'candidate',plugins});
+    for (const p of plugins) await save('dist/'+p.filename,files.get('dist/'+p.filename));
+    await save('origin.json',{plugins:before.plugins,assets:[
+      [catalogTag,headName,before.snapshot.head],
+      [snapshotTag(before.lock.sequence),headName,before.snapshot.head],
+      ...snapshotRefs(before.snapshot).map(ref=>[ref.release,objectName(ref),before.snapshot.objects[ref.sha256]]),
+    ]});
+    // The actual entry points must finish module evaluation and produce the
+    // next job's files. Importing their functions in this test cannot prove it.
+    const preload=new URL('./fixtures/release-cli.mjs',import.meta.url).href;
+    const cli=(name,...args)=>execFileSync(process.execPath,['--import',preload,join(root,'scripts',name+'.mjs'),...args],{
+      cwd,encoding:'utf8',stdio:'pipe',timeout:20000,env:{
+        ...(process.platform==='win32'?{SystemRoot:process.env.SystemRoot}:{}),
+        GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:repository,GITHUB_EVENT_NAME:'push',
+        GITHUB_REF:'refs/heads/main',GITHUB_SHA:current,
+        ...(name==='sign-catalog'?{DEVKIT_CATALOG_SIGNING_KEY:privateKey.export({type:'pkcs8',format:'pem'})}:{}),
+      },
+    });
+    cli('publish','--baseline');
+    assert.deepEqual(await read('dist/previous-snapshot.json'),encode(before.snapshot));
+    const baseline=await requests();
+    assert.equal(baseline.reads[0],libraryUrl(before.lock.sequence).replace(libraryName,headName));
+    assert.deepEqual(baseline.writes,[]);
+    cli('sign-catalog');
+    assert.deepEqual(await requests(),{writes:[],reads:[]});
+    assert.deepEqual(await read('dist/signed-snapshot.json'),encode(snapshot));
+    assert.deepEqual(await read(stage+'/'+libraryName),encode(library));
+    const staged=[headName,libraryName];
+    if (!sameVersion) staged.push(plugins[0].filename,...snapshotRefs(snapshot).map(objectName));
+    assert.deepEqual((await readdir(join(cwd,stage))).sort(),staged.sort());
+    assert.match(cli('publish'),/Verified V3 sequence 3 packages 1/);
+    const {writes,reads}=await requests();
+    assert.ok(writes.some(([op,tag])=>op==='upload' && tag===snapshotTag(lock.sequence)));
+    assert.ok(writes.some(([op,tag])=>op==='upload' && tag===catalogTag));
+    assert.ok(reads.includes(catalogUrl));
+    assert.equal(reads.filter(url=>url===libraryUrl(lock.sequence)).length,2);
+    assert.equal(reads.filter(url=>url===plugins[0].url).length,sameVersion?0:2);
+  });
+}
+
+test('a repaired reader can retry only its direct unsigned predecessor and exact release intent',()=>{
+  const {options:{lock},before}=fixture();
+  assert.equal(unsignedRetry('3 123',lock,lock,source,source),'123');
+  for (const value of ['2 123','3','3 123\n3 123','3 01','3 123x'])
+    assert.throws(()=>unsignedRetry(value,lock,lock,source,source));
+  assert.throws(()=>unsignedRetry('3 123',before.lock,lock,source,source));
+  assert.throws(()=>unsignedRetry('3 123',lock,lock,current,source));
+  const sign={name:'sign',conclusion:'failure',steps:[
+    {name:'Check main and authenticate the previous V3 snapshot',conclusion:'failure'},
+    {name:'Sign and verify the new snapshot',conclusion:'skipped'}]};
+  const check={run:{...run,run_attempt:1},source,jobs:[jobs[0],sign],artifacts:[{name:'official-plugins',expired:false}]};
+  checkFailedBaseline(check);
+  for (const override of [{source:current},{run:{...check.run,run_attempt:2}},
+    {jobs:[sign]},{jobs:[...check.jobs,...jobs.slice(2)]},{jobs:[jobs[0],{...sign,steps:[]}]},
+    {jobs:[jobs[0],{...sign,steps:[sign.steps[0],{...sign.steps[1],conclusion:'failure'}]}]},
+    {artifacts:[...check.artifacts,{name:'signed-v3'}]},{artifacts:[{name:'official-plugins',expired:true}]}])
+    assert.throws(()=>checkFailedBaseline({...check,...override}),/before signing/);
+});
 
 test('manual dispatch requires an exact pair on official main and cannot silently sign',()=>{
   assert.equal(recoveryRequest({...env,RECOVER_RUN_ID:'',RECOVER_SEQUENCE:''},repository),null);
