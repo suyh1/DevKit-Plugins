@@ -6,6 +6,8 @@ import { planReleases, sha256 } from './release-plan.mjs';
 
 export const repository = 'suyh1/DevKit-Plugins';
 export { lockPath };
+export const historyPath = 'registry/catalog-history.json';
+const changesPath = 'registry/catalog-changes.json';
 export const versionPath = 'registry/versions.json';
 export const candidatePath = 'dist/catalog-candidate.json';
 // No prior catalog is trusted at bootstrap. This is the canonical digest of
@@ -22,7 +24,9 @@ export const packageDigest = plugins => fingerprint([...plugins].sort((a,b)=>a.i
 
 export function checkLock(lock) {
   const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-  if (lock?.schema !== 3 || Object.keys(lock).length !== 5 ||
+  const tracked=lock && Object.hasOwn(lock,'historySha256');
+  if (lock?.schema !== 3 || Object.keys(lock).length !== (tracked ? 6 : 5) ||
+      (tracked && (lock.sequence===1 || !hash(lock.historySha256))) ||
       !Number.isSafeInteger(lock.sequence) || lock.sequence < 1 ||
       !(lock.sequence === 1 ? lock.predecessor === null : hash(lock.predecessor)) ||
       !hash(lock.versionsSha256) || !hash(lock.candidateSha256)) throw Error('Invalid catalog release lock');
@@ -30,13 +34,50 @@ export function checkLock(lock) {
     throw Error('Initial release must use the reviewed package versions');
 }
 
-export function releaseLock(previous, pins, plugins) {
-  if (previous) checkLock(previous);
+// The lock chain commits to the complete withdrawal ledger, including its
+// unchanged prefix. Neither the signed wire format nor sequence one changes.
+export function verifyHistoryLock(lock,history=[]) {
+  checkLock(lock);
+  if (!Array.isArray(history) || (history.length ? fingerprint(history) : undefined)!==lock.historySha256 ||
+      history.some((row,i)=>!Number.isSafeInteger(row?.sequence) || row.sequence>lock.sequence ||
+        row.sequence<=(history[i-1]?.sequence ?? 1))) throw Error('Missing, altered or unordered catalog history');
+}
+async function optional(file,fallback) {
+  try { return await readJson(file); }
+  catch (error) { if (error.code!=='ENOENT') throw error; return fallback; }
+}
+export async function readHistory() {
+  const history=await optional(historyPath,[]);
+  if (!Array.isArray(history)) throw Error('Invalid catalog history');
+  return history;
+}
+export async function draftChanges(previous) {
+  const sequence=previous.sequence+1;
+  const saved=await readHistory();
+  const history=saved.filter(row=>row.sequence<sequence);
+  verifyHistoryLock(previous,history);
+  if (saved.some(row=>row.sequence>sequence)) throw Error('Unexpected future catalog history');
+  const request=await optional(changesPath,undefined);
+  if (request!==undefined) {
+    if (request?.sequence!==sequence || !Array.isArray(request.actions) || !request.actions.length ||
+        Object.keys(request).length!==2) throw Error('Expected an explicit change list for sequence '+sequence);
+    return {history,requests:request.actions};
+  }
+  // A checked-in plan contains its own declaration and can be reproduced
+  // without the local input file. Never reconstruct the published prefix.
+  const draft=saved.find(row=>row.sequence===sequence);
+  const requests=draft?.actions.map(({packages,...intent})=>intent) ?? [];
+  return {history,requests};
+}
+
+export function releaseLock(previous, pins, plugins, history=[]) {
+  if (previous) verifyHistoryLock(previous,history.filter(row=>row.sequence<=previous.sequence));
   planReleases(plugins, pins, []);
   const lock = {schema:3, sequence:(previous?.sequence ?? 0) + 1,
     predecessor:previous ? fingerprint(previous) : null,
     versionsSha256:fingerprint(pins), candidateSha256:packageDigest(plugins)};
-  checkLock(lock);
+  if (history.length) lock.historySha256=fingerprint(history);
+  verifyHistoryLock(lock,history);
   return lock;
 }
 
@@ -66,7 +107,16 @@ export function releaseScope({ event, repositoryName, ref, previous, next, versi
 export async function loadPlan() {
   const lock = await readJson(lockPath), pins = await readJson(versionPath), candidate = await readJson(candidatePath);
   validatePlan(lock, pins, candidate);
-  return { lock, pins, plugins:candidate.plugins };
+  const history=await readHistory();
+  verifyHistoryLock(lock,history);
+  if (lock.sequence>1) {
+    const {predecessorPath}=await import('./published-baseline.mjs');
+    const previous=await readJson(predecessorPath);
+    if (previous.sequence!==lock.sequence-1 || fingerprint(previous)!==lock.predecessor)
+      throw Error('Unexpected catalog predecessor');
+    verifyHistoryLock(previous,history.filter(row=>row.sequence<lock.sequence));
+  }
+  return { lock, pins, plugins:candidate.plugins, history };
 }
 
 async function inspectPush() {
@@ -86,7 +136,7 @@ async function inspectPush() {
   const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim();
   const previous = git('ls-tree','--name-only',before,'--',lockPath) ? JSON.parse(git('show',before+':'+lockPath)) : null;
   const next = git('ls-tree','--name-only',sha,'--',lockPath) ? JSON.parse(git('show',sha+':'+lockPath)) : null;
-  const versionsChanged = Boolean(git('diff','--name-only',before,sha,'--',versionPath));
+  const versionsChanged = Boolean(git('diff','--name-only',before,sha,'--',versionPath,historyPath));
   return releaseScope({ event, repositoryName, ref, previous, next, versionsChanged });
 }
 
@@ -103,13 +153,17 @@ async function prepare(advance) {
   return prepareDraft({advance,baseline,current,pins,plugins});
 }
 
-export async function prepareDraft({advance=false,baseline,current,pins,plugins}) {
+export async function prepareDraft({advance=false,baseline,current,pins,plugins,changes}) {
   const { json, writeOutput } = await import('../sdk/package.mjs');
   const { updateGuides } = await import('./downloads.mjs');
   const { predecessorPath } = await import('./published-baseline.mjs');
   const previous = baseline?.lock;
-  planReleases(plugins,pins,baseline?.plugins ?? []);
-  const lock = releaseLock(previous,pins,plugins);
+  const {prepareHistory}=await import('./catalog-history.mjs');
+  const input=changes ?? (previous && await draftChanges(previous));
+  const sequence=(previous?.sequence ?? 0)+1;
+  const history=previous ? prepareHistory(input.history,sequence,baseline.plugins,plugins,input.requests) : [];
+  planReleases(plugins,pins,baseline?.plugins ?? [],{history,sequence});
+  const lock = releaseLock(previous,pins,plugins,history);
   if (!advance && previous?.candidateSha256 === lock.candidateSha256 &&
       previous.versionsSha256 === lock.versionsSha256) {
     if (!isDeepStrictEqual(current,previous) && !isDeepStrictEqual(current,lock))
@@ -119,6 +173,7 @@ export async function prepareDraft({advance=false,baseline,current,pins,plugins}
     console.log('Release plan unchanged at sequence', previous.sequence);
     return;
   }
+  if (history.length) await writeOutput(historyPath,json(history));
   if (previous) await writeOutput(predecessorPath,json(previous));
   await updateGuides(false, lock.sequence);
   await writeOutput(lockPath, json(lock));
@@ -129,11 +184,11 @@ async function main() {
   const mode = process.argv.slice(2).join(' ');
   if (mode === '--scope') console.log('release=' + await inspectPush());
   else if (mode === '--check') {
-    const {lock,pins,plugins} = await loadPlan();
+    const {lock,pins,plugins,history} = await loadPlan();
     if (lock.sequence>1) {
       const {previousRelease} = await import('./published-baseline.mjs');
       const baseline = await previousRelease(lock);
-      planReleases(plugins,pins,baseline.plugins);
+      planReleases(plugins,pins,baseline.plugins,{history,sequence:lock.sequence});
     }
   }
   else if (mode === '--prepare' || mode === '--prepare --advance') await prepare(mode.endsWith('--advance'));

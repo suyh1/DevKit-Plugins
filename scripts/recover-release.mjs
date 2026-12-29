@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFile, mkdir, readFile, copyFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { libraryName, objectName, snapshotRefs, verifyCatalog } from '../sdk/plugin-catalog-v3.mjs';
-import { candidatePath, fingerprint, loadPlan, lockPath, packageDigest, repository, versionPath } from './catalog-release.mjs';
+import { candidatePath, fingerprint, loadPlan, lockPath, packageDigest, verifyHistoryLock, repository, versionPath } from './catalog-release.mjs';
 import { catalogTag, readJson, snapshotTag } from './descriptors.mjs';
 import { predecessorPath, previousRelease } from './published-baseline.mjs';
 import { recoveryRequest } from './recovery-request.mjs';
@@ -59,9 +59,10 @@ export function attestedGroups(jobs) {
 
 // Never rebuild a partly published sequence. An empty release also counts
 // as a change. A failed lookup must not be interpreted as an empty registry.
-export function checkRestart({lock,plugins,pins,previous,tags,fixed}) {
+export function checkRestart({lock,plugins,pins,history=[],previous,tags,fixed}) {
+  verifyHistoryLock(lock,history);
   const prior = previous?.plugins ?? [];
-  const batches = planReleases(plugins,pins,prior);
+  const batches = planReleases(plugins,pins,prior,{history,sequence:lock.sequence});
   const historical = new Set(Object.values(previous?.pins ?? pins).map(pin=>pin.release));
   if (tags.some(tag=>tag===snapshotTag(lock.sequence) || tag.startsWith('catalog-v3-'+lock.sequence+'-') ||
       (batches.has(tag) && !historical.has(tag))))
@@ -95,13 +96,14 @@ async function authorize(request,plan) {
   await appendFile(process.env.GITHUB_OUTPUT,'release_commit='+source+'\nattested_groups='+groups+'\n');
 }
 
-export function verifiedFiles({lock,plugins,pins,previous,originalPrevious,snapshot,library,publicKey,groups}) {
+export function verifiedFiles({lock,plugins,pins,history=[],previous,originalPrevious,snapshot,library,publicKey,groups}) {
   if ((previous?.head.sequence ?? 0)!==lock.sequence-1 || snapshot?.head.sequence!==lock.sequence ||
       library?.type!=='library' || !encode(originalPrevious?.head ?? null).equals(encode(previous?.head ?? null)))
     throw Error('Wrong original signed sequence or predecessor');
   if (originalPrevious) verifyCatalog(originalPrevious,publicKey);
+  verifyHistoryLock(lock,history);
   const prior = previous ? verifyCatalog(previous,publicKey).plugins : [];
-  planReleases(plugins,pins,prior);
+  planReleases(plugins,pins,prior,{history,sequence:lock.sequence});
   for (const input of [snapshot,library])
     if (packageDigest(verifyCatalog(input,publicKey).plugins)!==lock.candidateSha256)
       throw Error('Original signatures do not cover the release candidate');

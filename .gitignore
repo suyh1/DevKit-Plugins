@@ -5,3 +5,6 @@ dist/
 *.key
 *.devkit-plugin
 .DS_Store
+
+# Local declarations are materialized in the reviewed catalog history.
+/registry/catalog-changes.json

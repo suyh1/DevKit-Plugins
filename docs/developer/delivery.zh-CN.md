@@ -104,7 +104,7 @@ npm run verify
 npm run test:docs
 node scripts/catalog-release.mjs --check
 node --test tests/rehearse-release.mjs
-git diff -- registry/versions.json registry/catalog-release.json registry/catalog-predecessor.json
+git diff -- registry/versions.json registry/catalog-release.json registry/catalog-predecessor.json registry/catalog-history.json
 git diff --cached
 ```
 
@@ -113,6 +113,20 @@ git diff --cached
 [批次规划器](../../scripts/release-plan.mjs)在 [registry/versions.json](../../registry/versions.json) 记录包版本、摘要和批次。每批至多 800 个文件，同一插件的各平台包放在同一批次。批次标签取自准备机器的本地日期、变更包文件名及其摘要。已发布的下载地址保持不变。只调整目录元数据时，无需给插件包升版。
 
 [目录规划器](../../scripts/catalog-release.mjs)在 `registry/catalog-release.json` 记录序号、前一份锁的摘要，以及规范化后的包版本锁和完整候选摘要。对同一候选重复准备不会提高序号。首次建立序号 1 时，必须使用已核准的 77 个包版本锁。仅这次可在完整构建后直接准备目录锁，保留原包版本锁。
+
+### 普通下架和重新上架
+
+先从候选中移除整个逻辑插件及其所有平台变体，迁移、升级或一起下架仍然依赖它的插件。仅修改下载说明不会改变签名目录。重新上架时恢复原发布者、逻辑 ID、全部物理 ID 与平台范围，为所有变体设置同一个更高版本。
+
+准备发布前，在本机新建 `registry/catalog-changes.json`。以下虚构示例假定当前公开序号为 2。使用实际下一序号和明确的原因，重新上架时将动作改为 `relist`。每次变更都要交代必需依赖如何处理。
+
+```json
+{"sequence":3,"actions":[{"action":"withdraw","publisher":"suyh1","logicalId":"demo-upper","reason":"Maintenance paused / 暂停维护","dependencies":"All consumers migrated / 已迁移全部使用方"}]}
+```
+
+执行上方的准备、检查和演练命令。声明文件仅作本地输入，完成后移走，下次操作使用新声明。首次变更后将生成的 `registry/catalog-history.json` 与两份锁、前序锁、源码和指南一起审阅、提交。清单逐项列出历史版本、摘要、原地址和目标平台。必须保留已发布的全部历史，目录锁会绑定其摘要。草稿可在推送前按公开前序重新生成。无声明删除、缺少变体、仍有必需依赖、复用身份或降版都会被拒绝。
+
+普通下架保留现有安装和工作数据。刷新后的在线库和受管离线库停止提供该项。旧 V3 介质仍可明确导入，离线机器可能尚未见到最新状态。若要恢复历史实现，使用新包版本和更高目录序号。不得覆盖旧包、降低序号或删除仍被引用的历史批次。
 
 ## 5. 签名、发布和回读
 

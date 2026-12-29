@@ -1,7 +1,7 @@
 import { mkdir, copyFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { buildSnapshot, verifyCatalog, libraryName, objectName, snapshotRefs, limits } from '../sdk/plugin-catalog-v3.mjs';
-import { loadPlan, packageDigest, repository, validatePlan } from './catalog-release.mjs';
+import { loadPlan, packageDigest, verifyHistoryLock, repository, validatePlan } from './catalog-release.mjs';
 import { readJson } from './descriptors.mjs';
 import { planReleases } from './release-plan.mjs';
 import { recoveryRequest } from './recovery-request.mjs';
@@ -10,11 +10,12 @@ export const headName = 'catalog-head.json';
 export const stage = 'dist/release';
 export const encode = value => Buffer.from(JSON.stringify(value));
 
-export function signedRelease({ plugins, pins, lock, previous, privateKey, publicKey }) {
+export function signedRelease({ plugins, pins, lock, history=[], previous, privateKey, publicKey }) {
+  verifyHistoryLock(lock,history);
   validatePlan(lock,pins,{schema:3,type:'candidate',plugins});
   if ((previous?.head?.sequence ?? 0) !== lock.sequence - 1) throw Error('Missing previous signed snapshot');
   const prior = previous ? verifyCatalog(previous, publicKey).plugins : [];
-  planReleases(plugins, pins, prior);
+  planReleases(plugins,pins,prior,{history,sequence:lock.sequence});
   const snapshot = buildSnapshot(plugins,privateKey,lock.sequence,previous);
   const {plugins:verified, receipts} = verifyCatalog(snapshot, publicKey);
   if (packageDigest(verified) !== lock.candidateSha256) throw Error('Signed snapshot does not match the lock');

@@ -8,7 +8,7 @@ import {
 } from '../sdk/plugin-catalog-v3.mjs';
 import { batchNotes, releaseNotes } from './downloads.mjs';
 import { catalogTag, snapshotTag, readJson, libraryUrl } from './descriptors.mjs';
-import { loadPlan, packageDigest, repository, validatePlan } from './catalog-release.mjs';
+import { loadPlan, packageDigest, verifyHistoryLock, repository, validatePlan } from './catalog-release.mjs';
 import { encode, headName, officialPush, stage } from './sign-catalog.mjs';
 import { missingAssets, planReleases, sha256 } from './release-plan.mjs';
 
@@ -123,7 +123,7 @@ async function confirmPublic(snapshot, library, publicKey, get, current, changes
 // Nothing is uploaded until the complete release plan, historical references,
 // signatures and local packages have passed verification. Never sign on retry
 // using a different predecessor, and never restore a lower sequence.
-export async function publish({ gh,commit,releaseCommit=commit,plugins,pins,lock,snapshot,library,previous,publicKey,
+export async function publish({ gh,commit,releaseCommit=commit,plugins,pins,lock,history=[],snapshot,library,previous,publicKey,
   load=readFile,get=retryDownload }) {
   validatePlan(lock,pins,{schema:3,type:'candidate',plugins});
   const repo = releaseAPI(gh,commit);
@@ -134,6 +134,7 @@ export async function publish({ gh,commit,releaseCommit=commit,plugins,pins,lock
     if (packageDigest(verifyCatalog(input,publicKey).plugins)!==lock.candidateSha256)
       throw Error('Signed packages do not match the release lock');
   }
+  verifyHistoryLock(lock,history);
   const prior = previous ? verifyCatalog(previous,publicKey).plugins : [];
   // Sequence one is the reviewed bootstrap of already released packages.
   const byId = new Map(prior.map(item=>[item.id,item]));
@@ -155,7 +156,7 @@ export async function publish({ gh,commit,releaseCommit=commit,plugins,pins,lock
     throw Error('Conflicting published sequence or predecessor');
   if (previous && !before.data) throw Error('Missing fixed V3 release');
   const pending = [];
-  for (const [tag,items] of planReleases(plugins,pins,prior)) {
+  for (const [tag,items] of planReleases(plugins,pins,prior,{history,sequence:lock.sequence})) {
     const existing = repo.release(tag);
     const historical = !previous || oldTags.has(tag);
     const missing = missingAssets(tag,items,existing?.assets ?? [],{historical});
@@ -229,7 +230,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   if (process.argv[2]==='--baseline') {
     if (plan.lock.sequence>1) {
       const baseline = await readSnapshot(archiveUrl(plan.lock.sequence-1),publicKey,retryDownload);
-      if (baseline.head.sequence!==plan.lock.sequence-1) throw Error('Unexpected predecessor sequence');
+      const {verifyBaseline,predecessorPath}=await import('./published-baseline.mjs');
+      verifyBaseline(await readJson(predecessorPath),baseline,publicKey);
       await writeFile('dist/previous-snapshot.json',encode(baseline),{flag:'wx'});
     }
   } else {

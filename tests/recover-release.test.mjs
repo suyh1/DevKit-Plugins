@@ -139,12 +139,14 @@ for (const failure of ['before uploads','after archive','during head replacement
 test('the real restore CLI accepts original artifacts, rejects byte changes and does not require a signing key',async t=>{
   const cwd=await mkdtemp(join(tmpdir(),'catalog-restore-'));
   t.after(()=>rm(cwd,{recursive:true,force:true}));
-  const {options,files}=fixture();
+  const {options,files,before}=fixture();
   for (const dir of ['scripts','sdk','registry']) await cp(join(root,dir),join(cwd,dir),{recursive:true});
   for (const dir of ['dist','.original/official','.original/signed/release']) await mkdir(join(cwd,dir),{recursive:true});
   const save=(name,data)=>writeFile(join(cwd,name),Buffer.isBuffer(data)?data:encode(data));
   await save('registry/catalog-key.json',{publicKey:options.publicKey.export({type:'spki',format:'pem'})});
   await save('registry/catalog-release.json',options.lock);
+  await save('registry/catalog-predecessor.json',before.lock);
+  await rm(join(cwd,'registry/catalog-history.json'),{force:true});
   await save('registry/versions.json',options.pins);
   const candidate={schema:3,type:'candidate',plugins:options.plugins};
   for (const folder of ['.original/official','dist']) {

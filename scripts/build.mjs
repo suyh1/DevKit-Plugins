@@ -109,10 +109,15 @@ if (development) {
     const file = path.join(root, 'registry/versions.json');
     const { publishedBaseline } = await import('./published-baseline.mjs');
     const baseline = await publishedBaseline();
-    const { pins, batches } = prepareVersions(baseline.pins, plugins);
+    const {draftChanges}=await import('./catalog-release.mjs');
+    const changes=await draftChanges(baseline.lock);
+    const { pins, batches } = prepareVersions(baseline.pins,plugins,new Date(),changes.requests);
     for (const item of plugins) item.url = packageUrl(pins[item.id].release, item.filename);
     await verify({ candidate, versions: pins });
-    planReleases(plugins,pins,baseline.plugins);
+    const {prepareHistory}=await import('./catalog-history.mjs');
+    const sequence=baseline.lock.sequence+1;
+    const history=prepareHistory(changes.history,sequence,baseline.plugins,plugins,changes.requests);
+    planReleases(plugins,pins,baseline.plugins,{history,sequence});
     if (!isDeepStrictEqual(pins,await readJson(file))) {
       await writeOutput(file, json(pins));
       console.log('Prepared', batches.join(', '), '— review registry/versions.json and the generated guides before committing.');
@@ -120,7 +125,7 @@ if (development) {
     // Both locks are derived from the same authenticated predecessor. A
     // failed handoff is rejected by --check and is safe to prepare again.
     const { prepareDraft,lockPath } = await import('./catalog-release.mjs');
-    await prepareDraft({baseline,current:await readJson(lockPath),plugins,pins});
+    await prepareDraft({baseline,current:await readJson(lockPath),plugins,pins,changes});
   } else if (!selected.length) previewCatalog(plugins);
   if (!prepare) await updateGuides();
   if (!selected.length) await writeOutput(path.join(out, 'catalog-candidate.json'), JSON.stringify(candidate));

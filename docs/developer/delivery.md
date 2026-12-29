@@ -104,7 +104,7 @@ npm run verify
 npm run test:docs
 node scripts/catalog-release.mjs --check
 node --test tests/rehearse-release.mjs
-git diff -- registry/versions.json registry/catalog-release.json registry/catalog-predecessor.json
+git diff -- registry/versions.json registry/catalog-release.json registry/catalog-predecessor.json registry/catalog-history.json
 git diff --cached
 ```
 
@@ -113,6 +113,20 @@ git diff --cached
 The [batch planner](../../scripts/release-plan.mjs) records the package version, digest and release in [registry/versions.json](../../registry/versions.json). It groups changes in batches of at most 800 files, keeps variants together, and derives the tag from the local preparation date and the changed filenames and digests. Published URLs are immutable. Updating only catalog metadata requires no synthetic package version bump.
 
 The [catalog planner](../../scripts/catalog-release.mjs) records the sequence, predecessor and canonical digests of the pins and complete candidate in `registry/catalog-release.json`. A repeat preparation of the same candidate keeps its sequence. Sequence 1 starts from the reviewed 77-package lock. For that bootstrap only, run a full build and prepare the catalog lock directly. Leave the package pins unchanged.
+
+### Withdraw and relist a plugin
+
+Remove the complete logical plugin and all its platform variants from the candidate. Migrate, upgrade or withdraw any remaining required consumers in the same release. Editing download notes alone leaves the signed catalog unchanged. To relist, restore the publisher, logical ID, physical IDs and target sets with one strictly higher version for every variant.
+
+Before preparing the release, create `registry/catalog-changes.json` locally. This fictional example assumes that the public sequence is 2. Use the actual next sequence and state the reason and dependency impact. Use `relist` for a return.
+
+```json
+{"sequence":3,"actions":[{"action":"withdraw","publisher":"suyh1","logicalId":"demo-upper","reason":"Maintenance paused / 暂停维护","dependencies":"All consumers migrated / 已迁移全部使用方"}]}
+```
+
+Run the preparation, verification and rehearsal above. Move the local input aside when finished. Use a new declaration for the next change. Starting with the first such change, review and commit the generated `registry/catalog-history.json` with both locks, the predecessor, sources and guides. It records versions, digests, original URLs and platforms. Preserve the published history in full. Its digest is part of the release lock. Before pushing, drafts may be regenerated from the published predecessor. Unapproved removals, incomplete variants, unresolved requirements, identity changes and downgrades fail verification.
+
+Ordinary withdrawal preserves existing installations and work data. Refreshed online and managed offline catalogs stop distributing the item. Users can explicitly import older V3 media. Disconnected devices may still have an older view. To restore old behavior, ship a higher package version at a higher sequence. Keep historical packages, references and sequence numbers intact.
 
 ## 5. Sign, publish and verify downloads
 

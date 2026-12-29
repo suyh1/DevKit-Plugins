@@ -91,6 +91,8 @@ test('V3 locked build, publication, interrupted update and same-content repair',
     if (error.code!=='ENOENT') throw error;
     return null;
   });
+  const {readHistory}=await import('../scripts/catalog-release.mjs');
+  const history=await readHistory();
   const lock = locked ?? releaseLock(null,versions,plugins);
   validatePlan(lock,versions,candidate);
   if (lock.sequence===1) {
@@ -115,7 +117,7 @@ test('V3 locked build, publication, interrupted update and same-content repair',
 
   const options = {gh:repo.gh,commit:repo.commit,load:read,get:repo.get,publicKey:keys.publicKey};
   function plan(plugins,pins,lock) {
-    const config = {plugins,pins,lock,previous};
+    const config = {plugins,pins,lock,previous,history};
     const {snapshot,library} = signedRelease({...config,...keys});
     assert.throws(()=>verifyCatalog(snapshot,production),/签名/);
     assert.deepEqual(verifyCatalog(library,keys.publicKey).plugins.map(p=>p.id).sort(),plugins.map(p=>p.id).sort());
@@ -181,7 +183,7 @@ test('V3 locked build, publication, interrupted update and same-content repair',
   assert.equal(batches.length,1);
   updated.url=packageUrl(batches[0],filename);
   files.set('dist/'+filename,bytes);
-  const nextLock=releaseLock(lock,pins,changes);
+  const nextLock=releaseLock(lock,pins,changes,history);
   assert.equal(nextLock.predecessor,fingerprint(lock));
   const update=plan(changes,pins,nextLock);
   if (snapshotRefs(previous).length>2)
@@ -193,7 +195,7 @@ test('V3 locked build, publication, interrupted update and same-content repair',
   assert.deepEqual(repo.download(catalogTag,headName),encode(previous.head));
   const delta=await deliver(update);
   assert.deepEqual(delta.filter(([,name])=>name.startsWith('plugins-')),[['upload',batches[0]]]);
-  const repair=plan(changes,pins,releaseLock(nextLock,pins,changes));
+  const repair=plan(changes,pins,releaseLock(nextLock,pins,changes,history));
   assert.deepEqual(repair.snapshot.head.root,previous.head.root);
   const repairWrites=await deliver(repair);
   assert.ok(repairWrites.every(([,name])=>[catalogTag,snapshotTag(repair.lock.sequence)].includes(name)));
