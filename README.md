@@ -14,7 +14,7 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 - **Support**  [Runtimes and drivers](#category-support.runtime)
 
 - **Use DevKit 4.0 or later** for this catalog. In **Official plugins**, check for updates. Reinstall any plugin marked incompatible from a verified source.
-- **Choose individual plugins** from a category. Save the packages and [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-1/plugin-catalog-v3.json) together. This file contains the matching signed receipts. Keep its original filename.
+- **Choose individual plugins** from a category. Save the packages and [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-2/plugin-catalog-v3.json) together. This file contains the matching signed receipts. Keep its original filename.
 - **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the offline signatures.
 - **Install offline** under **Official plugins → Offline installation → Choose folder**. Install and enable the plugin to display its entries.
 

@@ -14,7 +14,7 @@
 - **基础支持**  [运行时与驱动](#category-support.runtime)
 
 - **请使用 DevKit 4.0 或更高版本**。在「官方插件」检查更新。若显示不兼容，请从已验证的来源重新安装相应插件。
-- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-1/plugin-catalog-v3.json) 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。
+- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-2/plugin-catalog-v3.json) 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。
 - **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和离线签名文件。
 - **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。安装并启用插件后显示相关入口。
 

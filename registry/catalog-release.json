@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "sequence": 1,
-  "predecessor": null,
+  "sequence": 2,
+  "predecessor": "6eeaf2cf3b7f061f6cea6e0153d34ccf0d54b67324bbc82d8808cda092b0aff2",
   "versionsSha256": "6f2ff644846f981667389e81d585397e9a366ba3ead417abf0d63c17c696c02a",
   "candidateSha256": "c25867ba6dc8b759fba3e64f26b3123e432d294a3ebc79293c8169e4ed83e047"
 }
