@@ -44,6 +44,7 @@ async function standaloneFixture(directory) {
   if (localServices) {
     await mkdir(pluginDir,{recursive:true});
     await cp(path.join(directory,'fixtures','catalog-v3.json'),path.join(pluginDir,'catalog-v3.json'));
+    await writeFile(path.join(pluginDir,'.catalog-head.json'),JSON.stringify(JSON.parse(await readFile(path.join(pluginDir,'catalog-v3.json'))).head));
   }
   return { catalogFile, pluginDir, ...fixtures };
 }

@@ -189,3 +189,27 @@ test('a multi-page V3 download installs offline and over LAN without retaining u
   assert.deepEqual(validateCatalog(record.proof,publicKey).map(p=>p.id),[last.id]);
   assert.equal(isolated('client').current(last.id).sha256,last.sha256);
 });
+
+test('the CLI and both offline readers reject a bare package matched only by a displaced V3 snapshot', async t=>{
+  const root=await mkdtemp(path.join(tmpdir(),'devkit-restore-snapshot-'));
+  t.after(()=>rm(root,{recursive:true,force:true,maxRetries:3}));
+  const folder=path.join(root,'media'),directory=path.join(root,'store');
+  await mkdir(folder);
+  const old=await pack('1.0.0'), latest=await pack('1.0.1');
+  const first=onlineFixture([old.item],3);
+  const next=onlineFixture([latest.item],4,first.snapshot);
+  const archive=path.join(folder,old.item.filename);
+  await writeFile(archive,old.bytes);
+  let files=first.files;
+  const client=createOfficialPluginStore({directory,publicKey,fetchPackage:async url=>new Response(files.get(url))});
+  await client.check();
+  files=next.files;
+  await client.check();
+  await writeFile(path.join(directory,'catalog-v3.json'),JSON.stringify(first.snapshot));
+  await assert.rejects(runPluginCommand(client,['import',archive]),/重新同步/);
+  await client.setOfflineFolder(folder);
+  assert.ok((await client.scanOffline()).packages.every(row=>!row.plugin));
+  assert.equal(client.current(old.item.id),undefined);
+  assert.equal((await client.check())[0].version,'1.0.1');
+  await assert.rejects(client.previewImport(archive),/校验失败/);
+});
