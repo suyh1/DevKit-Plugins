@@ -11,7 +11,7 @@ function Verdict({ row }) {
   );
 }
 
-function Details({ row, locate, copy }) {
+function Details({ row, locate, copy, original }) {
   const [line, short, full, zone, prefix, first, last, total] = row;
   const exponent = 128 - Number(prefix);
   const power = String(exponent).replace(/\d/g, (v) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(v)]);
@@ -68,8 +68,11 @@ function Details({ row, locate, copy }) {
             <button type="button" className="dk-button" onClick={() => copy(first + '\n' + last)}>
               复制地址范围
             </button>
+            <button type="button" className="dk-button" onClick={() => copy(original)}>
+              复制原始输入{zone && '（含范围标识）'}
+            </button>
             <button type="button" className="dk-button" onClick={() => copy(full)}>
-              复制展开地址
+              复制展开地址{zone && '（不含范围标识）'}
             </button>
           </div>
         </>
@@ -161,7 +164,7 @@ function Results({ result, task, source, locate, copy, exportsFor }) {
       </section>
       <div className="dk-stack">
         <section ref={detail} tabIndex={-1} className="dk-card">
-          {active && <Details {...{ copy, locate, row: active }} />}
+          {active && <Details {...{ copy, locate, row: active, original: lines[active[0] - 1] }} />}
           <footer className="dk-bar dk-foot">
             {narrow && lastButton.current && (
               <button type="button" className="dk-button" onClick={() => goTo(lastButton.current)}>

@@ -32,9 +32,10 @@ async function read(file: File) {
   return doc;
 }
 export async function arrange(a: File, b: File | undefined, expression: string) {
-  const plan=expression.trim()?parsePages(expression,500,b?500:0):undefined;
+  const plan = expression.trim() && expression.trim().toUpperCase() !== 'A:*,B:*'
+    ? parsePages(expression, 500, b ? 500 : 0) : undefined;
   const left=await read(a), right=b ? b===a?left:await read(b) : undefined;
-  const order=plan??parsePages('',left.getPageCount(),right?.getPageCount()??0);
+  const order=plan??parsePages(expression,left.getPageCount(),right?.getPageCount()??0);
   for(const item of order)if(item.page>(item.file==='A'?left:right!).getPageCount())
     throw Error(item.file+' 文件的页码越界或未选择该文件。');
   const output = await PDFDocument.create();

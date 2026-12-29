@@ -50,3 +50,22 @@
 .ops-workspace[data-plugin-panel][data-fluid] .ops-toolbar .run-button {
   margin-inline-start: 0;
 }
+
+/* Keep receipts and inline recovery actions readable in a split workspace. */
+.ops-workspace[data-plugin-panel] .ops-banner-note :is(button, a),
+.ops-workspace[data-plugin-panel] .ops-toolbar :is(small, .secondary-button, .run-button) {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  block-size: auto;
+}
+.ops-workspace[data-plugin-panel] .ops-banner-note :is(button, a) {
+  margin-inline-start: .5em;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.ops-workspace[data-plugin-panel] .ops-banner-note :is(button, a):focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}

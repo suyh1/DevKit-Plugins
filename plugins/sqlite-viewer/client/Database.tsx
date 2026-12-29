@@ -216,7 +216,7 @@ function BatchControls({ desk, batch, go }: { desk: Panel; batch?: SqliteBatch; 
           </button>
         </>
       )}
-      {partial && <span>仅读取前 5 万行</span>}
+      {partial && <span>仅扫描前 5 万行，后续记录未检查{filtered && !matched ? '，无法断定全表无匹配' : ''}。</span>}
     </div>
   );
 }

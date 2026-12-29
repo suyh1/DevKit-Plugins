@@ -158,7 +158,7 @@ export function Parquet(desk: Panel) {
                 <>
                   <h2>已读 {data.read} 行</h2>
                   <span className="fr-pill">共 {data.total} 行</span>
-                  {data.read > data.preview.length && <span>预览 {data.preview.length} 行</span>}
+                  {data.preview.length > 0 && <span>原文件第 {data.offset + 1}–{data.offset + data.preview.length} 行，预览 {data.preview.length} 行</span>}
                 </>
               }
               filterLabel="仅筛选预览"
@@ -173,7 +173,7 @@ export function Parquet(desk: Panel) {
               tail={
                 data.read > data.preview.length && (
                   <span>
-                    已读 {data.read} 行 · 预览止于第 {data.preview.length} 行
+                    已读 {data.read} 行 · 预览止于原文件第 {data.offset + data.preview.length} 行
                   </span>
                 )
               }

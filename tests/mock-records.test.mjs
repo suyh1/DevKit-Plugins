@@ -58,7 +58,7 @@ test('preview links the same object, source and filtered table without changing 
     viewport.scrollTop = 64;
     await click('查看第 29 条 JSON');
     assert.equal(query('.output header button').textContent, '返回表格');
-    await click('复制此条 JSON');
+    await click('复制第 29 条 JSON');
     assert.deepEqual(JSON.parse(copied.pop()), records[28]);
     await click('下一条记录');
     await click('返回表格');

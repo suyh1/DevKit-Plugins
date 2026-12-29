@@ -24,7 +24,7 @@ module.exports = async function searchSmoke(win, dialog, packages) {
   const intake = '.smart-open textarea';
   const result = '.smart-open .smart-suggestion';
   const withoutSemanticSearch = async () => {
-    await wait('document.querySelector(".smart-open-status button")?.textContent === "离线智能搜索"');
+    await wait('document.querySelector(".smart-open-status button")?.textContent === "启用识别 · 离线智能搜索"');
     assert.equal(await web('document.querySelector(".smart-suggestion")'),null);
     assert.equal(await web('document.querySelector(".smart-open-status button")?.textContent.includes("重试")'), false);
     assert.equal(await web('document.querySelector(".smart-open-results[aria-label=共享栏目]") !== null'), false);
@@ -45,6 +45,8 @@ module.exports = async function searchSmoke(win, dialog, packages) {
       await click('.command-search [aria-label="关闭搜索"]');
       await enter(intake, query);
       await withoutSemanticSearch();
+      assert.ok(await web('document.querySelector(".manual-intake select")?.options.length > 1'));
+      assert.equal(await web('document.querySelector(".manual-intake button").disabled'), true);
       await web('document.querySelector(".topbar button[aria-label=展开导航]")?.click()');
       await wait('!document.querySelector(".sidebar").inert');
       await click('.sidebar [title=官方插件]');
@@ -178,9 +180,9 @@ async function verifySuggestions(win,catalog,query,{offlineOnly=false}={}){
   const withoutSemanticSearch = async (empty=false) => {
     if (empty) {
       assert.ok(!(await web('window.devkitPlugins.request("list")')).some(p=>p.id==="task-search"));
-      await wait('document.querySelector(".smart-open-status button")?.textContent === "搜索插件"');
+      await wait('document.querySelector(".smart-open-status button")?.textContent === "启用识别"');
     } else {
-      await wait('document.querySelector(".smart-open-status button")?.textContent === "离线智能搜索"');
+      await wait('document.querySelector(".smart-open-status button")?.textContent === "启用识别 · 离线智能搜索"');
     }
     assert.equal(await web('document.querySelector(".smart-suggestion")'),null);
     assert.equal(await web('document.querySelector(".smart-open-status button")?.textContent.includes("重试")'), false);

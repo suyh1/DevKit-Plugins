@@ -110,12 +110,13 @@ export function Preview(w) {
   ];
   const footer = (
     <div className="dk-bar dk-foot">
+      <span>{o.target?.trim() ? '已提供 SDL · 语法与类型检查' : '未提供 SDL · 仅检查语法'}</span>
       <span className="dk-end" />
       {exportsFor()}
     </div>
   );
   return (
-    <DiagnosticDesk workbench={w} className="gql" {...{ documents, commands, items }}>
+    <DiagnosticDesk focusDocument workbench={w} className="gql" {...{ documents, commands, items }}>
       {({ jump }) =>
         items.length ? (
           <Problems
@@ -144,7 +145,7 @@ export function Preview(w) {
           />
         ) : (
           <section className="dk-card">
-            <div className="dk-bar dk-line">{exportsFor()}</div>
+            {footer}
           </section>
         )
       }

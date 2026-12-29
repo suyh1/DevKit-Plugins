@@ -285,7 +285,8 @@ export default function VncSession({
         </button>
       </SessionToolGroup>
       <SessionToolGroup label="远端输入">
-        {viewOnly && <small>仅查看，远端输入已停用</small>}
+        {viewOnly ? <small>仅查看，远端输入已停用</small> :
+          <small>剪贴板可发送文本或单张 PNG。传文件请使用已授权的 SFTP 或 FTP 会话。</small>}
         <label title="把 Ctrl+C 和 Ctrl+V 转为远端终端使用的 Ctrl+Shift+C 和 Ctrl+Shift+V">
           <input
             type="checkbox"

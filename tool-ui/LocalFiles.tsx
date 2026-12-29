@@ -22,13 +22,20 @@ export function localFiles(meta, accept, execute, View, extra = {}) {
     return report.summary;
   }
 
-  function Workbench({ task, onEdit, onNotice, onRun, onCancel, headingActions }) {
+  // Older hosts omit initialDraft and onDraft. The same pickers still work.
+  function Workbench({ task, onEdit, onNotice, onRun, onCancel, headingActions, initialDraft, onDraft }) {
     const key = task.id;
-    const slot = useRef({ generation: 0 }).current;
+    const slot = useRef({
+      generation: 0,
+      file: initialDraft?.file,
+      right: extra.second ? initialDraft?.right : undefined,
+    }).current;
     const [saveLocation, saved] = useState('');
     const [saving, setSaving] = useState(false);
     useEffect(() => {
       slots.set(key, slot);
+      // Link the opaque slot only. Do not serialize files, inspect them or run.
+      if ((slot.file || slot.right) && task.options.localKey !== key) change({});
       return () => {
         slots.delete(key);
         slot.generation++;
@@ -43,6 +50,7 @@ export function localFiles(meta, accept, execute, View, extra = {}) {
       slot.generation++;
       slot.report = slot.confirm = undefined;
       saved('');
+      onDraft?.({ file: slot.file, right: slot.right });
       onEdit({
         input: '',
         options: { ...o, ...values, localKey: key },
@@ -74,6 +82,17 @@ export function localFiles(meta, accept, execute, View, extra = {}) {
       slot[right ? 'right' : 'file'] = file;
       change(extra.reset?.(o, right) ?? {});
     }
+    function pair(files) {
+      if (busy || !extra.second) return;
+      if (files.length > 2) {
+        onNotice('请只选择两份文件。已保留原选择。', 'error');
+        return;
+      }
+      if (files.length < 2) return pick(files[0], false);
+      reset();
+      [slot.file, slot.right] = files;
+      change({ ...extra.reset?.(o, false), ...extra.reset?.(o, true) });
+    }
     function picker(right = false, annotation) {
       const label = right ? extra.second : d.input;
       const chosen = slot[right ? 'right' : 'file'];
@@ -84,6 +103,7 @@ export function localFiles(meta, accept, execute, View, extra = {}) {
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
+            if (!right && extra.second && e.dataTransfer.files.length > 1) return pair(e.dataTransfer.files);
             const file = e.dataTransfer.files[0];
             if (file) pick(file, right);
           }}
@@ -100,7 +120,8 @@ export function localFiles(meta, accept, execute, View, extra = {}) {
               <strong>{label}</strong>
             )}
           </div>
-          <Pick label={label} accept={accept} busy={busy} onPick={(file) => pick(file, right)}>
+          <Pick label={label} accept={accept} busy={busy} multiple={!right && !!extra.second}
+            onPick={!right && extra.second ? pair : (file) => pick(file, right)}>
             {hasFile ? '更换' : '选择文件'}
           </Pick>
           {hasFile && (
@@ -146,6 +167,11 @@ export function localFiles(meta, accept, execute, View, extra = {}) {
       </TaskStatus>
     );
     const actions = {
+      swap: slot.file && slot.right && extra.second && (
+        <button type="button" className="dk-button" disabled={busy} onClick={() => pair([slot.right, slot.file])}>
+          交换两份文件
+        </button>
+      ),
       sample: <Sample busy={busy} onClick={sample} />,
       status,
       headingActions,

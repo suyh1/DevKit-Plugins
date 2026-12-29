@@ -122,7 +122,7 @@ export function Problems({ title, items, jump, summary, details, footer, filtera
     <section className="dk-card dk-diagnoses">
       <div className="dk-bar dk-head">
         <h2>{title}</h2>
-        <span className="dk-tag dk-bad">{filtered.length} 项</span>
+        <span className="dk-tag dk-bad">{filtered.length}{query && ' / ' + items.length} 项</span>
         {filterable && items.length > 1 && (
           <input
             type="search"
@@ -190,7 +190,7 @@ export function Problems({ title, items, jump, summary, details, footer, filtera
                           {item.column > 0 && <span>第 {item.column} 列</span>}
                         </button>
                       ) : (
-                        <small>引擎未提供行号</small>
+                        <small>引擎未提供行号，请按字段或路径查找原文。</small>
                       )}
                     </td>
                   </tr>

@@ -140,6 +140,7 @@ export function Preview(props) {
       }
     >
       <div className="dk-bar qt-help dk-line">
+        <span className="dk-tag">仅预演 · 不创建任务</span>
         <strong>{fields[field]}</strong>
         <span>{meaning(field, segments[field])}</span>
         {result && (

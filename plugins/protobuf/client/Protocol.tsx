@@ -293,7 +293,7 @@ export function Protocol(desk: TextDesk) {
   const after = current && b?.(current.full, current.num);
   const main = (
     <>
-      <SelectMode label="视图" choices={modes} active={mode} change={change} disabled={busy} />
+      <SelectMode label="字段对比、消息编码或解码" choices={modes} active={mode} change={change} disabled={busy} />
       {diff ? (
         <button type="button" className="text-button" disabled={busy || (!task.input && !o.target)} onClick={swap}>
           交换两份文本

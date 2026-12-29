@@ -119,6 +119,11 @@ export default function DriftPanel({
           </select>
         </label>
       </div>
+      <small>
+        导出范围 · {new Date(scan.scannedAt).toLocaleString()} · 原基准 {originalName || original || '未记录'} ·
+        已响应 {hosts.filter(host => host.reachable).length} / {hosts.length} 台
+        {hosts.some(host => !host.reachable) && '，未响应的主机无法核对'}
+      </small>
       {base !== original && (
         <small role="status">仅切换当前视图。历史记录和导出仍使用原基准「{originalName || original}」。</small>
       )}

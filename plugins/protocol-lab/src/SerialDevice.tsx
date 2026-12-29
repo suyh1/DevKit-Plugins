@@ -37,7 +37,7 @@ export default function SerialDevice({
 
   return (
     <div className="full ops-field protocol-serial-device">
-      <label htmlFor={list + '-path'}>串口设备</label>
+      <label htmlFor={list + '-path'}>运行 DevKit 的主机上的串口设备</label>
       <div>
         <input
           id={list + '-path'}
@@ -75,7 +75,7 @@ export default function SerialDevice({
             ? '正在读取串口设备…'
             : ports.length
               ? '已发现 ' + ports.length + ' 个串口'
-              : '未检测到串口。可手填路径并保存端点，接入设备后刷新。')}
+              : '运行主机未检测到串口。请检查主机驱动与设备连接后刷新，也可手填路径并保存端点。')}
       </span>
     </div>
   );

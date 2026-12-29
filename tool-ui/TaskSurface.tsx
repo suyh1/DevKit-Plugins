@@ -5,12 +5,23 @@ import { FlaskConical, Upload } from 'devkit:icons';
 // Keep the actions outside the scroll pane. A wrapping toolbar must not cover
 // a control that has just been focused by a "go to source" operation.
 export function TaskSurface({ actions, children, onPaste, root, className = '' }) {
+  const content = useRef(null);
+  const last = useRef('');
+  useEffect(() => {
+    // Long inputs and result tables scroll independently from the commands.
+    // Reveal only a new error or save receipt, without stealing editor focus.
+    const pane = content.current;
+    const notice = pane?.querySelector('.dk-notice[role=alert], .dk-notice[role=status]');
+    const key = notice ? notice.getAttribute('role') + notice.textContent : '';
+    if (notice && last.current !== key) notice.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    last.current = key;
+  });
   return (
     <section className={'dk-surface ' + className} onPaste={onPaste} ref={root}>
       <div className="dk-command dk-bar" role="group" aria-label="处理操作与状态">
         {actions}
       </div>
-      <div className="dk-content">{children}</div>
+      <div className="dk-content" ref={content}>{children}</div>
     </section>
   );
 }

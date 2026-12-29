@@ -180,10 +180,23 @@ export function Details({ result, save, o, source, load }) {
   const { groups } = result;
   const [decisions, setDecisions] = useState({});
   const [skipped, setSkipped] = useState({});
+  const [receipts, record] = useState({});
+  const [saving, savingFile] = useState(false);
+  async function download(kind, name) {
+    if (saving) return;
+    savingFile(true);
+    try {
+      const path = await save(() => exportTable(result, decisions, kind)[kind], name);
+      if (path) record(previous => ({ ...previous, [kind]: path }));
+    } finally {
+      savingFile(false);
+    }
+  }
   const [active, select] = useState(0);
   const [proposal, setProposal] = useState(null);
   const root = useRef(null);
   const count = Object.keys(decisions).length;
+  const kept = Object.values(skipped).filter(Boolean).length;
   const ext = result.delimiter === '\t' ? 'tsv' : 'csv';
   const group = groups[active];
   const picked = proposal ?? decisions[active] ?? group?.[0].value;
@@ -203,6 +216,8 @@ export function Details({ result, save, o, source, load }) {
     setProposal(null);
   }
   function decide(ok) {
+    if (saving) return;
+    record({});
     const next = { ...decisions };
     if (ok) next[active] = picked;
     else delete next[active];
@@ -215,23 +230,26 @@ export function Details({ result, save, o, source, load }) {
   }
   const exports = (
     <div className="dk-bar cluster-export">
-      <small>{count ? '已确认 ' + count + ' 组 · 另存副本与替换关系' : '至少确认一组后可另存'}</small>
+      <small>已确认 {count} 组 · 保留原文 {kept} 组 · 待核对 {groups.length - count - kept} 组
+        {count ? ' · 仅替换已确认组' : ' · 至少确认一组后可另存'}</small>
       <button
         type="button"
         className="secondary-button"
-        disabled={!count}
-        onClick={() => save(() => exportTable(result, decisions, 'copy').copy, 'cleaned.' + ext)}
+        disabled={!count || saving}
+        onClick={() => download('copy', 'cleaned.' + ext)}
       >
         另存清洗副本 .{ext}
       </button>
       <button
         type="button"
         className="secondary-button"
-        disabled={!count}
-        onClick={() => save(() => exportTable(result, decisions, 'map').map, 'replacements.csv')}
+        disabled={!count || saving}
+        onClick={() => download('map', 'replacements.csv')}
       >
         另存映射 .csv
       </button>
+      {receipts.copy && <small>清洗副本 · {receipts.copy}</small>}
+      {receipts.map && <small>映射表 · {receipts.map}</small>}
     </div>
   );
   const files = source({

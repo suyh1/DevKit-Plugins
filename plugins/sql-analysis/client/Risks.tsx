@@ -233,7 +233,7 @@ export function Risks(desk: TextDesk) {
       }
       heading={
         <div className="rp-line sql-context">
-          <span>按原变更逆序生成，执行前请人工复核。</span>
+          <span>按原变更逆序生成。{o.target?.trim() ? '已提供旧表结构，请核对字段定义和约束。' : '未提供旧表结构，请补全原字段、索引和约束。'}删除的数据需通过备份恢复。</span>
           {command && (
             <select aria-label="回滚对应变更" value={step} onChange={(e) => move(+e.target.value)}>
               {commands.map((c) => (

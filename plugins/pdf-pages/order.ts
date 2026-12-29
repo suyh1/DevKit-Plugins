@@ -2,7 +2,10 @@ export function parsePages(raw: string, a: number, b: number) {
   const order: { file: 'A' | 'B'; page: number; angle: number }[] = [];
   const seen = new Set<string>();
   if (raw.length > 4000) throw Error('页码表达式过长。');
-  for (const part of (raw.trim() || 'A:1-' + a).toUpperCase().split(/[,，]/)) {
+  const expression = raw.trim().toUpperCase();
+  if (expression === 'A:*,B:*' && !b) throw Error('合并全部页前请选择 PDF B。');
+  const plan = expression === 'A:*,B:*' ? 'A:1-' + a + ',B:1-' + b : expression || 'A:1-' + a;
+  for (const part of plan.split(/[,，]/)) {
     const match = /^(?:([AB]):)?([1-9]\d{0,3})(?:-([1-9]\d{0,3}))?(?:@(0|90|180|270))?$/.exec(part.trim());
     if (!match) throw Error('页码格式无效，例如 A:3-1,B:2@90。');
     const file = match[1] === 'B' ? 'B' : 'A',

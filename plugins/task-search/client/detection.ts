@@ -57,7 +57,7 @@ const intents: Partial<Record<ToolId, string[]>> = {
   invisible: ['隐形字符', '不可见字符'],
   'http-raw': ['http 拆解', 'multipart 拆解', 'sse 拆解'],
   'sql-dialect': ['国产 sql 转换', '达梦 sql', '金仓 sql'],
-  'proto-diff': ['protobuf', 'protobuf 对比'],
+  'proto-diff': ['protobuf', 'protobuf 对比', '对比 protobuf 字段', '检查 protobuf 兼容性'],
   'mock-data': ['mock 数据', 'mock数据', 'mock 数据与接口'],
   'zip-inventory': ['ZIP 清单与比较', '压缩包对比', '对比压缩包'],
 };
@@ -231,6 +231,7 @@ function fileRules(text: string, r: Rules) {
   }
   if (extension === 'geojson') r.open('geojson-map', '导入 GeoJSON 文件查看地图与几何信息');
   if (/^(png|jpe?g|webp|bmp|svg)$/i.test(extension)) {
+    if (/^jpe?g$/.test(extension)) r.open('jpeg-privacy', '选择 JPEG 清理 EXIF，另存副本');
     r.open('image-compress', '选择原图比较压缩结果');
     r.open('pixel-diff', '选择两张图片核对像素');
     r.open('vision-sim', '仿真色盲、低视力与强光屏下的界面效果');
@@ -277,6 +278,46 @@ function requestDraft(config: string): HttpDraft | undefined {
     parseHttpConfig(config);
     return { config, name: '从总览带入的请求' };
   } catch { return undefined; }
+}
+
+// Parse a small literal subset. Never run a shell, read @files, interpolate
+// variables, import credentials or silently drop options we cannot represent.
+function curlDraft(text: string): HttpDraft | undefined {
+  if (text.length > 16_384 || secretMaterial(text)) return;
+  const source = text.replace(/\\\r?\n/g, ' ');
+  if (/[\r\n\0]/.test(source)) return;
+  const words: string[] = [];
+  const token = /[ \t]*(?:'([^']*)'|"([^"\\$\x60]*)"|([^\s"'\\$;&|<>\x60()]+))(?=\s|$)/y;
+  for (let i = 0; i < source.length; i = token.lastIndex) {
+    const match = token.exec(source);
+    if (!match || words.length > 128) return;
+    words.push(match[1] ?? match[2] ?? match[3]);
+  }
+  const headers: Record<string, string> = Object.create(null);
+  const keys = new Set<string>();
+  let url, method, body;
+  for (let i = 1; i < words.length; i++) {
+    const arg = words[i];
+    if (arg === '-X' || arg === '--request') {
+      if (method || !words[i + 1]) return;
+      method = words[++i];
+    } else if (arg === '-H' || arg === '--header') {
+      const header = /^([a-z\d-]+):\s*(\S.*)$/i.exec(words[++i] ?? '');
+      if (!header) return;
+      const key = header[1].toLowerCase();
+      if (keys.has(key) || /authorization|cookie|token|password|secret|api-?key|signature|session|credential|^host$|^content-length$/i.test(key)) return;
+      keys.add(key);
+      headers[header[1]] = header[2];
+    } else if (['-d', '--data', '--data-raw'].includes(arg)) {
+      if (body !== undefined || !words[i+1] || words[i+1].startsWith('@')) return;
+      body = words[++i];
+    } else if (!url && /^https?:\/\/[^\s{}[\]]+$/i.test(arg)) url = arg;
+    else return;
+  }
+  if (!url || /[?&](?:[^&=]*(?:token|key|password|secret|signature|session|credential)[^&=]*)=/i.test(url)) return;
+  if (body && /(?:^|[&"{,\s])[^"=&:\s]*(?:token|api[_-]?key|secret|authorization|password|credential|cookie|session)[^"=&:\s]*"?\s*[:=]/i.test(body)) return;
+  if (body && !keys.has('content-type')) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  return requestDraft(JSON.stringify({ url, method: method ?? (body ? 'POST' : 'GET'), headers, body }, null, 2));
 }
 
 function webAddressRules(text: string, { tool, workspace }: Rules) {
@@ -371,7 +412,11 @@ function scalarRules(text: string, lines: string[], { tool, workspace, paste }: 
   if (/^(?:POINT|LINESTRING|POLYGON)\s*\(/i.test(text)) tool('coord-convert', '转换 WKT 坐标系或转为 GeoJSON', { format: 'wkt' });
   if (/^(?:[\d*/,-]+\s+){4,5}[\d*/,-]+$/.test(text) && !text.includes('\n')) {
     if (text.split(/\s+/).length === 5) tool('cron', '识别到五字段 Cron 表达式');
-    paste('cron-jobs', '带入 Cron 表达式创建调度草稿', text);
+    paste('cron-jobs', '带入调度草稿，确认保存后才能启用', text);
+  } else if (text.length <= 300 && /^(?:[\d*/,-]+[ \t]+){3}[\d*/?,LW-]+[ \t]+[\dA-Z*/,-]+[ \t]+[\dA-Z*/?,#-]+(?:[ \t]+[\d*/,-]+)?$/i.test(text)) {
+    const fields = text.split(/\s+/);
+    if ((fields[3] === '?') !== (fields[5] === '?'))
+      tool('quartz-preview', '按 Quartz 日历预演，仅查看触发时间', { form: fields.length === 7 ? 'seven' : 'six' }, text);
   }
   if (lines.every(line => /^v?\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(line.trim()))) tool('semver', '检查语义版本和范围');
   const pairRe = /^([+-]?\d+(?:\.\d+)?)\s*[,，]\s*([+-]?\d+(?:\.\d+)?)$/;
@@ -506,7 +551,10 @@ function serviceRules(text: string, first: string, { tool, workspace, paste }: R
   if (/^(?:127\.0\.0\.1|::1|\d{1,3}(?:\.\d{1,3}){3})\s+[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}(?:\s|$)/im.test(text)) paste('net-diag', '带入 Hosts 方案草稿', text);
   if (/^(?:wss?:\/\/|udp:\/\/)\S+$/i.test(text)) paste('protocol-lab', '带入连接地址创建协议端点草稿', text);
   if (/^(?:curl\s|(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+)/i.test(text)) {
-    workspace('http', '识别到 HTTP 请求');
+    const draft = /^curl\s/i.test(text) ? curlDraft(text) : undefined;
+    workspace('http', draft ? '带入 cURL 请求草稿，核对后手动发送'
+      : /^curl\s/i.test(text) ? '包含未支持的 cURL 参数或敏感内容，请手动填写请求' : '识别到 HTTP 请求',
+      undefined, undefined, draft);
     workspace('traffic-proxy', '可通过 HTTP 代理与故障注入抓包或注入混沌故障');
   }
   if (/(?:^|[\s;{])(?:server\s*\{|upstream\s+[\w.-]+\s*\{|proxy_pass\s+\S+)/m.test(text)) workspace('nginx', '识别到 Nginx 配置指令');
@@ -577,6 +625,11 @@ export function inspectContent(input: string, fileName?: string): { suggestions:
   }
   if (text.length <= 100) {
     const key = text.toLowerCase();
+    if (/^(?:protobuf|proto)\s*(?:消息)?(编码|解码)$/.test(key)) {
+      const encode = key.endsWith('编码');
+      rules.open('proto-diff', encode ? '按消息定义将 JSON 编码为 Base64' : '按消息定义解码 Base64',
+        {mode: encode ? 'encode' : 'decode'});
+    }
     for (const t of tools) {
       if ([t.name, t.english, t.id, ...(intents[t.id] ?? [])].some(name => name.toLowerCase() === key))
         rules.open(t.id, '打开' + t.name);

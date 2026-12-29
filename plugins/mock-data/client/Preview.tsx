@@ -150,7 +150,7 @@ export default function Preview({ text, options, onCopy, desk, onView, edit }: P
   const one = (
     <button type="button" className="text-button" onClick={() => onCopy(serialized)}>
       <Copy size={14} />
-      复制此条 JSON
+      复制第 {cursor + 1} 条 JSON
     </button>
   );
   return (
@@ -233,7 +233,7 @@ export default function Preview({ text, options, onCopy, desk, onView, edit }: P
               value={serialized}
               language="json"
               actions={backToTable}
-              copyLabel="复制此条 JSON"
+              copyLabel={'复制第 ' + (cursor + 1) + ' 条 JSON'}
               regionName="当前记录"
               label="当前记录 JSON"
               footer={

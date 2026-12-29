@@ -118,8 +118,8 @@ module.exports = async function collaborationSmoke(window, output) {
     await fill(desktop, main + 'textarea', '跨设备取件测试');
     await fill(desktop, main + 'input[type=password]', 'case-pass');
     await click(desktop, main, '发送文字或链接');
-    await wait(desktop, 'document.querySelector(".transfer-operation[role=status]")?.textContent.includes("已发送 1 项，剩余 0 项")');
-    assert.equal(await desktop('[...document.querySelectorAll(".workspace:not([hidden]) [role=status]")].filter(el=>el.textContent.includes("已发送 1 项")).length'), 1);
+    await wait(desktop, 'document.querySelector(".transfer-operation[role=status]")?.textContent.includes("本次已暂存 1 项，剩余 0 项")');
+    assert.equal(await desktop('[...document.querySelectorAll(".workspace:not([hidden]) [role=status]")].filter(el=>el.textContent.includes("本次已暂存 1 项")).length'), 1);
     await click(desktop, main, '邀请设备');
     let address = 'http://127.0.0.1:' + port + '/#transfer';
     if (lan) {
@@ -418,7 +418,7 @@ module.exports = async function collaborationSmoke(window, output) {
       if (exerciseResume) {
         await wait(send, "document.querySelector('.collab-pending small')?.textContent.includes('测试连接中断')");
         await wait(send, `[...document.querySelectorAll(${JSON.stringify(sendScope + '[role=status], ' + sendScope + '[role=alert]')})].filter(el=>el.textContent.includes('测试连接中断')).length === 1`);
-        await click(send, sendScope, '发送所选内容（1）');
+        await click(send, sendScope, '继续剩余 1 项');
         await wait(send, 'window.resumeOffsets.length === 2');
         assert.deepEqual(await send('window.resumeOffsets'), [0, 1048576]);
         await send('window.restoreTransferFetch()');
@@ -649,7 +649,7 @@ module.exports = async function collaborationSmoke(window, output) {
     })()`);
     await wait(
       web,
-      `[...document.querySelectorAll(${JSON.stringify(current + 'button')})].some(b=>b.textContent.trim()==='导出 PNG' && /^导出为 同步标注[.]png · 版本 [0-9]+$/.test(b.title) && !b.disabled)`,
+      `[...document.querySelectorAll(${JSON.stringify(current + 'button')})].some(b=>/^导出带标注 PNG · v[0-9]+$/.test(b.textContent.trim()) && b.title === '导出为 同步标注.png · 版本 ' + b.textContent.trim().split(' · v')[1] && !b.disabled)`,
     );
     await wait(web, '!!document.querySelector("canvas[aria-label=共享标注画布]")');
     const boardId = await web('decodeURIComponent(location.hash.split("/").at(-1))');
@@ -721,7 +721,9 @@ module.exports = async function collaborationSmoke(window, output) {
           });
         });
       });
-      await Promise.all([done, click(web, current, '导出 PNG')]);
+      const exportLabel = await web('document.querySelector(".board-revision")?.textContent.split(" · ").at(-1)');
+      assert.match(exportLabel, /^v[0-9]+$/);
+      await Promise.all([done, click(web, current, '导出带标注 PNG · ' + exportLabel)]);
       return fs.readFile(exported);
     }
     const png = await downloadBoard('collab-export.png');

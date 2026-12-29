@@ -214,7 +214,7 @@ export default function Workbook(desk: FileDesk<WorkbookInfo>) {
               </div>
             </>
           }
-          tools={<Export desk={desk} label={'导出此表 · ' + sheet.rows + ' 行'} copy="复制当前工作表" />}
+          tools={<Export desk={desk} label={'导出工作表数据 CSV · ' + sheet.rows + ' 行（公式取缓存值）'} copy="复制当前工作表数据"  />}
           empty="此工作表为空"
           caption={active === '记录' ? '行数据' : active + '明细'}
         />

@@ -3,6 +3,7 @@ import { CheckCircle2, FolderOpen, ArrowRight, RotateCcw, Download, RefreshCw, A
 import { isOpsDesktop, opsRequest } from 'devkit:v1/operations';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { FileText, History as HistoryIcon } from 'lucide-react';
+import { useWorkspaceResource } from 'devkit:v1/navigation';
 import { namesFor } from '../names.mjs';
 import WorkspaceMenu from '../../../tool-ui/WorkspaceMenu';
 import Skeleton from 'devkit:v1/Skeleton';
@@ -55,7 +56,9 @@ function LocalFiles() {
   const [record, setRecord] = useState('');
   const [options, setOptions] = useState(defaults);
   const lastStart = useRef('1');
-  const [historyOpen, showHistory] = useState(false);
+  const receipts = useWorkspaceResource('batch-rename') === 'receipts';
+  const [historyOpen, showHistory] = useState(receipts);
+  useEffect(() => { if (receipts) showHistory(true); }, [receipts]);
   const heading = useRef<HTMLHeadingElement>(null);
   const restore = useRef<{ scroll: number; target: HTMLElement | null }>(undefined);
   const [selected, setSelected] = useState(new Set<number>());
@@ -180,7 +183,7 @@ function LocalFiles() {
   }
   function reset(next?: Directory) {
     focusStage();
-    showHistory(false);
+    showHistory(receipts);
     setDir(next);
     setPreview(undefined);
     setReceipt(undefined);
@@ -337,6 +340,7 @@ function LocalFiles() {
           ) : (
             <>
               {stageHeading}
+              {receipts && <p>选择上次改名的原目录，核对本目录回执后再预览撤回。不会自动改名。</p>}
               <p>只读取所选目录当前层的名称与文件信息，最多 2,000 项。跳过子目录和链接，确认前不会改名。</p>
             </>
           )}
@@ -371,6 +375,9 @@ function LocalFiles() {
         )}
       </header>
       {busy === 'choose' && <Skeleton kind="list" label="正在核对目录和文件身份" />}
+      {receipts && dir && !dir.history.length && (
+        <p role="status" className="br-notice">本目录没有可用回执。请在原操作的电脑上选择当时改名的目录。</p>
+      )}
       {dir?.notice && (
         <p className="br-warning">
           <AlertTriangle size={16} />

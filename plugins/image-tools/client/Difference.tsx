@@ -84,7 +84,7 @@ export function Difference(desk: FileDesk<DiffDetails>) {
   }, [data]);
   const mismatch =
     left?.size && right?.size && (left.size.width !== right.size.width || left.size.height !== right.size.height);
-  const issue = left?.error || right?.error || (mismatch ? '图片尺寸不同，换成同尺寸截图后再比较。' : undefined);
+  const issue = left?.error || right?.error || (mismatch ? '图片尺寸不同，换成同尺寸截图后再比较。A ' + dimensions(left.size) + ' · B ' + dimensions(right.size) : undefined);
   return (
     <div className="im-desk im-pixel">
       <div className="im-pair">
@@ -96,6 +96,12 @@ export function Difference(desk: FileDesk<DiffDetails>) {
         </div>
       </div>
       <header className="im-card im-sourcebar im-row">
+        {desk.file && desk.right && (
+          <button type="button" className="secondary-button" disabled={busy} onClick={() => {
+            desk.pick(desk.right);
+            desk.pick(desk.file, true);
+          }}>交换 A、B</button>
+        )}
         {slider.control}
         <label className="im-check im-row">
           <input

@@ -76,7 +76,7 @@ export default function SessionClipboard({
       <div>
         <section>
           <label>
-            发往远端
+            发送纯文本到远端剪贴板
             <textarea
               rows={2}
               value={draft}

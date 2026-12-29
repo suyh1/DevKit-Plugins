@@ -143,6 +143,7 @@ export function Preview(props) {
     source,
     locate,
     relatedWorkspaces,
+    copy,
   } = props;
   const [previous, remember] = useState(null);
   const chooser = useRef(null),
@@ -280,7 +281,10 @@ export function Preview(props) {
           <button type="button" className="dk-button" onClick={() => workspace.open()}>
             打开{workspace.name}
           </button>
-          <small>执行或撤回改名需在桌面重新选择文件目录。</small>
+          <button type="button" className="dk-button" onClick={() => copy(
+            d.fields.map(({ key, label }) => label + '　' + (o[key] || '（留空）')).join('\n')
+          )}>复制改名规则</button>
+          <small>仅复制规则，不含文件名。请在桌面选择原目录，按规则重新预览并检查磁盘冲突。</small>
         </div>
       )}
     </TaskSurface>

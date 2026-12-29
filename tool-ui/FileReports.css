@@ -463,3 +463,19 @@ dialog.fr-detail > div {
 .fr-desk .fr-source-meta { display:grid; min-width:0; }
 .fr-desk .fr-source-meta small {overflow-wrap:anywhere; line-height:1.55;}
 .fr-desk .fr-picks label[data-meta='true'] .fr-size {display:none;}
+
+.fr-desk .fr-state,
+.fr-desk :is(.fr-actions, .file-run-actions) > :is(button, span) {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.fr-desk .file-run-actions {
+  min-width: 0;
+  max-width: 100%;
+}
+.fr-desk .fr-state[role=status] {
+  user-select: text;
+}

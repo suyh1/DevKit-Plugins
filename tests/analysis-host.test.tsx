@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { hasUnsavedTask, createTask, changeToolOption, defaultPreferences, editTask, importWorkspace, pairedAnalysisSample, workspaceSnapshot } from '@host/src/workbench';
 import { activeCatalog } from '@host/src/active-catalog';
 import { transform } from '@host/src/tools';
+import { ConfirmationProvider } from '@host/src/Confirmation';
 import ToolWorkspace from '@host/src/ToolWorkspace';
 import { byAnalysis } from '@host/src/analysis/catalog';
 import { largeReports } from '@host/src/analysis/large-reports';
@@ -80,8 +81,8 @@ it('keeps separate Protobuf right-hand drafts and carries a successful payload i
   expect(restored.options.messageType).toBe('example.Order');
   expect(changeToolOption(restored, 'mode', 'diff').options?.target).toBe('message NewOrder {}');
   expect(changeToolOption(restored, 'mode', 'encode').options?.target).toBe('{"id":42}');
-  const markup = renderToStaticMarkup(<ToolWorkspace task={restored} preferences={defaultPreferences} onEdit={() => {}}
-    onRun={() => {}} onCancel={() => {}} onNotice={() => {}} onSend={() => {}} />);
+  const markup = renderToStaticMarkup(<ConfirmationProvider><ToolWorkspace task={restored} preferences={defaultPreferences} onEdit={() => {}}
+    onRun={() => {}} onCancel={() => {}} onNotice={() => {}} onSend={() => {}} /></ConfirmationProvider>);
   expect(markup).toContain('解码消息');
   expect(markup).toContain('Protobuf Base64');
   expect(markup).not.toContain('交换两份文本');

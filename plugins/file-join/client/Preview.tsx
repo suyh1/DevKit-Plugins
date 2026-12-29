@@ -62,7 +62,7 @@ function Result({ report, save, left }) {
       <header className="dk-bar dk-head">
         <h2>查询结果</h2>
         <span className="dk-tag dk-good">已执行</span>
-        {data && <span>共 {data.actual} 行</span>}
+        {data && <span>{data.grouped ? '联接 ' + data.pairs + ' 行 → 聚合 ' + data.actual + ' 组' : '共 ' + data.actual + ' 行'}</span>}
         <div className="dk-bar dk-end">
           {data && <small>保存全部 {data.actual} 行</small>}
           {save}
@@ -185,6 +185,7 @@ export function Preview({ actions, d, o, picker, slot, busy, report, change, run
           {actions.sample}
           {actions.status}
           <div className="dk-bar dk-end">
+            {actions.swap}
             {actions.headingActions}
             {actions.execute}
           </div>

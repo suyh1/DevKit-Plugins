@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'devkit:react';
 import { MotionButton } from 'devkit:Motion';
 import { FileImage, FlaskConical, Upload, X } from 'devkit:icons';
-import { captureRegion } from 'devkit:files';
+import { captureRegion, saveBlob } from 'devkit:files';
 import { isApplePlatform, modShortcut } from 'devkit:platform-keys';
 import SegmentedControl from 'devkit:SegmentedControl';
 import meta from '../plugin.json';
@@ -114,6 +114,26 @@ export function Workbench({ headingActions, initialImage, task, onEdit, onRun, o
         slot.returnTo = { start: editor.selectionStart, end: editor.selectionEnd, top: editor.scrollTop };
       setPending(() => action);
     } else action();
+  }
+  const [savingEdits, setSavingEdits] = useState(false);
+  async function saveBeforeReplace() {
+    const editor = root.current?.querySelector('.ocr-editor');
+    if (!editor || !pending || savingEdits) return;
+    const sequence = slot.sequence;
+    setSavingEdits(true);
+    try {
+      const copy = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
+      const message = await saveBlob(copy, 'screenshot.txt');
+      if (sequence !== slot.sequence || !root.current) return;
+      if (!message || message === '已取消保存') return retain();
+      onNotice(message, 'success');
+      setPending(null);
+      pending();
+    } catch {
+      onNotice('另存失败，已保留校对文字。请重试。', 'error');
+    } finally {
+      setSavingEdits(false);
+    }
   }
   function retain() {
     const before = document.activeElement;
@@ -464,7 +484,7 @@ export function Workbench({ headingActions, initialImage, task, onEdit, onRun, o
                     className="ocr-confirm"
                     role="alert"
                     onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
+                      if (e.key === 'Escape' && !savingEdits) {
                         e.preventDefault();
                         e.stopPropagation();
                         retain();
@@ -472,12 +492,21 @@ export function Workbench({ headingActions, initialImage, task, onEdit, onRun, o
                     }}
                   >
                     <strong>继续操作会覆盖已校对的文字。</strong>
-                    <button type="button" className="secondary-button" autoFocus onClick={retain}>
+                    <button type="button" className="secondary-button" autoFocus disabled={savingEdits} onClick={retain}>
                       保留校对
                     </button>
                     <button
                       type="button"
                       className="secondary-button"
+                      disabled={savingEdits}
+                      onClick={saveBeforeReplace}
+                    >
+                      另存校对文字后替换
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={savingEdits}
                       onClick={() => {
                         setPending(null);
                         pending();

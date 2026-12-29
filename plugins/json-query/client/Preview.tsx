@@ -119,7 +119,7 @@ function Result({ result, exportsFor, locate }) {
                           {origin.path}
                         </button>
                       ) : (
-                        '计算结果'
+                        '计算结果 · 无法唯一定位原文'
                       )}
                     </td>
                     {from?.detail && (

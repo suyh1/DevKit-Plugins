@@ -302,3 +302,94 @@ test('XSD report labels, clipboard and saved JSON match the retained subset and 
     assert.equal(node.querySelector('.dk-at'), null);
   } finally { await react.act(async () => root.unmount()); }
 });
+
+test('PDF handoff is local, never runs on intake and preserves swaps, removal and manual fallback', async () => {
+  const window = new Window();
+  const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const old = Object.getOwnPropertyDescriptors(globalThis);
+  Object.assign(globalThis, globals);
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(window.document.body);
+  const { Workbench } = (await client('pdf-pages'))['pdf-pages'];
+  const task = { id: 'files', options: {}, status: 'idle' };
+  const file = new File(['pdf A'], '原件.pdf'), right = new File(['pdf B'], '修订.pdf');
+  const drafts = [], edits = [];
+  const initialDraft = {file, right};
+  try {
+    await react.act(async () => root.render(h(Workbench, {
+      task, initialDraft, onEdit: value => edits.push(value), onDraft: value => drafts.push(value),
+      onRun: () => assert.fail('Running requires an explicit request'),
+    })));
+    const button = label => [...window.document.querySelectorAll('button')].find(item => item.textContent.includes(label));
+    assert.equal(edits[0].options.localKey, task.id);
+    assert.equal(edits[0].fileName, file.name);
+    assert.ok(!Object.values(edits[0].options).includes(file));
+    assert.match(window.document.body.textContent, /原件.pdf.*修订.pdf/s);
+    await react.act(async () => button('按 A、B 合并').click());
+    assert.equal(edits.at(-1).options.pages, 'A:*,B:*');
+    await react.act(async () => button('交换两份文件').click());
+    assert.equal(drafts.at(-1).file, right);
+    assert.equal(drafts.at(-1).right, file);
+    assert.equal(edits.at(-1).options.pages, '');
+    await react.act(async () => window.document.querySelector('button[aria-label^="移除PDF B"]').click());
+    assert.equal(drafts.at(-1).right, undefined);
+    const legacy = render(Workbench, { task });
+    assert.match(legacy, /选择文件/);
+    assert.doesNotMatch(legacy, /修订.pdf|原件.pdf/);
+  } finally {
+    await react.act(async () => root.unmount());
+    window.close();
+    for (const key of Object.keys(globals)) {
+      if (old[key]) Object.defineProperty(globalThis, key, old[key]);
+      else delete globalThis[key];
+    }
+  }
+});
+
+test('trace parent navigation crosses pages and restores service, zoom and the initiating row', async () => {
+  const window = new Window();
+  const globals = { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const old = Object.getOwnPropertyDescriptors(globalThis);
+  Object.assign(globalThis, globals);
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(window.document.body);
+  const { Workbench } = (await client('trace-view'))['trace-view'];
+  const spans = Array.from({length: 52}, (_, i) => ({
+    id: String(i), service: i === 51 ? 'web' : 'api', op: 'op' + i, parent: i === 51 ? '50' : '',
+    issues: [], tags: [], duration: 1, self: 1, offset: i,
+  }));
+  const task = {
+    id: 'trace', input: '{}', options: {}, status: 'success',
+    output: JSON.stringify({ timelines: [{ trace: 'a', roots: 1, duration: 52, spans }] }),
+  };
+  const query = selector => window.document.querySelector(selector);
+  const click = async label => react.act(async () =>
+    [...window.document.querySelectorAll('button')].find(button => button.textContent.trim() === label).click());
+  try {
+    await react.act(async () => root.render(h(Workbench, {task})));
+    const filter = query('select[aria-label=服务]');
+    await react.act(async () => {
+      filter.value = 'web';
+      filter.dispatchEvent(new window.Event('change', {bubbles: true}));
+      query('button[aria-label=放大]').click();
+    });
+    await react.act(async () => query('.jt-row').click());
+    await click('定位父节点');
+    assert.equal(filter.value, '');
+    assert.match(query('.jt-info h2').textContent, /api.*op50/);
+    await react.act(async () => query('button[aria-label=放大]').click());
+    await click('返回上一跨度');
+    assert.equal(filter.value, 'web');
+    assert.equal(query('.jt-zoom output').textContent, '200%');
+    assert.match(query('.jt-info h2').textContent, /web.*op51/);
+    await click('收起跨度详情');
+    assert.equal(window.document.activeElement, query('.jt-row'));
+  } finally {
+    await react.act(async () => root.unmount());
+    window.close();
+    for (const key of Object.keys(globals)) {
+      if (old[key]) Object.defineProperty(globalThis, key, old[key]);
+      else delete globalThis[key];
+    }
+  }
+});

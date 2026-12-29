@@ -17,10 +17,10 @@ function frames(text: string, stack: string) {
     const reason = source
       ? ''
       : !match
-        ? '此行没有文件、行号和列号。'
+        ? '此行没有完整位置。请粘贴含脚本名、行号与列号的堆栈。'
         : status === '无映射'
-          ? '该生成位置没有对应的映射。'
-          : '脚本名与 Source Map 的文件名不一致。';
+          ? '该生成位置没有对应的映射。请核对行列号和构建版本。'
+          : '脚本名不一致。请改用同一构建生成的 Source Map。';
     return {
       frame,
       status,

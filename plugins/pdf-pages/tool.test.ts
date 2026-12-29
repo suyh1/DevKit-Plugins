@@ -49,3 +49,18 @@ it('only previews actual output pages from an older result without source counts
   expect(previewOrder('A:2,A:1@90', undefined, rows, false)).toEqual([]);
   expect(previewOrder('A:3', result.counts, rows, false)).toEqual([{ file: 'A', page: 3, angle: 0 }]);
 });
+
+it('combines both inputs only by explicit request, including after swapping files', async () => {
+  const make = async (width: number) => {
+    const doc = await PDFDocument.create();
+    doc.addPage([width, 120]);
+    return new File([await doc.save()], '同名.pdf');
+  };
+  const [a, b] = await Promise.all([make(100), make(200)]);
+  const result = await arrange(b, a, 'A:*,B:*');
+  const doc = await PDFDocument.load(await result.blob.arrayBuffer());
+  expect(doc.getPages().map(page => page.getWidth())).toEqual([200, 100]);
+  expect(parsePages('', 1, 1)).toEqual([{ file: 'A', page: 1, angle: 0 }]);
+  expect(() => parsePages('A:*,B:*', 1, 0)).toThrow('选择 PDF B');
+  expect(() => parsePages('A:*,B:*', 150, 101)).toThrow('250');
+});

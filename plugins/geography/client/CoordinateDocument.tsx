@@ -92,7 +92,7 @@ export function CoordinateDocument(desk: TextDesk) {
   const source = (
     <Code
       side="input"
-      title={format === 'polyline-decode' ? 'Polyline 原文' : format === 'wkt' ? 'WKT 原文' : '来源坐标'}
+      title={format === 'polyline-decode' ? 'Polyline 原文' : format === 'wkt' ? 'WKT 原文 · 经度、纬度' : '来源坐标 · ' + orderNames[order]}
       label="来源坐标"
       language="text"
       highlight={point?.line}

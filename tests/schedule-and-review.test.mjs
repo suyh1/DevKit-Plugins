@@ -136,6 +136,7 @@ test('incident exports respect the chosen revision, preserve unsaved edits and r
         },
       },
       'devkit:v1/forms': { Modal: ({ children, footer }) => h('section', { role: 'dialog' }, children, footer) },
+      'devkit:v1/related': { RelatedLink: ({ page, id, children }) => h('button', { 'data-link': page + '/' + id }, children) },
       'devkit:v1/operations': {
         async opsRequest(_, action, payload) {
           if (!['get', 'detail'].includes(action)) {
@@ -148,7 +149,7 @@ test('incident exports respect the chosen revision, preserve unsaved edits and r
             snapshot = { ...snapshot, reviewedAt: stamp(3), annotations: [...snapshot.annotations, { text: payload.text }] };
           }
           if (action.startsWith('export-')) return { text: JSON.stringify(snapshot), filename: '故障复盘-版本.md' };
-          if (action === 'save-to-knowledge') return { folder: '复盘', title: snapshot.title };
+          if (action === 'save-to-knowledge') return { folder: '复盘', title: snapshot.title, documentId: 'new-document' };
           return { items: [snapshot], snapshot: structuredClone(snapshot) };
         },
       },
@@ -167,6 +168,7 @@ test('incident exports respect the chosen revision, preserve unsaved edits and r
   assert.equal(find(cause).value, '本地结论');
   assert.equal(find(note).value, '本地批注');
   await click('写入知识库');
+  assert.ok(find('[data-link="knowledge/new-document"]'));
   assert.deepEqual(
     calls.map((call) => call.action),
     ['export-markdown', 'save-to-knowledge'],
@@ -203,4 +205,39 @@ test('incident exports respect the chosen revision, preserve unsaved edits and r
   assert.equal(files.length, 2);
   assert.equal(JSON.parse(files[1].body).annotations.length, 1);
   assert.equal(find(note).value, '');
+});
+
+test('audit and pending deep links change the view, keep permission limits and perform reads only', async t => {
+  const calls = [];
+  let resource = 'audit';
+  const app = await mountWorkspace(t, 'audit-release', { portal: true, canEdit: false }, {
+    'devkit:v1/navigation': { useWorkspaceResource: () => resource },
+    'devkit:v1/operations': { opsRequest: async (_, action) => {
+      calls.push(action);
+      return { releases: [], audit: [], reviewAccess: { review: true } };
+    } },
+  });
+  await act(async () => new Promise(resolve => setTimeout(resolve, 15)));
+  assert.equal(app.window.document.activeElement.getAttribute('aria-label'), '筛选审计日志');
+  resource = 'pending';
+  await app.render();
+  assert.equal(controls(app).button('待审').getAttribute('aria-pressed'), 'true');
+  assert.match(app.container.textContent, /复核需具名成员权限/);
+  assert.deepEqual(calls, ['get']);
+});
+
+test('rename history requires choosing a directory and never starts undo on its own', async t => {
+  const calls = [];
+  const app = await mountWorkspace(t, 'rename-preview', {}, {
+    'devkit:v1/navigation': { useWorkspaceResource: () => 'receipts' },
+    'devkit:v1/operations': { isOpsDesktop: () => true, opsRequest: async (_, action) => {
+      calls.push(action);
+      return { root: '示例目录', grant: 'scope', rows: [], history: [] };
+    } },
+  });
+  assert.match(app.container.textContent, /上次改名的原目录/);
+  assert.deepEqual(calls, []);
+  await controls(app).click('选择目录');
+  assert.match(app.container.textContent, /没有可用回执/);
+  assert.deepEqual(calls, ['choose']);
 });

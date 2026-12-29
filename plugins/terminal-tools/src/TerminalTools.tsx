@@ -98,14 +98,18 @@ export default function TerminalTools({ view, notify }: { view: TerminalView; no
       else opener.current?.focus();
     });
   }
-  const filename = 'terminal.txt';
+  const [filename, setFilename] = useState('terminal.txt');
   function prepare() {
     const lines = view.lines();
     if (!lines.length) {
       notify('当前会话没有可保存的缓冲区。');
       return;
     }
-    setSnapshot(lines);
+    const now = new Date();
+    const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()]
+      .map(part => String(part).padStart(2, '0')).join('-');
+    setFilename('terminal-' + stamp + '.txt');
+    setSnapshot([...lines]);
   }
   async function save() {
     if (saving || !snapshot) return;
@@ -243,7 +247,7 @@ export default function TerminalTools({ view, notify }: { view: TerminalView; no
           busy={saving}
           disabled={saving}
           className="text-button terminal-export"
-          title="另存完整缓冲区为 terminal.txt，文件可能包含敏感信息"
+          title="按本地时间命名并另存完整缓冲区，文件可能包含敏感信息"
           aria-label="另存终端输出为 TXT"
           onClick={prepare}
         >
@@ -270,7 +274,7 @@ export default function TerminalTools({ view, notify }: { view: TerminalView; no
         >
           <div className="buffer-summary">
             <strong>
-              {filename} · {snapshot.length} 行
+              当前会话快照 · {snapshot.length} 行 · {filename}
             </strong>
             保存当前会话的完整缓冲区，包括未命中的行。内容可能含敏感信息，请核对保存位置。
           </div>

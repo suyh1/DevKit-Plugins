@@ -300,7 +300,7 @@ export default function RemoteDesktop({
               </SessionToolGroup>
               {drive && !local && phase === 'connected' && (
                 <SessionToolGroup label="文件">
-                  <small>远端 DevKit 磁盘</small>
+                  <small>发往远端 DevKit 磁盘 · 远端放入 Download 可下载到本机</small>
                   <input
                     type="file"
                     aria-label="发送到远端 DevKit 磁盘"
@@ -324,7 +324,7 @@ export default function RemoteDesktop({
                     title="远端文件资源管理器中的 DevKit 磁盘；将文件放进 Download 可下载到本机"
                     onClick={() => picker.current?.click()}
                   >
-                    发送文件
+                    发送文件到远端
                   </button>
                 </SessionToolGroup>
               )}

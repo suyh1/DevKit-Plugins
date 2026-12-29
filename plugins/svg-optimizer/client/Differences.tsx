@@ -43,7 +43,8 @@ export function Differences({ desk, result, locate, panel }: Props) {
     <section tabIndex={-1} ref={panel} className="report-card svo-diff" aria-label="源码变化">
       <header className="rp-line">
         <h2>源码变化</h2>
-        <span title="按元素顺序核对属性值，不统计空白、注释和属性排序。">{result.count.toLocaleString()} 处</span>
+        <span>{result.count.toLocaleString()} 处属性值变化</span>
+        <small>按元素顺序核对，不统计空白、注释和属性排序。</small>
         <div className="rp-line rp-end">
           <SelectMode<Mode>
             choices={[

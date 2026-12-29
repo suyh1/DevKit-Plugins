@@ -170,7 +170,7 @@ export function Preview(props) {
         <>
           <div className="dk-bar">
             <small>当前规则：{normalized.join('、') || '区分时间戳及请求标识'}</small>
-            <small>结果中已隐藏常见凭据，导出前请核对自定义敏感字段。</small>
+            <small>按归并后的模式计数，每种模式可能对应多条日志。已隐藏常见凭据，导出前请核对自定义敏感字段。</small>
           </div>
           <Patterns {...props} query={query} />
         </>

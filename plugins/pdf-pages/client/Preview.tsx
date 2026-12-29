@@ -170,6 +170,14 @@ function Document({ actions, d, o, picker, slot, busy, report, change }) {
         <div className="dk-line dk-card">{picker(false, 'PDF A' + (counts ? ' · ' + counts.A + ' 页' : ''))}</div>
         <div className="dk-line dk-card">{picker(true, 'PDF B' + (counts ? ' · ' + counts.B + ' 页' : ''))}</div>
       </div>
+      <div className="dk-bar">
+        {actions.swap}
+        {slot.file && slot.right && (
+          <button type="button" disabled={busy || o.pages === 'A:*,B:*'} className="dk-button"
+            onClick={() => write('A:*,B:*')}>按 A、B 合并全部页</button>
+        )}
+        <small>每份最多 24 MiB、500 页。留空只取 A，最多输出 250 页。交换文件会重置页序。</small>
+      </div>
       <section className="dk-card">
         <header className="dk-head dk-bar">
           <h2>目标文档{layout.length ? ' · ' + layout.length + ' 页' : ''}</h2>
@@ -207,7 +215,7 @@ function Document({ actions, d, o, picker, slot, busy, report, change }) {
           <>
             <div className="dk-line dk-bar">
               <span className="dk-grow" role="status">
-                目标第 {target + 1} 页 · {active.file} 第 {active.page} 页 · +{active.angle}°
+                目标第 {target + 1} 页 · {active.file} 第 {active.page} 页 · +{active.angle}° · {active.file === 'A' ? slot.file?.name ?? 'sample.pdf' : slot.right?.name}
               </span>
               <button
                 type="button"

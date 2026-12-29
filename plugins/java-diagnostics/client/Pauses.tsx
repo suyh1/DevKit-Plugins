@@ -176,7 +176,7 @@ export function Pauses(desk: TextDesk) {
           <div className="tr-columns gc-desk">
             <section className="report-card output-card" tabIndex={-1}>
               <header className="tr-head">
-                <h2>按事件序号</h2>
+                <h2>按日志事件序号 · 停顿毫秒</h2>
                 {events.length > 200 && (
                   <label>
                     起始事件 {from + 1}

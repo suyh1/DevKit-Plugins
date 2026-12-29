@@ -32,6 +32,7 @@ import { jsonTree } from 'devkit:v1/json';
 import { formatJson } from 'devkit:v1/tools';
 import { opsRequest } from 'devkit:v1/operations';
 import { localFileTimestamp } from 'devkit:v1/timestamp';
+import { RelatedLink, workspaceRestriction } from 'devkit:v1/related';
 import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 type ProxyConfig = { listenHost: string; port: number; targetOrigin: string; stripPrefix: string };
@@ -291,7 +292,12 @@ export default function TrafficProxyWorkspace({
   const [busy, setBusy] = useState(false);
   const returnToExport = useActionFocus(busy);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, updateNotice] = useState('');
+  const [created, setCreated] = useState<string>();
+  function setNotice(message: string, id?: string) {
+    updateNotice(message);
+    setCreated(id);
+  }
   const directory = useDirectoryDetail('抓包记录');
   const resetDirectory = directory.reset;
   const [paused, pause] = useState(false);
@@ -666,8 +672,8 @@ export default function TrafficProxyWorkspace({
     setError('');
     setNotice('');
     try {
-      const saved = await opsRequest<{ name: string }>('traffic-proxy', 'save-to-mock', { proxyId: state?.proxyId, id: cap.id });
-      setNotice(`已在接口模拟服务中创建「${saved.name}」。`);
+      const saved = await opsRequest<{ id?: string; name: string }>('traffic-proxy', 'save-to-mock', { proxyId: state?.proxyId, id: cap.id });
+      setNotice(`已在接口模拟服务中创建「${saved.name}」。`, saved.id);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -798,6 +804,9 @@ export default function TrafficProxyWorkspace({
       {notice && (
         <div className="ops-banner-note" role="status">
           {notice}
+          {created && canSaveMock && !workspaceRestriction('mock') && (
+            <RelatedLink page="mock" id={created}>查看刚创建的模拟接口</RelatedLink>
+          )}
         </div>
       )}
 

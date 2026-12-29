@@ -58,7 +58,7 @@ export function Dialect(desk: TextDesk) {
   async function download() {
     const root = task.fileName?.replace(/\.[^.]+$/, '') || 'devkit';
     try {
-      await saveText(comments ? task.output : body, root + '-' + target + '.sql', desk.onNotice);
+      await saveText(comments ? task.output : body, root + '-' + target + (comments ? '-含注释' : '') + '.sql', desk.onNotice);
     } catch (e) {
       desk.onNotice('保存失败。' + String(e), 'error');
     }
@@ -79,7 +79,7 @@ export function Dialect(desk: TextDesk) {
       )}
       <label className="rp-line sql-notes">
         <input type="checkbox" checked={comments} onChange={(e) => include(e.target.checked)} />
-        导出核对注释
+        下载时包含核对注释（复制仅含 SQL）
       </label>
       <button type="button" className="secondary-button" title="导出结果文件" onClick={download}>
         下载 {name(target)} .sql

@@ -12,6 +12,7 @@ import { MotionButton } from 'devkit:v1/Motion';
 import { Modal, ModalCancel } from 'devkit:v1/forms';
 import { auditAction, auditOutcome } from 'devkit:v1/audit';
 import { workspaceModules } from 'devkit:v1/catalog';
+import { useWorkspaceResource } from 'devkit:v1/navigation';
 import { RelatedLink } from 'devkit:v1/related';
 import Skeleton from 'devkit:v1/Skeleton';
 import { opsRequest } from 'devkit:v1/operations';
@@ -44,12 +45,14 @@ export default function AuditReleaseWorkspace({
   portal?: boolean;
 }) {
   const modules = workspaceModules.filter((item) => available(workspaces, item.id));
-  const [tab, setTab] = useState<'releases' | 'audit'>('releases');
+  const resource = useWorkspaceResource('audit-release');
+  const auditSearch = useRef<HTMLInputElement>(null);
+  const [tab, setTab] = useState<'releases' | 'audit'>(resource === 'audit' ? 'audit' : 'releases');
   const [releases, setReleases] = useState<ReleaseTicket[]>([]);
   const [access, setAccess] = useState<ReviewAccess>();
   const [members, setMembers] = useState<Member[]>([]);
   const [managing, manage] = useState(false);
-  const [mode, setMode] = useState<Queue>('board');
+  const [mode, setMode] = useState<Queue>(resource === 'pending' ? 'pending' : 'board');
   const [mine, setMine] = useState(false);
   const [identity, setIdentity] = useState('');
   const [detail, setDetail] = useState(false);
@@ -71,6 +74,21 @@ export default function AuditReleaseWorkspace({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  useLayoutEffect(() => {
+    if (!active) return;
+    if (resource === 'audit') setTab('audit');
+    if (resource === 'pending') {
+      setTab('releases');
+      setDetail(false);
+      setMode('pending');
+      setMine(false);
+      filterReleases('');
+      focusTarget.current = 'queue';
+    }
+  }, [active, resource]);
+  useLayoutEffect(() => {
+    if (active && resource === 'audit' && tab === 'audit') auditSearch.current?.focus();
+  }, [active, resource, tab]);
   const requestVersion = useRef(0);
   const initialized = useRef(false);
   const saving = useRef(false);
@@ -362,6 +380,7 @@ export default function AuditReleaseWorkspace({
               {inAudit ? (
                 <input
                   key="audit"
+                  ref={auditSearch}
                   type="search"
                   aria-label="筛选审计日志"
                   placeholder="按操作人、模块、动作或状态筛选…"
@@ -432,6 +451,9 @@ export default function AuditReleaseWorkspace({
         </div>
       </header>
 
+      {!inAudit && mode === 'pending' && !loading && !review?.review && (
+        <div role="status" className="ops-banner-note">仅可查看已授权的发布单。复核需具名成员权限。</div>
+      )}
       {managing && active && access?.desktop && !portal && writable && (
         <MembersDialog
           members={members}

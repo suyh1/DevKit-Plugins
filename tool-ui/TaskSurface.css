@@ -211,3 +211,19 @@
  .dk-diagnostics .dk-diagnoses td{padding:6px}
  .dk-diagnostics .dk-diagnoses .dk-button{white-space:normal}
 }
+
+.dk-surface :is(.dk-notice,.dk-foot,.dk-head) {
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+}
+.dk-surface .dk-notice {scroll-margin-block:12px;user-select:text}
+.dk-surface .dk-bar :is(button,.secondary-button) {
+  max-inline-size:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  block-size:auto;
+}
+.dk-surface .dk-bar button:focus-visible {
+  outline:2px solid var(--focus,var(--accent));
+  outline-offset:1px;
+}

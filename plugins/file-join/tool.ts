@@ -331,7 +331,7 @@ export async function join(a: File, b: File, o: Opt) {
         summary:
           '生成 ' + result.numRows + ' 行 · 预览前 ' + preview.length + ' 行 · 另存包含全部结果',
         name: 'join.csv',
-        details:{...details,actual:result.numRows},
+        details:{...details,actual:result.numRows,grouped},
         columns,
         blob: new Blob(['\uFEFF', text], { type: 'text/csv' }),
         headers,

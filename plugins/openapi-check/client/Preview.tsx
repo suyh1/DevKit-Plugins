@@ -68,7 +68,7 @@ function Results({ result, exportsFor, narrow, locate }) {
                   >
                     第 {line} 行
                   </button>
-                  {current === item && <div className="dk-muted">{hint}</div>}
+                  {(current === item || severity === '未核实') && <div className="dk-muted">{hint}</div>}
                   {narrow && pointer.length > 32 ? (
                     <details>
                       <summary>JSON 指针</summary>

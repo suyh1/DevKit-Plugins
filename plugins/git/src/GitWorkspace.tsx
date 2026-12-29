@@ -383,7 +383,7 @@ function Changes({
                 )}
                 <MotionButton type="submit" className="run-button" disabled={!canCommit} title="Ctrl / ⌘ + Enter">
                   <GitCommitHorizontal size={16} />
-                  {amending ? '修改上次提交 · ' : stageAll ? '暂存全部并提交到 ' : '提交到 '}
+                  {amending ? '修改上次提交 · ' : stageAll ? '暂存整仓 ' + groups[0].all.length + ' 项并提交到 ' : '提交到 '}
                   {branchName(state)}
                 </MotionButton>
               </footer>

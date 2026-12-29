@@ -329,7 +329,7 @@ export default function EnvVaultWorkspace({
         includeSecrets,
       });
       setExporting(false);
-      setNotice(await saveText(res.text, `${current.name}-${current.env}.${format === 'json' ? 'json' : 'env'}`));
+      setNotice(await saveText(res.text, `${current.name}-${current.env}-${includeSecrets ? '含明文' : '已掩码'}.${format === 'json' ? 'json' : 'env'}`));
     } catch (e) {
       setExporting(false);
       setError((e as Error).message);

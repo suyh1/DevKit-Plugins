@@ -333,6 +333,20 @@ export function setDesktopActions(entries: DesktopEntry[]) {
 export function desktopCommand(input: string): Suggestion | undefined {
   const text = input.trim();
   if (!text || text.length > 4224 || /[\r\n]/.test(text)) return;
+  // These phrases select a view, never an operation. Apply before aliases
+  // so a desktop command and a pasted query land on the same view.
+  const intent = /^(?:审计日志|操作审计|发布审计)$/.test(text)
+    ? ['audit-release', 'audit', '筛选操作审计日志']
+    : /^(?:复核发布单|审批发布单|发布单复核)$/.test(text)
+      ? ['audit-release', 'pending', '查看待审发布单']
+      : /^(?:撤回上次文件改名|撤回批量改名)$/.test(text)
+        ? ['batch-rename', 'receipts', '先选择原目录，再从回执预览撤回']
+        : undefined;
+  if (intent) {
+    const [id, resourceId, reason] = intent;
+    const name = workspaceNames.get(id as WorkspaceModuleId);
+    if (name) return { kind: 'workspace', id: id as WorkspaceModuleId, resourceId, reason, name };
+  }
   for (const entry of declared) {
     const command = entry.commands?.find(prefix => text.startsWith(prefix + ' ') || text.startsWith(prefix + '\t'));
     if (!command && !entry.aliases?.includes(text) && !entry.examples?.includes(text)) continue;
@@ -414,4 +428,15 @@ export function supportsArchiveIntake(files: readonly File[]) {
 
 export function matchFiles(files: readonly File[]) {
   if (supportsArchiveIntake(files)) return actionSuggestion(files.length === 2 ? archiveActions.compare : archiveActions.list);
+  if (files.length !== 2 || files.some(file => file.webkitRelativePath)) return;
+  const pairs: [ToolId, RegExp, number, string][] = [
+    ['excel-compare', /\.xlsx$/i, 128, '第一份作为基准，第二份作为待查工作簿，可交换'],
+    ['pixel-diff', /\.(?:png|jpe?g|webp|bmp)$/i, 64, '按 A、B 对比同尺寸图片，可交换'],
+    ['pdf-pages', /\.pdf$/i, 24, '按 A、B 整理两份 PDF，选择页序后再生成预览'],
+  ];
+  for (const [id, format, limit, reason] of pairs) {
+    const name = toolNames.get(id);
+    if (name && files.every(file => format.test(file.name) && file.size <= limit * 1024 * 1024))
+      return { kind: 'tool', id, name, reason, taskAction: true } as Suggestion;
+  }
 }

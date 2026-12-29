@@ -67,7 +67,11 @@ module.exports = async function workflowsSmoke(window, output) {
       beforeCopy: () => js(`document.querySelector('${pane} button[aria-label="核对优化后源码"]').click()`),
     },
   };
-  for (const { name, id: entryId } of registry) {
+  const startId = process.env.DEVKIT_TEST_WORKFLOW_START;
+  const first = startId ? registry.findIndex(entry => entry.id === startId) : 0;
+  assert.ok(first >= 0, 'Unknown workflow start tool: ' + startId);
+  if (first) console.log('Checking workflows from ' + startId + ' (entry ' + (first + 1) + ' of ' + registry.length + ')');
+  for (const { name, id: entryId } of registry.slice(first)) {
     console.log(`Checking workflow UI: ${name}`);
     await openTool(name);
     await wait(`document.querySelector('${pane} h1')?.textContent === ${JSON.stringify(name)}`);
@@ -129,8 +133,8 @@ module.exports = async function workflowsSmoke(window, output) {
         await js(`document.querySelectorAll('${pane} .request-input-tabs button')[1].click()`);
         await wait(`!!document.querySelector('${pane} .input-card .cm-content')`);
         await js(`document.querySelector('${pane} .input-card .cm-content').focus()`);
-        window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'A', modifiers: ['control'] });
-        window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'A', modifiers: ['control'] });
+        window.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'A', modifiers: [process.platform === 'darwin' ? 'meta' : 'control'] });
+        window.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'A', modifiers: [process.platform === 'darwin' ? 'meta' : 'control'] });
         await wait(`getSelection()?.toString().replace(/\\r|\\n/g,'') === document.querySelector('${pane} .input-card .cm-content')?.textContent.replace(/\\r|\\n/g,'')`);
         await window.webContents.insertText(config);
         await wait(`document.querySelector('${pane} .input-card .cm-content')?.textContent===${JSON.stringify(config)}`);
@@ -228,7 +232,9 @@ module.exports = async function workflowsSmoke(window, output) {
   await js("document.documentElement.dataset.theme = 'light'");
   window.setSize(...size); window.setMinimumSize(...minimum);
   await fs.writeFile(path.join(output, 'workflow-report.json'), JSON.stringify(report, null, 2));
-  console.log(`All ${report.length} tool UIs checked.`);
+  assert.equal(report.length, registry.length - first);
+  console.log(first ? 'Checked ' + report.length + ' of ' + registry.length + ' tool UIs, starting at ' + startId
+    : `All ${report.length} tool UIs checked.`);
 };
 
 // Plugin-owned review screens have a source textarea, result summary and dedicated controls.
@@ -319,8 +325,8 @@ async function reviewWorkflow({id, name, window, js, wait, fill, pane, output}) 
     await wait(read(pane)+'.innerText.includes("已确认 1 / 2 组")');
     await wait('document.activeElement==='+read(pane+' .cluster-choices :checked'));
   }
-  const saveLabel = clustered ? '另存清洗副本' : id === 'xml-json' ? '另存 JSON' : '另存完整结果';
-  const copyLabel = id === 'xml-json' ? '复制完整 JSON' : '复制完整结果';
+  const saveLabel = clustered ? '另存清洗副本' : id === 'xsd-check' ? '另存 JSON · ' : id === 'xml-json' ? '另存 JSON' : '另存完整结果';
+  const copyLabel = id === 'xsd-check' ? '复制报告 · ' : id === 'xml-json' ? '复制完整 JSON' : '复制完整结果';
   const file = await saveCase(window, 'review-'+id, () => click(saveLabel));
   const saved = (await fs.readFile(file,'utf8')).replace(/\r\n/g,'\n');
   reviewChecks[id](clustered ? saved : JSON.parse(saved));

@@ -13,7 +13,7 @@ import { Modal, ModalCancel } from 'devkit:v1/forms';
 import Skeleton from 'devkit:v1/Skeleton';
 import { saveText } from 'devkit:v1/files';
 import { opsRequest } from 'devkit:v1/operations';
-import { workspaceRestriction } from 'devkit:v1/related';
+import { RelatedLink, workspaceRestriction } from 'devkit:v1/related';
 import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 import { type SnapshotMeta, type SnapshotDetail, type Review, type TimelineEvent, dateText, filename } from './incident-view';
@@ -108,7 +108,12 @@ export default function IncidentBlackboxWorkspace({
   const [busy, setBusy] = useState(false);
   const returnToExport = useActionFocus(busy);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, updateNotice] = useState('');
+  const [created, setCreated] = useState<string>();
+  function setNotice(message: string, id?: string) {
+    updateNotice(message);
+    setCreated(id);
+  }
   const directory = useDirectoryDetail('快照列表');
   const confirm = useConfirmation();
   const dirty = canEdit && !!review && (review.rootCause !== undefined || !!review.note.trim());
@@ -442,8 +447,8 @@ export default function IncidentBlackboxWorkspace({
         dateText(snapshot.reviewedAt || snapshot.capturedAt) +
         (savedOnly ? ' · 已保留 ' + changes.length + ' 处本地修改' : '');
       if (publish) {
-        const result = await opsRequest<{ title: string; folder: string }>('incident-blackbox', action, payload);
-        if (epoch === operationEpoch.current) setNotice('已写入团队知识库 → ' + result.folder + ' → ' + result.title + version);
+        const result = await opsRequest<{ title: string; folder: string; documentId?: string }>('incident-blackbox', action, payload);
+        if (epoch === operationEpoch.current) setNotice('已写入团队知识库 → ' + result.folder + ' → ' + result.title + version, result.documentId);
       } else {
         const res = await opsRequest<{ text: string; filename: string }>('incident-blackbox', action, payload);
         if (epoch !== operationEpoch.current) return;
@@ -633,6 +638,9 @@ export default function IncidentBlackboxWorkspace({
           {notice && (
             <div className="ops-banner-note" role="status">
               {notice}
+              {created && canPublish && !workspaceRestriction('knowledge') && (
+                <RelatedLink page="knowledge" id={created}>查看刚创建的复盘文档</RelatedLink>
+              )}
             </div>
           )}
           {review && dirty && !loading && !items.some((item) => item.id === review.id) && (

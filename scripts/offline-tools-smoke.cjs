@@ -408,6 +408,9 @@ module.exports = async ({ window, pane, id, js, waitFor, saveCase }) => {
           await js('document.getElementById('+JSON.stringify(captureTab)+').click()');
           await waitFor('!!'+root+' && !!'+all('.capture-output')+'[0]');
           await js('document.querySelector(".task-tab.selected .tab-close").click()');
+          await waitFor('document.querySelector(".confirm-dialog[open] h2")?.textContent === "关闭前保存当前图片吗？"');
+          await js('[...document.querySelectorAll(".confirm-dialog[open] button")].find(b=>b.textContent==="放弃并关闭").click()');
+          await waitFor('!document.getElementById('+JSON.stringify(captureTab)+')');
           await js('document.getElementById('+JSON.stringify(originalTab)+').click()');
           await waitFor('!!'+root+' && '+all('.ocr-editor')+'[0]?.value==="订单 001"');
         }

@@ -310,7 +310,10 @@ export function createReview(meta, View) {
       const serial = ++version.current;
       try {
         const path = await saveText(typeof content === 'function' ? content() : content, name, onNotice);
-        if (serial === version.current) setSaved(path);
+        if (serial === version.current) {
+          setSaved(path);
+          return path && path !== '已取消保存' ? path : undefined;
+        }
       } catch (e) {
         onNotice('另存失败，可重试。' + String(e), 'error');
       }

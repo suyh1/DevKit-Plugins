@@ -131,6 +131,7 @@ function Expanded({ svg, info, initial, dismiss }: Graphic & { initial: number; 
 function Drawing({ desk, definition }: { desk: TextDesk; definition(): void }) {
   const { task, Code, maximized } = desk;
   const svg = task.output;
+  const filename = (task.fileName?.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, '') || '流程图') + '.svg';
   const info = useMemo(() => diagramInfo(svg), [svg]);
   const [notice, message] = useState('');
   const [markup, show] = useState(false);
@@ -139,7 +140,7 @@ function Drawing({ desk, definition }: { desk: TextDesk; definition(): void }) {
   async function download() {
     message('');
     try {
-      message(await saveText(svg, '流程图.svg'));
+      message(await saveText(svg, filename));
     } catch (error) {
       desk.onNotice(error instanceof Error ? error.message : '无法导出 SVG', 'error');
     }
@@ -151,7 +152,7 @@ function Drawing({ desk, definition }: { desk: TextDesk; definition(): void }) {
           svg={svg}
           info={info}
           extra={
-            <button type="button" className="mm-export rp-end" onClick={download}>
+            <button type="button" className="mm-export rp-end" title={filename} onClick={download}>
               <Download size={14} />
               导出 SVG
             </button>

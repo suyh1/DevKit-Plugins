@@ -158,10 +158,10 @@ export function Specimen(desk: Desk) {
               )}
               <span className="ft-legend">
                 {!face?.name || !report?.details?.ranges ? (
-                  '覆盖未核实，可能回退'
+                  '覆盖未核实，样张可能使用系统字体'
                 ) : missing ? (
                   <>
-                    <u>下划线</u> 表示当前字符可能回退
+                    <u>下划线</u> 标出此字体未覆盖的字符，浏览器可能改用系统字体
                   </>
                 ) : (
                   '未发现明显缺字，实际显示以浏览器为准'

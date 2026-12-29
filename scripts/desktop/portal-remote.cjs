@@ -43,8 +43,17 @@ exports.checkSession = async ({ window, fixture, js, wait, button, fill, selecto
     const { nativeImage, ClipboardItem } = require('electron');
     const pixels = Buffer.from([9,15,214,255]), png = nativeImage.createFromBitmap(pixels, { width: 1, height: 1 }).toPNG();
     await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
-    await js('document.querySelector(".lan-rdp-viewport > div").focus()');
-    pressClipboardKey(window, 'V');
+    async function pasteToDrive() {
+      window.focus();
+      window.webContents.focus();
+      await js('document.querySelector(".lan-rdp-viewport > div").focus()');
+      await wait('document.hasFocus() && document.activeElement === document.querySelector(".lan-rdp-viewport > div")');
+      // On macOS a synthetic Cmd+V may only reach keydown. Use the native
+      // paste command so the browser actually delivers its trusted image/file event.
+      if (process.platform === 'darwin') window.webContents.paste();
+      else pressClipboardKey(window, 'V');
+    }
+    await pasteToDrive();
     await wait('document.querySelector(".lan-rdp-toolbar [role=status]").textContent.includes("已发送到远端")');
     const [name] = await fs.readdir(drive);
     assert.deepEqual(nativeImage.createFromBuffer(await fs.readFile(path.join(drive, name))).toBitmap(), pixels);
@@ -62,13 +71,13 @@ exports.checkSession = async ({ window, fixture, js, wait, button, fill, selecto
         'if ([System.Windows.Forms.Clipboard]::GetFileDropList().Contains($env:DEVKIT_CLIPBOARD_TEST_FILE)) { exit 0 }; ' +
         'Start-Sleep -Milliseconds 150 }; throw "File drop clipboard did not match"'],
         { windowsHide: true, timeout: 20000, env: { ...process.env, DEVKIT_CLIPBOARD_TEST_FILE: local } });
-      pressClipboardKey(window, 'V');
+      await pasteToDrive();
       await wait('document.querySelector(".lan-rdp-toolbar [role=status]").textContent.includes("DevKit\\\\from-explorer.bin")');
       assert.deepEqual(await fs.readFile(path.join(drive, 'from-explorer.bin')), bytes);
     }
     const oversized = '长文本🙂'.repeat(44000);
     await clipboard.writeText(oversized);
-    pressClipboardKey(window, 'V');
+    await pasteToDrive();
     await wait('document.querySelector(".lan-rdp-toolbar [role=status]").textContent.includes("已发送到远端") && document.querySelector(".lan-rdp-toolbar [role=status]").textContent.endsWith(".txt")');
     const textFile = (await fs.readdir(drive)).find(name => name.endsWith('.txt'));
     assert.equal(await fs.readFile(path.join(drive, textFile), 'utf8'), oversized);
@@ -134,13 +143,62 @@ exports.checkSession = async ({ window, fixture, js, wait, button, fill, selecto
     assert.equal(await js('[...document.querySelectorAll(".lan-rdp-toolbar button")].find(el => el.textContent.includes("Ctrl+Alt+Del")).disabled'), true);
     await button('恢复远端输入', '.lan-rdp-toolbar button');
     await wait('document.activeElement === document.querySelector(".lan-rdp-viewport [tabindex]")');
+    const full = process.platform === 'darwin' && !window.isFullScreen()
+      ? new Promise(resolve => window.once('enter-full-screen', resolve)) : null;
     await button('会话全屏', '.lan-rdp-toolbar button');
     await wait('!!(document.fullscreenElement || document.querySelector(".lan-rdp-maximized"))');
+    if (full && await js('!!document.fullscreenElement')) await Promise.race([full, delay(1800)]);
+    await wait('document.hasFocus()');
     await wait('document.querySelector(".lan-rdp-view .lan-dock-panel").inert');
     assert.ok(await js('document.querySelector(".lan-rdp-viewport").clientHeight >= innerHeight - 1'));
-    window.webContents.sendInputEvent({type: 'mouseMove', x: Math.round(await js('innerWidth / 2') * window.webContents.getZoomFactor()), y: 2});
-    await wait('!document.querySelector(".lan-rdp-view .lan-dock-panel").inert');
+    // After entering fullscreen the compositor may still be targeting the old
+    // bounds. Move onto the display first, then hover the handle's top 4 CSS px.
+    const edge = await js(`(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const r = document.querySelector('.lan-rdp-view .lan-dock-handle').getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + 2;
+      return { x, y, hit: !!document.elementFromPoint(x, y)?.closest('.lan-rdp-view') };
+    })()`);
+    assert.ok(edge.hit, JSON.stringify(edge));
+    const zoom = window.webContents.getZoomFactor();
+    const move = y => window.webContents.sendInputEvent({type:'mouseMove', x:Math.round(edge.x * zoom), y:Math.round(y * zoom)});
+    await js(`(() => {
+      const probe = window.dockProbe = { events: [] };
+      probe.move = event => {
+        probe.events.push([event.clientX, event.clientY, event.buttons, event.pointerType, event.target.tagName]);
+        if (probe.events.length > 6) probe.events.shift();
+      };
+      document.addEventListener('pointermove', probe.move, true);
+    })()`);
+    try {
+      move(edge.y + 160);
+      await delay(80);
+      move(edge.y);
+      await wait('!document.querySelector(".lan-rdp-view .lan-dock-panel").inert');
+    } catch (failure) {
+      const actual = await js(`({
+        handle: document.querySelector('.lan-rdp-view .lan-dock-handle')?.getBoundingClientRect().toJSON(),
+        events: window.dockProbe.events, focus: document.hasFocus(), viewport: [innerWidth, innerHeight]
+      })`);
+      console.error('Remote fullscreen hover', JSON.stringify({edge, zoom, actual}));
+      throw failure;
+    } finally {
+      await js('document.removeEventListener("pointermove", window.dockProbe.move, true); delete window.dockProbe');
+    }
+    const leaving = process.platform === 'darwin' && window.isFullScreen()
+      ? new Promise(resolve => window.once('leave-full-screen', resolve)) : null;
     await button('退出全屏', '.lan-rdp-toolbar button');
+    await wait('!document.fullscreenElement && !document.querySelector(".lan-rdp-maximized")');
+    if (leaving) await Promise.race([leaving, delay(1800)]);
+    await wait(`document.hasFocus() && innerWidth === ${viewport[0]} && innerHeight === ${viewport[1]}`);
+    await wait(`(async () => {
+      const dock = document.querySelector('.lan-rdp-view .lan-inline-tools');
+      if (!dock) return false;
+      const before = dock.getBoundingClientRect();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const after = dock.getBoundingClientRect();
+      return before.x === after.x && before.y === after.y && before.width === after.width && before.height === after.height;
+    })()`);
     const fixtureConnection = rdp.connections.at(-1);
     assert.deepEqual([fixtureConnection.hostname, fixtureConnection.port, fixtureConnection.username], ['192.0.2.45', '3391', 'portal-rdp-user']);
     await button('发送 Ctrl+Alt+Del', '.lan-rdp-toolbar button');

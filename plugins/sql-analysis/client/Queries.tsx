@@ -37,7 +37,7 @@ export function Queries(desk: TextDesk) {
       </button>
       {route && (
         <button type="button" className="secondary-button" onClick={() => route.send()}>
-          发送到 SQL
+          {one ? "发送此句到 SQL" : "发送全部 " + records.length + " 句到 SQL"}
         </button>
       )}
       {desk.resultRouting}

@@ -12,7 +12,7 @@ const clock = (n) => n.toLocaleString('en-US') + ' μs';
 const tick = (n) =>
   n >= 1000 ? (n / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' ms' : clock(n);
 
-function SpanInfo({ current: s, t, close, box, id }) {
+function SpanInfo({ current: s, t, close, box, id, locate, previous, restore }) {
   const parent = t.spans.find((item) => item.id === s.parent);
   const ratio = t.duration
     ? ((100 * s.duration) / t.duration).toLocaleString('en-US', { maximumFractionDigits: 3 }) + '%'
@@ -26,6 +26,7 @@ function SpanInfo({ current: s, t, close, box, id }) {
         <code>Span {s.id}</code>
         {s.failed && <span className="dk-tag dk-bad">错误</span>}
         {s.issues.length > 0 && <span className="dk-tag dk-caution">{s.issues.join('、')}</span>}
+        {previous && <button className="dk-button" type="button" onClick={restore}>返回上一跨度</button>}
         <button className="dk-button dk-end" type="button" onClick={close}>
           收起跨度详情
         </button>
@@ -49,7 +50,12 @@ function SpanInfo({ current: s, t, close, box, id }) {
         </div>
         <div>
           <dt>父节点</dt>
-          <dd>{parent && parent.op !== s.parent ? parent.op + ' · ' + s.parent : s.parent || '—'}</dd>
+          <dd>
+            {parent && parent.op !== s.parent ? parent.op + ' · ' + s.parent : s.parent || '—'}
+            {parent && parent !== s && !s.issues.some(issue => issue.includes('循环')) ? (
+              <button type="button" className="dk-button" onClick={() => locate(parent)}>定位父节点</button>
+            ) : s.parent && !parent && <small> · 当前调用链中未找到父节点</small>}
+          </dd>
         </div>
       </dl>
       {s.tags.length > 0 && (
@@ -117,6 +123,8 @@ export function Details({ result, source, upload, exportsFor }) {
     [page, go] = useState(0),
     [scale, zoom] = useState(1);
   const [current, set] = useState(null);
+  const [trail, remember] = useState([]);
+  const pending = useRef(null);
   const panel = useRef(null),
     box = useRef(null),
     origin = useRef(null),
@@ -133,12 +141,37 @@ export function Details({ result, source, upload, exportsFor }) {
   const ticks = Math.min(t.duration || 1, 6 * scale);
 
   function reset(n = 0) {
+    remember([]);
+    pending.current = null;
     set(null);
     origin.current = null;
     go(n);
     panel.current?.scrollTo(0, 0);
   }
+  function locate(parent) {
+    const broaden = !!service && parent.service !== service;
+    const next = broaden ? [...t.spans] : visible;
+    if (broaden && order === 'service') next.sort((a, b) => a.service.localeCompare(b.service) || a.offset - b.offset);
+    const target = next.indexOf(parent);
+    if (target < 0 || trail.some(item => item.span === parent)) return;
+    remember([...trail, { span: current, service, page, scale, left: panel.current.scrollLeft, top: panel.current.scrollTop }]);
+    if (broaden) choose('');
+    go(Math.floor(target / pageSize));
+    pending.current = { locate: true };
+    set(parent);
+  }
+  function restore() {
+    const back = trail.at(-1);
+    if (!back) return;
+    remember(trail.slice(0, -1));
+    choose(back.service);
+    go(back.page);
+    zoom(back.scale);
+    pending.current = back;
+    set(back.span);
+  }
   function close() {
+    if (trail.length) return restore();
     set(null);
     const saved = origin.current;
     if (!saved || !panel.current) return;
@@ -149,6 +182,7 @@ export function Details({ result, source, upload, exportsFor }) {
   }
   function inspect(element, span) {
     if (current === span) return close();
+    remember([]);
     origin.current = { element, left: panel.current.scrollLeft, top: panel.current.scrollTop };
     set(span);
   }
@@ -156,7 +190,21 @@ export function Details({ result, source, upload, exportsFor }) {
     if (!current) return;
     // Keep a keyboard-selected bar in sight without losing the user's original pan.
     const panelNode = panel.current;
-    const row = origin.current.element;
+    const row = panelNode.querySelector('.jt-row[aria-expanded=true]');
+    if (!row) return;
+    const target = pending.current;
+    if (target) {
+      if (target.locate) row.scrollIntoView({ block: 'nearest' });
+      else panelNode.scrollTo(target.left, target.top);
+      origin.current = { element: row, left: panelNode.scrollLeft, top: panelNode.scrollTop };
+      if (!target.locate) {
+        previous.current = scale;
+        pending.current = null;
+        goTo(box.current);
+        return;
+      }
+      pending.current = null;
+    }
     const bar = row.querySelector('.jt-span');
     const left = panelNode.scrollLeft;
     const width = panelNode.clientWidth - row.querySelector('.jt-label').offsetWidth;
@@ -168,6 +216,7 @@ export function Details({ result, source, upload, exportsFor }) {
     if (!panel.current) return;
     const before = previous.current;
     previous.current = scale;
+    if (before === scale) return;
     const el = panel.current;
     const row = el.querySelector('.jt-row[aria-expanded=true] .jt-span');
     if (row) {
@@ -258,6 +307,9 @@ export function Details({ result, source, upload, exportsFor }) {
               </select>
             </label>
             <small>共 {visible.length} 个 Span</small>
+            {trail.some(item => item.service && item.service !== service) && (
+              <small role="status">为定位父节点，暂时显示全部服务。返回上一跨度可恢复筛选。</small>
+            )}
             <div className="dk-end dk-bar jt-zoom">
               <button
                 type="button"
@@ -320,7 +372,7 @@ export function Details({ result, source, upload, exportsFor }) {
             </div>
           )}
         </section>
-        {current && <SpanInfo current={current} t={t} close={close} box={box} id={detailId} />}
+        {current && <SpanInfo current={current} t={t} close={close} box={box} id={detailId} locate={locate} previous={trail.length > 0} restore={restore} />}
         <small>{result.message}</small>
       </div>
     </>

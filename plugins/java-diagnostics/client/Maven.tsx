@@ -132,7 +132,8 @@ export function Maven(desk: TextDesk) {
       inputLabel="依赖树原文"
       settings={docs.strip}
       commands={desk.largeReport}
-      extra={<DataActions desk={desk} label="复制全部" exportLabel="导出依赖路径 CSV" />}
+      extra={<><span>匹配 {Array.from(buckets.values()).reduce((total, group) => total + group.length, 0)} / {records.length} 条路径</span>
+        <DataActions desk={desk} label="复制全部" exportLabel="导出全部依赖路径 CSV" /></>}
       onShow={docs.onShow}
       accept=".txt,.log"
       showRouting={false}

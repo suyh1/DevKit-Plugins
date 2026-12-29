@@ -176,6 +176,12 @@ export function FileFrame({
           )}
         </div>
         <div className="file-run-actions">
+          {second && file && right && (
+            <button type="button" className="secondary-button" disabled={busy} onClick={() => {
+              desk.pick(right);
+              desk.pick(file, true);
+            }}>交换两份文件</button>
+          )}
           {beforeRun}
           {action && (
             <MotionButton

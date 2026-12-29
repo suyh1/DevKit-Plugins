@@ -644,6 +644,9 @@ export default function ContainersWorkspace({
                         {dirty ? ' · 已修改' : ''}
                       </strong>
                       <div className="ops-row-actions">
+                        {canControl && runtime?.compose && (dirty || !composePath) && (
+                          <small>{dirty ? '先备份并保存，再校验磁盘上的文件。' : '请选择 Compose 文件后校验。'}</small>
+                        )}
                         {canControl && runtime?.compose && (
                           <button
                             className="text-button"
@@ -652,7 +655,7 @@ export default function ContainersWorkspace({
                             onClick={() => void runCompose('config')}
                           >
                             <CheckCircle2 size={14} />
-                            校验语法
+                            校验磁盘版
                           </button>
                         )}
                         {canEdit && (
@@ -691,7 +694,7 @@ export default function ContainersWorkspace({
                     <footer className="ops-toolbar">
                       <small role="status">
                         {verified
-                          ? '语法校验通过'
+                          ? '磁盘版语法校验通过'
                           : dirty
                             ? '未保存 · 整栈使用磁盘版本'
                             : readError

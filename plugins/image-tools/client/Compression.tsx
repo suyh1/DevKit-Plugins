@@ -77,6 +77,7 @@ export function Compression(desk: FileDesk) {
                 </div>
                 <strong className="im-filename">{chosen.name}</strong>
                 {choice[0] === 'jpeg' && <small>透明区域已填充白色</small>}
+                <small>{choice[1]} · {version(chosen.name, file.size, chosen.blob.size).title} · {bytes(chosen.blob.size)}</small>
                 <SaveImage desk={desk}>下载所选版本</SaveImage>
               </footer>
             </aside>

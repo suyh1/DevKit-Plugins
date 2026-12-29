@@ -898,7 +898,7 @@ export default function ProtocolLabWorkspace({
                 <option value="tcp-client">TCP 客户端</option>
                 <option value="tcp-server">TCP 模拟服务端 (Mock)</option>
                 <option value="udp">UDP 数据报</option>
-                {serial && <option value="serial">本机串口 (Serial)</option>}
+                {serial && <option value="serial">运行主机串口 (Serial)</option>}
               </select>
             </label>
             <label className="ops-field">

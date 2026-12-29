@@ -336,17 +336,35 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       }
       if (width === 375) {
         const visible = window.isVisible();
+        // Let the native picker finish dismissing before hiding the owner.
+        // Electron also keeps the page visible if throttling is disabled.
+        const throttling = window.webContents.getBackgroundThrottling();
+        if (!throttling) window.webContents.setBackgroundThrottling(true);
+        await wait('!document.hidden && document.hasFocus()');
+        await js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
         console.log('Checking close while hidden',width);
         window.hide();
         try {
+          // A hidden NSWindow can remain visible to the page after a picker
+          // closes. Minimize the test window to get a real visibility change.
+          if (process.platform === 'darwin') {
+            await new Promise(resolve => setTimeout(resolve, 300));
+            if (!await js('document.hidden')) {
+              console.log('Waiting for minimized sharing page', { visible: window.isVisible() });
+              window.show();
+              window.minimize();
+            }
+          }
           await wait('document.hidden');
           await close();
         } finally {
           if (visible) {
+            if (window.isMinimized()) window.restore();
             window.show();
             window.focus();
             await wait('!document.hidden');
           }
+          if (!throttling) window.webContents.setBackgroundThrottling(false);
           console.log('Sharing panel closed and visibility restored',width);
         }
       } else {
@@ -395,11 +413,14 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       assert.equal(await js('document.querySelectorAll("dialog[open] .pl-edit-rows li").length'), 1);
       assert.equal(await js('window.devkitFileShares.request("get").then(result => result.data.shares.length)'), 0);
       await captureShare('draft');
-      const publishFile = '[...document.querySelectorAll("dialog[open] .planning-check")].find(label => label.textContent.includes("发布到共享工作台")).querySelector("input")';
-      await wait(publishFile + '.matches(":enabled")');
+      const publishFile = '[...document.querySelectorAll("dialog[open] .planning-check")].find(label => label.textContent.includes("允许获准访客下载"))?.querySelector("input[role=switch]")';
+      await wait(publishFile + '?.matches(":enabled")');
       await js(publishFile + '.click()');
       await wait(publishFile + '.checked');
       await click('保存共享', 'dialog[open] button');
+      await wait('document.querySelector(".confirm-dialog[open]")?.textContent.includes("核对共享范围与访问入口")');
+      assert.equal(await js('window.devkitFileShares.request("get").then(result => result.data.shares.length)'), 0);
+      await click('保存并启用', '.confirm-dialog[open] button');
       await click('打开网页', '.workspace:not([hidden]) .planning-workspace button');
       await wait('document.querySelector(".file-share-list").textContent.includes("运行中")');
       const status = await js('window.devkitFileShares.request("get").then(result => result.data.shares[0])');
@@ -409,6 +430,8 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await captureShare('running');
       assert.equal(await (await fetch(opened + '0')).text(), 'Desktop file share');
       await click('停止', '.workspace:not([hidden]) .planning-workspace button');
+      await wait('document.querySelector(".confirm-dialog[open]")?.textContent.includes("文件共享测试")');
+      await click('停止共享', '.confirm-dialog[open] button');
       await wait('document.querySelector(".fs-card .fs-state")?.textContent.includes("已停止")');
       assert.equal(await js('document.querySelector(".pl-share-links, .fs-share-head button[title]") === null'), true);
       await captureShare('stopped');
@@ -765,8 +788,22 @@ module.exports = async function sharingSettingsSmoke(window, output) {
       await jump('核对网页下载', web);
       await openOutline(web);
       await jump('打开共享', web);
+      const referenceLine = savedWebTodo.body.split('\n').findIndex(line => line.includes('打开共享')) + 1;
+      assert.ok(referenceLine > 0);
+      await wait('document.querySelector(".td-line-number")?.textContent === ' + JSON.stringify('第 ' + referenceLine + ' 行'), web);
+      // The portal may canonicalize the legacy hash when a visitor signs in.
+      // A denied reference must leave the exact current sheet and address intact.
+      const todoHash = await web('location.hash');
+      assert.ok(['#project-todos', '#suyh1/project-todos/workspaces/project-todos'].includes(todoHash), todoHash);
       await click('打开引用', toolbar, web);
-      await wait('location.hash === "#project-todos" && document.querySelector(".workspace-access-bubble[role=status]")?.textContent === "「本机文件共享管理」未向当前访客共享。"', web);
+      try {
+        await wait('document.querySelector(".workspace-access-bubble[role=status]")?.textContent === "「本机文件共享管理」未向当前访客共享。"', web);
+        assert.equal(await web('location.hash'), todoHash);
+        assert.equal(await web('document.querySelector(".td-sheet-head h2")?.textContent'), '网页扩展语法');
+      } catch (failure) {
+        console.error(await web('({ hash: location.hash, status: document.querySelector(".td-status")?.textContent, access: document.querySelector(".workspace-access-bubble")?.textContent, line: document.querySelector(".td-editor .cm-activeLine")?.textContent })'));
+        throw failure;
+      }
       const sheetActions = '.td-sheet-head button';
       const confirmation = '.confirm-dialog[open] button';
       assert.equal(await web('!!document.querySelector(".td-sheet-head .td-delete")'), false);

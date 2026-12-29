@@ -438,11 +438,21 @@ module.exports = async function analysisWorkflows(window) {
     await fill('.color-value-input', color);
     await clickLabel('.color-workbench', '收藏主颜色');
   }
+  const blackOnWhite = find('.contrast-matrix td[title="文字 #000000 / 背景 #FFFFFF"]');
   await wait('黑白收藏色 WCAG',
-    find('.contrast-matrix td[title="#000000 / #FFFFFF"] strong') + '?.textContent === "21.00 : 1" && ' +
-    find('.contrast-matrix td[title="#000000 / #FFFFFF"] .color-verdict') + '?.textContent === "AAA"');
+    blackOnWhite + '?.querySelector("strong")?.textContent === "21.00 : 1" && ' +
+    blackOnWhite + '?.querySelector(".color-verdict")?.textContent === "AAA"');
+  await js(blackOnWhite + '.click()');
+  await wait('矩阵标明文字与背景', find('.color-matrix-readout') +
+    '?.textContent.includes("文字 #000000") && ' + find('.color-matrix-readout') + '?.textContent.includes("背景 #FFFFFF")');
+  for (const single of [true, false]) {
+    await js(find('.color-matrix-panel input[type=checkbox]') + '.click()');
+    await wait('单色对照和矩阵保留焦点', find('.color-matrix-panel input[type=checkbox]') + '.checked === ' + single +
+      ' && document.activeElement === ' + blackOnWhite);
+  }
 
   await open('hash');
+  await wait('摘要来源已就绪', '!!' + find('.doc-settings [aria-label="摘要来源"] button[value=files]'));
   await clickLabel('.doc-settings', '文件与清单');
   await clickLabel('.checksum-work', '文件校验与清单核对');
   await wait('打开文件校验', find('.checksum-panel[open]') + '!==null');
@@ -486,7 +496,8 @@ module.exports = async function analysisWorkflows(window) {
   );
   await wait('工具处理流程入口','!!' + find('.recipe-trigger'));
   await js(find('.recipe-trigger') + '.click()');
-  await wait('配方加载', find('.recipe-actions') + '!==null');
+  await wait('配方加载', find('.recipe-actions') + '!==null && ' +
+    find('.recipe-library select') + '?.textContent.includes("历史流程")');
   await js(
     '{const s=' +
       find('.recipe-library select') +
@@ -506,6 +517,8 @@ module.exports = async function analysisWorkflows(window) {
   await clickLabel(library,'返回流程');
   await fill('.recipe-save input', '回归检查');
   await clickLabel(library, '保存流程');
+  await wait('保存两条回归样例', find('.recipe-actions [role=status]') +
+    '?.textContent.includes("已保存「回归检查」· 2 条样例")');
   await js(
     '{const s=' +
       find('.recipe-library select') +

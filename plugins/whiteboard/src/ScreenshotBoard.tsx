@@ -840,7 +840,7 @@ function BoardEditor({
             <Scan size={16} />
             {zoom ? '适应宽度' : '原始尺寸'}
           </button>
-          {board && <span className="board-revision">v{board.revision}</span>}
+          {board && <span className="board-revision">{live.error ? '同步中断 · 本地已载入版本' : op.busy ? '同步中' : '已同步'} · v{board.revision}</span>}
           <button
             className="primary-button"
             disabled={!ready || !!preview || op.busy}
@@ -863,7 +863,7 @@ function BoardEditor({
             }
           >
             <Download size={16} />
-            导出 PNG
+            导出带标注 PNG{board && ' · v' + board.revision}
           </button>
         </div>
       </div>

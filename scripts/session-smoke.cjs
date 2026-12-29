@@ -152,8 +152,17 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
     }
     await pointAtDisplay();
     const dot = await js(cursor);
+    window.show();
+    window.focus();
+    window.webContents.focus();
+    await wait('document.hasFocus()');
+    const full = process.platform === 'darwin' && !window.isFullScreen()
+      ? new Promise(resolve => window.once('enter-full-screen', resolve)) : null;
     await click('.lan-session-controls', '会话全屏');
     await wait('document.fullscreenElement && document.querySelector(".lan-dock-tools [role=status]")?.textContent === "VNC 已连接"');
+    // Native window resizing and the HTML fullscreen change are asynchronous.
+    if (full) await Promise.race([full, new Promise(resolve => setTimeout(resolve, 1800))]);
+    await wait('document.hasFocus()');
     assert.ok(await js('document.querySelector(".lan-vnc-screen").clientHeight >= innerHeight - 1'));
     await pointAtDisplay();
     assert.equal(await js(cursor), dot);
@@ -435,7 +444,8 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
           try {
             let opened = 0;
             electron.dialog.showSaveDialog = async (_owner, { defaultPath }) => {
-              assert.equal(defaultPath, 'terminal.txt');
+              assert.match(defaultPath, /^terminal-\d{4}(-\d{2}){5}\.txt$/);
+              assert.ok(await js('document.querySelector(".terminal-save .buffer-summary").textContent.includes(' + JSON.stringify(defaultPath) + ')'));
               return { canceled: ++opened === 1, filePath };
             };
             const status = 'document.querySelector(".lan-terminal-message [role=status]")?.textContent';
@@ -516,7 +526,8 @@ module.exports = async function checkVncSession(window, waitFor, {electron,remot
             await click('[aria-label=目标文件操作]', '加入传输队列');
             await wait('document.querySelector(".sftp-jobs")?.textContent.includes("图纸 归档")');
             await wait('document.querySelector(".sftp-queue header").textContent.includes("上传 0 · 下载 1")');
-            await click('.sftp-queue', '开始队列');
+            await wait('document.querySelectorAll(".sftp-jobs [data-state=held]").length === 1');
+            await click('.sftp-queue', '开始暂存 1 项');
             await wait('document.querySelector(".sftp-queue")?.textContent.includes("成功 (1)")');
             assert.equal(await readFile(path.join(local, '图纸 归档', '目录中的说明.txt'), 'utf8'), 'nested');
             await js(entry('本机','上传目录') + '.click()');
