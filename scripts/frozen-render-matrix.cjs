@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // Frozen app, real monitor and xterm, disposable local loopback peers only.
 const {app,dialog,ipcMain,nativeTheme}=require('electron');
 const assert=require('node:assert/strict');
@@ -54,7 +55,7 @@ async function run(w){
   const req=(key,value)=>ipc('devkitPlugins.request',key,value);
   await wait('document.querySelector(".smart-open textarea")');
   const root=path.join(fixtures,'before');
-  for(const p of JSON.parse(fs.readFileSync(path.join(root,'official-plugins.json'))).plugins.filter(p=>p.kind==='theme')){
+  for(const p of fixtureItems(JSON.parse(fs.readFileSync(path.join(root,'plugin-catalog-v3.json')))).filter(p=>p.kind==='theme')){
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(root,p.filename)]});
     assert.equal(await req('import',await req('preview-import')),p.id);
   }
@@ -64,7 +65,7 @@ async function run(w){
   const rgb=hex=>'rgb('+hex.slice(1).match(/../g).map(s=>parseInt(s,16)).join(', ')+')';
   const light=themes.find(e=>e.id==='nord'),dark=themes.find(e=>e.id==='glass');
   const updated=path.join(fixtures,'theme-update');
-  const patch=JSON.parse(fs.readFileSync(path.join(updated,'official-plugins.json'))).plugins.find(p=>p.id===light.provider);
+  const patch=fixtureItems(JSON.parse(fs.readFileSync(path.join(updated,'plugin-catalog-v3.json')))).find(p=>p.id===light.provider);
   assert.notEqual(patch.themePreviews[0].light.accent,light.light.accent);
   const prefs='JSON.parse(localStorage.getItem("devkit:preferences"))';
   const click=async selector=>{

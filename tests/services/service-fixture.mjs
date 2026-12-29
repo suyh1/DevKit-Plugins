@@ -63,14 +63,16 @@ export async function stageServiceTests(directory, catalogFile, ids) {
   const build = path.join(directory, 'fixtures');
   await buildPlugins(repo, build, ids);
   const { plugins } = JSON.parse(await readFile(path.join(build, 'dev-plugins.json')));
-  const baseline = JSON.parse(await readFile(catalogFile));
-  // Keep the baseline and offline v2 package proofs separate, as in a real import.
+  const { validateCatalog } = await fromHost("server/plugin-catalog.mjs");
+  validateCatalog(JSON.parse(await readFile(catalogFile)), publicKey);
+  // Keep the baseline and offline V3 receipts separate, as in a real import.
   // Only change the isolated test copy. Production never reads a key from the environment.
   const verifier = path.join(directory, 'server/plugin-catalog.mjs');
   const source = (await readFile(verifier, 'utf8')).replaceAll('\r\n', '\n');
   await writeFile(verifier, source.replace(catalogKey, publicKey));
-  await writeFile(catalogFile, signedCatalog(...baseline.plugins));
-  await writeFile(path.join(build,'official-plugins.json'),signedCatalog(...plugins));
+  await writeFile(path.join(build,'plugin-catalog-v3.json'), signedCatalog(...plugins));
+  const { onlineFixture } = await fromHost("scripts/sign-fixture.mjs");
+  await writeFile(path.join(build, 'catalog-v3.json'), JSON.stringify(onlineFixture(plugins).snapshot));
   return { publicKey, packages: Object.fromEntries(plugins.map(pkg => [pkg.id, path.join(build, pkg.filename)])) };
 }
 export const localServices = true;

@@ -1,4 +1,4 @@
-const { hostRequire, harnessDirectory, hostImport } = require('./harness.cjs');
+const { hostRequire, testPackage, hostImport } = require('./harness.cjs');
 const assert = require("node:assert/strict");
 const net = require("node:net");
 const fs = require("node:fs/promises");
@@ -9,11 +9,7 @@ const { app, BrowserWindow, clipboard, dialog, shell } = require("electron");
 
 async function desktopPlugin(action, value = 'project-todos') {
   const staging = process.env.DEVKIT_TEST_APP;
-  if (action === 'import') {
-    const catalog = JSON.parse(await fs.readFile((hostRequire('../scripts/integration-catalog.cjs')), 'utf8'));
-    const { filename } = catalog.plugins.find(plugin => plugin.id === 'project-todos');
-    value = path.join(process.env.DEVKIT_TEST_PACKAGES || path.join(harnessDirectory, '..', 'artifacts', 'test-plugins'), filename);
-  }
+  if (action === 'import') value = await testPackage('project-todos');
   // ELECTRON_RUN_AS_NODE still advertises process.versions.electron. That
   // invokes packaged migration and moves the fixture next to the executable.
   await promisify(execFile)(process.env.DEVKIT_TEST_NODE || 'node', [path.join(staging, 'server', 'desktop-plugin-cli.mjs'), 'plugin', action, value], {

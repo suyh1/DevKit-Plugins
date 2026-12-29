@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
@@ -215,7 +216,7 @@ module.exports = async function offlinePluginsSmoke(win, output, allowDownloads,
     }
   }
 
-  const signed = JSON.parse(await fs.readFile(catalogFile)).plugins;
+  const signed = fixtureItems(JSON.parse(await fs.readFile(catalogFile)));
   const catalog = await web('window.devkitPlugins.request("list")');
   const groupCount=new Set(catalog.map(p=>p.logicalId ? p.publisher+'/'+p.logicalId : p.id)).size;
   const sample=catalog.find(p=>p.id==='excel');

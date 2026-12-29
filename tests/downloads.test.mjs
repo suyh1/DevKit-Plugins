@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import categories from '../registry/categories.json' with { type: 'json' };
-import { base, catalogUrl, descriptors, releaseUrl, validateGuide } from '../scripts/descriptors.mjs';
+import { developmentTag, libraryUrl, catalogUrl, descriptors, releaseUrl, validateGuide } from '../scripts/descriptors.mjs';
 import { batchNotes, guide, packages, readme, releaseNotes } from '../scripts/downloads.mjs';
 
 const repo = 'https://github.com/suyh1/DevKit-Plugins/';
@@ -11,8 +11,8 @@ const template = english => '# DevKit\n\n[' + (english ? 'Downloads' : '下载�
 test('the bilingual index links once to each README category without repeating the package list', async () => {
   const specs = await descriptors();
   const notes = releaseNotes(packages(specs));
-  assert.equal(releaseUrl, repo + 'releases/tag/plugin-catalog-v2');
-  assert.equal(catalogUrl, repo + 'releases/download/plugin-catalog-v2/official-plugins.json');
+  assert.equal(releaseUrl, repo + 'releases/tag/plugin-catalog-v3');
+  assert.equal(catalogUrl, repo + 'releases/download/plugin-catalog-v3/catalog-head.json');
   assert.doesNotMatch(notes, /\.devkit-plugin/);
   for (const english of [true, false]) {
     const suffix = english ? '.md' : '.zh-CN.md';
@@ -75,15 +75,15 @@ test('downloads, guides and release notes group populated categories in registry
   assert.deepEqual(headings(batchNotes([items[0]])), ['## ' + pair('support'), '### ' + pair('support.runtime')]);
 });
 
-test('legacy and batch downloads retain their own URLs, and batch notes only list changed files', async () => {
+test('development placeholders remain unpublished and batch notes only list changed files', async () => {
   const real = await descriptors();
   const release = 'plugins-20261212-0123456789ab';
-  const legacy = { ...real.find(p => p.id === 'excel'), release: undefined };
+  const pending = { ...real.find(p => p.id === 'excel'), release: undefined, published: false };
   const changed = { ...real.find(p => p.id === 'serial-driver'), release };
-  const specs = [legacy, changed];
+  const specs = [pending, changed];
   const [first, ...updates] = packages(specs);
-  assert.equal(first.url, base + first.filename);
-  assert.equal(packages([{ ...legacy, release: 'official-plugins' }])[0].url, first.url);
+  assert.ok(first.url.endsWith('/' + developmentTag + '/' + first.filename));
+
   assert.equal(updates.length, 4);
   const notes = batchNotes(updates);
   assert.ok(notes.includes(releaseUrl));
@@ -95,20 +95,21 @@ test('legacy and batch downloads retain their own URLs, and batch notes only lis
   }
   for (const english of [true, false]) {
     for (const text of [readme(template(english), specs, english), guide(specs, english)]) {
-      for (const item of [first, ...updates]) assert.ok(text.includes('[' + item.filename + '](' + item.url + ')'));
+      assert.ok(!text.includes(first.url));
+      for (const item of updates) assert.ok(text.includes('[' + item.filename + '](' + item.url + ')'));
     }
   }
 });
 
 test('offline folder instructions remain available in both languages and point to the signed release', () => {
-  const notes = releaseNotes([]);
+  const notes = releaseNotes([], 42);
   for (const english of [true, false]) {
-    const doc = guide([], english);
+    const doc = guide([], english, 42);
     const workflow = english ? 'Offline installation → Choose folder' : '离线安装 → 选择文件夹';
-    for (const text of [doc, notes, readme(template(english), [], english)]) {
+    for (const text of [doc, notes, readme(template(english), [], english, 42)]) {
       assert.ok(text.includes(workflow));
-      assert.ok(text.includes(catalogUrl));
-      assert.ok(!text.includes(base + 'official-plugins.json'));
+      assert.ok(text.includes(libraryUrl(42)));
+      assert.ok(!text.includes(catalogUrl));
       assert.match(text, english ? /Install and enable.*display/i : /安装并启用.*显示/);
     }
     assert.ok(doc.includes(releaseUrl));

@@ -19,23 +19,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Distinguish source changes from prepared releases
-        id: scope
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_EVENT_NAME" == push ]] && git cat-file -e "$BEFORE^{commit}"; then
-            changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- registry/versions.json)
-            if [[ "$changed" == registry/versions.json ]]; then
-              echo "release=true" >> "$GITHUB_OUTPUT"
-            fi
-          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - name: Check the monotonic catalog release lock
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: node scripts/catalog-release.mjs --scope >> "$GITHUB_OUTPUT"
       - run: npm ci --ignore-scripts --no-audit
       - run: npm test
       - uses: actions/cache@v4
@@ -48,23 +40,28 @@ jobs:
       - run: npm run verify
         if: steps.scope.outputs.release == 'true'
       - run: npm run test:docs
+      - name: Verify release intent and rehearse with isolated signatures
+        if: steps.scope.outputs.release == 'true'
+        run: |
+          node scripts/catalog-release.mjs --check
+          node --test tests/rehearse-release.mjs
       - uses: actions/upload-artifact@v4
         if: steps.scope.outputs.release == 'true'
         with:
           name: official-plugins
-          path: dist/
+          path: |
+            dist/*.devkit-plugin
+            dist/catalog-candidate.json
           compression-level: 0
           if-no-files-found: error
+          overwrite: true
 
-  publish:
+  sign:
     needs: build
-    if: needs.build.outputs.release == 'true' && github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: needs.build.outputs.release == 'true' && github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-24.04
-    concurrency: official-plugins
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,29 +73,84 @@ jobs:
         with:
           name: official-plugins
           path: dist
-      - name: Sign the update catalog
+      - name: Check main and authenticate the previous V3 snapshot
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          node scripts/publish.mjs --baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - name: Sign and verify the new snapshot
         run: node scripts/sign-catalog.mjs
         env:
           DEVKIT_CATALOG_SIGNING_KEY: ${{ secrets.DEVKIT_CATALOG_SIGNING_KEY }}
-      - name: Attest verified packages and catalog
+      - name: Partition provenance subjects
+        id: plan
+        run: node scripts/attest-batch.mjs --plan >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-v3
+          path: |
+            dist/release/
+            dist/signed-snapshot.json
+            dist/previous-snapshot.json
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  attest:
+    needs: sign
+    if: needs.sign.result == 'success' && needs.sign.outputs.groups != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      max-parallel: 4
+      matrix:
+        group: ${{ fromJSON(needs.sign.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-v3
+          path: dist
+      - run: node scripts/attest-batch.mjs "${{ matrix.group }}"
+      - name: Attest verified packages and catalog assets
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*
+          subject-path: dist/subjects/*
           create-storage-record: false
-      - name: Verify existing downloads, publish changed packages and refresh the signed index
+
+  publish:
+    needs: attest
+    runs-on: ubuntu-24.04
+    concurrency: official-plugins
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: official-plugins
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-v3
+          path: dist
+      - name: Verify packages, publish immutable objects and switch the signed head
         run: node scripts/publish.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Sync generated plugin guides on main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          node scripts/downloads.mjs
-          git add README.md README.zh-CN.md docs/plugins.md docs/plugins.zh-CN.md
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Refresh the official plugin guides / 同步官方插件功能介绍"
-            gh auth setup-git
-            git push origin HEAD:main
-          fi
+          GH_REPO: ${{ github.repository }}

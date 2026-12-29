@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // frozen-desktop.cjs --layout-bundle, using its isolated Electron profile.
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
@@ -22,7 +23,7 @@ module.exports = async function review({ w, js, wait, request, snapshot, fixture
     await delay(450);
   };
   function item(directory, id) {
-    return require(path.join(fixtures, directory, 'official-plugins.json')).plugins.find(p => !id || p.id === id);
+    return fixtureItems(require(path.join(fixtures, directory, 'plugin-catalog-v3.json'))).find(p => !id || p.id === id);
   }
   async function install(directory, id) {
     const pkg = item(directory, id);

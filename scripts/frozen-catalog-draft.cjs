@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // Additional C07 coverage. Only use the generated package pair and an empty profile.
 const { app,dialog }=require('electron');
 const fs=require('node:fs');
@@ -37,7 +38,7 @@ async function run(wc){
   const snapshot=()=>invoke('snapshot');
   const load=async (dir,select=e=>e.id.startsWith('probe-'))=>{
     const source=path.join(packages,dir);
-    const item=JSON.parse(fs.readFileSync(path.join(source,'official-plugins.json'))).plugins.find(select);
+    const item=fixtureItems(JSON.parse(fs.readFileSync(path.join(source,'plugin-catalog-v3.json')))).find(select);
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(source,item.filename)]});
     const preview=await invoke('preview-import');
     assert.equal(await invoke('import',{...preview,confirmSchedule:true}),item.id);

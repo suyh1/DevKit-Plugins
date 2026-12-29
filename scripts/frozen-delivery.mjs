@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {catalogUrl} from './descriptors.mjs';
+import {catalogUrl,limits,snapshotFiles} from '../sdk/plugin-catalog-v3.mjs';
 
 const [root,packages]=process.argv.slice(2);
 const load=name=>import(pathToFileURL(path.join(root,'server',name+'.mjs')));
@@ -13,8 +13,16 @@ const {createOfficialPluginStore}=await load('official-plugins');
 const catalog=await load('plugin-catalog');
 assert.equal(catalog.catalogUrl,catalogUrl);
 const read=(phase,file)=>readFile(path.join(packages,phase,file));
-const list=async phase=>JSON.parse(await read(phase,'official-plugins.json'));
-const before=await list('before'),after=await list('after');
+const phases = {};
+for (const name of ['before','after']) {
+  const snapshot = JSON.parse(await read(name, 'snapshot.json'));
+  const library = JSON.parse(await read(name, 'plugin-catalog-v3.json'));
+  const plugins = catalog.validateCatalog(library);
+  const index = rows=>new Map(rows.map(item=>[item.id,item]));
+  assert.deepEqual(index(catalog.validateCatalog(snapshot)),index(plugins));
+  phases[name] = { plugins, files:snapshotFiles(snapshot) };
+}
+const {before,after}=phases;
 const mock='mock-data';
 const original=before.plugins.find(p=>p.id===mock);
 const upgrade=after.plugins.find(p=>p.id===mock);
@@ -25,17 +33,19 @@ let source='before',fault;
 async function fetchPackage(url,options){
   assert.equal(options.cache,'no-store');
   assert.ok(options.signal instanceof AbortSignal);
-  const index=url===catalogUrl;
-  const item=!index&&(await list(source)).plugins.find(p=>p.url===url);
-  assert.ok(index||item,'Unexpected network endpoint');
-  downloaded.push([source,index?'catalog':item.filename,fault??'ok']);
-  if(fault==='offline')throw Error('isolated offline');
-  if(fault==='oversize')return new Response(Buffer.alloc(1+(index?catalog.catalogLimit:item.size)));
-  const data=await read(source,index?'official-plugins.json':item.filename);
-  if(fault==='damage') {
-    if(index){
+  const {files,plugins}=phases[source];
+  const scope=url===catalogUrl?'head':files.has(url)?'shard':'archive';
+  const item=scope==='archive' && plugins.find(p=>p.url===url);
+  assert.ok(item||files.has(url),'Unexpected network endpoint');
+  const mode=fault?.scope===scope?fault.mode:'ok';
+  downloaded.push([source,item?item.filename:scope,mode]);
+  if(mode==='offline')throw Error('isolated offline');
+  const data=item?await read(source,item.filename):Buffer.from(files.get(url));
+  if(mode==='oversize')return new Response(Buffer.alloc(1+(scope==='head'?limits.head:data.length)));
+  if(mode==='damage') {
+    if(scope==='head') {
       const forged=JSON.parse(data);
-      forged.plugins[0].name+='!';
+      forged.sequence++;
       return Response.json(forged);
     }
     data[data.length-1]^=1;
@@ -57,9 +67,9 @@ try{
   source='after';
   const failures=[];
   async function reject(mode,scope,pattern){
-    fault=mode;
+    fault={scope,mode};
     try{
-      await assert.rejects(scope==='catalog'?store.check():store.install(mock,true,true),err=>{
+      await assert.rejects(scope==='archive'?store.install(mock,true,true):store.check(),err=>{
         assert.match(err.message,pattern);
         failures.push({scope,mode,reason:err.message});
         return true;
@@ -67,14 +77,17 @@ try{
       assertOriginal();
     } finally{ fault=undefined; }
   }
-  for(const scope of ['catalog','archive']){
+  for(const scope of ['head','shard','archive']){
     await reject('offline',scope,/isolated offline/);
     await reject('oversize',scope,/超出大小/);
-    await reject('damage',scope,scope==='catalog'?/签名/:/校验/);
-    if(scope==='catalog'){
+    await reject('damage',scope,scope==='head'?/签名/:scope==='shard'?/分片/:/校验/);
+    if(scope==='shard'){
       const items=await store.check();
       assert.ok(items.find(row=>row.id===mock)?.updateAvailable);
       assert.ok(items.find(row=>row.id===probe.id)?.online);
+      const count = downloaded.length;
+      await store.check();
+      assert.deepEqual(downloaded.slice(count),[['after','head','ok']]);
       assertOriginal();
     }
   }

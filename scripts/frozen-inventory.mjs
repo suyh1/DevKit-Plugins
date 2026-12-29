@@ -18,10 +18,13 @@ assert.equal(source,await text(path.join(root,'sdk/plugin-contract-v2.mjs')));
 const signed=JSON.parse(await text(path.join(packages,'candidate.json')));
 const all=validateCatalog(signed);
 const artifacts=[];
-assert.equal(all.length,62);
+const pins=JSON.parse(await text(path.join(root,'registry/versions.json')));
+assert.deepEqual(all.map(p=>p.id).sort(),Object.keys(pins).sort());
 for(const dir of [path.join(root,'dist'),standalone]){
-  const candidate=JSON.parse(await text(path.join(dir,'official-plugins.json')));
-  assert.deepEqual(candidate.plugins,signed.plugins,dir);
+  const candidate=JSON.parse(await text(path.join(dir,'catalog-candidate.json')));
+  assert.equal(candidate.type,'candidate');
+  assert.equal(candidate.schema,3);
+  assert.deepEqual(candidate.plugins,all,dir);
   for(const p of all){
     const bytes=await readFile(path.join(dir,p.filename));
     assert.equal(bytes.length,p.size,p.id);
@@ -29,27 +32,35 @@ for(const dir of [path.join(root,'dist'),standalone]){
   }
 }
 for(const {id,version,filename,sha256,kind} of all) artifacts.push({id,version,filename,sha256,kind});
-const baseline=all.filter(p=>!['theme','ui'].includes(p.kind));
+// Appendix A is a fixed subset of the growing inventory. Count new tool
+// entries on these providers without treating other new providers as drift.
+const plan=await text(path.join(root,'docs/architecture-v3.1.md'));
+const appendix=plan.split('\n').filter(s=>/^\| P\d\d \|/.test(s));
+const names=new Set(appendix.map(line=>line.split('|')[2].trim().replaceAll('`','')));
+const baseline=all.filter(p=>names.has(p.logicalId));
 validateVariants(baseline);
 const rows=filterCatalog(baseline);
 const counts={packages:baseline.length,declarations:baseline.flatMap(entries).length,logical:rows.length,entries:rows.flatMap(r=>r.matches).length};
-assert.deepEqual(counts,{packages:43,declarations:58,logical:38,entries:53});
+assert.equal(counts.packages,43);
+assert.equal(counts.logical,38);
+const entryKeys=new Set(baseline.flatMap(entries).map(entry=>entry.key));
+assert.deepEqual(new Set(rows.flatMap(r=>r.matches.map(e=>e.key))),entryKeys);
+assert.equal(counts.entries,entryKeys.size);
 const platforms=[];
 for(const platform of Object.keys(targets)){
   const supported=baseline.filter(p=>supportedPluginFor(p,platform));
   const applicable=filterCatalog(supported);
   assert.equal(applicable.length,38);
-  assert.equal(applicable.flatMap(r=>r.matches).length,53);
+  assert.equal(applicable.flatMap(r=>r.matches).length,counts.entries);
   const [driver,...extra]=supported.filter(p=>p.kind==='driver');
   assert.deepEqual(extra,[]);
   assert.deepEqual(driver.platforms,[platform]);
   const remote=supported.filter(p=>p.kind==='runtime').flatMap(p=>p.platforms).sort();
   assert.deepEqual(remote,['linux-arm64','linux-x64','win32-x64']);
-  platforms.push({platform,driver:driver.id,remote,logical:applicable.length,entries:53});
+  platforms.push({platform,driver:driver.id,remote,logical:applicable.length,entries:counts.entries});
 }
-const plan=await text(path.join(root,'docs/architecture-v3.1.md'));
 const keys=[];
-for(const line of plan.split('\n').filter(s=>/^\| P\d\d \|/.test(s))){
+for(const line of appendix){
   const [,id,name,primary,category]=line.split('|').map(field=>field.trim().replaceAll('`',''));
   const group=baseline.filter(p=>p.logicalId===name);
   assert.ok(group.length,id);
@@ -63,7 +74,7 @@ for(const line of plan.split('\n').filter(s=>/^\| P\d\d \|/.test(s))){
 }
 assert.equal(new Set(keys.map(k=>k.name)).size,38);
 assert.equal(new Set(keys.map(k=>k.id)).size,38);
-assert.equal(new Set(keys.flatMap(k=>k.entries)).size,53);
+assert.deepEqual(new Set(keys.flatMap(k=>k.entries)),entryKeys);
 const mock=baseline.filter(p=>p.logicalId==='mock-data');
 const find=(...categories)=>filterCatalog(mock,{categories});
 assert.equal(find('task.create')[0].matches[0].path,'tools/mock-data');

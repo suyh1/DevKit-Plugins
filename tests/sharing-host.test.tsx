@@ -1,4 +1,4 @@
-import catalog from '../dist/official-plugins.json';
+import catalog from '../dist/catalog-candidate.json';
 import { describe, expect, it } from 'vitest';
 import { emptySharingServices } from '@host/shared/sharing.mjs';
 import { createPluginRegistry, type PluginRegistry } from '@host/shared/workspace-plugins.mjs';

@@ -34,7 +34,7 @@ const freePort = async () => {
 async function standaloneFixture(directory) {
   const source = hostDirectory('server');
   for (const folder of ['server', 'shared']) await cp(path.join(source, '..', folder), path.join(directory, folder), { recursive: true, filter: file => !/\.(check|test)\.mjs$/.test(file) });
-  const catalogFile = path.join(directory, 'official-plugins.json'), pluginDir = path.join(directory, 'plugins');
+  const catalogFile = path.join(directory, 'plugin-catalog-v3.json'), pluginDir = path.join(directory, 'plugins');
   if(localServices)await writeFile(catalogFile,JSON.stringify((await fromHost("scripts/plugin-fixture.mjs")).fixtureCatalog()));
   await writeFile(path.join(directory, 'package.json'), '{"type":"module"}');
   await mkdir(path.join(directory, 'dist/.vite'), { recursive: true });
@@ -43,7 +43,7 @@ async function standaloneFixture(directory) {
   const fixtures = localServices ? await stageServiceTests(directory, catalogFile, ['cron-jobs', 'relay', 'whiteboard', 'mock-data']) : {};
   if (localServices) {
     await mkdir(pluginDir,{recursive:true});
-    await cp(path.join(directory,'fixtures','official-plugins.json'),path.join(pluginDir,'catalog.json'));
+    await cp(path.join(directory,'fixtures','catalog-v3.json'),path.join(pluginDir,'catalog-v3.json'));
   }
   return { catalogFile, pluginDir, ...fixtures };
 }

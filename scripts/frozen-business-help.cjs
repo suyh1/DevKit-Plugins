@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // Run with Electron against a frozen build and a new private output folder.
 const {app,dialog}=require('electron');
 const {readFileSync,mkdirSync,writeFileSync}=require('node:fs');
@@ -68,7 +69,7 @@ async function check(win) {
   for(const phase of ['before','after']){
     const next=phase==='after';
     const base=join(root,'packages',phase);
-    const {plugins}=JSON.parse(readFileSync(join(base,'official-plugins.json')));
+    const plugins=fixtureItems(JSON.parse(readFileSync(join(base,'plugin-catalog-v3.json'))));
     for(const id of ['mock-data','image-tools']){
       const item=plugins.find(p=>p.id===id);
       dialog.showOpenDialog=async()=>({canceled:false,filePaths:[join(base,item.filename)]});

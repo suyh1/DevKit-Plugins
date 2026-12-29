@@ -75,7 +75,7 @@ jobs:
           visual=()
           while IFS= read -r pkg; do
             visual+=("$pkg")
-          done < <(node -e 'for (const p of require("../dist/official-plugins.json").plugins) if (["theme","ui"].includes(p.kind)) console.log(p.id)')
+          done < <(node -e 'for (const p of require("../dist/catalog-candidate.json").plugins) if (["theme","ui"].includes(p.kind)) console.log(p.id)')
           test "${#visual[@]}" -ge 19
           sources=()
           while IFS= read -r pkg; do

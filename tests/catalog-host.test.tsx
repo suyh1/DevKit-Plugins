@@ -2,7 +2,7 @@ import './search-provider';
 import {it,expect,describe} from 'vitest';
 import {categories} from '@host/src/catalog';
 import {searchTools,searchWorkspaceModules} from '@host/src/discovery';
-import fixture from '../dist/official-plugins.json';
+import fixture from '../dist/catalog-candidate.json';
 import { tools,transform, defaultOptions, updateToolProviders } from '@host/src/tools';
 import { createTask, workspaceSnapshot, importWorkspace } from '@host/src/workbench';
 it('keeps the mock input, rules and previous CSV when its plugin is missing', async () => {

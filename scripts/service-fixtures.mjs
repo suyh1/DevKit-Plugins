@@ -2,19 +2,22 @@
 import {randomUUID} from 'node:crypto';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {pack} from '../sdk/package.mjs';
-import {base} from './descriptors.mjs';
+import {packageUrl} from './descriptors.mjs';
+import fixtureItems from './fixture-items.cjs';
 import JSZip from 'jszip';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-export async function serviceFixtures(root,seal){
+export async function serviceFixtures(root,seal,online){
   const save=async(dir,manifest,files)=>{
     const folder=path.join(root,dir);
     await mkdir(folder,{recursive:true});
     const archive=await pack(folder,manifest,files);
     const {entry,entryEn,input,inputEn,output,outputEn,...summary}=manifest;
-    const item={...summary,...archive,url:base+archive.filename};
-    await writeFile(path.join(folder,'official-plugins.json'),JSON.stringify(seal({schema:2,plugins:[item]})));
+    const item={...summary,...archive,url:packageUrl(undefined,archive.filename)};
+    await writeFile(path.join(folder,'plugin-catalog-v3.json'),JSON.stringify(seal([item])));
+    if(dir.startsWith('taxonomy/'))
+      await writeFile(path.join(folder,'snapshot.json'),JSON.stringify(online([item],manifest.version==='1.0.0'?1:2)));
     return item;
   };
   const id = 'proof-'+randomUUID().replaceAll('-','');
@@ -34,7 +37,7 @@ export async function serviceFixtures(root,seal){
   }
   await classify('1.0.0','trial.repeat','复写','example',['trial.old']);
   await classify('1.0.1','trial.renamed','文本复制','renamed',['trial.old','trial.repeat','trial.merged']);
-  const {plugins}=JSON.parse(await readFile(path.join(root,'before','official-plugins.json')));
+  const plugins=fixtureItems(JSON.parse(await readFile(path.join(root,'before','plugin-catalog-v3.json'))));
   for (const item of plugins.filter(p=>['theme','ui'].includes(p.kind))) {
     const zip=await JSZip.loadAsync(await readFile(path.join(root,'before',item.filename)),{checkCRC32:true});
     const manifest=JSON.parse(await zip.file('plugin.json').async('string'));
@@ -72,15 +75,15 @@ async function evolution(save,seal,dir){
   await create('1.1.0',original,'重复文本','Repeat text');
   await create('2.0.0',merged,'重复与回声','Repeat and echo');
   await create('3.0.0',merged,'重复与回声','Repeat and echo',{capability:'tool-worker-v99',apiVersion:99});
-  const duplicate=seal({schema:2,plugins:[initial,initial]});
+  const duplicate=seal([initial,initial]);
   await writeFile(path.join(dir,'evolution','duplicate.json'),JSON.stringify(duplicate));
 }
 
 export async function signedFixture(root,dir,select){
   assert.ok(root,'Set DEVKIT_MATRIX_PACKAGES to the pre-signed test library');
   const folder=path.join(root,dir);
-  const catalog=await readFile(path.join(folder,'official-plugins.json'),'utf8');
-  const {plugins}=JSON.parse(catalog);
+  const catalog=await readFile(path.join(folder,'plugin-catalog-v3.json'),'utf8');
+  const plugins=fixtureItems(JSON.parse(catalog));
   const item=select?plugins.find(select):plugins[0];
   assert.ok(item,'Missing package in '+dir);
   return {item,file:path.join(folder,item.filename),catalog};

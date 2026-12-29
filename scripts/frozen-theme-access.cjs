@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // Two same-name themes and one browser-only palette, all absent from the initial host.
 const assert=require('node:assert/strict');
 const {dialog}=require('electron');
@@ -5,7 +6,7 @@ const path=require('node:path');
 
 module.exports=async function check({w,js,wait,request,snapshot,events,fixtures,capture}) {
   const dir=path.join(fixtures,'theme-access');
-  const [a,b,guest]=require(path.join(dir,'official-plugins.json')).plugins;
+  const [a,b,guest]=fixtureItems(require(path.join(dir,'plugin-catalog-v3.json')));
   const key=p=>[p.publisher,p.logicalId,'themes',p.contributes.themes[0].id].join('/');
   const q=s=>'document.querySelector('+JSON.stringify(s)+')';
   const click=async s=>{await wait(q(s),s);await js(q(s)+'.click()')};

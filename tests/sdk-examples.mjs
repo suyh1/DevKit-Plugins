@@ -67,7 +67,13 @@ export async function buildExamples(t, adapters = false) {
   const data = await readJson(path.join(out, 'dev-plugins.json'));
   assert.equal(data.plugins.length, names.length);
   await cp(out, file('dist'), { recursive: true });
-  await writeFile(file('dist','official-plugins.json'), JSON.stringify(data));
+  assert.equal(data.schema, 3);
+  assert.equal(data.type, 'development');
+  // This isolated checkout has no release locks or signing key. Exercise the
+  // development verifier against the complete set of local example adapters.
+  await writeFile(file('dist','catalog-candidate.json'), JSON.stringify({
+    schema: 3, type: 'candidate', plugins: data.plugins,
+  }));
   const verified = await run(process.execPath, ['scripts/verify.mjs','--development'], { cwd, env });
   for (const item of data.plugins) assert.ok(verified.stdout.includes(item.filename));
   return { temp, cwd, out, data, env };

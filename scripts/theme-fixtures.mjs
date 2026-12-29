@@ -38,5 +38,5 @@ async function samples(destination,seal,collision) {
     const archive=await pack(dir,manifest,{[entry.light]:JSON.stringify(light),[entry.dark]:JSON.stringify(dark)});
     plugins.push({...manifest,...archive,url:packageUrl(undefined,archive.filename)});
   }
-  await writeFile(path.join(dir,'official-plugins.json'),JSON.stringify(seal({schema:2,plugins})));
+  await writeFile(path.join(dir,'plugin-catalog-v3.json'),JSON.stringify(seal(plugins)));
 }

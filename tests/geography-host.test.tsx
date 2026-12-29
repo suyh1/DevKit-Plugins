@@ -1,6 +1,6 @@
 import './search-provider';
 import { expect, it, vi } from 'vitest';
-import catalog from '../dist/official-plugins.json';
+import catalog from '../dist/catalog-candidate.json';
 import { createPluginRegistry } from '@host/shared/workspace-plugins.mjs';
 import { createTask, workspaceSnapshot, importWorkspace } from '@host/src/workbench';
 import { setToolClients } from '@host/src/tool-clients';

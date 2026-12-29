@@ -1,5 +1,7 @@
+import {sealCatalog} from '../sdk/plugin-catalog-v3.mjs';
+import fixtureItems from './fixture-items.cjs';
 // Exercise each native target on its own runner. No installed SSH service or outside hosts.
-import { createHash, generateKeyPairSync, sign, randomBytes } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -22,18 +24,16 @@ const key=process.platform+'-'+process.arch;
 assert.ok(Object.hasOwn(sshNodeRuntimes,key),'No SSH runtime target for '+key);
 const frozen=process.env.DEVKIT_MATRIX_PACKAGES;
 const dist=frozen?path.resolve(frozen,'runtimes'):path.resolve(import.meta.dirname,'../dist');
-const proof=JSON.parse(await readFile(path.join(dist,'official-plugins.json')));
-const {plugins}=proof;
+const proof=JSON.parse(await readFile(path.join(dist,frozen?'plugin-catalog-v3.json':'catalog-candidate.json')));
+const plugins=frozen?fixtureItems(proof):proof.plugins;
 const packages=plugins.filter(p=>p.logicalId==='ssh-node');
 assert.equal(packages.length,3);
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const {publicKey,privateKey}=frozen?{}:generateKeyPairSync('ed25519');
-const data={schema:2,plugins:packages};
 const temp=await mkdtemp(path.join(tmpdir(),'devkit-native-runtime-'));
 try {
   const store=configureOfficialPlugins(path.join(temp,'plugins'),{publicKey,fetchPackage:()=>assert.fail('unexpected network request')});
-  await writeFile(path.join(temp,'official-plugins.json'),JSON.stringify(frozen?proof:
-    {...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')}));
+  await writeFile(path.join(temp,'plugin-catalog-v3.json'),JSON.stringify(frozen?proof:sealCatalog(packages,privateKey)));
   for (const item of packages){
     assert.equal(path.basename(item.filename),item.filename);
     const bytes=await readFile(path.join(dist,item.filename));

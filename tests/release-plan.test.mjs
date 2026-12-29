@@ -1,121 +1,137 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { catalogTag, legacyTag, packageUrl } from '../scripts/descriptors.mjs';
-import { prepareVersions, planReleases, missingAssets } from '../scripts/release-plan.mjs';
+import { generateKeyPairSync } from 'node:crypto';
+import { buildSnapshot, libraryName, snapshotRefs, objectName } from '../sdk/plugin-catalog-v3.mjs';
+import { catalogTag, developmentTag, packageUrl, snapshotTag } from '../scripts/descriptors.mjs';
+import { prepareVersions, planReleases, missingAssets, sha256 } from '../scripts/release-plan.mjs';
+import { fingerprint, releaseLock, releaseScope, repository } from '../scripts/catalog-release.mjs';
+import { encode, signedRelease, headName, stage } from '../scripts/sign-catalog.mjs';
 import { publish } from '../scripts/publish.mjs';
 import { releaseRepository } from './fixtures/release-repository.mjs';
 
-const hash = data => createHash('sha256').update(data).digest('hex');
-function plugin(id, version, tag) {
-  const filename = id + '-' + version + '.devkit-plugin';
-  return { id, version, filename, url:packageUrl(tag, filename), sha256:hash(filename),
-    category:'task.lookup', categoryName:'查找与查阅', categoryEn:'Lookup', name:id, nameEn:id };
+function plugin(id,version,release) {
+  const filename = id+'-'+version+'.devkit-plugin';
+  return {id,logicalId:id,publisher:'example',version,filename,url:packageUrl(release,filename),sha256:sha256(filename),
+    category:'task.lookup',categoryName:'查找与查阅',categoryEn:'Lookup',name:id,nameEn:id};
 }
-const first = plugin('one','1.0.0');
-const previous = {one:{version:first.version,sha256:first.sha256,release:legacyTag}};
-const targets = ['win32-x64','linux-x64','linux-arm64','darwin-arm64'].map(t => plugin('serial-driver-' + t,'1.0.0'));
-const date = new Date(2026, 11, 12);
-const {pins, batch} = prepareVersions(previous, [first,...targets], date);
-const plugins = [first, ...targets.map(p=>({...p,url:packageUrl(batch, p.filename)}))];
+const tag = 'plugins-20260315-333333333333';
+const first = plugin('one','1.0.0',tag);
+const priorPins = {one:{version:first.version,sha256:first.sha256,release:tag}};
+const targets = ['win32-x64','linux-x64','linux-arm64','darwin-arm64'].map(platform=>({
+  ...plugin('demo-driver-'+platform,'1.0.0'), logicalId:'demo-driver',platforms:[platform]}));
+const date = new Date(2026,11,12);
+const {pins,batches:[batch]} = prepareVersions(priorPins,[first,...targets],date);
+const plugins = [first,...targets.map(p=>({...p,url:packageUrl(batch,p.filename)}))];
+const original = {schema:3,sequence:2,predecessor:'0'.repeat(64),versionsSha256:fingerprint(priorPins),
+  candidateSha256:fingerprint([first])};
 
-test('only changed packages join a deterministic dated batch with all platform variants', () => {
+test('only changed packages join deterministic batches, never split a platform group', () => {
   assert.match(batch,/^plugins-20261212-[a-f0-9]{12}$/);
-  assert.equal(prepareVersions(previous,[...targets].reverse(), date).batch, batch);
-  assert.deepEqual(prepareVersions(pins,plugins), {pins});
-  assert.equal(pins.one.release, legacyTag);
-  assert.deepEqual([...planReleases(plugins,pins,[first])].map(([tag,items]) => [tag,items.length]), [[legacyTag,1],[batch,4]]);
-  assert.throws(()=>prepareVersions(previous,[{...first,sha256:hash('changed')}]),/Bump/);
+  assert.deepEqual(prepareVersions(priorPins,[...targets].reverse(),date).batches,[batch]);
+  assert.deepEqual(prepareVersions(pins,plugins),{pins,batches:[]});
+  assert.equal(pins.one.release,tag);
+  assert.deepEqual([...planReleases(plugins,pins,[first])].map(([tag,items])=>[tag,items.length]),[[tag,1],[batch,4]]);
+  const many = [...Array.from({length:799},(_,n)=>plugin('a-'+n,'1.0.0')),...targets];
+  const large = prepareVersions({},many,date);
+  assert.equal(large.batches.length,2);
+  assert.deepEqual(large,prepareVersions({},many.reverse(),date));
+  assert.ok(targets.every(p=>large.pins[p.id].release===large.batches[1]));
+  assert.throws(()=>prepareVersions(priorPins,[{...first,sha256:sha256('bad')}]),/Bump/);
   assert.throws(()=>prepareVersions({one:{version:'2.0.0'}},[first]),/downgrade/);
-  assert.throws(()=>planReleases([first],previous,[{...first,url:'changed'}]),/changed/);
-  assert.throws(()=>planReleases([first],previous,[]),/frozen/);
-  assert.throws(()=>missingAssets(legacyTag,[first],[]),/historical/);
+  assert.throws(()=>prepareVersions({},[...targets,{...targets[0],id:'other',version:'4.0.0'}]),/Mixed/);
+  assert.throws(()=>planReleases([first],priorPins,[{...first,url:'changed'}]),/changed/);
+  assert.throws(()=>planReleases([first],{one:{...priorPins.one,release:developmentTag}},[]),/Unexpected/);
+  assert.throws(()=>missingAssets(tag,[first],[]),/historical/);
   assert.throws(()=>missingAssets(batch,targets.slice(1),[]),/historical/);
-  assert.throws(()=>packageUrl('plugins-20261212-../../other', first.filename),/Invalid/);
+  assert.throws(()=>packageUrl('plugins-20261212-../../other',first.filename),/Invalid/);
 });
 
-function repository() {
-  const {privateKey,publicKey} = generateKeyPairSync('ed25519');
-  function catalog(items) {
-    const data = {schema:2, plugins:items};
-    const signature = sign(null, Buffer.from(JSON.stringify(data)), privateKey).toString('base64');
-    return JSON.stringify({...data, signature});
+test('only a monotonic catalog lock on the official push can publish',()=>{
+  const next = releaseLock(original,pins,plugins);
+  const push = {event:'push',repositoryName:repository,ref:'refs/heads/main',previous:original,next,versionsChanged:true};
+  assert.ok(releaseScope(push));
+  for (const override of [{event:'workflow_dispatch'},{event:'pull_request'},{repositoryName:'fork/repo'},
+    {ref:'refs/heads/other'},{previous:next,versionsChanged:false}]) assert.equal(releaseScope({...push,...override}),false);
+  assert.throws(()=>releaseScope({...push,previous:next}),/Prepare/);
+  assert.throws(()=>releaseScope({...push,next:{...next,sequence:5}}),/sequence/);
+  assert.throws(()=>releaseScope({...push,next:{...next,predecessor:'0'.repeat(64)}}),/predecessor/);
+  assert.throws(()=>releaseLock(null,pins,plugins),/reviewed/);
+  assert.equal(fingerprint({b:1,a:2}),fingerprint({a:2,b:1}));
+});
+
+function fixture() {
+  const keys = generateKeyPairSync('ed25519');
+  const previous = buildSnapshot([first],keys.privateKey,original.sequence);
+  const lock = releaseLock(original,pins,plugins);
+  const options = {plugins,pins,lock,previous,publicKey:keys.publicKey};
+  const {snapshot,library} = signedRelease({...options,privateKey:keys.privateKey});
+  const files = new Map();
+  const repo = releaseRepository(name=>files.get(name));
+  repo.add(tag,first.filename,Buffer.from(first.filename));
+  repo.add(catalogTag,headName,encode(previous.head));
+  for (const ref of snapshotRefs(previous)) repo.add(ref.release,objectName(ref),encode(previous.objects[ref.sha256]));
+  for (const p of plugins) {
+    files.set('dist/'+p.filename,Buffer.from(p.filename));
+    if (p!==first) files.set(stage+'/'+p.filename,Buffer.from(p.filename));
   }
-  const repo = releaseRepository(file => file.endsWith('.json') ? options.bytes : file.slice(5));
-  const { add, commit, gh } = repo;
-  add(legacyTag,'official-plugins.json',catalog([first]));
-  add(legacyTag,first.filename,first.filename);
-  const options = {publicKey,pins,commit,bytes:catalog(plugins),load:async file=>file.slice(5),gh};
-  return {options,catalog,...repo};
+  files.set(stage+'/'+headName,encode(snapshot.head));
+  files.set(stage+'/'+libraryName,encode(library));
+  for (const ref of snapshotRefs(snapshot)) files.set(stage+'/'+objectName(ref),encode(snapshot.objects[ref.sha256]));
+  return {...repo,options:{...options,snapshot,library,gh:repo.gh,commit:repo.commit,get:repo.get,load:name=>files.get(name)}};
 }
 
-test('migration retains legacy downloads, publishes only the index, then appends a batch before updating the index', async () => {
-  const {options,catalog,releases,writes} = repository();
-  const initial = catalog([first]);
-  options.bytes = initial;
-  await publish({...options,pins:previous});
-  assert.deepEqual(writes, [['create',catalogTag]]);
-  assert.equal(releases.get(legacyTag).assets.size,2);
-  writes.length = 0;
-  options.bytes = catalog(plugins);
+test('verified immutable assets precede the fixed head and retries do not write',async()=>{
+  const {options,writes,download,releases} = fixture();
   await publish(options);
-  assert.deepEqual(writes, [['create',batch],['upload',catalogTag]]);
+  const update = writes.findIndex(([action,t])=>action==='upload' && t===catalogTag);
+  assert.ok(update>0 && writes.slice(0,update).some(([,t])=>t===snapshotTag(options.lock.sequence)));
+  assert.deepEqual(download(catalogTag,headName),encode(options.snapshot.head));
   assert.equal(releases.get(batch).assets.size,4);
-  assert.equal(releases.get(catalogTag).assets.size,1);
-  writes.length = 0;
+  writes.length=0;
   await publish(options);
   assert.deepEqual(writes,[]);
-  releases.get(batch).assets.delete(targets[2].filename);
-  await publish(options);
-  assert.deepEqual(writes,[['upload',batch]]);
-  releases.get(batch).assets.get(targets[0].filename).digest = 'bad';
+  releases.get(batch).assets.get(targets[0].filename).digest='bad';
   await assert.rejects(publish(options),/digest/);
-});
-
-test('publishing a complete new batch no longer depends on a retired release', async () => {
-  const {options,catalog,releases,writes} = repository();
-  const next = plugin('one', '1.1.0');
-  const plan = prepareVersions(previous, [next], date);
-  options.pins = plan.pins;
-  options.bytes = catalog([plugin('one', '1.1.0', plan.batch)]);
-  await publish(options);
-  assert.deepEqual(writes, [['create',plan.batch],['create',catalogTag]]);
-  releases.delete(legacyTag);
-  writes.length = 0;
-  await publish(options);
-  assert.deepEqual(writes, []);
-});
-
-test('an invalid signature, stale main or damaged build cannot change any release', async () => {
-  const {options,writes,catalog} = repository();
-  await assert.rejects(publish({...options,bytes:catalog(plugins.slice(1))}),/incomplete catalog/);
-  await assert.rejects(publish({...options,bytes:catalog([...plugins,first])}),/Duplicate/);
-  await assert.rejects(publish({...options,bytes:options.bytes.replace('1.0.0','1.1.0')}),/Invalid signed/);
-  await assert.rejects(publish({...options,commit:'old'}),/newer/);
-  await assert.rejects(publish({...options,load:async ()=>'bad'}),/Checksum/);
   assert.deepEqual(writes,[]);
 });
 
-test('an interrupted catalog replacement restores the signed bytes and retries without republishing the batch', async () => {
-  const {options, catalog, releases, download, gh, writes} = repository();
-  const firstBytes = catalog([first]) + '\n';
-  options.bytes = firstBytes;
-  await publish({...options, pins:previous});
-  options.bytes = catalog(plugins);
-  const name = 'official-plugins.json';
-  let failed = false;
-  await assert.rejects(publish({...options, gh(command, action, tag, ...args) {
-    if (!failed && command === 'release' && action === 'upload' && tag === catalogTag) {
-      assert.ok(args.includes('--clobber'));
-      releases.get(tag).assets.delete(name);
-      failed = true;
-      throw new Error('Interrupted index upload');
+test('a stale main, damaged archive, bad signature or incomplete candidate prevents any write',async()=>{
+  const {options,writes,releases} = fixture();
+  await assert.rejects(publish({...options,plugins:plugins.slice(1)}),/incomplete/);
+  await assert.rejects(publish({...options,commit:'old'}),/newer/);
+  await assert.rejects(publish({...options,load:()=>Buffer.from('bad')}),/Checksum/);
+  const bad = structuredClone(options.library);
+  bad.receipts[0].plugins[0].name='mismatch';
+  await assert.rejects(publish({...options,library:bad}),/签名/);
+  releases.get(tag).assets.clear();
+  await assert.rejects(publish(options),/historical/);
+  assert.deepEqual(writes,[]);
+});
+
+test('an interrupted replacement resumes only its signed sequence with no package re-upload',async()=>{
+  const {options,writes,gh,releases,download} = fixture();
+  await assert.rejects(publish({...options,gh(command,action,t,...args) {
+    if (command==='release' && action==='upload' && t===catalogTag) {
+      releases.get(t).assets.delete(headName);
+      throw Error('Interrupted');
     }
-    return gh(command, action, tag, ...args);
-  }}), /Interrupted index upload/);
-  assert.equal(download(catalogTag, name)?.toString(), firstBytes);
-  writes.length = 0;
+    return gh(command,action,t,...args);
+  }}),/Interrupted/);
+  assert.equal(download(catalogTag,headName),undefined);
+  writes.length=0;
   await publish(options);
-  assert.deepEqual(writes, [['upload', catalogTag]]);
-  assert.equal(download(catalogTag, name).toString(), options.bytes);
+  assert.ok(writes.every(([,t])=>t===catalogTag));
+  assert.deepEqual(download(catalogTag,headName),encode(options.snapshot.head));
+});
+
+test('a lost success response is read back and an unverified page cannot switch the head',async()=>{
+  const {options,gh,download,get} = fixture();
+  await assert.rejects(publish({...options,get:async(url,max)=>url.endsWith(headName)?get(url,max):Buffer.from('bad')}),/分片/);
+  assert.deepEqual(download(catalogTag,headName),encode(options.previous.head));
+  await publish({...options,gh(command,action,t,...args) {
+    const result=gh(command,action,t,...args);
+    if (command==='release' && action==='upload' && t===catalogTag) throw Error('Lost response');
+    return result;
+  }});
+  assert.deepEqual(download(catalogTag,headName),encode(options.snapshot.head));
 });

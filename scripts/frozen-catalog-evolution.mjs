@@ -30,7 +30,7 @@ try {
     assert.equal(createHash('sha256').update(bytes).digest('hex'),verified.sha256);
     assert.equal(supportedPlugin(verified),item.apiVersion===3);
     await writeFile(copy,bytes);
-    await writeFile(path.join(folder,'official-plugins.json'),catalog);
+    await writeFile(path.join(folder,'plugin-catalog-v3.json'),catalog);
     return {item,file:copy};
   };
   const original='trial.repeat',secondary='trial.echo',merged='trial.unified';

@@ -2,16 +2,16 @@ import { fromHost, hostDependency } from './host.mjs';
 import { fixture as serviceFixture, serviceTest } from './service-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 const { closeListener, listen }=await fromHost("server/http-listener.mjs");
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 const JSZip=hostDependency('jszip');
-const { pluginManifest, publicKey, signedCatalog, historicalCatalog }=await fromHost("scripts/plugin-fixture.mjs");
+const { pluginManifest, publicKey, signedCatalog, onlineFixture }=await fromHost("scripts/plugin-fixture.mjs");
 const { createOfficialPluginStore }=await fromHost("server/official-plugins.mjs");
-const { catalogUrl }=await fromHost("server/plugin-catalog.mjs");
+const { validateCatalog, pluginBase } = await fromHost('server/plugin-catalog.mjs');
 const { createCronManager } = await serviceFixture('cron-jobs');
 const { runPluginCommand }=await fromHost("server/plugin-commands.mjs");
 
@@ -26,7 +26,7 @@ async function pack(version, metadata = {}, content = version, background = fals
     metadata.service = { version: 1, digest: createHash('sha256').update(source).digest('hex'),
       background: true, consent: { enable: '启用后执行计划', disable: '停用后暂停计划' } };
   }
-  const manifest = background ? pluginManifest('clockwork',version,{id,contributes:{workspaces:[id]},...metadata}) : pluginManifest(id, version, { name: id, ...metadata });
+  const manifest = background ? pluginManifest('clockwork',version,{id,contributes:{workspaces:[id]},...metadata}) : pluginManifest('sketch', version, { name: id, ...metadata });
   if (metadata.service) manifest.assets.files.push('server/service.mjs');
   zip.file('plugin.json', JSON.stringify(manifest));
   zip.file(background ? 'ui.js' : 'sketch.min.js', content);
@@ -75,13 +75,14 @@ async function sharing(t, store) {
 
 serviceTest('cron installs bind consent to the selected package and keep paused jobs paused across every source', async t => {
   const id = 'cron-jobs';
-  const current = await pack('1.1.0', { id }, undefined, true), old = await pack('1.0.2', { id, contributes: undefined }, undefined, true);
+  const current = await pack('1.1.0', { id }, undefined, true), old = await pack('1.0.2', { id }, undefined, true);
   const { store: host, put, root, folder } = await fixture(t, current.item);
   const packageFile = await put(current.item.filename, current.bytes);
   const address = await sharing(t, host);
   const directory = path.join(root, 'client');
+  const { files } = onlineFixture([current.item]);
   const client = createOfficialPluginStore({ catalogFile: path.join(root, 'base.json'), directory, publicKey,
-    fetchPackage: async url => new Response(url === catalogUrl ? signedCatalog(current.item) : current.bytes) });
+    fetchPackage: async url => new Response(files.get(url) ?? current.bytes) });
   await client.setOfflineFolder(folder);
   const manager = await createCronManager(path.join(root, 'configs'), client);
   t.after(() => manager.close());
@@ -110,15 +111,11 @@ serviceTest('cron installs bind consent to the selected package and keep paused 
     paused();
     await runPluginCommand(client, args);
     paused();
-    await writeFile(path.join(directory, id + '.json'), JSON.stringify({
-      status: 'disabled', sha256: old.item.sha256, proof: JSON.parse(historicalCatalog(old.item)),
-    }));
-    const legacy = client.list()[0];
-    assert.equal(legacy.status, 'incompatible');
-    assert.equal(legacy.preference, 'disabled');
-    assert.equal(legacy.recordedVersion, '1.0.2');
-    await runPluginCommand(client, args);
-    assert.equal(client.list()[0].installedVersion, '1.1.0');
+    const installed = JSON.parse(await readFile(path.join(directory, id + '.json')));
+    assert.equal(installed.status, 'disabled');
+    assert.equal(installed.proof.type, 'receipt');
+    assert.deepEqual(installed.proof.plugins.map(p => p.sha256), [current.item.sha256]);
+    assert.equal(client.list()[0].installedVersion, current.item.version);
     paused();
   }
   await client.importFile(packageFile);
@@ -128,4 +125,67 @@ serviceTest('cron installs bind consent to the selected package and keep paused 
   const { jobs, history } = await manager.request('get');
   assert.ok(Date.parse(jobs[0].nextRunAt) > Date.now());
   assert.deepEqual(history, []);
+});
+
+test('a multi-page V3 download installs offline and over LAN without retaining unrelated receipts', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'devkit-library-'));
+  t.after(() => rm(root, { recursive:true, force:true, maxRetries:3 }));
+  // Give each synthetic package its own valid manifest and a typical long
+  // command sample. The whole library exceeds one page even before signing.
+  const archives = await Promise.all(Array.from({length:64}, (_,n) => {
+    const id = 'sample-' + n;
+    return pack('1.0.0', {
+      id, contributes:{tools:[id]}, desktop:[{group:'tools',id,sample:'示例数据'.repeat(400)}],
+    });
+  }));
+  const items = archives.map(row => row.item);
+  const {snapshot, files} = onlineFixture(items);
+  assert.equal(snapshot.head.root.type, 'index');
+  const packages = new Map(archives.map(({item,bytes}) => [pluginBase + item.filename,bytes]));
+  const downloads = [];
+  const online = createOfficialPluginStore({
+    directory:path.join(root,'online'), publicKey,
+    fetchPackage:async url => {
+      downloads.push(url);
+      const data = files.get(url) ?? packages.get(url);
+      assert.ok(data, 'Unexpected network request ' + url);
+      return new Response(data);
+    },
+  });
+  const saved = await online.downloadAll(root);
+  assert.deepEqual(saved.errors, []);
+  assert.equal(saved.downloaded, items.length);
+  assert.deepEqual(new Set(downloads), new Set([...files.keys(), ...packages.keys()]));
+  const data = await readFile(path.join(saved.folder, 'plugin-catalog-v3.json'));
+  assert.ok(data.length > 256 * 1024);
+  const library = JSON.parse(data);
+  assert.deepEqual(Object.keys(library).sort(), ['receipts','schema','type']);
+  assert.equal(library.type, 'library');
+  assert.deepEqual(validateCatalog(library,publicKey).map(p=>p.id).sort(), items.map(p=>p.id).sort());
+  const isolated = name => createOfficialPluginStore({
+    directory:path.join(root,name), publicKey, fetchPackage:() => assert.fail('Unwanted network access'),
+  });
+  const offline = isolated('offline');
+  await offline.setOfflineFolder(saved.folder);
+  const scan = await offline.scanOffline();
+  assert.equal(scan.packages.length,items.length);
+  const first = scan.packages[0];
+  await offline.installOffline(first.plugin.id,first.plugin.sha256,first.filename,first.plugin);
+  assert.equal(offline.current(first.plugin.id).sha256,first.plugin.sha256);
+
+  const address = await sharing(t,offline);
+  const index = await (await fetch(address + '/v3/index.json')).json();
+  assert.equal(index.type, 'library-index');
+  assert.equal(index.count, items.length);
+  assert.ok(index.pages > 1);
+  const client = isolated('client');
+  const remote = await client.library.scan(address);
+  assert.deepEqual(remote.packages.map(x=>x.plugin.id).sort(),items.map(p=>p.id).sort());
+  const {plugin:last} = remote.packages.at(-1);
+  await client.library.install({address,id:last.id,sha256:last.sha256,expected:last});
+  await offline.library.stop();
+  const record = JSON.parse(await readFile(path.join(root,'client',last.id + '.json')));
+  assert.equal(record.proof.type,'receipt');
+  assert.deepEqual(validateCatalog(record.proof,publicKey).map(p=>p.id),[last.id]);
+  assert.equal(isolated('client').current(last.id).sha256,last.sha256);
 });

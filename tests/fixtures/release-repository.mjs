@@ -48,5 +48,11 @@ export function releaseRepository(load) {
       add(tag, name, path.isAbsolute(file) ? readFileSync(file) : load(file));
     }
   }
-  return { releases, writes, add, download, gh, commit };
+  async function get(url,max) {
+    const [tag,name] = new URL(url).pathname.split('/').slice(-2);
+    const bytes = download(tag,name);
+    assert.ok(bytes?.length && bytes.length<=max,'Missing or oversized public file: '+name);
+    return bytes;
+  }
+  return { releases, writes, add, download, get, gh, commit };
 }

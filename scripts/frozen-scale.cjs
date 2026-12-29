@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // Run using scripts/run-isolated-electron.mjs with the pre-signed full candidate, independent dist and frozen ASAR.
 const {app,dialog}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -66,8 +67,8 @@ async function review(w){
   const source=path.join(packages,'candidate.json');
   const folder=path.resolve(output,'团队独立插件归档与验证 文件夹 '.repeat(5)+'本地离线副本');
   fs.mkdirSync(folder);
-  fs.copyFileSync(source,path.join(folder,'official-plugins.json'));
-  const items=JSON.parse(fs.readFileSync(source)).plugins;
+  fs.copyFileSync(source,path.join(folder,'plugin-catalog-v3.json'));
+  const items=fixtureItems(JSON.parse(fs.readFileSync(source)));
   for(const p of items)fs.copyFileSync(path.join(dist,p.filename),path.join(folder,p.filename));
   assert.ok(folder.length>120);
   dialog.showOpenDialog=async()=>({canceled:false,filePaths:[folder]});

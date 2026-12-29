@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import JSZip from 'jszip';
-import catalog from '../dist/official-plugins.json';
+import catalog from '../dist/catalog-candidate.json';
 import {createPluginRegistry} from '@host/shared/workspace-plugins.mjs';
 import {syncDesktopEntries} from '@host/src/desktop-entries';
 import {searchBindings} from '@host/src/search-bindings';

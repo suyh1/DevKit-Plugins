@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -32,7 +33,7 @@ module.exports=async function catalog({w,js,wait,card,request,snapshot,fixtures,
   assert.equal(await js(option('插件领域')),'Text');
   assert.match(await js(option('插件分类')),/Repeat/);
   const split=path.join(fixtures,'split');
-  const [patch]=JSON.parse(fs.readFileSync(path.join(split,'official-plugins.json'))).plugins;
+  const [patch]=fixtureItems(JSON.parse(fs.readFileSync(path.join(split,'plugin-catalog-v3.json'))));
   dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(split,patch.filename)]});
   const preview=await request('preview-import');
   assert.equal(await request('import',{...preview,confirmSchedule:true}),id);

@@ -1,4 +1,5 @@
-import {generateKeyPairSync,sign} from 'node:crypto';
+import { sealCatalog } from '../sdk/plugin-catalog-v3.mjs';
+import {generateKeyPairSync} from 'node:crypto';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -18,8 +19,8 @@ const {createProjectHost}=await load('server/project-host');
 const {createProjectStore}=await load('server/project-store');
 const {createPluginRegistry}=await load('shared/workspace-plugins');
 const {sharedPluginSnapshot,workspacePluginFor:routeProvider}=await load('server/workspace-plugins');
-const {schema,plugins:items}=JSON.parse(await readFile(path.join(repo,'dist/official-plugins.json')));
-const catalog={schema,plugins:items};
+const {plugins:items}=JSON.parse(await readFile(path.join(repo,'dist/catalog-candidate.json')));
+const catalog={plugins:items};
 const legacySections = catalog.plugins.flatMap(p=>p.contributes.workspaces??[]).map(id=>({id,permissions:[]}));
 const workspaceIds = catalog.plugins.filter(p=>p.capability==='workspace-ui-v1').map(p=>p.id);
 const workspacePluginFor = (section,action) => routeProvider(section,action,createPluginRegistry(catalog.plugins));
@@ -94,8 +95,8 @@ test('a running portal serves only signed and authorized resources, preserves in
   await writeFile(path.join(dist, '.vite/manifest.json'), JSON.stringify({ 'portal.html': { file: 'portal.html' } }));
   const downloads = [];
   const {privateKey,publicKey}=generateKeyPairSync('ed25519');
-  const catalogFile=path.join(root,'catalog.json');
-  await writeFile(catalogFile, JSON.stringify({schema,plugins:items,signature:sign(null,Buffer.from(JSON.stringify({schema,plugins:items})),privateKey).toString('base64')}));
+  const catalogFile=path.join(root,'catalog-v3.json');
+  await writeFile(catalogFile, JSON.stringify(sealCatalog(items,privateKey)));
   const plugins = configureOfficialPlugins(path.join(root, 'plugins'), {
     catalogFile,publicKey,
     fetchPackage: async url => { downloads.push(url); throw new Error('Offline portal'); },

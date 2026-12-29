@@ -36,6 +36,6 @@ export async function createLayoutFixtures(destination, seal) {
     }
     const archive = await pack(target,{...manifest,version},files);
     const item = {...manifest,...archive,url:packageUrl(undefined,archive.filename)};
-    await writeFile(path.join(target,'official-plugins.json'), JSON.stringify(seal({schema:2,plugins:[item]})));
+    await writeFile(path.join(target,'plugin-catalog-v3.json'), JSON.stringify(seal([item])));
   }
 }

@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // Invoked by frozen-desktop.cjs. Only the new desktop profile and probe folders are writable.
 const assert=require('node:assert/strict');
 const {dialog,nativeTheme}=require('electron');
@@ -8,7 +9,7 @@ const path=require('node:path');
 module.exports=async function themePairReview({w,js,wait,request,snapshot,events,fixtures,capture,resumePair}) {
   const wc=w.webContents;
   const directory=path.join(fixtures,'theme-pair');
-  const [a,b]=require(path.join(directory,'official-plugins.json')).plugins;
+  const [a,b]=fixtureItems(require(path.join(directory,'plugin-catalog-v3.json')));
   const q=s=>'document.querySelector('+JSON.stringify(s)+')';
   const click=async s=>{await wait(q(s),s);await js(q(s)+'.click()')};
   const settings='.sidebar button[title="设置"]';

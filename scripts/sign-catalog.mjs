@@ -1,4 +1,4 @@
-import { mkdir, readFile, copyFile, writeFile } from 'node:fs/promises';
+import { mkdir, copyFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { buildSnapshot, verifyCatalog, libraryName, objectName, snapshotRefs, limits } from '../sdk/plugin-catalog-v3.mjs';
 import { loadPlan, packageDigest, repository, validatePlan } from './catalog-release.mjs';

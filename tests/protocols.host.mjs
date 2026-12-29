@@ -1,3 +1,4 @@
+import { sealCatalog } from '../sdk/plugin-catalog-v3.mjs';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net from 'node:net';
@@ -8,7 +9,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { Readable } from 'node:stream';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync } from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import {root as repo} from '../scripts/descriptors.mjs';
 
@@ -19,9 +20,9 @@ const {fixture,serviceTest}=await import('./services/service-fixture.mjs');
 import {ftpFixture} from '../plugins/file-transfer/fixture.mjs';
 const {createOfficialPluginStore}=await load('server/official-plugins');
 const {createLanWorkspaces}=await load('server/lan-workspaces');
-const {schema,plugins:items}=JSON.parse(await readFile(path.join(repo,'dist/official-plugins.json')));
+const {plugins:items}=JSON.parse(await readFile(path.join(repo,'dist/catalog-candidate.json')));
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
-const catalog=JSON.stringify({schema,plugins:items,signature:sign(null,Buffer.from(JSON.stringify({schema,plugins:items})),privateKey).toString('base64')});
+const catalog=JSON.stringify(sealCatalog(items,privateKey));
 
 const {sharingDeclarations}=await load('shared/sharing');
 const {createPluginRegistry}=await load('shared/workspace-plugins');
@@ -47,7 +48,7 @@ function local(lan,action,payload,file,web) {
 
 async function setup(t) {
   const dir = await mkdtemp(path.join(tmpdir(), 'devkit-session-'));
-  const catalogFile=path.join(dir,'catalog.json');
+  const catalogFile=path.join(dir,'catalog-v3.json');
   await writeFile(catalogFile, catalog);
   const plugins = createOfficialPluginStore({ directory:path.join(dir, 'drivers'), catalogFile, publicKey });
   const lan = await createLanWorkspaces(dir, undefined, plugins);
@@ -80,7 +81,7 @@ serviceTest('VNC remembers passwords per endpoint across restarts and protects n
   await assert.rejects(local(lan,'vnc-password-save', { ...session, password: '' }), /变更/);
   lan.close();
 
-  const next = await createLanWorkspaces(dir,undefined,createOfficialPluginStore({directory:path.join(dir,'drivers'),catalogFile:path.join(dir,'catalog.json'),publicKey}));
+  const next = await createLanWorkspaces(dir,undefined,createOfficialPluginStore({directory:path.join(dir,'drivers'),catalogFile:path.join(dir,'catalog-v3.json'),publicKey}));
   await displayFixture(t, next);
   try {
     const reopened = await local(next,'vnc-open', host);

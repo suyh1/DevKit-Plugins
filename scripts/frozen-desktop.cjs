@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 // Launch with the pinned Electron executable, never with a user profile.
 const {app,dialog}=require('electron');
 const fs=require('node:fs');
@@ -266,7 +267,7 @@ async function check(w) {
   const originals=new Map();
   for(const phase of ['before','after']){
     const root=path.join(fixtures,phase);
-    const {plugins}=JSON.parse(fs.readFileSync(path.join(root,'official-plugins.json')));
+    const plugins=fixtureItems(JSON.parse(fs.readFileSync(path.join(root,'plugin-catalog-v3.json'))));
     for(const item of plugins){
       if(prompts&&item.kind!=='theme')continue;
       dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(root,item.filename)]});
@@ -282,7 +283,7 @@ async function check(w) {
     }
     if(process.argv.includes('--theme-updates')){
       const directory=path.join(fixtures,'theme-update');
-      const updates=JSON.parse(fs.readFileSync(path.join(directory,'official-plugins.json'))).plugins;
+      const updates=fixtureItems(JSON.parse(fs.readFileSync(path.join(directory,'plugin-catalog-v3.json'))));
       const themes=(await snapshot()).extensions.filter(e=>e.tokensVersion);
       assert.equal(themes.length,11);
       assert.equal(updates.length,themes.length);

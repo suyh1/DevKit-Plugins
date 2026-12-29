@@ -1,3 +1,4 @@
+const fixtureItems = require('./fixture-items.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {dialog}=require('electron');
@@ -5,7 +6,7 @@ const {verifySuggestions}=require('../plugins/task-search/search-smoke.cjs');
 
 module.exports=async ({w,js,wait,request,snapshot,events,fixtures})=>{
   const dir=path.join(fixtures,'original');
-  const catalog=require(path.join(dir,'official-plugins.json')).plugins;
+  const catalog=fixtureItems(require(path.join(dir,'plugin-catalog-v3.json')));
   async function install(id){
     const item=catalog.find(p=>p.id===id);
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path.join(dir,item.filename)]});

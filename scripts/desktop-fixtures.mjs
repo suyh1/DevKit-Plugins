@@ -1,5 +1,5 @@
 // Prepare only temporary test packages. No private key is written to disk.
-import {generateKeyPairSync,sign,randomUUID} from 'node:crypto';
+import {generateKeyPairSync,randomUUID} from 'node:crypto';
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 import path from 'node:path';
 import {upgradeFixtures} from './upgrade-fixtures.mjs';
@@ -9,7 +9,8 @@ import JSZip from 'jszip';
 import {pack,digest} from '../sdk/package.mjs';
 import {themePreview} from '../sdk/plugin-contract-v2.mjs';
 import {serviceFixtures} from './service-fixtures.mjs';
-import {base} from './descriptors.mjs';
+import {packageUrl} from './descriptors.mjs';
+import {sealCatalog,buildSnapshot} from '../sdk/plugin-catalog-v3.mjs';
 
 const [destination]=process.argv.slice(2);
 if(!path.isAbsolute(destination))throw Error('Use an empty absolute test directory');
@@ -17,22 +18,20 @@ await mkdir(destination);
 const {privateKey,publicKey}=generateKeyPairSync('ed25519');
 const read=async file=>JSON.parse(await readFile(file));
 const save=async (file,data)=>writeFile(path.join(destination,file),JSON.stringify(data));
-function seal({schema,plugins}) {
-  const data={schema,plugins};
-  return {...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')};
-}
+const seal=plugins=>sealCatalog(plugins,privateKey);
+const online=(plugins,sequence)=>buildSnapshot(plugins,privateKey,sequence);
 await save('trust.json',{key:publicKey.export({type:'spki',format:'pem'})});
 await createLayoutFixtures(destination,seal);
 await createThemeFixtures(destination,seal);
 const changed=await upgradeFixtures(destination);
-for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['after',changed,'dev-plugins.json']]) {
+for(const [dir,source,catalog] of [['before','dist','catalog-candidate.json'],['after',changed,'dev-plugins.json']]) {
   const out=path.join(destination,dir);
   await mkdir(out);
   const plugins=[];
   for(const item of (await read(path.join(source,catalog))).plugins) {
     if(!item.contributes?.themes && !item.contributes?.ui && !['mock-data','project-archive','image-tools'].includes(item.id))continue;
     await copyFile(path.join(source,item.filename),path.join(out,item.filename));
-    plugins.push({...item,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+item.filename});
+    plugins.push({...item,url:packageUrl(undefined,item.filename)});
   }
   if(dir==='after') {
     const id='probe-'+randomUUID().replaceAll('-','');
@@ -94,9 +93,9 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
         desktop:[{...manifest.desktop[0],id:'mirror',name:name+' 工作区',guide:{...guide,id:'mirror',summary:name+' 说明'}},
           {...manifest.desktop[1],id:'mirror',name:name+' 样本',commands:[name+' 样本','镜像']}]};
       const file=await pack(twins,variant,code);
-      samples.push({...variant,...file,url:base+file.filename});
+      samples.push({...variant,...file,url:packageUrl(undefined,file.filename)});
     }
-    await save('namesakes/official-plugins.json',seal({schema:2,plugins:samples}));
+    await save('namesakes/plugin-catalog-v3.json',seal(samples));
     const splitDir=path.join(destination,'split');
     await mkdir(splitDir);
     const split={...manifest,version:'1.1.0',category:'trial.write',categoryName:'写入',categoryEn:'Write',
@@ -104,22 +103,23 @@ for(const [dir,source,catalog] of [['before','dist','official-plugins.json'],['a
       translations:{...manifest.translations,categories:{'trial.write':['写入','Write'],'trial.review':['检查','Review']},
         categoryAliases:{'trial.write':['trial.repeat'],'trial.review':['trial.repeat']}}};
     const change=await pack(splitDir,split,files);
-    await save('split/official-plugins.json',seal({schema:2,plugins:[{...split,...change,
-      url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+change.filename}]}));
-    plugins.push({...manifest,...archive,url:'https://github.com/suyh1/DevKit-Plugins/releases/download/official-plugins/'+archive.filename});
+    await save('split/plugin-catalog-v3.json',seal([{...split,...change,
+      url:packageUrl(undefined,change.filename)}]));
+    plugins.push({...manifest,...archive,url:packageUrl(undefined,archive.filename)});
   }
-  await save(dir+'/official-plugins.json',seal({schema:2,plugins}));
+  await save(dir+'/plugin-catalog-v3.json',seal(plugins));
+  await save(dir+'/snapshot.json',online(plugins,dir==='before'?1:2));
 }
 
 // Test-only patch versions. No source version or release registry is modified.
 if (process.argv.includes('--matrix')) {
-  await serviceFixtures(destination,seal);
-  const candidate=await read('dist/official-plugins.json');
-  await save('candidate.json',seal(candidate));
+  await serviceFixtures(destination,seal,online);
+  const candidate=await read('dist/catalog-candidate.json');
+  await save('candidate.json',seal(candidate.plugins));
   const runtimes=candidate.plugins.filter(p=>p.logicalId==='ssh-node');
   await mkdir(path.join(destination,'runtimes'));
   for(const item of runtimes) await copyFile(path.join('dist',item.filename),path.join(destination,'runtimes',item.filename));
-  await save('runtimes/official-plugins.json',seal({schema:2,plugins:runtimes}));
+  await save('runtimes/plugin-catalog-v3.json',seal(runtimes));
   const target = process.platform + '-' + process.arch;
   const baseline = [], candidates = [];
   const themeDir=path.join(destination,'theme-update');
@@ -160,7 +160,7 @@ if (process.argv.includes('--matrix')) {
     const archive = await pack(patchDir,{...manifest,version},files);
     candidates.push({...item,version,...archive,url:item.url.replace(item.filename,archive.filename)});
   }
-  await save('original/official-plugins.json',seal({schema:2,plugins:baseline}));
-  await save('patch/official-plugins.json',seal({schema:2,plugins:candidates}));
-  await save('theme-update/official-plugins.json',seal({schema:2,plugins:themes}));
+  await save('original/plugin-catalog-v3.json',seal(baseline));
+  await save('patch/plugin-catalog-v3.json',seal(candidates));
+  await save('theme-update/plugin-catalog-v3.json',seal(themes));
 }

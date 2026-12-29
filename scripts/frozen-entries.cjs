@@ -1,10 +1,11 @@
+const fixtureItems = require('./fixture-items.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {dialog}=require('electron');
 
 module.exports=async({js,wait,request,snapshot,events,fixtures,card,find,capture})=>{
   const dir=path.join(fixtures,'namesakes');
-  const {plugins}=require(path.join(dir,'official-plugins.json'));
+  const plugins=fixtureItems(require(path.join(dir,'plugin-catalog-v3.json')));
   const tool=id=>'suyh1/'+id+'/tools/mirror';
   const panel=id=>'suyh1/'+id+'/workspaces/mirror';
   const favorite=id=>card(id)+'?.querySelector(".card-star.is-favorite")';

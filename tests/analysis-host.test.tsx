@@ -1,5 +1,5 @@
 import { createPluginRegistry } from '@host/shared/workspace-plugins.mjs';
-import catalog from '../dist/official-plugins.json';
+import catalog from '../dist/catalog-candidate.json';
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { hasUnsavedTask, createTask, changeToolOption, defaultPreferences, editTask, importWorkspace, pairedAnalysisSample, workspaceSnapshot } from '@host/src/workbench';

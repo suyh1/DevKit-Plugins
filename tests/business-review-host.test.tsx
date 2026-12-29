@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import catalog from '../dist/official-plugins.json';
+import catalog from '../dist/catalog-candidate.json';
 import { createPluginRegistry } from '@host/shared/workspace-plugins.mjs';
 import { syncDesktopEntries } from '@host/src/desktop-entries';
 import { activeCatalog } from '@host/src/active-catalog';

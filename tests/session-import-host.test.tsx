@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {parseHostCsv as parse} from '@host/src/lan-import';
 import {createPluginRegistry} from '@host/shared/workspace-plugins.mjs';
-import catalog from '../dist/official-plugins.json';
+import catalog from '../dist/catalog-candidate.json';
 const {sessions}=createPluginRegistry(catalog.plugins.filter(p=>p.platforms.includes('all')||p.platforms.includes(process.platform+'-'+process.arch)));
 const parseHostCsv=(text:string)=>parse(text,sessions).map(({options,...row})=>({...row,...options}));
 

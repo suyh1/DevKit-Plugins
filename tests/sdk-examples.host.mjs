@@ -1,6 +1,7 @@
+import { sealCatalog } from '../sdk/plugin-catalog-v3.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { buffer } from 'node:stream/consumers';
@@ -15,8 +16,8 @@ import { entryKey } from '../sdk/plugin-contract-v2.mjs';
 test('isolated signatures admit new tools, UI, terminal, search and runtime providers through public interfaces', async t => {
   const { temp, out, data } = await buildExamples(t, true);
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-  const signature = sign(null, Buffer.from(JSON.stringify(data)), privateKey).toString('base64');
-  await writeFile(path.join(out, 'official-plugins.json'), JSON.stringify({ ...data, signature }));
+  const library = sealCatalog(data.plugins, privateKey);
+  await writeFile(path.join(out, 'plugin-catalog-v3.json'), JSON.stringify(library));
   const { configureOfficialPlugins } = await fromHost('server/official-plugins.mjs');
   const store = configureOfficialPlugins(path.join(temp, 'profile'), { publicKey, devPackages: undefined, fetchPackage: () => assert.fail() });
   for (const item of data.plugins) {

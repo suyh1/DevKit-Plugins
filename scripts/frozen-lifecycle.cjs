@@ -1,10 +1,11 @@
+const fixtureItems = require('./fixture-items.cjs');
 // The same signed bytes and assertions run through desktop IPC and the extracted server.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 module.exports = async function lifecycle(root, {snapshot, change, install}, record) {
-  const catalog = dir => JSON.parse(fs.readFileSync(path.join(root,dir,'official-plugins.json'))).plugins;
+  const catalog = dir => fixtureItems(JSON.parse(fs.readFileSync(path.join(root,dir,'plugin-catalog-v3.json'))));
   const originals = catalog('original'), patches = catalog('patch');
   const ids = new Set(originals.map(item=>item.logicalId));
   assert.equal(ids.size, originals.length);

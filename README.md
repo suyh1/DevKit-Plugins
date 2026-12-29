@@ -1,6 +1,6 @@
 # DevKit Plugins
 
-[简体中文](README.zh-CN.md) · [Developer guide](docs/development.md) · [开发手册](docs/development.zh-CN.md) · [Downloads](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2)
+[简体中文](README.zh-CN.md) · [Developer guide](docs/development.md) · [开发手册](docs/development.zh-CN.md) · [Downloads](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)
 
 Build DevKit's official plugins without a desktop checkout. This repository contains the source, package builder, development examples and independent GitHub Actions workflow. The initial five packages reproduce the SHA-256 digests shipped by [DevKit](https://github.com/suyh1/DevKit) at commit [4cac55e](https://github.com/suyh1/DevKit/commit/4cac55e).
 
@@ -13,8 +13,8 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 - **Experience**  [Themes](#category-experience.theme) · [Interface and layout](#category-experience.layout) · [Interaction](#category-experience.interaction)
 - **Support**  [Runtimes and drivers](#category-support.runtime)
 
-- **Choose individual plugins** from a category and save the packages with the latest [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json) in one folder.
-- **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the signed catalog.
+- **Choose individual plugins** from a category and save the packages with the matching [offline signatures](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-1/plugin-catalog-v3.json) in one folder.
+- **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the offline signatures.
 - **Install offline** under **Official plugins → Offline installation → Choose folder**. Install and enable the plugin to display its entries.
 
 For remote hosting, match the SSH target platform. Search requires API 2, tools require API 3 and workspace extensions and drivers require API 4. Choose serial drivers for the local host.
@@ -258,7 +258,7 @@ npm run build
 npm run verify
 ```
 
-Find the archives and `official-plugins.json` in `dist/`. To build only one plugin, run `npm run build -- mermaid`. A partial build leaves the catalog untouched.
+Find the archives and `catalog-candidate.json` in `dist/`. To build only one plugin, run `npm run build -- mermaid`. A partial build leaves the catalog untouched.
 
 ## Develop a plugin
 

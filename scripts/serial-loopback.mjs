@@ -13,7 +13,7 @@ import JSZip from 'jszip';
 
 assert.equal(process.platform,'linux','Requires an isolated Linux PTY');
 const target=process.platform+'-'+process.arch;
-const catalog=JSON.parse(await readFile(new URL('../dist/official-plugins.json',import.meta.url)));
+const catalog=JSON.parse(await readFile(new URL('../dist/catalog-candidate.json',import.meta.url)));
 const pkg=catalog.plugins.find(p=>p.logicalId==='serial-driver'&&p.platforms.includes(target));
 assert.ok(pkg&&basename(pkg.filename)===pkg.filename);
 const data=await readFile(new URL('../dist/'+pkg.filename,import.meta.url));

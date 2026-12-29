@@ -25,4 +25,4 @@ for (const [source, destination] of files) {
 }
 const declarations = await readdir(path.join(root, 'sdk/host'), { recursive: true });
 assert.deepEqual(declarations.filter(file => /\.d\.[cm]?ts$/.test(file)), ['workspace-v1.d.ts']);
-console.log('Checked workspace SDK v1, its export list and the signed v2 contract against DevKit');
+console.log('Checked workspace SDK v1, its export list, package contract v2 and signed catalog v3 against DevKit');

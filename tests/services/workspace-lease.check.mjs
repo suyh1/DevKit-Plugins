@@ -25,7 +25,7 @@ async function fixture(t, id) {
   zip.file('plugin.json', JSON.stringify(manifest));
   zip.file('ui.js', '/* fixture */');
   const bytes = await zip.generateAsync({ type: 'nodebuffer' });
-  const options = { publicKey, catalogFile: path.join(root, 'catalog.json'), directory: path.join(root, 'plugins') };
+  const options = { publicKey, catalogFile: path.join(root, 'catalog-v3.json'), directory: path.join(root, 'plugins') };
   await writeFile(options.catalogFile, signedCatalog({
     ...manifest,
     filename: id + '-' + version + '.devkit-plugin', size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),

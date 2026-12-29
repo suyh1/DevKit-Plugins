@@ -8,6 +8,8 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import JSZip from 'jszip';
 import lifecycle from './frozen-lifecycle.cjs';
+import fixtureItems from './fixture-items.cjs';
+import {snapshotFiles} from '../sdk/plugin-catalog-v3.mjs';
 import {digest} from '../sdk/package.mjs';
 
 const [runtime,...artifacts] = process.argv.slice(2).filter(arg=>!['--appearance','--portal'].includes(arg));
@@ -38,7 +40,7 @@ try {
   const sample=await signedFixture(root,'after',item=>item.id.startsWith('probe-'));
   const probe=await install('after',sample.item.id);
   let audit,portal;
-  const data=JSON.parse(await readFile(path.join(root,'before','official-plugins.json')));
+  const data=fixtureItems(JSON.parse(await readFile(path.join(root,'before','plugin-catalog-v3.json'))));
   for(const key of ['mock-data','project-archive','image-tools']){
     await install('before',key);
     const original=store.current(key);
@@ -67,7 +69,7 @@ try {
   const visual=[];
   let browserThemes;
   if(process.argv.includes('--appearance')) {
-    const packages=data.plugins.filter(p=>['theme','ui'].includes(p.kind));
+    const packages=data.filter(p=>['theme','ui'].includes(p.kind));
     const webUpdates=new Map();
     for(const item of packages) {
       const bytes=await readFile(path.join(root,'before',item.filename));
@@ -134,11 +136,12 @@ try {
   assert.deepEqual(store.list(),[]);
   // C07 and C10 use an isolated, signed catalog with no public network.
   // Keep the same package identity while changing only its display metadata.
+  const taxonomyFiles=async item=>snapshotFiles(JSON.parse(await readFile(path.join(root,'taxonomy',item.version,'snapshot.json'))));
   let catalog;
   const preview=configureOfficialPlugins(path.join(temp,'catalog-profile'),{catalogFile:undefined,
     fetchPackage:async url=>{
-      assert.ok(url.endsWith('/official-plugins.json'));
-      return new Response(catalog);
+      assert.ok(catalog.has(url),'Unexpected catalog request ' + url);
+      return new Response(catalog.get(url));
     }});
   let invoked=false;
   const outcomes=[];
@@ -150,7 +153,7 @@ try {
   }
   const classifications=[];
   const first=await fixture('taxonomy/1.0.0',id),initial=first.item;
-  catalog=first.catalog;
+  catalog=await taxonomyFiles(initial);
   await preview.check();
   await preview.importFile(first.file);
   const registration=preview.snapshot().registry;
@@ -162,7 +165,7 @@ try {
   assert.deepEqual(updated.actions,initial.actions);
   assert.deepEqual(updated.permissions,initial.permissions);
   const metadata=[initial,updated].map(({version,category,tags,name})=>({version,category,tags,name}));
-  catalog=second.catalog;
+  catalog=await taxonomyFiles(updated);
   const [offer]=await preview.check();
   assert.equal(offer.category,updated.category);
   assert.equal(preview.current(id).category,initial.category);

@@ -1,6 +1,6 @@
 import './search-provider';
 import { expect, it } from 'vitest';
-import catalog from '../dist/official-plugins.json';
+import catalog from '../dist/catalog-candidate.json';
 import { createPluginRegistry } from '@host/shared/workspace-plugins.mjs';
 import { activeCatalog } from '@host/src/active-catalog';
 import { inspectContent } from '@host/src/detection';

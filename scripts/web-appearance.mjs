@@ -1,5 +1,6 @@
 import {spawn} from 'node:child_process';
-import {randomUUID,generateKeyPairSync,sign} from 'node:crypto';
+import {randomUUID,generateKeyPairSync} from 'node:crypto';
+import {sealCatalog} from '../sdk/plugin-catalog-v3.mjs';
 import {createServer} from 'node:net';
 import {once} from 'node:events';
 import {mkdir,readFile,mkdtemp,writeFile,copyFile,rm} from 'node:fs/promises';
@@ -126,11 +127,10 @@ if(import.meta.main){
     const {privateKey,publicKey}=generateKeyPairSync('ed25519');
     const {configureOfficialPlugins}=await import(pathToFileURL(path.join(runtime,'server/official-plugins.mjs')));
     const store=configureOfficialPlugins(path.join(tmp,'store'),{publicKey,fetchPackage:()=>assert.fail()});
-    const {plugins}=JSON.parse(await readFile('dist/official-plugins.json'));
-    const data={schema:2,plugins:plugins.filter(p=>p.kind==='theme')};
-    const proof={...data,signature:sign(null,Buffer.from(JSON.stringify(data)),privateKey).toString('base64')};
-    await writeFile(path.join(tmp,'official-plugins.json'),JSON.stringify(proof));
-    for(const item of data.plugins) {
+    const {plugins}=JSON.parse(await readFile('dist/catalog-candidate.json'));
+    const themes=plugins.filter(p=>p.kind==='theme');
+    await writeFile(path.join(tmp,'plugin-catalog-v3.json'),JSON.stringify(sealCatalog(themes,privateKey)));
+    for(const item of themes) {
       const file=path.join(tmp,item.filename);
       await copyFile(path.join('dist',item.filename),file);
       await store.importFile(file);
