@@ -14,7 +14,7 @@
 
 ## 从文件夹离线安装
 
-1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和离线签名文件。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)手动下载所需插件和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-2/plugin-catalog-v3.json)。
+1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和离线签名文件。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)手动下载所需插件和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-3/plugin-catalog-v3.json)。
 2. 在离线电脑上打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会扫描任意层级的子文件夹，按官方元数据归类，每个插件只显示最高可用版本。可以混放文件或重命名文件夹。新版包内的 `plugin.json` 含双语介绍、分类和平台信息。
 3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。
 
