@@ -93,7 +93,9 @@ export function releaseNotes(plugins, sequence, commit) {
 export function batchNotes(plugins, sequence, commit) {
   const source = releaseSource(commit);
   const index = '[All downloads](' + source + 'README.md) · [完整下载目录](' + source + 'README.zh-CN.md) · ' +
-    '[Offline signatures / 离线签名文件](' + libraryUrl(sequence) + ')';
+    '[Offline signatures / 离线签名文件](' + libraryUrl(sequence) + ')\n\n' +
+    'Archived links can expire. [Current packages and matching signatures](' + releaseUrl + '). ' +
+    '历史链接可能过期，请使用[当前插件包和配套签名](' + releaseUrl + ')。';
   if (plugins.length > 100) return plugins.length + ' packages / ' + plugins.length + ' 个插件包\n\n' + index;
   const lines = [index];
   for (const { node, children } of byCategory(plugins)) {

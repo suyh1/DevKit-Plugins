@@ -12,6 +12,7 @@ import { catalogTag, snapshotTag, readJson, libraryUrl } from './descriptors.mjs
 import { loadPlan, packageDigest, verifyHistoryLock, repository, validatePlan } from './catalog-release.mjs';
 import { encode, headName, officialPush, stage } from './sign-catalog.mjs';
 import { missingAssets, planReleases, sha256 } from './release-plan.mjs';
+import { verifyHistoricalAssets } from './release-inventory.mjs';
 
 export { readSnapshot };
 
@@ -25,15 +26,16 @@ function releaseAPI(gh,commit) {
     if (api('commits/main').sha !== commit) throw Error('A newer commit is on main');
   }
   function release(tag) {
-    try {
-      const info = api('releases/tags/'+tag);
-      if (info.draft || info.prerelease || info.tag_name !== tag) throw Error('Unexpected release: '+tag);
-      const assets = JSON.parse(gh('api','--paginate','--slurp',
-        'repos/'+repository+'/releases/'+info.id+'/assets?per_page=100')).flat();
-      return {...info,assets};
-    } catch (error) {
-      if (!/HTTP 404/.test(String(error.stderr))) throw error;
+    let info;
+    try { info = api('releases/tags/'+tag); }
+    catch (error) {
+      if (/HTTP 404/.test(String(error.stderr))) return;
+      throw error;
     }
+    if (info.draft || info.prerelease || info.tag_name !== tag) throw Error('Unexpected release: '+tag);
+    const assets = JSON.parse(gh('api','--paginate','--slurp',
+      'repos/'+repository+'/releases/'+info.id+'/assets?per_page=100')).flat();
+    return {...info,assets};
   }
   function mutate(...args) {
     current();
@@ -57,7 +59,7 @@ function groupFiles(snapshot, library) {
   const groups = new Map();
   for (const ref of snapshotRefs(snapshot)) {
     if (!groups.has(ref.release)) groups.set(ref.release,[]);
-    groups.get(ref.release).push({filename:objectName(ref),sha256:ref.sha256});
+    groups.get(ref.release).push({filename:objectName(ref),sha256:ref.sha256,size:ref.size});
   }
   groups.set(snapshotTag(snapshot.head.sequence), [
     {filename:headName,sha256:sha256(encode(snapshot.head))},
@@ -66,14 +68,12 @@ function groupFiles(snapshot, library) {
   return groups;
 }
 
-function missingObjects(tag,items,assets,historical) {
+function missingObjects(tag,items,assets) {
   const known = new Map(items.map(i=>[i.filename,i.sha256]));
   for (const asset of assets) {
-    if (!known.has(asset.name) && historical) continue;
     if (asset.digest !== 'sha256:'+known.get(asset.name)) throw Error('Unexpected catalog object in '+tag);
     known.delete(asset.name);
   }
-  if (historical && known.size) throw Error('Missing historical catalog objects: '+tag);
   return items.filter(item=>known.has(item.filename));
 }
 
@@ -140,12 +140,15 @@ export async function publish({ gh,commit,releaseCommit=commit,plugins,pins,lock
   if (!published && before.head && (!previous || before.asset.digest!==checksum(encode(previous.head))))
     throw Error('Conflicting published sequence or predecessor');
   if (previous && !before.data) throw Error('Missing fixed V3 release');
-  const pending = [];
+  const pending = [], historical = new Map();
   for (const [tag,items] of planReleases(plugins,pins,prior,{history,sequence:lock.sequence})) {
-    const existing = repo.release(tag);
-    const historical = !previous || oldTags.has(tag);
-    const missing = missingAssets(tag,items,existing?.assets ?? [],{historical});
     await verifyFiles(load,'dist',items,true);
+    if (!previous || oldTags.has(tag)) {
+      historical.set(tag,items);
+      continue;
+    }
+    const existing = repo.release(tag);
+    const missing = missingAssets(tag,items,existing?.assets ?? []);
     if (missing.length) {
       await verifyFiles(load,stage,missing,true);
       pending.push({tag,items,missing,existing,packages:true});
@@ -153,15 +156,19 @@ export async function publish({ gh,commit,releaseCommit=commit,plugins,pins,lock
   }
   const archive = snapshotTag(lock.sequence);
   for (const [tag,items] of groupFiles(snapshot,library)) {
+    if (tag!==archive && !tag.startsWith(currentPrefix)) {
+      historical.set(tag,items);
+      continue;
+    }
     const existing = repo.release(tag);
-    const historical = tag!==archive && !tag.startsWith(currentPrefix);
-    if (!historical) await verifyFiles(load,stage,items);
-    const missing = missingObjects(tag,items,existing?.assets ?? [],historical);
+    await verifyFiles(load,stage,items);
+    const missing = missingObjects(tag,items,existing?.assets ?? []);
     if (missing.length) pending.push({tag,items,missing,existing});
     if (previous && !before.head && tag===archive && missing.length)
       throw Error('Missing fixed head without a completed immutable replacement');
   }
 
+  console.log('Verified historical V3 assets',verifyHistoricalAssets(gh,historical));
   for (const {tag,items,missing,existing,packages} of pending) {
     const label = packages ? items.length+' plugin packages / '+items.length+' 个插件包' : tag;
     // Create the release first. If an upload fails, the next run can safely
@@ -171,7 +178,7 @@ export async function publish({ gh,commit,releaseCommit=commit,plugins,pins,lock
     for (let i=0;i<missing.length;i+=100)
       repo.mutate('upload',tag,...missing.slice(i,i+100).map(item=>stage+'/'+item.filename));
     const uploaded = repo.release(tag)?.assets ?? [];
-    const left = packages ? missingAssets(tag,items,uploaded) : missingObjects(tag,items,uploaded,false);
+    const left = packages ? missingAssets(tag,items,uploaded) : missingObjects(tag,items,uploaded);
     if (left.length) throw Error('Incomplete upload: '+tag);
   }
 

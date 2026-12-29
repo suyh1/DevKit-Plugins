@@ -9,7 +9,7 @@ import { buildSnapshot, libraryName, objectName, snapshotRefs } from '../sdk/plu
 import { fingerprint, packageDigest, releaseLock, repository, unsignedRetry } from '../scripts/catalog-release.mjs';
 import { catalogTag, catalogUrl, libraryUrl, packageUrl, root, snapshotTag } from '../scripts/descriptors.mjs';
 import { publish } from '../scripts/publish.mjs';
-import { attestedGroups, checkRestart, checkSource, verifiedFiles, checkFailedBaseline } from '../scripts/recover-release.mjs';
+import { attestedGroups, checkRestart, verifyRestartState, checkSource, verifiedFiles, checkFailedBaseline } from '../scripts/recover-release.mjs';
 import { recoveryRequest } from '../scripts/recovery-request.mjs';
 import { prepareVersions, sha256 } from '../scripts/release-plan.mjs';
 import { encode, headName, officialPush, signedRelease, stage } from '../scripts/sign-catalog.mjs';
@@ -173,6 +173,38 @@ test('restart is possible only before any incremental release or entry change',(
     assert.throws(()=>checkRestart({...state,tags:[...tags,extra]}),/Immutable/);
   for (const change of [{tags:[]},{fixed:null},{fixed:{...fixed,assets:[]}},{fixed:{...fixed,assets:[{name:headName,digest:'other'}]}}])
     assert.throws(()=>checkRestart({...state,...change}),/predecessor/);
+});
+
+test('unsigned recovery checks only the pending namespace and rejects unlisted partial state',()=>{
+  const {options,before}=fixture();
+  const plan={...options,previous:before};
+  const fixed={tag_name:catalogTag,assets:[{name:headName,digest:'sha256:'+sha256(encode(before.snapshot.head))}]};
+  const calls=[];
+  const read=(path,refs=[],releases=[])=>{
+    calls.push(path);
+    if (path.startsWith('git/matching-refs/tags/'))
+      return refs.filter(tag=>tag.startsWith(path.split('/').at(-1))).map(tag=>({ref:'refs/tags/'+tag}));
+    assert.ok(path.startsWith('releases/tags/'));
+    const tag_name=path.split('/').at(-1);
+    if (tag_name===catalogTag) return fixed;
+    if (tag_name===snapshotTag(2) || releases.includes(tag_name)) return {tag_name};
+    throw Object.assign(Error('not found'),{stderr:'gh: Not Found (HTTP 404)'});
+  };
+  verifyRestartState(plan,read);
+  assert.ok(calls.length<20);
+  assert.ok(calls.every(path=>!path.includes(before.pins.demo.release)));
+  for (const conflict of [snapshotTag(3),'catalog-v3-3-9999',options.pins.demo.release])
+    assert.throws(()=>verifyRestartState(plan,path=>read(path,[conflict])),/Immutable/);
+  for (const conflict of [snapshotTag(3),'catalog-v3-3-5',options.pins.demo.release])
+    assert.throws(()=>verifyRestartState(plan,path=>read(path,[],[conflict])),/Immutable/);
+  const prefix='git/matching-refs/tags/catalog-v3-3-';
+  for (const damaged of [null,{},[{ref:'refs/tags/mismatch'}]])
+    assert.throws(()=>verifyRestartState(plan,path=>path===prefix?damaged:read(path)),/lookup/);
+  for (const blocked of [prefix,'releases/tags/'+snapshotTag(3),'releases/tags/'+options.pins.demo.release])
+    assert.throws(()=>verifyRestartState(plan,path=>{
+      if (path===blocked) throw Object.assign(Error('rate limit'),{stderr:'gh: (HTTP 403)'});
+      return read(path);
+    }),/rate limit/);
 });
 
 test('original artifacts are checked against the full authenticated predecessor, signatures and group count',()=>{

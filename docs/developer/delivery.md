@@ -158,6 +158,12 @@ Run `npm run build` or `npm run verify` for a V3 estimate with a temporary key. 
 
 For a large receipt, inspect the named logical group, its share of the offline library, the largest field across its variants and the largest `contributes` section. Reduce repeated metadata in the source declarations, keep variants together and rebuild. At 10,001 packages, defer additions or use reviewed withdrawals. More batches cannot lower the active count. For higher limits, first verify compatibility in supported readers. Keep historical batches intact. The 80 MiB limit on each package archive is independent.
 
+### Archive retention and rollback
+
+Use `npm run release:inventory` for a read-only audit. The [maintenance workflow](../../.github/workflows/release-maintenance.yml) checks every retained snapshot, including all references, before proposing any cleanup. It protects sequences 1 and 2, pinned milestones, the last 30 sequences, at least 90 days, the previous distinct version of each active plugin and the last listed snapshot for at least 180 days after withdrawal. Archive links may expire. Save both the packages and their matching offline receipts. Build and signed handoff artifacts last 30 days.
+
+The weekly audit is read-only by default. Review the exact plan, then enter its SHA-256 as `plan_digest` on main to retire eligible assets. Scheduled deletion requires the repository variable `DEVKIT_AUTO_RETIRE=true`. Changes to main, the published head or the inventory invalidate approval. At most 40 deletes run under the publication lock, with archived releases retired before unreachable members. Keep source tags. After interruption, audit again. See the [cross-repository design and recovery procedure](release-lifecycle.zh-CN.md).
+
 ## 6. Troubleshoot and recover
 
 | Symptom | Action |

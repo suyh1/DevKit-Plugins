@@ -1,0 +1,7 @@
+{
+  "keepSequences": 30,
+  "keepDays": 90,
+  "withdrawnDays": 180,
+  "milestones": [1, 2],
+  "maxOperations": 40
+}

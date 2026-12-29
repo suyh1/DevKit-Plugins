@@ -33,6 +33,23 @@ export function releaseRepository(load) {
   }
   function gh(command, action, tag, ...args) {
     if (command === 'api') {
+      if (action === 'graphql') {
+        assert.equal(tag,'-f');
+        const [query]=args;
+        const prefix='query=query { repository(owner:"suyh1",name:"DevKit-Plugins"){';
+        assert.ok(query.startsWith(prefix) && query.endsWith('} }'));
+        const fields=query.slice(prefix.length,-3).split('\n');
+        assert.ok(fields.length>=1 && fields.length<=40);
+        const repository={};
+        for (const field of fields) {
+          const [,key,batch,file]=field.match(/^(r\d+):release\(tagName:"([^"]+)"\)\{tagName isDraft isPrerelease releaseAssets\(first:2,name:"([^"]+)"\)\{totalCount nodes\{name size digest\}\}\}$/);
+          const info=releases.get(batch);
+          const value=info?.assets.get(file);
+          repository[key]=info ? {tagName:batch,isDraft:!!info.draft,isPrerelease:!!info.prerelease,
+            releaseAssets:{totalCount:value?1:0,nodes:value?[value]:[]}} : null;
+        }
+        return JSON.stringify({data:{repository}});
+      }
       if (action === '--paginate') {
         const id = args[0].split('/').at(-2);
         return JSON.stringify([[...releases.get(id).assets.values()]]);

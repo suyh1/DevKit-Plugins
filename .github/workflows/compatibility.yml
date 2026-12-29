@@ -6,6 +6,7 @@ on:
       - 'sdk/plugin-catalog-v3.mjs'
       - 'sdk/plugin-contract-v2.mjs'
       - 'scripts/catalog-release.mjs'
+      - 'tests/catalog-compaction.host.mjs'
       - 'scripts/catalog.mjs'
       - 'scripts/test-node.mjs'
       - '.github/workflows/compatibility.yml'
@@ -20,6 +21,35 @@ permissions:
   contents: read
 
 jobs:
+  released-readers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 4.0.0
+            sha: 1f357eeb98191bdbbbe1485367522de0a77fd70a
+          - version: 4.1.0
+            sha: 76373a4b1a8ea5430f412fa7c886a72c0ffdd5a4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: ${{ matrix.sha }}
+          path: .released-host
+          persist-credentials: false
+      - run: npm ci --prefix .released-host --ignore-scripts --no-audit
+      - name: Load compact V3 catalogs with the original reader
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.released-host
+        run: node --test tests/catalog-compaction.host.mjs
+
   compatibility:
     strategy:
       fail-fast: false

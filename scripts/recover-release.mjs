@@ -3,19 +3,19 @@ import { appendFile, mkdir, readFile, copyFile, writeFile, mkdtemp, rm } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { libraryName, objectName, snapshotRefs, verifyCatalog } from '../sdk/plugin-catalog-v3.mjs';
+import { limits, libraryName, objectName, snapshotRefs, verifyCatalog } from '../sdk/plugin-catalog-v3.mjs';
 import { candidatePath, fingerprint, loadPlan, lockPath, packageDigest, verifyHistoryLock, repository, versionPath } from './catalog-release.mjs';
 import { catalogTag, readJson, snapshotTag } from './descriptors.mjs';
 import { predecessorPath, previousRelease } from './published-baseline.mjs';
 import { recoveryRequest } from './recovery-request.mjs';
-import { planReleases, sha256 } from './release-plan.mjs';
+import { batchLimit, planReleases, sha256 } from './release-plan.mjs';
 import { encode, headName, stage } from './sign-catalog.mjs';
 
 const keyPath = 'registry/catalog-key.json';
 const previousFile = 'dist/previous-snapshot.json';
 const sourceFiles = [lockPath,versionPath,keyPath,predecessorPath,'registry/catalog-history.json'];
 const gitCommand = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim();
-const gh = (...args) => execFileSync('gh',['api',...args],{encoding:'utf8',maxBuffer:16*1024*1024});
+const gh = (...args) => execFileSync('gh',['api',...args],{encoding:'utf8',stdio:'pipe',maxBuffer:16*1024*1024});
 const endpoint = path => 'repos/'+repository+'/'+path;
 const api = path => JSON.parse(gh(endpoint(path)));
 
@@ -83,6 +83,46 @@ export function checkRestart({lock,plugins,pins,history=[],previous,tags,fixed})
     throw Error('The live catalog is not the authenticated predecessor');
 }
 
+// Probe only the namespace this signer could have used. Matching refs catch
+// even unexpected shard numbers and empty, orphaned tags. The named release
+// lookups also catch published assets whose Git tag has since been removed.
+export function verifyRestartState(plan,read=api) {
+  const {lock,pins,previous} = plan;
+  const prefix = 'catalog-v3-'+lock.sequence+'-';
+  const prior = new Set(Object.values(previous?.pins ?? pins).map(pin=>pin.release));
+  const tags = [];
+  function refs(name) {
+    const rows = read('git/matching-refs/tags/'+name);
+    if (!Array.isArray(rows) || rows.some(row=>!row?.ref?.startsWith('refs/tags/'+name)))
+      throw Error('Incomplete tag lookup: '+name);
+    return rows.map(row=>row.ref.slice('refs/tags/'.length));
+  }
+  function release(name,optional=false) {
+    let data;
+    try { data = read('releases/tags/'+name); }
+    catch (error) {
+      if (optional && /\(HTTP 404\)/.test(String(error.stderr))) return;
+      throw error;
+    }
+    if (data?.tag_name!==name || data.draft || data.prerelease) throw Error('Unexpected release: '+name);
+    tags.push(name);
+    return data;
+  }
+  const fixed = release(catalogTag,!previous);
+  if (previous) release(snapshotTag(lock.sequence-1));
+  const unpublished = new Set([snapshotTag(lock.sequence)]);
+  if (!previous) unpublished.add(catalogTag);
+  for (const {release:tag} of Object.values(pins)) if (!prior.has(tag)) unpublished.add(tag);
+  tags.push(...refs(prefix));
+  for (const name of unpublished) {
+    if (refs(name).includes(name)) tags.push(name);
+    if (name!==catalogTag) release(name,true);
+  }
+  // The V3 builder splits newly uploaded objects at 800 per release.
+  for (let n=0;n<Math.ceil(limits.objects/batchLimit);n++) release(prefix+n,true);
+  checkRestart({...plan,tags,fixed});
+}
+
 async function authorize(request,plan) {
   const current = process.env.GITHUB_SHA;
   if (api('commits/main').sha!==current) throw Error('A newer commit is on main');
@@ -92,8 +132,7 @@ async function authorize(request,plan) {
   const previous = plan.lock.sequence>1 ? await previousRelease(plan.lock) : null;
   let groups = 0;
   if (request.restart) {
-    const tags = gh('--paginate',endpoint('releases?per_page=100'),'--jq','.[].tag_name').trim().split(/\r?\n/);
-    checkRestart({...plan,previous,tags,fixed:previous && api('releases/tags/'+catalogTag)});
+    verifyRestartState({...plan,previous});
   } else {
     const pages = JSON.parse(gh('--paginate','--slurp',endpoint(runPath+'/jobs?filter=latest&per_page=100')));
     groups = attestedGroups(pages.flatMap(page=>page.jobs));
@@ -185,8 +224,7 @@ async function checkRetry(plan) {
     ':(exclude)scripts/catalog-release.mjs',':(exclude)scripts/recover-release.mjs',
     ':(exclude).github/workflows/plugins.yml');
   const previous=await previousRelease(plan.lock);
-  const tags=gh('--paginate',endpoint('releases?per_page=100'),'--jq','.[].tag_name').trim().split(/\r?\n/);
-  checkRestart({...plan,previous,tags,fixed:api('releases/tags/'+catalogTag)});
+  verifyRestartState({...plan,previous});
   const dir=await mkdtemp(join(tmpdir(),'original-plugins-'));
   try {
     execFileSync('gh',['run','download',id,'--repo',repository,'--name','official-plugins','--dir',dir]);

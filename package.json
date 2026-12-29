@@ -11,6 +11,7 @@
     "plugin": "node sdk/cli.mjs",
     "build": "node scripts/build.mjs",
     "build:dev": "node scripts/build.mjs --dev-output",
+    "release:inventory": "node scripts/maintain-releases.mjs --plan",
     "release:prepare": "node scripts/build.mjs --prepare-release",
     "verify": "node plugins/task-search/index.mjs --check && node scripts/verify.mjs",
     "sdk:update": "node scripts/workspace-types.mjs",

@@ -93,6 +93,7 @@ jobs:
           path: |
             dist/*.devkit-plugin
             dist/catalog-candidate.json
+          retention-days: 30
           compression-level: 0
           if-no-files-found: error
           overwrite: true
@@ -186,6 +187,7 @@ jobs:
             dist/release/
             dist/signed-snapshot.json
             dist/previous-snapshot.json
+          retention-days: 30
           compression-level: 0
           if-no-files-found: error
           overwrite: true

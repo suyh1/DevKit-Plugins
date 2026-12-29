@@ -1,0 +1,88 @@
+name: Audit V3 release retention
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-maintenance.yml
+      - registry/retention.json
+      - scripts/maintain-releases.mjs
+      - scripts/retention.mjs
+      - scripts/release-inventory.mjs
+  schedule:
+    - cron: '27 4 * * 2'
+  workflow_dispatch:
+    inputs:
+      plan_digest:
+        description: Approved SHA-256 of the current plan. Leave blank for a read-only audit.
+        type: string
+        required: false
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      digest: ${{ steps.scan.outputs.digest }}
+      deletes: ${{ steps.scan.outputs.deletes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify public references and prepare the plan
+        id: scan
+        run: node scripts/maintain-releases.mjs --plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETENTION_REPORT: ${{ runner.temp }}/retention.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retention-plan
+          path: ${{ runner.temp }}/retention.json
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
+      - name: Reject a stale manual approval
+        if: github.event_name == 'workflow_dispatch' && inputs.plan_digest != '' && inputs.plan_digest != steps.scan.outputs.digest
+        run: exit 1
+
+  retire:
+    needs: plan
+    if: >-
+      github.repository == 'suyh1/DevKit-Plugins' && github.ref == 'refs/heads/main' &&
+      needs.plan.outputs.deletes != '0' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.plan_digest == needs.plan.outputs.digest) ||
+      (github.event_name == 'schedule' && vars.DEVKIT_AUTO_RETIRE == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency: official-plugins
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Recompute, recheck and retire only the approved files
+        run: node scripts/maintain-releases.mjs --apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_DIGEST: ${{ needs.plan.outputs.digest }}
+          AUTO_RETIRE: ${{ vars.DEVKIT_AUTO_RETIRE }}
+          RETENTION_REPORT: ${{ runner.temp }}/remaining.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retention-recheck
+          path: ${{ runner.temp }}/remaining.json
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true
