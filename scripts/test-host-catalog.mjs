@@ -8,8 +8,13 @@ import { readJson, root, targets, validateContributions } from './descriptors.mj
 import { toolContractCases } from '../tests/tool-contract.mjs';
 
 const host = path.resolve(process.env.DEVKIT_HOST_REPO || path.join(root, '../DevKit'));
-assert.equal((await readFile(path.join(host,'shared/plugin-contract-v2.mjs'),'utf8')).replaceAll('\r\n','\n'),
-  await readFile(path.join(root,'sdk/plugin-contract-v2.mjs'),'utf8').then(s=>s.replaceAll('\r\n','\n')), 'SDK contract mismatch');
+// Git may check the host out with CRLF on Windows. Compare the same UTF-8
+// source bytes after line-ending normalization, including whitespace.
+for (const file of ['plugin-contract-v2.mjs','plugin-catalog-v3.mjs']) {
+  const source = async dir => Buffer.from((await readFile(path.join(dir,file),'utf8')).replaceAll('\r\n','\n'));
+  const [hostBytes, sdkBytes] = await Promise.all([source(path.join(host,'shared')),source(path.join(root,'sdk'))]);
+  assert.ok(hostBytes.equals(sdkBytes), 'SDK contract mismatch: ' + file);
+}
 const { supportedPlugin, supportedPluginFor, validateCatalog } = await import(
   pathToFileURL(path.join(host, 'server/plugin-catalog.mjs'))
 );

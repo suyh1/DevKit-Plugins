@@ -8,7 +8,7 @@ export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 export const json = value => JSON.stringify(value, null, 2) + '\n';
 export function checkIdentity({ id, version }) {
   if (typeof id !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id) || id.length > 64 ||
-      /^(con|prn|aux|nul|com\d|lpt\d)$/.test(id)) throw new Error('Invalid plugin ID');
+      /^(catalog|catalog-v3|con|prn|aux|nul|com\d|lpt\d)$/.test(id)) throw new Error('Invalid plugin ID');
   if (typeof version !== 'string' || !/^[1-9]\d*\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))
     throw new Error('Use a release version such as 1.0.0');
 }
