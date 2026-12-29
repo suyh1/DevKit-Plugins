@@ -182,3 +182,41 @@ test('a scheduled result survives a history write failure without replaying the 
   assert.deepEqual(history.map(record => record.startedAt), ['2026-01-01T00:02:00.000Z', '2026-01-01T00:01:00.000Z']);
   assert.equal(jobs[0].nextRunAt, '2026-01-01T00:03:00.000Z');
 });
+
+test('cron preview returns the effective host zone without creating jobs or starting commands', async t => {
+  const { manager } = await fixture(t);
+  const host = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  assert.equal((await manager.request('get')).hostTimezone, host);
+  for (const timezone of ['', '  ', 'America/New_York', 'Asia/Shanghai', host]) {
+    const preview = await manager.request('preview', { schedule: '0 2 * * *', timezone });
+    assert.equal(preview.hostTimezone, host);
+    assert.equal(preview.effectiveTimezone, timezone.trim() || host);
+    assert.equal(preview.followsHost, !timezone.trim());
+    assert.equal(preview.nextRuns.length, 6);
+    const clock = new Intl.DateTimeFormat('en-GB', { timeZone: preview.effectiveTimezone, hour: '2-digit', minute: '2-digit' });
+    assert.ok(preview.nextRuns.every(time => clock.format(new Date(time)) === '02:00'));
+  }
+  const result = await manager.request('get');
+  assert.deepEqual(result.jobs, []);
+  assert.deepEqual(result.history, []);
+});
+
+test('platform snippets keep absence reasons out of copyable configuration', async t => {
+  const { manager } = await fixture(t);
+  for (const [change, blocked] of [
+    [{ schedule: '0 2 * * *' }, []],
+    [{ schedule: '10 0 2 * * *' }, ['linuxCron', 'macosLaunchd', 'windowsSchtasks']],
+    [{ schedule: '0 2 * * *', timezone: 'UTC' }, ['macosLaunchd', 'windowsSchtasks']],
+    [{ schedule: '0 2 * * *', command: 'echo ' + 'x'.repeat(250) }, ['windowsSchtasks']],
+  ]) {
+    const { jobs: [job] } = await manager.request('upsert', { ...task, ...change });
+    const values = await manager.request('snippet', { id: job.id });
+    assert.deepEqual(Object.keys(values.unavailable).sort(), blocked);
+    for (const key of blocked) {
+      assert.equal(values[key], '');
+      assert.ok(values.unavailable[key]);
+    }
+    assert.match(values.systemdTimer, /\[Timer\]/);
+    assert.match(values.systemdService, /\[Service\]/);
+  }
+});

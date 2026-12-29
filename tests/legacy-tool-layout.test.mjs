@@ -250,3 +250,55 @@ test('an error replaces the old result, and a large preview keeps only the curre
   assert.equal(body.querySelector('[role=alert]').textContent, '请检查输入');
   assert.equal(body.querySelector('[role=group] [role=status]').textContent, '处理失败');
 });
+
+test('XSD report labels, clipboard and saved JSON match the retained subset and focus the right document', async t => {
+  const window = new Window({ url: 'https://localhost/' });
+  const env = { window, document: window.document, HTMLElement: window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true,
+    requestAnimationFrame: window.requestAnimationFrame, cancelAnimationFrame: window.cancelAnimationFrame };
+  const previous = Object.getOwnPropertyDescriptors(globalThis);
+  Object.assign(globalThis, env);
+  t.after(() => {
+    window.close();
+    for (const key of Object.keys(env)) {
+      if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
+      else delete globalThis[key];
+    }
+  });
+  const files = [], clipboard = [];
+  const { createRoot } = await import('react-dom/client');
+  const bundle = await buildClient('xsd-check');
+  const mod = await import('data:text/javascript;base64,' + Buffer.from(bundle).toString('base64'));
+  const tool = mod.register({ ...bindings,
+    'devkit:motion-primitives': { copyText: async data => clipboard.push(data) },
+    'devkit:files': { saveText: async data => { files.push(data); return '已保存'; } },
+  }).tools['xsd-check'];
+  const node = window.document.body.appendChild(window.document.createElement('main'));
+  const root = createRoot(node);
+  const report = { rows: Array.from({ length: 80 }, (_, i) => ['XML', i + 1, 0, '', 'error']),
+    retained: 80, total: 81, shortened: 1, truncated: true, summary: 'XML 未通过校验' };
+  const draw = async result => {
+    const task = { id: 'xml', input: '<a/>', options: { target: 'xsd' }, status: 'success',
+      output: JSON.stringify({ ...result, export: JSON.stringify(result) }) };
+    await react.act(async () => root.render(h(tool.Workbench, { task, onEdit: assert.fail, onNotice() {} })));
+    await new Promise(resolve => window.requestAnimationFrame(resolve));
+  };
+  const click = label => react.act(async () => {
+    const button = [...node.querySelectorAll('button')].find(element => element.textContent.includes(label));
+    assert.ok(button, label);
+    button.click();
+  });
+  try {
+    await draw(report);
+    assert.ok(window.document.activeElement === node.querySelectorAll('textarea')[0]);
+    assert.doesNotMatch(node.textContent, /完整结果/);
+    assert.match(node.textContent, /240 个字符位置/);
+    await click('复制报告 · 80 / 81 项');
+    await click('另存 JSON · 80 / 81 项');
+    assert.deepEqual(clipboard, files);
+    assert.deepEqual(JSON.parse(files[0]), report);
+    await draw({ rows: [['XSD', 0, 0, '', 'failed']], summary: 'XSD 未通过' });
+    assert.ok(window.document.activeElement === node.querySelectorAll('textarea')[1]);
+    assert.match(node.textContent, /XML 未运行/);
+    assert.equal(node.querySelector('.dk-at'), null);
+  } finally { await react.act(async () => root.unmount()); }
+});

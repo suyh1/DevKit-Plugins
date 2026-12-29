@@ -48,3 +48,18 @@ it('maps the actual twelve newest completed records to their own project, oldest
   expect(bars[0].height).toBeGreaterThan(bars[11].height);
   expect(records[0].id).toBe('0');
 });
+
+it('renders the same instants in two zones across date and daylight-saving boundaries without substituting an unknown host zone', async () => {
+  const { scheduleTimes, planZone } = await import('./cron-view');
+  const dates = ['2026-11-01T05:30:00.000Z', '2026-11-01T06:30:00.000Z'];
+  const times = scheduleTimes(dates, 'America/New_York', 'America/Los_Angeles');
+  expect(times.map((entry) => entry.iso)).toEqual(dates);
+  expect(times.every((entry) => entry.differentDay)).toBe(true);
+  expect(times[0].planTime).toContain('01:30:00');
+  expect(times[1].planTime).toContain('01:30:00');
+  expect(times[0].planTime).not.toBe(times[1].planTime);
+  expect(scheduleTimes(dates, 'UTC', 'UTC')[0].differentDay).toBe(false);
+  expect(scheduleTimes(dates, '', 'Asia/Shanghai')[0].planTime).toBeUndefined();
+  expect(scheduleTimes(dates, 'Invalid/Zone', 'Asia/Shanghai')[0].planTime).toBeUndefined();
+  expect(planZone('', '')).toContain('时区未知');
+});

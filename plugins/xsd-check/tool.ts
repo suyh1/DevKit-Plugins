@@ -2,6 +2,9 @@ import { XmlDocument, ParseOption, XsdValidator, XmlLibError } from 'libxml2-was
 import { register } from '../../sdk/tool';
 
 class Unsupported extends Error {}
+const rowLimit = 80;
+const textLimit = 240;
+const excerpt = (value: string) => value.slice(0, textLimit).replace(/[\uD800-\uDBFF]$/, '');
 const schemaNs = 'http://www.w3.org/2001/XMLSchema';
 
 function preflight(s: string, schema: boolean) {
@@ -55,6 +58,7 @@ type ReviewContext = {
   declared?: boolean;
   definitions?: { name: string; type: string; line: number }[];
   diagnostics: string[];
+  shortened: number[];
   total?: number;
   unsupported?: boolean;
 };
@@ -65,6 +69,8 @@ function validate(xml: string, xsd: string, context?: ReviewContext) {
     validator: XsdValidator | undefined,
     input: XmlDocument | undefined;
   const rows: (string | number)[][] = [];
+  let shortened = 0;
+  let xmlValidated = false;
   let scope = '',
     unsupported = false,
     total = 0;
@@ -95,25 +101,37 @@ function validate(xml: string, xsd: string, context?: ReviewContext) {
         line: node.line,
       }));
     }
+    xmlValidated = true;
     validator.validate(input);
   } catch (e) {
     unsupported = e instanceof Unsupported;
     total = e instanceof XmlLibError ? e.details.length : 1;
     if (e instanceof XmlLibError && e.details.length) {
       let remaining = 500000;
-      for (const d of e.details.slice(0, 80)) {
+      for (const d of e.details.slice(0, rowLimit)) {
         const raw = d.message.trim();
-        rows.push([step, d.line, d.col, d.xpath ?? '', raw.slice(0, 240)]);
+        if (raw.length > textLimit) shortened++;
+        rows.push([step, d.line, d.col, d.xpath ?? '', excerpt(raw)]);
         if (context) {
           // Keep the existing bounded export. Full messages belong only to
           // the current validation view, with a shared in-memory limit.
-          const detail = raw.length <= remaining ? raw : raw.slice(0, 240) + '…';
-          context.diagnostics.push(detail);
-          remaining -= detail.length;
+          if (raw.length > remaining) {
+            context.shortened.push(rows.length - 1);
+            context.diagnostics.push(excerpt(raw) + '…');
+          } else {
+            context.diagnostics.push(raw);
+            remaining -= raw.length;
+          }
         }
       }
-    } else
-      rows.push([step, 0, 0, '', e instanceof Error ? e.message : '离线引擎异常，请缩小文档或检查插件资源。']);
+    } else {
+      const raw = e instanceof Error ? e.message : '离线引擎异常，请缩小文档或检查插件资源。';
+      total = 1;
+      if (raw.length > textLimit) shortened++;
+      if (raw.length <= 500000) context?.diagnostics.push(raw);
+      else context?.shortened.push(0);
+      rows.push([step, 0, 0, '', excerpt(raw)]);
+    }
   } finally {
     input?.dispose();
     validator?.dispose();
@@ -124,6 +142,12 @@ function validate(xml: string, xsd: string, context?: ReviewContext) {
     context.unsupported = unsupported;
   }
   return {
+    total,
+    retained: rows.length,
+    shortened,
+    truncated: total > rows.length || shortened > 0,
+    limits: { rows: rowLimit, messageLength: textLimit },
+    xmlValidated,
     summary: unsupported
       ? step + ' 未验证 · 输入超出支持范围'
       : rows.length
@@ -133,7 +157,9 @@ function validate(xml: string, xsd: string, context?: ReviewContext) {
         : 'XML 符合本地 XSD',
     message:
       scope +
-      (total > 80 ? '共 ' + total + ' 项，仅展示前 80 项。' : '诊断 ' + rows.length + ' 项。') +
+      (step === 'XSD' ? 'XML 未运行。' : '') +
+      (total > rows.length ? '共 ' + total + ' 项，仅保留前 ' + rows.length + ' 项。' : '诊断 ' + rows.length + ' 项。') +
+      (shortened ? shortened + ' 条诊断仅保留前 ' + textLimit + ' 个字符位置。' : '') +
       '行号为 0 表示无法定位。',
     columns: ['文档', '行号', '列号', '节点', '诊断'],
     rows,
@@ -145,7 +171,7 @@ export function verify(xml: string, xsd: string) {
   return validate(xml, xsd);
 }
 export function review(xml: string, xsd: string) {
-  const context: ReviewContext = { diagnostics: [] };
+  const context: ReviewContext = { diagnostics: [], shortened: [] };
   const report = validate(xml, xsd, context);
   return { ...report, context, export: JSON.stringify(report, null, 2) };
 }

@@ -126,3 +126,35 @@ it('uses the bundled FTP client for passive downloads and non-overwriting upload
     await rm(dir, { recursive:true, force:true });
   }
 });
+
+it.each(['completed-with-warning', 'needs-review'])('reports %s without scheduling a second FTP upload', async outcome => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'ftp-review-'));
+  const ftp = await ftpFixture({
+    rejectRename: (_from: string, to: string) => outcome === 'needs-review' && to === '/incoming/readme.txt',
+    rejectDelete: (file: string) => file.endsWith('.bak'),
+  });
+  const host = { address: '127.0.0.1', port: ftp.port, user: 'reader' };
+  const session = { ...await openFtp(host, 'demo'), host };
+  try {
+    const destination = '/incoming/readme.txt';
+    const input = { path: '/incoming', name: 'readme.txt', overwrite: true };
+    const file = path.join(dir, 'updated.txt');
+    await writeFile(file, 'updated');
+    const result = await useFtp(session, 'file-upload', input, file);
+    expect(result).toMatchObject({ name: input.name, outcome, destination });
+    expect(result.backupPath).toMatch(/^\/incoming\/\.devkit-.*\.part\.bak$/);
+    expect(ftp.files.get(result.backupPath)?.toString()).toBe('hello');
+    expect([...ftp.files.keys()].some(file => file.endsWith('.part'))).toBe(false);
+    if (outcome === 'needs-review') {
+      expect(result.message).toContain('覆盖中断');
+      expect(ftp.files.has(destination)).toBe(false);
+    } else {
+      expect(result.message).toContain('无需再次上传');
+      expect(ftp.files.get(destination)?.toString()).toBe('updated');
+    }
+  } finally {
+    session.dispose();
+    await ftp.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -33,6 +33,10 @@ function parseCronField(field, min, max, wrapSunday = false) {
   return values;
 }
 
+function hostTimezone() {
+  return new Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+}
+
 function zonedParts(date, formatter) {
   if (!formatter) return { min: date.getMinutes(), hour: date.getHours(), dom: date.getDate(), mon: date.getMonth() + 1, dow: date.getDay() };
   const parts = Object.fromEntries(formatter.formatToParts(date).map((p) => [p.type, p.value]));
@@ -169,18 +173,27 @@ function buildPlatformSnippets(job) {
   const joined = (field, format = String) => field.any ? '*' : field.values.map(format).join(',');
   const onCalendar = scheduleVariants(fields).map(([second, minute, hour, day, month, weekday]) =>
     `OnCalendar=${weekday.any ? '' : joined(weekday, value => weekdays[value]) + ' '}*-${joined(month, padTime)}-${joined(day, padTime)} ${joined(hour, padTime)}:${joined(minute, padTime)}:${joined(second, padTime)}${tz ? ' ' + tz : ''}`).join('\n');
+  const unavailable = {};
+  if (!minutePlan) unavailable.linuxCron = 'crontab 不支持秒级触发。可改用 systemd 或保留 DevKit 调度。';
+  if (!schedules.length || encoded.length > 200) unavailable.windowsSchtasks =
+    (tz ? '此片段不支持指定时区。' : !minutePlan ? '此片段不支持秒级触发。' :
+      encoded.length > 200 ? '命令过长，请保存为脚本后再导出。' : '此日程无法完整转换为 schtasks。') + '也可保留 DevKit 调度。';
+  if (!calendar) unavailable.macosLaunchd =
+    (tz ? '此片段不支持指定时区。' : !minutePlan ? '此片段不支持秒级触发。' :
+      '日历组合超过 1,000 项。') + '可保留 DevKit 调度。';
   return {
+    unavailable,
     linuxCron: minutePlan
       ? `${tz ? 'CRON_TZ=' + tz + '\n' : ''}${job.schedule.trim().split(/\s+/).slice(-5).join(' ')} ${cronCommand}`
-      : '此计划包含秒级触发。可使用下方 systemd 定时器和服务单元。',
+      : '',
     systemdTimer: `# ${name}.timer\n[Unit]\nDescription=${description}\n\n[Timer]\n${onCalendar}\nAccuracySec=1s\nUnit=${name}.service\n\n[Install]\nWantedBy=timers.target`,
     systemdService: `# ${name}.service\n[Unit]\nDescription=${description}\n\n[Service]\nType=oneshot\nExecStart=/bin/sh -c "${shell.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n').replaceAll('\r', '\\r').replaceAll('%', '%%').replaceAll('$', () => '$$')}"`,
     windowsSchtasks: schedules.length && encoded.length <= 200
       ? schedules.map((schedule, index) => `schtasks /Create /TN "DevKit-${name}${schedules.length > 1 ? '-' + (index + 1) : ''}" /TR "powershell.exe -NoProfile -EncodedCommand ${encoded}" ${schedule} /F`).join('\n')
-      : '此计划或命令超出 schtasks 能完整表达的范围。可在 DevKit 内运行，或将较长命令保存为脚本后重新导出。',
+      : '',
     macosLaunchd: calendar
       ? `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n  <key>Label</key><string>com.devkit.${escapeXml(name)}</string>\n${cwd ? `  <key>WorkingDirectory</key><string>${escapeXml(cwd)}</string>\n` : ''}  <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>${escapeXml(job.command)}</string></array>\n${calendar}</dict></plist>`
-      : '此计划包含指定时区、秒级触发或超过 1,000 个日历组合。可在 DevKit 内运行。',
+      : '',
   };
 }
 
@@ -235,6 +248,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
     const records = [...active, ...unsavedRuns.values(), ...state.history].sort(byTime);
     if (outputId) return { output: records.find(row => row.id === outputId)?.output ?? null };
     return {
+      hostTimezone: hostTimezone(),
       jobs: state.jobs.map(job => ({ ...job, nextRunAt: nextTime(job), running: running.has(job.id), pausePending: pendingPauses.has(job.id),
         ...(scheduleErrors.has(job.id) && { scheduleError: scheduleErrors.get(job.id), nextRunAt: '' }) })),
       history: (summary ? records : records.slice(0, 100)).map(({ output, ...metadata }) => summary ? metadata : { ...metadata, output }),
@@ -430,7 +444,12 @@ export async function createCronManager(directory, plugins = officialPlugins) {
         const schedule = String(payload.schedule || '').trim();
         if (!schedule) throw fail('请输入 Cron 表达式。');
         try {
-          return { nextRuns: computeNextRuns(schedule, payload.timezone || '', 6) };
+          const timezone = String(payload.timezone || '').trim();
+          const host = hostTimezone();
+          return {
+            nextRuns: computeNextRuns(schedule, timezone, 6),
+            effectiveTimezone: timezone || host, hostTimezone: host, followsHost: !timezone,
+          };
         } catch (err) {
           throw fail(`Cron 表达式无效：${err.message}`);
         }
@@ -448,7 +467,7 @@ export async function createCronManager(directory, plugins = officialPlugins) {
         const command = String(payload.command || '').trim();
         if (!name || !schedule || !command) throw fail('请填写任务名称、Cron 表达式与执行命令。');
         let nextRunAt = '';
-        try { nextRunAt = computeNextRuns(schedule, payload.timezone || '', 1)[0]; }
+        try { nextRunAt = computeNextRuns(schedule, String(payload.timezone || '').trim(), 1)[0]; }
         catch (err) { throw fail(`Cron 表达式无效：${err.message}`); }
         const existing = payload.id ? state.jobs.find((j) => j.id === payload.id) : null;
         if (payload.id && !existing) throw fail('任务已移除，请刷新后重试。', 409);

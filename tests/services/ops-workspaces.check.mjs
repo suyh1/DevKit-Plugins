@@ -126,7 +126,8 @@ serviceTest('cron-manager validates Cron schedule, previews next runs, and runs 
     const seconds = await mgr.request('upsert', { name: 'seconds', schedule: '0,30 * * * * *', timezone: 'UTC', command: 'echo ok', enabled: false });
     const secondsSnippet = await mgr.request('snippet', { id: seconds.jobs[0].id });
     assert.match(secondsSnippet.systemdTimer, /00,30 UTC/);
-    assert.match(secondsSnippet.linuxCron, /秒级触发/);
+    assert.equal(secondsSnippet.linuxCron, '');
+    assert.match(secondsSnippet.unavailable.linuxCron, /秒级触发/);
     assert.doesNotMatch(secondsSnippet.windowsSchtasks, /\/Create/);
     // Regression: XML escaping in macOS plist + exact next run across day/month boundary
     const xmlJob = await mgr.request('upsert', { name: 'xml', schedule: '15 0 * * 1', command: 'echo a && echo b > out.log', enabled: false });

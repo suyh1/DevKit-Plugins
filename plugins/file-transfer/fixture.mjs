@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import path from 'node:path';
 
-export async function ftpFixture({ unix = false, rejectRename } = {}) {
+export async function ftpFixture({ unix = false, rejectRename, rejectDelete } = {}) {
   const files = new Map([['/incoming/readme.txt', Buffer.from('hello')]]);
   const directories = new Set(['/', '/incoming']);
   let credentials;
@@ -83,7 +83,9 @@ export async function ftpFixture({ unix = false, rejectRename } = {}) {
             }
             reply('250 OK'); break;
           case 'SIZE': reply('502 SIZE not supported'); break;
-          case 'DELE': files.delete(arg); reply('250 OK'); break;
+          case 'DELE':
+            if (rejectDelete?.(arg)) { reply('550 Cannot delete'); break; }
+            files.delete(arg); reply('250 OK'); break;
           case 'QUIT': socket.end(); break;
           default: reply('200 OK');
         }

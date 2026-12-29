@@ -99,17 +99,33 @@ async function saveDownload(client, target, file, signal, overwrite) {
 }
 
 async function publishUpload(client, temp, destination, replace) {
-  if (!replace) return client.rename(temp, destination);
+  if (!replace) {
+    await client.rename(temp, destination);
+    return;
+  }
   // RNTO does not replace existing files on every server.
   const backup = temp + '.bak';
   await client.rename(destination, backup);
   try { await client.rename(temp, destination); }
   catch (error) {
     try { await client.rename(backup, destination); }
-    catch { throw new Error('覆盖中断，原文件备份位置为 ' + backup); }
+    catch {
+      return {
+        outcome: 'needs-review', destination, backupPath: backup,
+        message: '覆盖中断，无法确认已恢复原文件。请刷新目录，核对目标和备份后再操作。',
+      };
+    }
     throw error;
   }
-  await client.remove(backup).catch(() => { throw new Error('文件已上传，原文件备份仍在 ' + backup); });
+  // The new file is already live. Never turn cleanup failure into a failed
+  // upload that a batch retry would replace a second time.
+  try { await client.remove(backup); }
+  catch {
+    return {
+      outcome: 'completed-with-warning', destination, backupPath: backup,
+      message: '文件已上传，原文件备份待清理。请核对目标和备份，无需再次上传。',
+    };
+  }
 }
 
 export async function useFtp(entry, action, value, file, control) {
@@ -193,12 +209,12 @@ export async function useFtp(entry, action, value, file, control) {
         if (await checkDestination() !== replace) throw conflict();
         signal.throwIfAborted();
         signal.removeEventListener('abort', abort);
-        await publishUpload(client, temp, destination, replace);
-        published = true;
+        const receipt = await publishUpload(client, temp, destination, replace);
+        published = receipt?.outcome !== 'needs-review';
         entry.recent = undefined;
+        return { name, ...receipt };
       } finally { pendingRenames.delete(key); }
     } finally { if (!published && !client.closed) await client.remove(temp, true).catch(() => {}); }
-    return { name };
   } finally {
     if (control) client.trackProgress();
     signal.removeEventListener('abort', abort);

@@ -110,7 +110,7 @@
 - **HTTP 代理与故障注入** · [traffic-proxy-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/traffic-proxy-1.5.0.devkit-plugin)<br>
   管理已授权的本地调试代理，查看请求记录和模拟规则。接口模拟服务可编辑时，可将响应转存为 Mock。
 - **XML 与本地 XSD 校验** · [xsd-check-1.1.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/xsd-check-1.1.0.devkit-plugin)<br>
-  先编译一份自包含 XSD 1.0，再验证 XML。禁用 DTD、外部引用和 XInclude，诊断按行定位。
+  用自包含 XSD 1.0 校验 XML。禁用 DTD、外部引用与 XInclude，报告保留前 80 项诊断。
 
 <a name="category-task.connect"></a>
 

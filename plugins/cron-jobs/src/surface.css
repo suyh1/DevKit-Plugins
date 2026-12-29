@@ -304,6 +304,14 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
+.cron-export :is(section, .ops-toolbar, .ops-toolbar button) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cron-export .ops-toolbar {
+  flex-wrap: wrap;
+}
 .cron-export .ops-pre {
   font: 14px/1.55 var(--font-mono);
   max-height: 26dvh;

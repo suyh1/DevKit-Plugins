@@ -381,3 +381,36 @@ test('whiteboard cleans only its retired volumes after every indexed board is ve
   await assert.rejects(readFile(file(retired.key)),{code:'ENOENT'});
   for (const [name,text] of unrelated) assert.equal(await readFile(name,'utf8'),text);
 });
+
+test('incident revisions guard every review write, export and knowledge publication even within one clock tick', async t => {
+  const { createIncidentBlackbox } = await fixture('incident-blackbox');
+  const root = await temporary(t);
+  const manager = await createIncidentBlackbox(root);
+  t.after(() => manager.close());
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-06-01T14:12:00Z') });
+  const { snapshot } = await manager.request('capture', { title: 'revision', rootCause: 'old' });
+  const { id, reviewedAt } = snapshot;
+  const before = { id, expectedReview: reviewedAt };
+  const saved = await manager.request('update-meta', { ...before, rootCause: 'new' });
+  assert.ok(saved.snapshot.reviewedAt > reviewedAt);
+  for (const action of ['update-meta', 'annotate', 'export-markdown', 'export-bundle', 'save-to-knowledge']) {
+    await assert.rejects(manager.request(action, { ...before, text: 'must not append', rootCause: 'wrong' }), { status: 409 });
+  }
+  const next = { id, expectedReview: saved.snapshot.reviewedAt };
+  const [added, duplicate] = await Promise.allSettled([
+    manager.request('annotate', { ...next, text: 'once' }), manager.request('annotate', { ...next, text: 'twice' }),
+  ]);
+  assert.equal(added.status, 'fulfilled');
+  assert.equal(duplicate.reason.status, 409);
+  const latest = { id, expectedReview: added.value.snapshot.reviewedAt };
+  assert.ok(latest.expectedReview > next.expectedReview);
+  const report = await manager.request('export-markdown', latest);
+  assert.equal(report.reviewedAt, latest.expectedReview);
+  assert.match(report.text, /复盘版本/);
+  const bundle = JSON.parse((await manager.request('export-bundle', latest)).text);
+  assert.equal(bundle.rootCause, 'new');
+  assert.equal(bundle.annotations.length, 1);
+  assert.equal(bundle.annotations[0].text, 'once');
+  assert.equal(bundle.reviewedAt, latest.expectedReview);
+  await assert.rejects(manager.request('export-bundle', latest, { ensureCurrentSession() { throw Error('revoked'); } }), /revoked/);
+});

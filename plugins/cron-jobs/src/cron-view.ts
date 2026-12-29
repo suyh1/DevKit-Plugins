@@ -27,7 +27,13 @@ export type RunRecord = {
   output?: string;
 };
 
-export type CronSnapshot = { jobs: CronJob[]; history: RunRecord[]; pauseWarning?: string; historyWarning?: string };
+export type CronSnapshot = {
+  hostTimezone?: string;
+  jobs: CronJob[];
+  history: RunRecord[];
+  pauseWarning?: string;
+  historyWarning?: string;
+};
 
 export const runStates: Record<string, string> = {
   idle: '尚未执行',
@@ -71,6 +77,39 @@ export function arrange(width: number, height: number, count: number) {
   return { columns, size: columns * rows };
 }
 export const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+export function planZone(timezone: string, hostTimezone?: string) {
+  return timezone || '跟随主机 · ' + (hostTimezone || '时区未知');
+}
+
+export function scheduleTimes(times: string[], plan: string, local = zone) {
+  function clock(timeZone: string) {
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      timeZoneName: 'shortOffset',
+    });
+  }
+  const display = clock(local);
+  let schedule: Intl.DateTimeFormat | undefined;
+  try {
+    if (plan) schedule = clock(plan);
+  } catch {
+    // The host can have a newer IANA database. Never substitute the viewer's zone.
+  }
+  return times.map((iso) => {
+    const date = new Date(iso);
+    const localTime = display.format(date);
+    const planTime = schedule?.format(date);
+    return { iso, localTime, planTime, differentDay: !!planTime && localTime.split(' ')[0] !== planTime.split(' ')[0] };
+  });
+}
+
 const short = new Intl.DateTimeFormat('zh-CN', {
   month: '2-digit',
   day: '2-digit',

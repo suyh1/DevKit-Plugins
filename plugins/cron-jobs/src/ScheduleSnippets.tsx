@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Copy } from 'lucide-react';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
 import { Modal } from 'devkit:v1/forms';
 import { copyText } from 'devkit:v1/clipboard';
 import type { CronJob } from './cron-view';
+
+export type Snippets = {
+  unavailable?: Record<string, string>;
+  [key: string]: string | Record<string, string> | undefined;
+};
 
 const targets = [
   { label: 'crontab', value: 'cron', files: [['linuxCron', 'Linux crontab']] },
@@ -19,24 +24,18 @@ const targets = [
   { label: 'macOS', value: 'mac', files: [['macosLaunchd', 'launchd · .plist']] },
 ];
 
-export default function ScheduleSnippets({
-  job,
-  values,
-  close,
-}: {
-  job: CronJob;
-  values: Record<string, string>;
-  close: () => void;
-}) {
+export default function ScheduleSnippets({ job, values, close }: { job: CronJob; values: Snippets; close: () => void }) {
   const [platform, select] = useState('cron');
   const current = targets.find((option) => option.value === platform)!;
   const [status, setStatus] = useState('');
-  async function copy(key: string, name: string) {
+  const version = useRef(0);
+  async function copy(text: string, name: string) {
+    const epoch = ++version.current;
     try {
-      await copyText(values[key]);
-      setStatus('已复制 ' + current.label + ' · ' + name);
+      await copyText(text);
+      if (epoch === version.current) setStatus('已复制 ' + current.label + ' · ' + name);
     } catch (error) {
-      setStatus((error as Error).message);
+      if (epoch === version.current) setStatus((error as Error).message);
     }
   }
   return (
@@ -63,24 +62,37 @@ export default function ScheduleSnippets({
         options={targets}
         value={platform}
         onChange={(v) => {
+          version.current++;
           select(v);
           setStatus('');
         }}
       />
-      {current.files.map(([key, name]) => (
-        <section key={key}>
-          <div className="ops-toolbar">
-            <strong>{name}</strong>
-            <button type="button" disabled={!values[key]} className="secondary-button" onClick={() => void copy(key, name)}>
-              <Copy size={14} />
-              复制
-            </button>
-          </div>
-          <pre tabIndex={0} className="ops-pre">
-            {values[key] || '无可用片段'}
-          </pre>
-        </section>
-      ))}
+      {current.files.map(([key, name]) => {
+        const value = values[key];
+        const reason = values.unavailable?.[key];
+        // Older services returned prose in the same field as executable text.
+        const text = values.unavailable && !reason && typeof value === 'string' ? value : '';
+        return (
+          <section key={key}>
+            <div className="ops-toolbar">
+              <strong>{name}</strong>
+              {text && (
+                <button type="button" className="secondary-button" onClick={() => void copy(text, name)}>
+                  <Copy size={14} />
+                  复制{name}
+                </button>
+              )}
+            </div>
+            {text ? (
+              <pre tabIndex={0} className="ops-pre">
+                {text}
+              </pre>
+            ) : (
+              <p role="status">{reason || '主机未提供可核对的配置，请更新主机插件后重试。'}</p>
+            )}
+          </section>
+        );
+      })}
     </Modal>
   );
 }

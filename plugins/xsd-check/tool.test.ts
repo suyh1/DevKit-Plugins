@@ -61,3 +61,24 @@ it('keeps source links and long engine messages in the view while preserving the
   expect(broken.context.target).toBeUndefined();
   expect(broken.rows[0][0]).toBe('XSD');
 });
+
+it.each([0, 1, 80, 81])('reports retained and omitted diagnostics at %i errors', count => {
+  const schema = '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="root"><xs:complexType><xs:sequence>' +
+    '<xs:element name="item" type="xs:int" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element></xs:schema>';
+  const report = review('<root>\n' + '<item>bad</item>\n'.repeat(count) + '</root>', schema);
+  const saved = JSON.parse(report.export);
+  expect(saved).toMatchObject({ total: count, retained: Math.min(80, count), truncated: count > 80, shortened: 0 });
+  expect(saved.rows).toHaveLength(Math.min(80, count));
+  if (count) expect(saved.rows.at(-1)[1]).toBe(Math.min(80, count) + 1);
+});
+
+it('identifies long excerpts separately from omitted rows and skipped XML validation', () => {
+  const report = review('<a xmlns="urn:a">' + 'x'.repeat(300) + '</a>', s);
+  const saved = JSON.parse(report.export);
+  expect(saved).toMatchObject({ total: 1, retained: 1, truncated: true, shortened: 1 });
+  expect(saved.rows[0][4]).toHaveLength(240);
+  expect(report.context.diagnostics[0].length).toBeGreaterThan(240);
+  const broken = verify('<a/>', s.replace('xs:int', 'xs:bad'));
+  expect(broken.xmlValidated).toBe(false);
+  expect(broken.message).toContain('XML 未运行');
+});

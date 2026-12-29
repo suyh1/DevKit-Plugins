@@ -1,7 +1,7 @@
 import { DiagnosticDesk, Problems } from '../../../tool-ui/Diagnostics';
 
 function diagnose([doc, line, column, path, text], id, context) {
-  const raw = context?.diagnostics[id] ?? text;
+  const raw = context?.diagnostics?.[id] ?? text;
   const match =
     /^Element '(?:\{[^}]*\})?([^']+)': '([\s\S]*)' is not a valid value of the atomic type '([^']+)'\.$/.exec(
       raw,
@@ -18,6 +18,7 @@ function diagnose([doc, line, column, path, text], id, context) {
     column,
     path,
     raw,
+    shortened: context?.shortened?.includes(id),
     field,
     value: match?.[2],
     expected,
@@ -44,7 +45,7 @@ function Engine({ item, jump, copy, narrow }) {
       <pre className="dk-engine">{raw}</pre>
       <div className="dk-bar">
         <button type="button" className="dk-button" onClick={() => copy(raw)}>
-          复制原始诊断
+          {item.shortened ? '复制诊断摘录' : '复制原始诊断'}
         </button>
         {path && <code className="dk-muted">{path}</code>}
       </div>
@@ -72,7 +73,7 @@ function Engine({ item, jump, copy, narrow }) {
       )}
       {narrow ? (
         <details>
-          <summary>原始诊断</summary>
+          <summary>{item.shortened ? '诊断摘录' : '原始诊断'}</summary>
           {engine}
         </details>
       ) : (
@@ -119,6 +120,8 @@ export function Preview(w) {
   const { result, copy, save } = w;
   const output = () => result.export ?? JSON.stringify(result, null, 2);
   const items = result?.rows.map((row, i) => diagnose(row, i, result.context)) ?? [];
+  const total = result?.total ?? result?.context?.total ?? items.length;
+  const count = items.length + ' / ' + total + ' 项';
   const documents = [
     {
       name: 'XML',
@@ -137,14 +140,14 @@ export function Preview(w) {
     <>
       <Scope context={result.context} />
       <div className="dk-bar dk-foot">
-        {result.context?.total > items.length && (
-          <small>
-            共 {result.context.total} 项，报告保留前 {items.length} 项。
-          </small>
-        )}
+        <small>
+          报告保留 {count}，每条诊断最多 {result.limits?.messageLength ?? 240} 个字符位置。
+          {total > items.length && '其余 ' + (total - items.length) + ' 项未收录。'}
+          {!!result.shortened && result.shortened + ' 条诊断已摘录，可选中单条查看详情。'}
+        </small>
         <span className="dk-end" />
         <button type="button" className="secondary-button" onClick={() => save(output, 'xsd-check.json')}>
-          另存完整结果 .json
+          另存 JSON · {count}
         </button>
       </div>
     </>
@@ -157,7 +160,7 @@ export function Preview(w) {
         {sample}
         {result && (
           <button className="dk-button" type="button" onClick={() => copy(output)}>
-            复制完整结果
+            复制报告 · {count}
           </button>
         )}
         {headingActions}
@@ -166,7 +169,7 @@ export function Preview(w) {
     </>
   );
   return (
-    <DiagnosticDesk workbench={w} className="xsd" {...{ commands, items, documents }}>
+    <DiagnosticDesk workbench={w} className="xsd" focusDocument {...{ commands, items, documents }}>
       {({ jump, narrow }) =>
         items.length ? (
           <Problems

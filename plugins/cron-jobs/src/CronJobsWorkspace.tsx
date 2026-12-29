@@ -9,15 +9,24 @@ import { MotionButton } from 'devkit:v1/Motion';
 import { Modal } from 'devkit:v1/forms';
 import { OpsEditor, EditorInput, EditorTextArea, EditorAction } from 'devkit:v1/OpsEditor';
 import Skeleton from 'devkit:v1/Skeleton';
-import { copyText } from 'devkit:v1/clipboard';
 import { isOpsDesktop, opsRequest } from 'devkit:v1/operations';
 import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 
 import { useActionFocus } from '../../../tool-ui/useActionFocus';
 import { focusEditorField } from '../../../tool-ui/fieldFocus';
-import { type CronJob, type CronSnapshot, type RunRecord, runStates, failed, localDate, zone } from './cron-view';
+import {
+  type CronJob,
+  type CronSnapshot,
+  type RunRecord,
+  runStates,
+  failed,
+  localDate,
+  zone,
+  planZone,
+  scheduleTimes,
+} from './cron-view';
 import CronBoard from './CronBoard';
-import ScheduleSnippets from './ScheduleSnippets';
+import ScheduleSnippets, { type Snippets } from './ScheduleSnippets';
 
 const emptyJob = {
   id: '',
@@ -70,9 +79,11 @@ export default function CronJobsWorkspace({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useDraftEditor<typeof emptyJob>(draftSession, 'cron-jobs-v1', canEdit);
+  const [hostTimezone, setHostTimezone] = useState('');
+  const previewEpoch = useRef(0);
   const [previewZone, setPreviewZone] = useState('');
   const [previewRuns, setPreviewRuns] = useState<string[]>([]);
-  const [snippets, setSnippets] = useState<{ job: CronJob; values: Record<string, string> } | null>(null);
+  const [snippets, setSnippets] = useState<{ job: CronJob; values: Snippets } | null>(null);
 
   const [pauseWarning, setPauseWarning] = useState('');
   const [historyWarning, setHistoryWarning] = useState('');
@@ -82,6 +93,7 @@ export default function CronJobsWorkspace({
   const apply = useCallback((data: CronSnapshot) => {
     readEpoch.current++;
     setJobs(data.jobs);
+    setHostTimezone(data.hostTimezone || '');
     setHistory(data.history);
     setPauseWarning(data.pauseWarning || '');
     setHistoryWarning(data.historyWarning || '');
@@ -137,13 +149,27 @@ export default function CronJobsWorkspace({
     };
   }, [active, pollMs, busy, loading, apply]);
 
+  function resetPreview() {
+    previewEpoch.current++;
+    setPreviewRuns([]);
+    setPreviewZone('');
+  }
+
   async function previewCron(schedule: string, timezone: string) {
+    const epoch = ++previewEpoch.current;
     try {
-      const res = await opsRequest<{ nextRuns: string[] }>('cron-jobs', 'preview', { schedule, timezone });
-      setPreviewZone(timezone.trim());
+      const res = await opsRequest<{ nextRuns: string[]; effectiveTimezone?: string; hostTimezone?: string }>(
+        'cron-jobs',
+        'preview',
+        { schedule, timezone },
+      );
+      if (epoch !== previewEpoch.current) return;
+      setHostTimezone(res.hostTimezone || (!timezone.trim() && res.effectiveTimezone) || '');
+      setPreviewZone(res.effectiveTimezone || timezone.trim() || res.hostTimezone || '');
       setPreviewRuns(res.nextRuns);
     } catch (e) {
-      setPreviewRuns([]);
+      if (epoch !== previewEpoch.current) return;
+      resetPreview();
       throw e;
     }
   }
@@ -160,7 +186,7 @@ export default function CronJobsWorkspace({
         inspect('');
       }
       setEditing(null);
-      setPreviewRuns([]);
+      resetPreview();
       setNotice('「' + editing.name + '」已保存，' + (editing.enabled ? '已启用调度。' : '已暂停调度。'));
     } catch (failure) {
       if (editing.id && !editing.enabled) await load();
@@ -171,7 +197,7 @@ export default function CronJobsWorkspace({
   async function showSnippets(job: CronJob) {
     setError('');
     try {
-      setSnippets({ job, values: await opsRequest<Record<string, string>>('cron-jobs', 'snippet', { id: job.id }) });
+      setSnippets({ job, values: await opsRequest<Snippets>('cron-jobs', 'snippet', { id: job.id }) });
     } catch (failure) {
       setError((failure as Error).message);
     }
@@ -183,6 +209,7 @@ export default function CronJobsWorkspace({
     setNotice('');
     try {
       apply(await opsRequest<CronSnapshot>('cron-jobs', 'toggle', { id: job.id, targetEnabled: !job.enabled, summary: true }));
+      if (job.enabled) setNotice('已暂停后续调度。' + (job.running ? '当前运行仍在继续，可另行停止。' : ''));
     } catch (e) {
       await load();
       setError((e as Error).message);
@@ -308,7 +335,7 @@ export default function CronJobsWorkspace({
               className="run-button"
               onClick={() => {
                 setEditing({ ...emptyJob });
-                setPreviewRuns([]);
+                resetPreview();
               }}
             >
               <Plus size={14} />
@@ -351,13 +378,14 @@ export default function CronJobsWorkspace({
             <CronBoard
               key={boardKey}
               jobs={jobs}
+              hostTimezone={hostTimezone}
               history={history}
               canEdit={canEdit}
               canControl={canControl}
               busy={busy}
               edit={(job) => {
                 setEditing({ ...job });
-                setPreviewRuns([]);
+                resetPreview();
               }}
               open={browse}
               remove={removeItem}
@@ -444,7 +472,10 @@ export default function CronJobsWorkspace({
           fieldForError={(message) =>
             /time zone|时区/i.test(message) ? 'timezone' : /Cron|字段|步长|范围|触发时间/.test(message) ? 'schedule' : undefined
           }
-          close={() => setEditing(null)}
+          close={() => {
+            resetPreview();
+            setEditing(null);
+          }}
           wide
         >
           <div className="ops-form-grid cron-plan">
@@ -469,7 +500,7 @@ export default function CronJobsWorkspace({
               style={{ flex: 1 }}
               value={editing.schedule}
               onChange={(e) => {
-                setPreviewRuns([]);
+                resetPreview();
                 setEditing({ ...editing, schedule: e.target.value });
               }}
               action={
@@ -479,26 +510,30 @@ export default function CronJobsWorkspace({
               }
             />
             <EditorInput
-              label="IANA 时区"
+              label={'IANA 时区 · 留空' + planZone('', hostTimezone)}
               name="timezone"
               value={editing.timezone}
               onChange={(e) => {
-                setPreviewRuns([]);
+                resetPreview();
                 setEditing({ ...editing, timezone: e.target.value });
               }}
               placeholder="Asia/Shanghai"
             />
             {previewRuns.length > 0 && (
               <div className="cron-preview full">
-                <strong>未来 6 次触发</strong>
+                <strong>未来 {previewRuns.length} 次触发 · 仅预览，不执行命令</strong>
                 <div>
-                  <strong>本地 · {zone}</strong>
-                  <strong>计划 · {previewZone || zone}</strong>
+                  <strong>计划 · {planZone(editing.timezone.trim(), previewZone)}</strong>
+                  <strong>操作端 · {zone}</strong>
                 </div>
-                {previewRuns.map((t) => (
-                  <div key={t}>
-                    <time>{new Date(t).toLocaleString('zh-CN', { hour12: false })}</time>
-                    <time>{new Date(t).toLocaleString('zh-CN', { hour12: false, timeZone: previewZone || zone })}</time>
+                {!previewZone && <small role="status">主机时区未知。请重新预览以读取主机时区。</small>}
+                {scheduleTimes(previewRuns, previewZone).map(({ iso, planTime, localTime, differentDay }) => (
+                  <div key={iso}>
+                    {planTime ? <time dateTime={iso}>{planTime}</time> : <span>无法显示计划时间</span>}
+                    <time dateTime={iso}>
+                      {localTime}
+                      {differentDay && ' · 跨日'}
+                    </time>
                   </div>
                 ))}
               </div>
@@ -568,7 +603,7 @@ export default function CronJobsWorkspace({
           <div className="ops-toolbar">
             <strong>{command.project}</strong>
             <code>
-              {command.schedule} · {command.timezone || zone}
+              {command.schedule} · {planZone(command.timezone, hostTimezone)}
             </code>
           </div>
           <pre className="ops-pre" tabIndex={0}>

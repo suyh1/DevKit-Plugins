@@ -21,6 +21,7 @@ export type TimelineEvent = {
   message: string;
 };
 export type SnapshotDetail = {
+  reviewedAt?: string;
   id: string;
   title: string;
   severity: 'P1' | 'P2' | 'P3' | 'info';
@@ -44,7 +45,7 @@ export type SnapshotDetail = {
   };
 };
 
-export type Review = { id: string; rootCause?: string; note: string; tag: string; eventId?: string };
+export type Review = { id: string; basedOn?: string; rootCause?: string; note: string; tag: string; eventId?: string };
 
 export type Point = { at: string; elapsed: number; ok: boolean };
 export const dateText = (value: string) => new Date(value).toLocaleString('zh-CN', { hour12: false });

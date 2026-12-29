@@ -16,6 +16,13 @@ const canRead = (access, module) => !access.sources || access.sources[module]?.e
 const canReadJarLogs = access => canRead(access, 'jar') &&
   (!access.sources || canRead(access, 'logs') && access.sources.logs?.jar === true);
 
+// Snapshot files pre-dating review timestamps start at their capture version.
+// The manager serializes edits and exports, including same-millisecond changes.
+const reviewTime = snap => snap.reviewedAt || snap.capturedAt;
+function advanceReview(snap) {
+  snap.reviewedAt = new Date(Math.max(Date.now(), (Date.parse(reviewTime(snap)) || 0) + 1)).toISOString();
+}
+
 function visibleSnapshot(snap, access) {
   if (!access.sources) return snap;
   const sections = { ...snap.sections };
@@ -57,6 +64,7 @@ function buildMarkdownReport(snap, timeZone) {
     '',
     `- **严重级别**：${snap.severity}`,
     `- **采集时间**：${displayLocalTimestamp(new Date(snap.capturedAt), timeZone)}`,
+    `- **复盘版本**：${displayLocalTimestamp(new Date(reviewTime(snap)), timeZone)}`,
     `- **采集主机**：${snap.host.hostname} (${snap.host.platform}/${snap.host.arch})`,
     `- **关联项目**：${snap.project || '未指定'}`,
     `- **初步根因**：${snap.rootCause || '待补充'}`,
@@ -142,6 +150,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       if (interrupted && previousReview) {
         snap.rootCause = previousReview.rootCause;
         snap.clockOffsets = previousReview.clockOffsets;
+        snap.reviewedAt = previousReview.reviewedAt;
       }
       for (const key of indexedFields) if (Object.hasOwn(meta, key)) snap[key] = meta[key];
       return snap;
@@ -149,6 +158,15 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       if (err.code === 'ENOENT') throw fail('未找到指定故障快照。', 404);
       throw err;
     }
+  }
+
+  async function loadReview(payload, access) {
+    const snap = await loadSnapshot(payload.id);
+    access.ensureCurrentSession?.();
+    if (payload.expectedReview !== undefined && payload.expectedReview !== reviewTime(snap)) {
+      throw fail('共享复盘版本已变化。请先核对差异，本次操作已停止。', 409);
+    }
+    return snap;
   }
 
   async function saveSnapshot(snap) {
@@ -339,7 +357,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
   }));
   function present(snap, access) {
     const visible = visibleSnapshot(snap, access);
-    return { ...visible, timeline: buildAlignedTimeline(visible) };
+    return { ...visible, reviewedAt: reviewTime(snap), timeline: buildAlignedTimeline(visible) };
   }
 
   async function request(action, payload, access, actor) {
@@ -369,7 +387,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
 
     if (action === 'update-meta') {
       if (!access.edit) throw fail('未授予故障快照编辑权限。', 403);
-      const snap = await loadSnapshot(payload.id);
+      const snap = await loadReview(payload, access);
       const original = { ...snap };
       if (payload.title !== undefined) snap.title = String(payload.title).trim().slice(0, 120) || snap.title;
       if (['P1', 'P2', 'P3', 'info'].includes(payload.severity)) snap.severity = payload.severity;
@@ -388,9 +406,9 @@ export async function createIncidentBlackbox(directory, deps = {}) {
       const changed = indexedFields.some(key => previous[key] !== snap[key]);
       // A single request can also edit non-indexed review fields. Keep their
       // committed values until the index moves to the new metadata.
-      const combined = changed && (original.rootCause !== snap.rootCause || original.clockOffsets !== snap.clockOffsets);
-      await saveSnapshot(combined ? {
-        ...snap, previousReview: { rootCause: original.rootCause, clockOffsets: original.clockOffsets },
+      advanceReview(snap);
+      await saveSnapshot(changed ? {
+        ...snap, previousReview: { rootCause: original.rootCause, clockOffsets: original.clockOffsets, reviewedAt: original.reviewedAt },
       } : snap);
       if (changed) {
         try {
@@ -400,14 +418,14 @@ export async function createIncidentBlackbox(directory, deps = {}) {
           await saveSnapshot(original);
           throw error;
         }
-        if (combined) await saveSnapshot(snap).catch(() => {});
+        await saveSnapshot(snap).catch(() => {});
       }
       return { snapshot: present(snap, access), items: list(access) };
     }
 
     if (action === 'annotate') {
       if (!access.edit) throw fail('未授予故障复盘批注权限。', 403);
-      const snap = await loadSnapshot(payload.id);
+      const snap = await loadReview(payload, access);
       const text = String(payload.text || '').trim().slice(0, 1000);
       if (!text) throw fail('请输入批注内容。');
       snap.annotations.push({
@@ -418,6 +436,7 @@ export async function createIncidentBlackbox(directory, deps = {}) {
         text,
       });
       access.ensureCurrentSession?.();
+      advanceReview(snap);
       await saveSnapshot(snap);
       return { snapshot: present(snap, access) };
     }
@@ -432,18 +451,18 @@ export async function createIncidentBlackbox(directory, deps = {}) {
     }
 
     if (action === 'export-markdown') {
-      const snap = await loadSnapshot(payload.id);
-      return { text: buildMarkdownReport(visibleSnapshot(snap, access), payload.timeZone), filename: `故障复盘-${localFileTimestamp(new Date(snap.capturedAt), payload.timeZone)}.md` };
+      const snap = await loadReview(payload, access);
+      return { reviewedAt: reviewTime(snap), text: buildMarkdownReport(visibleSnapshot(snap, access), payload.timeZone), filename: `故障复盘-${localFileTimestamp(new Date(reviewTime(snap)), payload.timeZone)}.md` };
     }
 
     if (action === 'export-bundle') {
-      const snap = await loadSnapshot(payload.id);
-      return { text: JSON.stringify({ format: 'devkit-incident-blackbox', version: 1, ...visibleSnapshot(snap, access) }, null, 2), filename: `故障快照-${localFileTimestamp(new Date(snap.capturedAt), payload.timeZone)}.json` };
+      const snap = await loadReview(payload, access);
+      return { reviewedAt: reviewTime(snap), text: JSON.stringify({ format: 'devkit-incident-blackbox', version: 1, ...visibleSnapshot(snap, access), reviewedAt: reviewTime(snap) }, null, 2), filename: `故障快照-${localFileTimestamp(new Date(reviewTime(snap)), payload.timeZone)}.json` };
     }
 
     if (action === 'save-to-knowledge') {
       if (!access.edit) throw fail('未授予写入知识库权限。', 403);
-      const snap = await loadSnapshot(payload.id);
+      const snap = await loadReview(payload, access);
       const md = buildMarkdownReport(visibleSnapshot(snap, access), payload.timeZone);
       const kb = deps.knowledge?.();
       if (!kb || (plugins && !plugins.has('documents'))) throw fail('请在主机启用「团队知识库与开发文档」，或导出 Markdown。', 503);

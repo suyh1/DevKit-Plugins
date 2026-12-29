@@ -25,11 +25,13 @@ import {
   visibleJobs,
   runStates,
   zone,
+  planZone,
   scheduledTime,
   samples,
 } from './cron-view';
 
 type BoardProps = {
+  hostTimezone?: string;
   jobs: CronJob[];
   history: RunRecord[];
   canEdit: boolean;
@@ -90,6 +92,7 @@ function Durations({ records, job, open }: { records: RunRecord[]; job: CronJob;
 }
 
 export default function CronBoard({
+  hostTimezone,
   jobs,
   history,
   canControl,
@@ -212,7 +215,8 @@ export default function CronBoard({
             const access = canEdit && (canControl || !job.enabled);
             const status = job.running ? 'running' : job.lastStatus;
             const latest = records.find((r) => r.status !== 'running');
-            const project = job.project || job.timezone || '本地时区';
+            const timezone = planZone(job.timezone, hostTimezone);
+            const project = job.project || '未关联项目';
             return (
               <article key={job.id} className="ops-card cron-card" data-status={status} data-job={job.id}>
                 <header>
@@ -237,7 +241,9 @@ export default function CronBoard({
                       {job.pausePending ? '重试暂停' : <span />}
                     </button>
                   ) : (
-                    <span className="ops-badge">{job.pausePending ? '临时停调' : job.scheduleError ? '计划错误' : job.enabled ? '已启用' : '已暂停'}</span>
+                    <span className="ops-badge">
+                      {job.pausePending ? '临时停调' : job.scheduleError ? '计划错误' : job.enabled ? '已启用' : '已暂停'}
+                    </span>
                   )}
                 </header>
                 <div className="cron-line">
@@ -255,9 +261,9 @@ export default function CronBoard({
                   />
                 </div>
                 <div className="cron-line cron-next">
-                  <small>{job.timezone || '本地计划'}</small>
+                  <small title={timezone}>{timezone}</small>
                   <span title={job.scheduleError || job.nextRunAt}>
-                    {activeJob(job) ? '下次 ' : ''}
+                    {activeJob(job) ? '下次（本地）' : ''}
                     {scheduledTime(job)}
                   </span>
                 </div>

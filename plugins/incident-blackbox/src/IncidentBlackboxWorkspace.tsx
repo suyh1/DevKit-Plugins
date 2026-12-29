@@ -17,8 +17,16 @@ import { workspaceRestriction } from 'devkit:v1/related';
 import { canWriteTo, type WorkspaceAccess } from '../../../sdk/contributions';
 
 import { type SnapshotMeta, type SnapshotDetail, type Review, type TimelineEvent, dateText, filename } from './incident-view';
+import ReviewConflict from './ReviewConflict';
 import ReviewTimeline from './ReviewTimeline';
 import WorkspaceMenu from '../../../tool-ui/WorkspaceMenu';
+
+type ReviewPart = 'cause' | 'annotation' | 'both';
+type Delivery = 'export-markdown' | 'export-bundle' | 'save-to-knowledge';
+
+function expected(reviewedAt?: string) {
+  return reviewedAt ? { expectedReview: reviewedAt } : {};
+}
 
 type IncidentDraft = {
   review: Review | null;
@@ -68,6 +76,15 @@ export default function IncidentBlackboxWorkspace({
   const [selection, setSelectedId] = useState(review?.id || '');
   const selectedId = review?.id ?? selection;
   const [detail, setDetail] = useState<SnapshotDetail | null>(null);
+  const [conflict, setConflict] = useState<SnapshotDetail | null>(null);
+  const operationEpoch = useRef(0);
+  const saving = useRef(false);
+  useLayoutEffect(() => {
+    setConflict(null);
+    return () => {
+      operationEpoch.current++;
+    };
+  }, [active, selectedId, canEdit, canPublish, scope]);
   const [subTab, setSubTab] = useState<'timeline' | 'runtime' | 'logs' | 'keys' | 'compare'>('timeline');
   const [capturing, setCapturing] = useState<IncidentDraft['capturing']>(canCapture ? (restored?.capturing ?? null) : null);
   const selectedEvent =
@@ -78,11 +95,12 @@ export default function IncidentBlackboxWorkspace({
   const noteTag = review?.tag ?? '线索';
   const rootCauseDraft = review?.rootCause ?? detail?.rootCause ?? '';
   function editReview(change: Partial<Review>) {
-    if (!detail || !canEdit) return;
+    if (!detail || !canEdit || saving.current) return;
     setReview((previous) => {
-      const next = { id: detail.id, note: '', tag: '线索', ...previous, ...change };
+      const next = { id: detail.id, basedOn: detail.reviewedAt, note: '', tag: '线索', ...previous, ...change };
       if (next.rootCause === detail.rootCause) delete next.rootCause;
       if (change.note !== undefined) next.eventId = change.note ? selectedEvent?.id : undefined;
+      if (next.rootCause === undefined && !next.note) next.basedOn = detail.reviewedAt;
       return next;
     });
   }
@@ -102,13 +120,7 @@ export default function IncidentBlackboxWorkspace({
       ? {
           resource: selectedId || 'new',
           data: { review, capturing },
-          save:
-            !capturing && detail && !busy
-              ? async () => {
-                  if (review?.rootCause !== undefined && !(await saveRootCause())) return false;
-                  return !noteText.trim() || !!(await addAnnotation());
-                }
-              : undefined,
+          save: !capturing && detail && !busy ? () => saveDraft('both') : undefined,
         }
       : null,
   );
@@ -267,112 +279,181 @@ export default function IncidentBlackboxWorkspace({
     }
   }
 
-  async function addAnnotation() {
-    if (!detail || !noteText.trim()) return;
-    setBusy(true);
-    setError('');
+  async function reviewError(error: unknown, epoch: number) {
+    if (epoch !== operationEpoch.current || !detail) return;
+    const message = (error as Error).message;
+    setError(message);
+    if (!message.includes('复盘版本已变化')) return;
     try {
-      const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'annotate', {
-        id: detail.id,
-        tag: noteTag,
-        text: noteText,
-        ...(selectedEvent && { at: selectedEvent.alignedAt }),
-      });
-      setDetail(res.snapshot);
-      setReview((previous) => (previous?.rootCause !== undefined ? { ...previous, note: '', eventId: undefined } : null));
-      if (selectedEvent) selectEvent(selectedEvent.id);
-      setNotice('时间线批注已写入。');
-      return true;
+      const fresh = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'detail', { id: detail.id });
+      if (epoch === operationEpoch.current) setConflict(fresh.snapshot);
     } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
+      if (epoch === operationEpoch.current) setError('无法读取当前共享版，已保留草稿。' + (e as Error).message);
     }
   }
 
-  async function saveRootCause() {
-    if (!detail) return;
+  // Advance the baseline after each successful request. If the next one
+  // fails, the session draft contains only the part that still needs saving.
+  async function persistReview(snapshot: SnapshotDetail, part: ReviewPart, epoch: number) {
+    if (!review || !canEdit || review.id !== snapshot.id) throw Error('无法保存这份草稿，请核对当前快照及编辑权限。');
+    if (snapshot.reviewedAt && !review.basedOn) throw Error('共享复盘版本已变化。请核对恢复的草稿。');
+    let base = review.basedOn ?? snapshot.reviewedAt;
+    if (part !== 'annotation' && review.rootCause !== undefined) {
+      const res = await opsRequest<{ snapshot: SnapshotDetail; items: SnapshotMeta[] }>('incident-blackbox', 'update-meta', {
+        id: snapshot.id,
+        rootCause: review.rootCause,
+        ...expected(base),
+      });
+      if (epoch !== operationEpoch.current) return;
+      snapshot = res.snapshot;
+      if (base && !snapshot.reviewedAt) throw Error('主机未返回保存版本，请核对后再追加批注。');
+      base = snapshot.reviewedAt;
+      setDetail(snapshot);
+      setItems(res.items);
+      setReview((previous) =>
+        previous?.note.trim() ? { ...previous, rootCause: undefined, basedOn: res.snapshot.reviewedAt } : null,
+      );
+      setNotice('根因结论已更新。');
+    }
+    if (part !== 'cause' && noteText.trim()) {
+      const event = review.eventId ? snapshot.timeline.find((item) => item.id === review.eventId) : selectedEvent;
+      if (review.eventId && !event) throw Error('原事件已不可用，批注未追加。请核对事件。');
+      const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'annotate', {
+        id: snapshot.id,
+        tag: noteTag,
+        text: noteText,
+        ...expected(base),
+        ...(event && { at: event.alignedAt }),
+      });
+      if (epoch !== operationEpoch.current) return;
+      snapshot = res.snapshot;
+      setDetail(snapshot);
+      setReview((previous) =>
+        previous?.rootCause !== undefined
+          ? { ...previous, note: '', eventId: undefined, basedOn: res.snapshot.reviewedAt }
+          : null,
+      );
+      if (event) selectEvent(event.id);
+      setNotice('时间线批注已写入。');
+    }
+    return snapshot;
+  }
+
+  async function saveDraft(part: ReviewPart) {
+    if (!detail || busy || !active || !canEdit || saving.current) return false;
+    const epoch = operationEpoch.current;
+    saving.current = true;
     setBusy(true);
     setError('');
+    setNotice('');
     try {
-      const res = await opsRequest<{ snapshot: SnapshotDetail; items: SnapshotMeta[] }>('incident-blackbox', 'update-meta', {
-        id: detail.id,
-        rootCause: rootCauseDraft,
-      });
-      setDetail(res.snapshot);
-      setItems(res.items);
-      setReview((previous) => (previous?.note.trim() ? { ...previous, rootCause: undefined } : null));
-      setNotice('根因结论已更新。');
-      return true;
-    } catch (e) {
-      setError((e as Error).message);
+      return !!(await persistReview(detail, part, epoch));
+    } catch (error) {
+      await reviewError(error, epoch);
+      return false;
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
 
   async function adjustOffset(source: string, shiftMs: number) {
-    if (!detail) return;
-    const id = detail.id;
+    if (!detail || !canEdit || busy || saving.current) return;
+    const epoch = operationEpoch.current;
     setError('');
     setBusy(true);
     try {
       const res = await opsRequest<{ snapshot: SnapshotDetail }>('incident-blackbox', 'update-meta', {
-        id,
+        id: detail.id,
+        ...expected(review?.basedOn ?? detail.reviewedAt),
         clockOffsets: { [source]: shiftMs },
       });
-      setDetail((current) => (current?.id === id ? res.snapshot : current));
+      if (epoch !== operationEpoch.current) return;
+      setDetail(res.snapshot);
+      setReview((previous) => previous && { ...previous, basedOn: res.snapshot.reviewedAt });
     } catch (e) {
-      setError((e as Error).message);
+      await reviewError(e, epoch);
     } finally {
       setBusy(false);
     }
   }
 
-  async function exportReport(action: 'export-markdown' | 'export-bundle') {
-    if (!detail) return;
+  async function deliver(action: Delivery) {
+    const publish = action === 'save-to-knowledge';
+    if (!detail || !active || busy || saving.current || (publish && !canPublish)) return;
+    const epoch = operationEpoch.current;
+    const operation = publish ? '写入知识库' : '导出';
+    const target = publish ? '团队知识库 / 故障复盘' : action === 'export-bundle' ? '另存离线包 JSON' : '另存复盘 Markdown';
+    const changes = [review?.rootCause !== undefined && '初步根因', noteText.trim() && '时间线批注'].filter(Boolean);
+    let snapshot = detail;
+    let savedOnly = false;
+    saving.current = true;
     returnToExport();
-    setBusy(true);
-    setError('');
-    try {
-      const res = await opsRequest<{ text: string; filename: string }>('incident-blackbox', action, {
-        id: detail.id,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      });
-      setNotice(await saveText(res.text, filename(detail.title, res.filename, action === 'export-bundle')));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function pushToKnowledge() {
-    if (!detail || !canPublish) return;
-    if (
-      !(await confirm({
-        title: '写入团队知识库？',
-        detail: [
-          '目标目录　团队知识库 / 故障复盘',
-          '文档标题　' + ('故障复盘：' + detail.title).slice(0, 120),
-          '仅含可见的现场摘要、时间线、已保存的根因和批注。',
-        ].join('\n'),
-        confirm: '创建文档',
-      }))
-    )
-      return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const result = await opsRequest<{ title: string; folder: string }>('incident-blackbox', 'save-to-knowledge', {
-        id: detail.id,
+      if (dirty || publish) {
+        const time = dateText(snapshot.reviewedAt || snapshot.capturedAt);
+        const accepted = await confirm({
+          title: dirty ? '还有 ' + changes.length + ' 处修改未保存' : '写入团队知识库？',
+          context: snapshot.title + ' · ' + target,
+          detail: [
+            '共享版本　' + time + ' · 已保存批注 ' + (snapshot.annotations?.length || 0) + ' 条',
+            publish && '将创建文档「' + ('故障复盘：' + snapshot.title).slice(0, 120) + '」',
+            dirty && '未保存　' + changes.join('、'),
+            dirty &&
+              noteText.trim() &&
+              selectedEvent &&
+              '批注事件　' + selectedEvent.source + ' · ' + dateText(selectedEvent.alignedAt),
+            dirty
+              ? '保存会更新团队共享记录。仅使用已保存版会保留当前草稿。'
+              : '仅含当前可见的现场摘要、时间线、已保存的根因和批注。',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+          confirm: dirty ? '保存后' + operation : '创建文档',
+          cancel: '取消',
+          alternative: dirty
+            ? {
+                label: publish ? '仅写入已保存版' : '仅导出已保存版',
+                choose: () => {
+                  savedOnly = true;
+                },
+              }
+            : undefined,
+        });
+        if (!accepted || epoch !== operationEpoch.current) return;
+      }
+      if (dirty && !snapshot.reviewedAt) throw Error('主机未提供复盘版本，已保留草稿。请更新插件后重试。');
+      if (dirty && !savedOnly) {
+        const saved = await persistReview(snapshot, 'both', epoch);
+        if (!saved || epoch !== operationEpoch.current) return;
+        snapshot = saved;
+      }
+      if (dirty && !snapshot.reviewedAt) throw Error('主机未返回保存版本，请核对后重新导出。');
+      const payload = {
+        id: snapshot.id,
+        ...expected(snapshot.reviewedAt),
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      });
-      setNotice(`已写入团队知识库 → ${result.folder} → ${result.title}`);
-    } catch (e) {
-      setError((e as Error).message);
+      };
+      const version =
+        ' · 共享版本 ' +
+        dateText(snapshot.reviewedAt || snapshot.capturedAt) +
+        (savedOnly ? ' · 已保留 ' + changes.length + ' 处本地修改' : '');
+      if (publish) {
+        const result = await opsRequest<{ title: string; folder: string }>('incident-blackbox', action, payload);
+        if (epoch === operationEpoch.current) setNotice('已写入团队知识库 → ' + result.folder + ' → ' + result.title + version);
+      } else {
+        const res = await opsRequest<{ text: string; filename: string }>('incident-blackbox', action, payload);
+        if (epoch !== operationEpoch.current) return;
+        const path = await saveText(res.text, filename(snapshot.title, res.filename, action === 'export-bundle'));
+        if (epoch === operationEpoch.current && path) setNotice(path + version);
+      }
+    } catch (error) {
+      await reviewError(error, epoch);
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
@@ -523,7 +604,7 @@ export default function IncidentBlackboxWorkspace({
             {detail && (
               <div className="ops-row-actions">
                 {canPublish && (
-                  <button type="button" className="text-button" disabled={busy} onClick={() => void pushToKnowledge()}>
+                  <button type="button" className="text-button" disabled={busy} onClick={() => void deliver('save-to-knowledge')}>
                     <BookOpen size={14} />
                     写入知识库
                   </button>
@@ -533,15 +614,17 @@ export default function IncidentBlackboxWorkspace({
                   icon={<Download size={14} />}
                   disabled={busy}
                   items={[
-                    { label: '导出复盘 MD', run: () => void exportReport('export-markdown') },
-                    { label: '导出离线包 JSON', run: () => void exportReport('export-bundle') },
+                    { label: '导出复盘 MD', run: () => void deliver('export-markdown') },
+                    { label: '导出离线包 JSON', run: () => void deliver('export-bundle') },
                   ]}
                 />
                 {canEdit && meta && (
                   <WorkspaceMenu
                     label="更多"
                     disabled={busy}
-                    items={[{ label: '删除快照', danger: true, icon: <Trash2 size={14} />, run: () => void removeSnapshot(meta) }]}
+                    items={[
+                      { label: '删除快照', danger: true, icon: <Trash2 size={14} />, run: () => void removeSnapshot(meta) },
+                    ]}
                   />
                 )}
               </div>
@@ -605,8 +688,8 @@ export default function IncidentBlackboxWorkspace({
                   cause={rootCauseDraft}
                   hasCauseDraft={review?.rootCause !== undefined}
                   edit={editReview}
-                  add={addAnnotation}
-                  save={saveRootCause}
+                  add={() => saveDraft('annotation')}
+                  save={() => saveDraft('cause')}
                 />
               )}
 
@@ -686,6 +769,20 @@ export default function IncidentBlackboxWorkspace({
         </div>
       </div>
 
+      {active && conflict && detail && conflict.id === detail.id && (
+        <ReviewConflict
+          latest={conflict}
+          draft={canEdit ? review : null}
+          close={() => setConflict(null)}
+          accept={() => {
+            setDetail(conflict);
+            setReview((previous) => previous && { ...previous, basedOn: conflict.reviewedAt });
+            setConflict(null);
+            setError('');
+            setNotice(dirty ? '已读取共享版本，草稿仍保留。核对后请重新保存或导出。' : '已读取共享版本，请重新核对。');
+          }}
+        />
+      )}
       {capturing && (
         <Modal
           title="抓取故障现场黑匣子快照"
@@ -706,7 +803,11 @@ export default function IncidentBlackboxWorkspace({
           <div className="ops-form-grid">
             <label className="ops-field full">
               故障标题
-              <input maxLength={120} value={capturing.title} onChange={(e) => setCapturing({ ...capturing, title: e.target.value })} />
+              <input
+                maxLength={120}
+                value={capturing.title}
+                onChange={(e) => setCapturing({ ...capturing, title: e.target.value })}
+              />
             </label>
             <label className="ops-field">
               关联项目

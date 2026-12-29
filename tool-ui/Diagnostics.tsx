@@ -3,7 +3,7 @@ import { TaskSurface, goTo, useNarrow, tableHeader, useList } from './TaskSurfac
 
 // Keep both editors mounted when a narrow window switches documents. File
 // reads, selections, scroll offsets and typed text belong to their own side.
-export function DiagnosticDesk({ workbench: w, documents, className, commands, items, children }) {
+export function DiagnosticDesk({ workbench: w, documents, className, commands, items, children, focusDocument = false }) {
   const root = useRef(null);
   const narrow = useNarrow(root, 920);
   const [active, select] = useState(0);
@@ -12,6 +12,13 @@ export function DiagnosticDesk({ workbench: w, documents, className, commands, i
     actions: { sample, status, headingActions, execute, error, receipt },
   } = w;
   const issues = !!items.length;
+  useLayoutEffect(() => {
+    if (!focusDocument || !result || !items.length) return;
+    const index = items[0].second ? 1 : 0;
+    select(index);
+    const frame = requestAnimationFrame(() => goTo(root.current?.querySelectorAll('.dk-source textarea')[index]));
+    return () => cancelAnimationFrame(frame);
+  }, [focusDocument, result]);
   function jump(second, line, column, length) {
     if (!line) return;
     select(second ? 1 : 0);
