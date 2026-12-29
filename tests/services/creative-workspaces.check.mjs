@@ -175,7 +175,7 @@ serviceTest('multiple HTTP proxies migrate legacy settings and isolate live traf
   assert.deepEqual(JSON.parse(har.text).log.entries.map(e => e.response.status), [200]);
   const originalCapture = (await mgr.request('get')).captures[0];
   await assert.rejects(mgr.request('save-to-mock', { proxyId, id: originalCapture.id }), { status: 404 });
-  assert.equal((await mgr.request('clear', { proxyId })).captures.length, 0);
+  assert.equal((await mgr.request('clear', { proxyId, captureVersion: (await mgr.request('get', { proxyId })).captureVersion })).captures.length, 0);
   assert.equal((await mgr.request('get')).captures[0].id, originalCapture.id);
   await mgr.request('stop', { proxyId });
   assert.equal((await fetch(original.addresses[0] + '/orders')).status, 503);
@@ -312,7 +312,23 @@ serviceTest('shared traffic marks preserve request details after rotation, clear
   assert.ok(rotated.captures.every(item => item.id !== row.id));
   assert.equal(rotated.markedCaptures[0].id, row.id);
 
-  await mgr.request('clear', list);
+  const ids = rotated.captures.slice(1, 4).map(item => item.id);
+  const reviewed = { ...list, captureVersion: rotated.captureVersion };
+  await assert.rejects(mgr.request('clear', reviewed, viewer), { status: 403 });
+  await assert.rejects(mgr.request('export-har', { ...list, ids: [] }, viewer), /请选择/);
+  await assert.rejects(mgr.request('export-har', { ...list, ids: [ids[0], ids[0]] }, viewer), /请选择/);
+  await assert.rejects(mgr.request('export-har', { ...list, ids: [row.id] }, viewer), { status: 409 });
+  await (await fetch(address + '/newer')).text();
+  await assert.rejects(mgr.request('clear', reviewed), { status: 409 });
+  await assert.rejects(mgr.request('export-har', reviewed, viewer), { status: 409 });
+  const filtered = await mgr.request('export-har', { ...list, ids }, viewer);
+  assert.equal(filtered.count, 3);
+  assert.deepEqual(JSON.parse(filtered.text).log.entries.map(entry => new URL(entry.request.url).pathname),
+    rotated.captures.slice(1, 4).map(entry => entry.path));
+  const latest = await mgr.request('get', list, viewer);
+  assert.equal(latest.captures.length, 200);
+  assert.equal(latest.captures[0].path, '/newer');
+  await mgr.request('clear', { ...list, captureVersion: latest.captureVersion });
   await mgr.request('stop', list);
   const remaining = await mgr.request('get', list, viewer);
   assert.equal(remaining.captures.length, 0);

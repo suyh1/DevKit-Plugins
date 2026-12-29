@@ -47,6 +47,7 @@ type ProtocolProfile = {
   status?: string;
   error?: string;
   peers?: number;
+  clients?: { id: string; address: string }[];
   frameCount?: number;
 };
 type FrameSpec = { id: string; name: string; fields: { name: string; type: string; length?: number; bits?: string[] }[] };
@@ -119,6 +120,7 @@ export default function ProtocolLabWorkspace({
   const [selectedId, setSelectedId] = useState<string | null>(restored ? restored.selectedId : '');
   const [outboxes, setOutboxes] = useState<Record<string, Outbox>>((canConnect && restored?.outboxes) || {});
   const [capture, setCapture] = useState<Retention & { id: string; frames: FrameHeader[] }>();
+  const [targets, setTargets] = useState<Record<string, string>>({});
   const [offline, setOffline] = useState('');
   const captureRef = useRef(capture);
   function receive(id: string, data: FramePage) {
@@ -195,7 +197,10 @@ export default function ProtocolLabWorkspace({
     if (!loading && selectedId && !current) setSelectedId(null);
   }, [loading, selectedId, current]);
   useEffect(() => {
-    if (!canConnect) setOutboxes({});
+    if (!canConnect) {
+      setOutboxes({});
+      setTargets({});
+    }
     if (!canEdit) {
       setEditing(null);
       setSerialDraft(null);
@@ -211,7 +216,31 @@ export default function ProtocolLabWorkspace({
         [current.id]: { ...(previous[current.id] ?? { text: '', mode: 'text' }), ...patch },
       }));
   }
+  const bytes = displayedBytes(sendMode, payloadText);
+  const server = current?.protocol === 'tcp-server';
+  const clients = current?.clients ?? [];
+  const target = current && server ? targets[current.id] : undefined;
+  const recipient = clients.find((client) => client.id === target);
+  const roster = 'all:' + clients.map((client) => client.id).join(',');
+  const all = target === roster && clients.length > 1;
+  const lost = !!target && !recipient && !all;
+  // Remember the first single recipient, even when they leave and another client arrives.
+  useEffect(() => {
+    if (!server || !current || !canConnect || target !== undefined || !current.clients?.length) return;
+    const initial = current.clients.length === 1 && !payloadText ? current.clients[0].id : '';
+    setTargets((old) => ({ ...old, [current.id]: initial }));
+  }, [current, server, target, canConnect, payloadText]);
+  const sendContext = useRef(0);
+  useEffect(
+    () => () => {
+      sendContext.current++;
+    },
+    [active, canConnect, current?.id, target, all, sendMode, payloadText],
+  );
   const canSend =
+    (!server || !!recipient || all) &&
+    !!bytes &&
+    !!active &&
     canConnect &&
     !!current &&
     current.protocol !== 'sse' &&
@@ -288,6 +317,7 @@ export default function ProtocolLabWorkspace({
                 prev.status === profile.status &&
                 prev.frameCount === profile.frameCount &&
                 prev.peers === profile.peers &&
+                JSON.stringify(prev.clients) === JSON.stringify(profile.clients) &&
                 prev.error === profile.error &&
                 prev.port === profile.port)
             )
@@ -432,7 +462,22 @@ export default function ProtocolLabWorkspace({
     setBusy(true);
     setError('');
     try {
+      const context = sendContext.current;
+      const recipients = all ? clients : recipient ? [recipient] : [];
+      if (
+        all &&
+        !(await confirm({
+          title: '向全部 ' + recipients.length + ' 个客户端发送？',
+          context: current.name + ' · 每个客户端 ' + bytes + ' 字节',
+          detail: '请核对接收方，名单变化将停止发送。\n' + recipients.map((client) => client.address).join('\n'),
+          confirm: '确认发送给全部',
+          cancel: '取消',
+        }))
+      )
+        return;
+      if (context !== sendContext.current) return;
       const res = await opsRequest<FramePage>('protocol-lab', 'send', {
+        ...(server ? { recipients: recipients.map((client) => client.id), all } : {}),
         id: current.id,
         mode: sendMode,
         data: payloadText,
@@ -441,6 +486,16 @@ export default function ProtocolLabWorkspace({
         cursor: frames[0]?.id,
       });
       receive(current.id, res);
+      if (server) {
+        setNotice(
+          '已写入 ' +
+            (recipient?.address ?? recipients.length + ' 个客户端') +
+            ' 的发送缓冲区，每个 ' +
+            bytes +
+            ' 字节。对端接收状态未知。',
+        );
+        if (all) setTargets((old) => ({ ...old, [current.id]: '' }));
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -483,7 +538,6 @@ export default function ProtocolLabWorkspace({
       : p.protocol === 'ws' || p.protocol === 'sse'
         ? p.url
         : p.host + ':' + p.port;
-  const bytes = displayedBytes(sendMode, payloadText);
   async function saveSpec() {
     if (!editingSpec) return;
     pollEpoch.current++;
@@ -585,7 +639,9 @@ export default function ProtocolLabWorkspace({
                         <button
                           disabled={busy}
                           className="text-button"
-                          onClick={() => setEditingSpec({ id: spec.id, name: spec.name, json: JSON.stringify(spec.fields, null, 2) })}
+                          onClick={() =>
+                            setEditingSpec({ id: spec.id, name: spec.name, json: JSON.stringify(spec.fields, null, 2) })
+                          }
                         >
                           编辑
                         </button>
@@ -739,11 +795,12 @@ export default function ProtocolLabWorkspace({
                     {offline && <small role="status">{offline}</small>}
                     {capture?.id === current.id && capture.evictions && !!(capture.evictions.rows || capture.evictions.bytes) && (
                       <small>
-                        保留 {frames.length} 帧 · 数量上限移出 {capture.evictions.rows} 帧，容量上限移出 {capture.evictions.bytes} 帧
+                        保留 {frames.length} 帧 · 数量上限移出 {capture.evictions.rows} 帧，容量上限移出 {capture.evictions.bytes}{' '}
+                        帧
                       </small>
                     )}
                     {capture?.id === current.id && !!capture.skipped && (
-                      <small role="status">待发队列已满，跳过 {capture.skipped} 次自动回复。</small>
+                      <small role="status">已跳过 {capture.skipped} 次自动回复，请检查接收方连接或待发队列。</small>
                     )}
                   </>
                 }
@@ -764,17 +821,43 @@ export default function ProtocolLabWorkspace({
                         onChange={(v) => updateOutbox({ mode: v as Outbox['mode'] })}
                       />
                     </div>
+                    {server && (
+                      <div className="protocol-recipients">
+                        <label>
+                          接收方
+                          <select
+                            value={recipient?.id ?? (all ? 'all' : '')}
+                            disabled={busy || !clients.length}
+                            onChange={(e) => {
+                              const id = e.target.value === 'all' ? roster : e.target.value;
+                              setTargets((old) => ({ ...old, [current.id]: id }));
+                            }}
+                          >
+                            <option value="">{clients.length ? '请选择接收方' : '等待客户端接入'}</option>
+                            {clients.map((client) => (
+                              <option key={client.id} value={client.id}>
+                                {client.address}
+                              </option>
+                            ))}
+                            {clients.length > 1 && <option value="all">全部 {clients.length} 个客户端（发送前核对）</option>}
+                          </select>
+                        </label>
+                        {lost && <small role="status">接收方已断开或名单变更，草稿已保留，请重新选择。</small>}
+                      </div>
+                    )}
                     <div className="protocol-send-line">
                       <textarea
                         aria-label={'发送到「' + current.name + '」的内容'}
                         rows={2}
-                        placeholder={sendMode === 'hex' ? '输入 HEX 字节，例如：01 03 00 00 00 02 C4 0B' : '输入文本或 JSON 载荷…'}
+                        placeholder={
+                          sendMode === 'hex' ? '输入 HEX 字节，例如：01 03 00 00 00 02 C4 0B' : '输入文本或 JSON 载荷…'
+                        }
                         value={payloadText}
                         onChange={(e) => updateOutbox({ text: e.target.value })}
                       />
                       <MotionButton className="run-button" busy={busy} disabled={!canSend} onClick={() => void sendPayload()}>
                         <Send size={14} />
-                        发送帧
+                        {all ? '核对并发送' : '发送帧'}
                       </MotionButton>
                     </div>
                   </div>
@@ -995,7 +1078,9 @@ export default function ProtocolLabWorkspace({
                       onChange={(e) =>
                         setEditing({
                           ...editing,
-                          autoReplies: editing.autoReplies.map((r, i) => (i === idx ? { ...r, delayMs: Number(e.target.value) } : r)),
+                          autoReplies: editing.autoReplies.map((r, i) =>
+                            i === idx ? { ...r, delayMs: Number(e.target.value) } : r,
+                          ),
                         })
                       }
                     />

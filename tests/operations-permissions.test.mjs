@@ -9,7 +9,7 @@ const expected={
   runbooks:{enabled:'get',edit:'upsert remove',run:'run cancel-run'},
   containers:{enabled:'get logs read-compose',edit:'pick-directory save-project remove-project save-compose restore-compose',control:'container-action compose-action'},
   'cron-jobs':{enabled:'get preview snippet',edit:'pick-cwd upsert remove',control:'retry-history toggle run-now stop-run'},
-  'db-workbench':{enabled:'get',edit:'pick-sqlite save-connection remove-connection save-query remove-query',query:'test schema table-details redis-get query'},
+  'db-workbench':{enabled:'get',edit:'pick-sqlite save-connection remove-connection save-query remove-query',query:'test schema table-details redis-get prepare-query query'},
 };
 for(const [id,grants] of Object.entries(expected))test(id+' exposes exactly its approved operations',async()=>{
   const load=async path=>JSON.parse(await readFile(new URL('../plugins/'+id+'/'+path,import.meta.url)));

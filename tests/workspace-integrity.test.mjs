@@ -178,7 +178,9 @@ test('a stable proxy list omits rows, clear invalidates the version and stale HA
   const get = () => proxy.request('get',{view:'list',captureVersion:first.captureVersion});
   assert.deepEqual(first.captures,[]);
   assert.equal((await get()).captures,undefined);
-  await proxy.request('clear');
+  await assert.rejects(proxy.request('clear'), { status: 409 });
+  await proxy.request('clear', { captureVersion: first.captureVersion });
+  await assert.rejects(proxy.request('clear', { captureVersion: first.captureVersion }), { status: 409 });
   assert.deepEqual((await get()).captures,[]);
   await assert.rejects(proxy.request('export-har',{id:'missing'}),{status:404});
 });
@@ -201,6 +203,51 @@ test('a frame template is saved in full or rejected and disabled auto-replies do
   await manager.request('save-profile',{...listener,autoReplies:[]});
   await new Promise(resolve=>setTimeout(resolve,800));
   assert.equal((await manager.request('frames', client)).frames.some(r=>r.text==='obsolete'),false);
+});
+
+test('TCP listener sends only to verified sockets and skips delayed replies to departed clients', async t => {
+  const { createProtocolLab } = await fixture('protocol-lab');
+  const lab = await createProtocolLab(await temporary(t));
+  t.after(() => lab.close());
+  const host = '127.0.0.1';
+  const [server] = (await lab.request('save-profile', { name: 'loopback', protocol: 'tcp-server', host, port: 0,
+    autoReplies: [{ match: 'echo', reply: 'private', delayMs: 600 }] })).profiles;
+  const [{ port }] = (await lab.request('connect', server)).profiles;
+  const send = (recipients, all = false) => lab.request('send', { id: server.id, data: 'test', recipients, all });
+  const status = async () => (await lab.request('frames', { id: server.id, summary: true, updatedAt: server.updatedAt }));
+  async function connect(name, count) {
+    const [profile] = (await lab.request('save-profile', { name, protocol: 'tcp-client', host, port })).profiles;
+    await lab.request('connect', profile);
+    await t.waitFor(async () => assert.equal((await status()).profile.clients.length, count));
+    return profile;
+  }
+  assert.deepEqual((await status()).profile.clients, []);
+  await assert.rejects(send([]), /接收方/);
+  const a = await connect('A', 1);
+  const target = (await status()).profile.clients[0];
+  const b = await connect('B', 2);
+  const both = (await status()).profile.clients.map(client => client.id);
+  await assert.rejects(send(), /接收方/);
+  await assert.rejects(send(both), /接收方/);
+  await assert.rejects(send([target.id, target.id], true), { status: 409 });
+  await send([target.id]);
+  await t.waitFor(async () => assert.equal((await lab.request('frames', a)).frames[0]?.text, 'test'));
+  assert.equal((await lab.request('frames', server)).frames[0].peer, target.address);
+  await lab.request('send', { id: a.id, data: 'echo' });
+  await t.waitFor(async () => assert.equal((await lab.request('frames', server)).frames[0].text, 'echo'));
+  await lab.request('disconnect', a);
+  await t.waitFor(async () => assert.equal((await status()).profile.clients.length, 1));
+  await assert.rejects(send([target.id]), { status: 409 });
+  await assert.rejects(send(both, true), { status: 409 });
+  const c = await connect('C', 2);
+  await assert.rejects(send(both, true), { status: 409 });
+  await t.waitFor(async () => assert.equal((await status()).skipped, 1));
+  assert.deepEqual((await lab.request('frames', b)).frames, []);
+  assert.deepEqual((await lab.request('frames', c)).frames, []);
+  await send((await status()).profile.clients.map(client => client.id), true);
+  for (const profile of [b, c]) {
+    await t.waitFor(async () => assert.equal((await lab.request('frames', profile)).frames[0]?.text, 'test'));
+  }
 });
 
 test('SSE frame history reports full sizes while preserving the preview and a following event', async t => {

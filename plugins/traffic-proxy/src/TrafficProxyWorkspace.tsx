@@ -4,7 +4,20 @@ import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
 import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { contentType, statusTitle, routingSummary, harName } from './capture-view';
-import { Copy, Download, Play, Plus, RefreshCw, Settings, Search, ShieldAlert, Square, Star, Trash2, Workflow } from 'lucide-react';
+import {
+  Copy,
+  Download,
+  Play,
+  Plus,
+  RefreshCw,
+  Settings,
+  Search,
+  ShieldAlert,
+  Square,
+  Star,
+  Trash2,
+  Workflow,
+} from 'lucide-react';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useDirectoryDetail } from 'devkit:v1/useDirectoryDetail';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
@@ -282,6 +295,13 @@ export default function TrafficProxyWorkspace({
   const directory = useDirectoryDetail('抓包记录');
   const resetDirectory = directory.reset;
   const [paused, pause] = useState(false);
+  const [refreshed, setRefreshed] = useState('');
+  const control = useRef(canControl);
+  control.current = canControl;
+  const controlRevision = useRef(0);
+  useLayoutEffect(() => {
+    controlRevision.current++;
+  }, [canControl]);
   const [sideBySide, pin] = useState(true);
   const [wide, widen] = useState(() => window.innerWidth > 1100);
   const panel = useRef<HTMLElement>(null);
@@ -318,6 +338,7 @@ export default function TrafficProxyWorkspace({
       snapshot.current = next;
       proxyId.current = next.proxyId;
       setState(next);
+      setRefreshed(new Date().toLocaleTimeString());
     },
     [resetDirectory],
   );
@@ -411,7 +432,11 @@ export default function TrafficProxyWorkspace({
     setError('');
     try {
       const action = capture.mark ? 'unmark-capture' : 'mark-capture';
-      const next = await opsRequest<ProxyState>('traffic-proxy', action, { proxyId: currentProxyId, id: capture.id, view: 'list' });
+      const next = await opsRequest<ProxyState>('traffic-proxy', action, {
+        proxyId: currentProxyId,
+        id: capture.id,
+        view: 'list',
+      });
       applyState(next);
       if (tab === 'marked' && capture.id === selectedId) {
         setSelectedId('');
@@ -443,13 +468,65 @@ export default function TrafficProxyWorkspace({
     }
   }
 
+  async function latestCaptures(id: string) {
+    const latest = await opsRequest<ProxyState>('traffic-proxy', 'get', { proxyId: id, view: 'list' });
+    if (latest.proxyId !== id || !latest.captureVersion) throw Error('代理已变化，请刷新后重新选择。');
+    return latest;
+  }
+
   async function clearCaptures() {
+    if (!state || !canControl || busy) return;
+    const version = ++revision.current;
+    const grant = controlRevision.current;
     setBusy(true);
     setError('');
+    setNotice('');
     try {
-      applyState(await opsRequest<ProxyState>('traffic-proxy', 'clear', { proxyId: currentProxyId, view: 'list' }));
+      const latest = await latestCaptures(state.proxyId);
+      if (version !== revision.current || grant !== controlRevision.current || !control.current) return;
+      if (latest.captureVersion !== state.captureVersion || latest.running !== state.running) {
+        applyState(latest);
+        setError(
+          '实时记录、标记或监听状态已变化，未清空。上次显示 ' +
+            state.captures.length +
+            ' 条，当前实时 ' +
+            latest.captures.length +
+            ' 条。已刷新列表，请重新核对。',
+        );
+        return;
+      }
+      const approved = await confirm({
+        title: '清空全部 ' + latest.captures.length + ' 条实时记录？',
+        context: latest.proxies.find((item) => item.id === latest.proxyId)?.name,
+        detail:
+          '当前筛选显示 ' +
+          visibleCaptures.length +
+          ' 条。清空范围包括未显示的记录，无法撤销。\n' +
+          '独立保留标记列表 ' +
+          latest.markedCaptures.length +
+          ' 条。' +
+          (latest.running ? '代理仍将继续采集。' : '代理已停止。'),
+        confirm: '清空全部实时记录',
+        cancel: '取消',
+      });
+      if (!approved || version !== revision.current || grant !== controlRevision.current || !control.current) return;
+      const next = await opsRequest<ProxyState>('traffic-proxy', 'clear', {
+        proxyId: latest.proxyId,
+        view: 'list',
+        captureVersion: latest.captureVersion,
+        running: latest.running,
+      });
+      if (version !== revision.current) return;
+      applyState(next);
+      pause(false);
+      setSelectedId('');
+      resetDirectory();
+      setNotice('已清空 ' + latest.captures.length + ' 条实时记录，保留标记 ' + next.markedCaptures.length + ' 条。');
     } catch (e) {
-      setError((e as Error).message);
+      if (version === revision.current) {
+        setError((e as Error).message);
+        if (control.current) await load(state.proxyId, true);
+      }
     } finally {
       setBusy(false);
     }
@@ -472,7 +549,11 @@ export default function TrafficProxyWorkspace({
     setError('');
     setNotice('');
     try {
-      const next = await opsRequest<ProxyState>('traffic-proxy', 'upsert-rule', { ...rule, proxyId: currentProxyId, view: 'list' });
+      const next = await opsRequest<ProxyState>('traffic-proxy', 'upsert-rule', {
+        ...rule,
+        proxyId: currentProxyId,
+        view: 'list',
+      });
       applyState(next);
       setEditingRule(null);
       setNotice('混沌故障规则已保存。');
@@ -518,16 +599,53 @@ export default function TrafficProxyWorkspace({
     }
   }
 
-  async function exportHar(id?: string) {
+  async function exportHar(id?: string, filtered = false) {
+    if (!state || busy || (filtered && !visibleCaptures.length)) return;
     returnToExport();
+    const version = ++revision.current;
     setBusy(true);
     setError('');
+    setNotice('');
     try {
-      const res = await opsRequest<{ text: string; count: number }>('traffic-proxy', 'export-har', { id, proxyId: state?.proxyId });
-      const result = await saveText(res.text, harName(profile?.name || '代理', localFileTimestamp(), !!id));
-      setNotice(result + ' · ' + (id ? '当前请求' : '实时流量') + ' ' + res.count + ' 条');
+      const scope = id ? '当前请求' : filtered ? '已筛选' : '最新全部';
+      let selection: { id?: string; ids?: string[]; captureVersion?: string };
+      let count = 1;
+      let name = profile?.name || '代理';
+      if (id) selection = { id };
+      else if (filtered) {
+        selection = { ids: visibleCaptures.map((row) => row.id) };
+        count = visibleCaptures.length;
+      } else {
+        const latest = await latestCaptures(state.proxyId);
+        if (version !== revision.current) return;
+        count = latest.captures.length;
+        if (!count) throw Error('当前没有可导出的实时记录。');
+        name = latest.proxies.find((item) => item.id === latest.proxyId)?.name || name;
+        if (
+          !(await confirm({
+            title: '导出最新全部 ' + count + ' 条实时记录？',
+            context: name,
+            detail:
+              '包含未筛选的请求，独立标记列表不另加。HAR 可能包含敏感请求数据，请妥善保管。\n' +
+              '记录变化时会停止导出，另存当前筛选可固定画面中的记录。',
+            confirm: '另存全部 HAR',
+            cancel: '取消',
+          })) ||
+          version !== revision.current
+        )
+          return;
+        selection = { captureVersion: latest.captureVersion };
+      }
+      const res = await opsRequest<{ text: string; count: number }>('traffic-proxy', 'export-har', {
+        ...selection,
+        proxyId: state.proxyId,
+      });
+      if (version !== revision.current) return;
+      if (res.count !== count) throw Error('导出记录数已变化，未生成文件。请重新核对。');
+      const result = await saveText(res.text, harName(name, localFileTimestamp(), !!id, filtered));
+      setNotice(result + ' · ' + scope + ' ' + res.count + ' 条');
     } catch (e) {
-      setError((e as Error).message);
+      if (version === revision.current) setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -694,11 +812,17 @@ export default function TrafficProxyWorkspace({
           ]}
           onChange={changeTab}
         />
-        {tab === 'captures' && captures.length > 0 && (
+        {tab === 'captures' && (captures.length > 0 || paused) && (
           <div className="ops-row-actions">
-            {state?.running && (
+            {paused && (
+              <small role="status">
+                显示截至 {refreshed} 的记录，{state?.running ? '采集仍在继续' : '代理已停止'}。
+              </small>
+            )}
+            {(state?.running || paused) && (
               <button
                 className="secondary-button"
+                disabled={busy || loading}
                 onClick={() => {
                   if (paused) void load(proxyId.current, true);
                   else revision.current++;
@@ -708,13 +832,20 @@ export default function TrafficProxyWorkspace({
                 {paused ? '恢复自动刷新' : '暂停自动刷新'}
               </button>
             )}
-            <button className="secondary-button" disabled={busy} onClick={() => void exportHar()} title="导出全部实时流量">
+            <button
+              className="secondary-button"
+              disabled={busy || loading || !visibleCaptures.length}
+              onClick={() => void exportHar(undefined, true)}
+            >
               <Download size={13} />
-              实时全部 HAR（{captures.length}）
+              另存已筛选 {visibleCaptures.length} 条 HAR
+            </button>
+            <button className="secondary-button" disabled={busy || loading} onClick={() => void exportHar()}>
+              导出最新全部
             </button>
             {canControl && (
-              <button className="text-button" disabled={busy} onClick={() => void clearCaptures()}>
-                清空实时
+              <button className="text-button" disabled={busy || loading || !captures.length} onClick={() => void clearCaptures()}>
+                清空实时…
               </button>
             )}
           </div>

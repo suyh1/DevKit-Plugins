@@ -175,3 +175,51 @@ test('Redis hash and set browsing uses the returned cursor, including an empty f
     assert.match(scans.at(-1), type === 'hash' ? /HSCAN/ : /SSCAN/);
   }
 });
+
+test('database write review is single-use, bound to SQL and connection, and rechecks grants before execution', async t => {
+  const { directory, service } = await manager(t);
+  const filePath = join(directory, 'review.db');
+  const db = new DatabaseSync(filePath);
+  t.after(() => db.close());
+  db.exec('CREATE TABLE items(id INTEGER)');
+  const { connections: [conn] } = await service.request('save-connection', { name: 'sandbox', engine: 'sqlite', filePath, readOnly: false });
+  const payload = { id: conn.id, updatedAt: conn.updatedAt, sql: 'INSERT INTO items VALUES (1)' };
+  const prepare = (sql = payload.sql) => service.request('prepare-query', { ...payload, sql });
+  const count = () => db.prepare('SELECT count(*) AS n FROM items').get().n;
+  assert.deepEqual(await prepare('SELECT count(*) FROM items'), { readOnly: true });
+  assert.equal((await prepare('PRAGMA user_version(2)')).readOnly, false);
+  assert.equal((await prepare('PRAGMA table_info(items)')).readOnly, true);
+  await assert.rejects(service.request('query', payload), { status: 409 });
+  const { confirmation, operation } = await prepare();
+  assert.equal(operation, 'INSERT');
+  await assert.rejects(service.request('query', { ...payload, sql: 'DELETE FROM items', confirmation }), { status: 409 });
+  await assert.rejects(service.request('query', { ...payload, confirmation }), { status: 409 });
+  const denied = await prepare();
+  await assert.rejects(service.request('query', { ...payload, ...denied }, { query: true, write: false }), { status: 403 });
+  await assert.rejects(service.request('query', { ...payload, ...denied }, { query: true, write: true,
+    ensureCurrentSession() { throw Error('revoked'); } }), /revoked/);
+  assert.equal(count(), 0);
+  const valid = { ...payload, ...await prepare() };
+  const first = service.request('query', valid);
+  await assert.rejects(service.request('query', valid), { status: 409 });
+  assert.equal((await first).rows[0][0], '1');
+  assert.equal(count(), 1);
+  const stale = { ...payload, ...await prepare() };
+  await service.request('save-connection', { ...conn, name: 'changed target' });
+  await assert.rejects(service.request('query', stale), { status: 409 });
+  assert.equal(count(), 1);
+});
+
+test('Redis writes and unknown server-side SQL functions require explicit review without connecting', async t => {
+  const { service } = await manager(t);
+  for (const [engine, read, change] of [['redis', 'GET data', 'SET data pending'], ['postgresql', 'SELECT count(*) FROM items', 'SELECT my_task()']]) {
+    const { connections: [conn] } = await service.request('save-connection', { engine, name: engine, readOnly: false });
+    const target = { id: conn.id, updatedAt: conn.updatedAt };
+    assert.deepEqual(await service.request('prepare-query', { ...target, sql: read }), { readOnly: true });
+    const plan = await service.request('prepare-query', { ...target, sql: change });
+    assert.equal(plan.readOnly, false);
+    assert.ok(plan.confirmation);
+    await assert.rejects(service.request('query', { ...target, sql: change }), { status: 409 });
+    await assert.rejects(service.request('query', { ...target, sql: change, ...plan }, { query: true, write: false }), { status: 403 });
+  }
+});

@@ -234,6 +234,18 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
+.protocol-recipients,
+.protocol-recipients label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.protocol-recipients select {
+  min-width: 0;
+  max-width: 100%;
+}
 .protocol-send-line {
   display: flex;
   align-items: flex-end;

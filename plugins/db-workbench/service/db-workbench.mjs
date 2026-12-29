@@ -3,7 +3,7 @@ import tls from 'node:tls';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdir, readFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { sqliteQueries } from './sqlite-query.mjs';
@@ -120,13 +120,26 @@ export function isReadOnlySql(sql) {
   if (!cleaned) return false;
   if (cleaned.replace(/;\s*$/, '').includes(';')) return false;
   if (/^PRAGMA\b/i.test(cleaned)) {
-    return !cleaned.includes('=');
+    // Some SQLite PRAGMAs also accept assignment through parentheses.
+    return !cleaned.includes('=') &&
+      /^PRAGMA\s+(?:\w+\.)?(?:(?:table_info|table_xinfo|index_info|index_xinfo|index_list|foreign_key_list|foreign_key_check|integrity_check|quick_check)(?:\s*\([^)]*\))?|database_list|table_list|compile_options|collation_list|function_list|module_list|pragma_list|user_version|schema_version|page_count|page_size|encoding|foreign_keys|journal_mode|query_only|data_version)\s*;?$/i.test(cleaned);
   }
   if (!/^(?:SELECT|EXPLAIN|SHOW|DESCRIBE|DESC|WITH)\b/i.test(cleaned)) return false;
   // Strip function calls like REPLACE(...) so SQL string functions don't trigger write keyword detection.
   const withoutFuncCalls = cleaned.replace(/\bREPLACE\s*\(/gi, 'FUNC(');
-  return !/\bINTO\s+(?:OUTFILE|DUMPFILE)\b/i.test(withoutFuncCalls) &&
+  return !/\b(?:INTO|NEXTVAL|SETVAL|LOAD_EXTENSION|PG_TERMINATE_BACKEND|PG_CANCEL_BACKEND)\b/i.test(withoutFuncCalls) &&
     !/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|GRANT|REVOKE|ATTACH|DETACH|VACUUM|MERGE|CALL|DO|COPY)\b/i.test(withoutFuncCalls);
+}
+
+// Server-side functions can modify data. Require review for calls we cannot
+// classify, even inside a SELECT, and keep ordinary reads in read-only mode.
+function needsSqlReview(conn, sql) {
+  if (!isReadOnlySql(sql)) return true;
+  if (conn.engine === 'sqlite') return false;
+  const plain = stripSqlLiteralsAndComments(sql);
+  const known = /^(?:IN|EXISTS|AS|OVER|DISTINCT|SELECT|FROM|WHERE|AND|OR|NOT|VALUES|COUNT|SUM|AVG|MIN|MAX|CAST|COALESCE|NULLIF|LOWER|UPPER|ROUND|ABS|LENGTH|TRIM|SUBSTR|SUBSTRING|CONCAT|REPLACE|NOW|DATE|TIME|CURRENT_TIMESTAMP)$/i;
+  return /["`]\s*\(|\.\s*\w+\s*\(/.test(sql) ||
+    Array.from(plain.matchAll(/([a-z_][a-z_0-9$]*)\s*\(/gi)).some(match => !known.test(match[1]));
 }
 
 function sqlCli(profile, args, timeout = 8000) {
@@ -168,6 +181,29 @@ export async function createDbWorkbench(directory) {
 
   const updates = atomicJsonUpdates(file, state);
   const sqlite = sqliteQueries();
+  // One-use confirmations are scoped to this manager, connection revision and
+  // exact editor content. Do not keep a second copy of potentially sensitive SQL.
+  const reviews = new Map();
+  function checkReview(conn, payload, prepare, needsReview, operation) {
+    if (payload.updatedAt !== undefined && payload.updatedAt !== conn.updatedAt) {
+      throw fail('连接档案已变化，未提交。请刷新后核对目标。', 409);
+    }
+    if (!needsReview && !payload.confirmation) return prepare ? { readOnly: true } : null;
+    const fingerprint = createHash('sha256').update(JSON.stringify([conn.id, conn.updatedAt, payload.sql])).digest('hex');
+    if (prepare) {
+      if (payload.updatedAt !== conn.updatedAt) throw fail('请刷新后核对连接档案。', 409);
+      const confirmation = randomUUID();
+      while (reviews.size >= 64) reviews.delete(reviews.keys().next().value);
+      reviews.set(confirmation, { fingerprint, expires: Date.now() + 120_000 });
+      return { readOnly: false, operation, confirmation };
+    }
+    const reviewed = reviews.get(payload.confirmation);
+    reviews.delete(payload.confirmation);
+    if (!needsReview || !reviewed || reviewed.fingerprint !== fingerprint || reviewed.expires <= Date.now()) {
+      throw fail('本次写入尚未确认、目标或语句已变化，或确认已过期。请重新核对。', 409);
+    }
+    return null;
+  }
 
   function publicConnection(c) {
     return {
@@ -226,7 +262,7 @@ export async function createDbWorkbench(directory) {
             tls: payload.tls === true,
             project: String(payload.project || '').trim().slice(0, 80),
             readOnly: payload.readOnly !== false,
-            updatedAt: new Date().toISOString(),
+            updatedAt: new Date(Math.max(Date.now(), (Date.parse(existing?.updatedAt) || 0) + 1)).toISOString(),
           };
           if (engine === 'sqlite' && !record.filePath) throw fail('SQLite 连接请填写数据库文件路径。');
           if (existing) Object.assign(existing, record);
@@ -364,7 +400,9 @@ export async function createDbWorkbench(directory) {
         if (Buffer.byteLength(JSON.stringify(value)) > redisBudget) throw fail('Redis 结果超过 4 MiB，请分批读取。', 413);
         return { key, type, ttl, value, cursor: next };
       }
-      if (action === 'query') {
+      if (action === 'query' || action === 'prepare-query') {
+        const prepare = action === 'prepare-query';
+        access.ensureCurrentSession?.();
         if (!access.query) throw fail('未授予数据库查询权限。', 403);
         const conn = findConnection(payload.id);
         const canWrite = access.write === true && conn.readOnly === false;
@@ -376,24 +414,29 @@ export async function createDbWorkbench(directory) {
           if (!tokens.length) throw fail('请输入 Redis 命令（如 GET key 或 INFO server）。');
           const cmd = tokens[0].toUpperCase();
           if (!canWrite && !redisReadCommands.has(cmd)) throw fail(`当前连接或权限为只读模式，不允许执行 ${cmd}。`, 403);
+          const review = checkReview(conn, payload, prepare, !redisReadCommands.has(cmd), /^[A-Z]{1,40}$/.test(cmd) ? cmd : 'Redis 命令');
+          if (review) return review;
           const [res] = await redisExec(conn, [tokens]);
           const value = typeof res === 'object' ? JSON.stringify(res) : String(res ?? '(nil)');
           if (Buffer.byteLength(JSON.stringify(value)) > redisBudget) throw fail('Redis 结果超过 4 MiB，请分批读取。', 413);
           return { elapsedMs: Date.now() - start, columns: ['结果'], rows: [[value]], truncated: false };
         }
 
-        if (conn.engine === 'sqlite' && payload.cancel) return sqlite.cancel(conn.id, payload.cancel);
+        if (!prepare && conn.engine === 'sqlite' && payload.cancel) return sqlite.cancel(conn.id, payload.cancel);
         const sql = String(payload.sql || '').trim();
         if (!sql) throw fail('请输入 SQL 查询语句。');
-        const readOnly = isReadOnlySql(sql);
+        const readOnly = !needsSqlReview(conn, sql);
         if (!canWrite && !readOnly) throw fail('当前连接或访客权限仅允许单条只读 SQL（SELECT / PRAGMA / EXPLAIN / SHOW / WITH）。', 403);
+        const verb = stripSqlLiteralsAndComments(sql).trim().match(/^[A-Za-z]{1,32}\b/)?.[0].toUpperCase();
+        const review = checkReview(conn, payload, prepare, !readOnly, verb || '无法判定的 SQL');
+        if (review) return review;
         if (conn.engine === 'sqlite') return sqlite.run(conn, sql, readOnly, payload.ticket);
 
         try {
           const postgres = conn.engine === 'postgresql';
           const args = postgres
-            ? (canWrite ? ['-c', sql] : ['-c', 'BEGIN READ ONLY', '-c', sql, '-c', 'COMMIT'])
-            : ['-e', canWrite ? sql : 'SET SESSION TRANSACTION READ ONLY; ' + sql];
+            ? (!readOnly ? ['-c', sql] : ['-c', 'BEGIN READ ONLY', '-c', sql, '-c', 'COMMIT'])
+            : ['-e', !readOnly ? sql : 'SET SESSION TRANSACTION READ ONLY; ' + sql];
           const { stdout } = await sqlCli(conn, args, 15000);
           const preview = queryPreview(stdout, postgres);
           return { elapsedMs: Date.now() - start, ...preview };
@@ -401,6 +444,6 @@ export async function createDbWorkbench(directory) {
       }
       throw fail('未知的数据库工作台操作。', 404);
     },
-    async close() { await Promise.all([sqlite.close(), updates.flush()]); },
+    async close() { reviews.clear(); await Promise.all([sqlite.close(), updates.flush()]); },
   };
 }

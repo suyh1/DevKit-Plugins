@@ -11,13 +11,13 @@ export function routingSummary(config: Endpoint, running: boolean, port: number,
   const actual = running ? port : config.port;
   return scope + ' · ' + (actual ? '端口 ' + actual : '自动分配端口') + ' → ' + target;
 }
-export function harName(name: string, stamp: string, single: boolean) {
+export function harName(name: string, stamp: string, single: boolean, filtered = false) {
   const stem =
     name
       .trim()
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
       .slice(0, 72) || 'devkit-traffic';
-  return stem + '-' + (single ? '单条' : '实时流量') + '-' + stamp + '.har';
+  return stem + '-' + (single ? '单条' : filtered ? '已筛选' : '实时流量') + '-' + stamp + '.har';
 }
 export function statusTitle(status: number) {
   if (!status) return '连接中断';

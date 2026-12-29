@@ -154,7 +154,7 @@ export async function createProtocolLab(directory, plugins) {
     return spec?.fields || [];
   }
 
-  function pushFrame(opened, dir, payloadBuf, peer = '', fullSize) {
+  function pushFrame(opened, dir, payloadBuf, peer = '', fullSize, senderId) {
     // A live socket outlasts committed changes to its rules and frame layout.
     const profile = state.profiles.find(row => row.id === opened.id);
     if (!profile) return;
@@ -194,7 +194,10 @@ export async function createProtocolLab(directory, plugins) {
             if (cur !== active || cur.status !== 'connected') return;
             try {
               const replyBuf = rule.replyMode === 'hex' ? hexToBuffer(rule.reply) : Buffer.from(String(rule.reply || ''), 'utf8');
-              void Promise.resolve(cur.send(replyBuf, peer, rule.replyMode)).catch(() => {});
+              const target = senderId ? [senderId] : peer;
+              void Promise.resolve(cur.send(replyBuf, target, rule.replyMode)).catch(() => {
+                cur.skipped = (cur.skipped ?? 0) + 1;
+              });
             } catch { /* ignore invalid reply rule */ }
           }, wait);
           timers.add(timer);
@@ -213,6 +216,7 @@ export async function createProtocolLab(directory, plugins) {
       status: active?.status || 'disconnected',
       error: active?.error || '',
       peers: active?.peers || 0,
+      ...(p.protocol === 'tcp-server' ? { clients: active?.clients?.() ?? [] } : {}),
       frameCount: history.rows(p.id).length,
     };
   }
@@ -357,24 +361,35 @@ export async function createProtocolLab(directory, plugins) {
       const clients = new Map();
       const srv = net.createServer((sock) => {
         const peer = `${sock.remoteAddress}:${sock.remotePort}`;
-        clients.set(peer, sock);
+        // A reconnect can reuse the same address. Keep replies bound to the original socket.
+        const id = randomUUID();
+        clients.set(id, { peer, sock });
         entry.peers = clients.size;
-        sock.on('data', (chunk) => pushFrame(profile, 'rx', chunk, peer));
-        sock.once('close', () => { clients.delete(peer); entry.peers = clients.size; });
-        sock.on('error', () => { clients.delete(peer); entry.peers = clients.size; sock.destroy(); });
+        sock.on('data', (chunk) => pushFrame(profile, 'rx', chunk, peer, undefined, id));
+        const remove = () => { clients.delete(id); entry.peers = clients.size; };
+        sock.once('end', remove);
+        sock.once('close', remove);
+        sock.on('error', () => { remove(); sock.destroy(); });
       });
       const entry = {
         status: 'connecting', error: '', peers: 0, boundPort: 0,
-        async send(buf, targetPeer) {
-          const targets = targetPeer && clients.has(targetPeer) ? [[targetPeer, clients.get(targetPeer)]] : [...clients.entries()];
-          if (!targets.length) throw fail('当前没有已接入的 TCP 客户端。');
-          for (const [peer, sock] of targets) {
-            if (!sock.destroyed) sock.write(buf);
+        clients: () => Array.from(clients, ([id, { peer }]) => ({ id, address: peer })),
+        async send(buf, ids, all) {
+          if (!Array.isArray(ids) || !ids.length || (all !== true && ids.length !== 1)) {
+            throw fail('请选择接收方。发送给全部客户端前请核对名单。');
+          }
+          if ((all === true && ids.length !== clients.size) || new Set(ids).size !== ids.length ||
+              ids.some(id => !clients.get(id)?.sock.writable || clients.get(id).sock.destroyed)) {
+            throw fail('接收方已断开或名单发生变化，未发送。请重新选择接收方。', 409);
+          }
+          for (const id of ids) {
+            const { peer, sock } = clients.get(id);
+            sock.write(buf);
             pushFrame(profile, 'tx', buf, peer);
           }
         },
         async close() {
-          for (const s of clients.values()) s.destroy();
+          for (const { sock } of clients.values()) sock.destroy();
           clients.clear();
           await new Promise((r) => srv.close(() => r()));
         },
@@ -605,7 +620,11 @@ export async function createProtocolLab(directory, plugins) {
         if (!active || active.status !== 'connected') throw fail('当前端点尚未建立连接。', 409);
         const mode = payload.mode === 'hex' ? 'hex' : 'text';
         const buf = mode === 'hex' ? hexToBuffer(payload.data) : Buffer.from(String(payload.data ?? ''), 'utf8');
-        await active.send(buf, payload.peer, mode);
+        if (active.clients) await active.send(buf, payload.recipients, payload.all === true);
+        else {
+          if (payload.recipients !== undefined) throw fail('协议端点已变更，未发送。请刷新后重试。', 409);
+          await active.send(buf, payload.peer, mode);
+        }
         return framePage(payload);
       }
 

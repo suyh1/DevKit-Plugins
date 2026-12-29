@@ -597,6 +597,10 @@ function createListener(state, collab, update, plugins, previews) {
 
       if (action === 'clear') {
         if (!access.control) throw fail('未授予清空流量记录权限。', 403);
+        if (payload.captureVersion !== captureVersion ||
+            (payload.running !== undefined && payload.running !== endpoint().running)) {
+          throw fail('实时记录、标记或监听状态已变化，未清空。请刷新后重新核对。', 409);
+        }
         for (const row of captures) if (!marked.has(row.id)) previews.remove(row);
         captures.length = 0;
         captureVersion = randomUUID();
@@ -604,9 +608,22 @@ function createListener(state, collab, update, plugins, previews) {
       }
 
       if (action === 'export-har') {
-        const capture = payload.id ? findCapture(payload.id) : undefined;
-        if (payload.id && !capture) throw fail('记录已移出列表，未导出文件。请刷新后选择其他记录。', 404);
-        const subset = capture ? [capture] : captures;
+        let subset = captures;
+        if (payload.ids !== undefined) {
+          const ids = payload.ids;
+          if (payload.id !== undefined || !Array.isArray(ids) || !ids.length || ids.length > MAX_CAPTURES || new Set(ids).size !== ids.length) {
+            throw fail('请选择要导出的实时记录。');
+          }
+          const live = new Map(captures.map(row => [row.id, row]));
+          subset = ids.map(id => live.get(id));
+          if (subset.some(row => !row)) throw fail('部分筛选记录已移出实时列表，未导出文件。请刷新后重新筛选。', 409);
+        } else if (payload.id !== undefined) {
+          const capture = findCapture(payload.id);
+          if (!capture) throw fail('记录已移出列表，未导出文件。请刷新后选择其他记录。', 404);
+          subset = [capture];
+        } else if (payload.captureVersion !== undefined && payload.captureVersion !== captureVersion) {
+          throw fail('实时记录已变化，未导出文件。请重新核对最新全部记录。', 409);
+        }
         return { text: JSON.stringify(buildHar(subset), null, 2), count: subset.length };
       }
 

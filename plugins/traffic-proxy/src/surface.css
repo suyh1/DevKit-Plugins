@@ -50,6 +50,8 @@
   font-size: 14px;
 }
 .traffic-view .ops-row-actions {
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 8px;
 }
 .traffic-queue {
