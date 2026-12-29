@@ -63,7 +63,7 @@ test('official tools, workspaces and local drivers install from independent sign
   assert.ok(selected.some(item=>item.kind==='theme' && item.apiVersion===1));
   assert.ok(selected.some(item=>item.kind==='ui' && item.apiVersion===1));
   const proof = await fixtureOptions(root);
-  t.diagnostic('Isolated V2 packages: '+selected.map(row=>row.id).join(', '));
+  t.diagnostic('Isolated packages with V3 receipts: '+selected.map(row=>row.id).join(', '));
   const offlineFolder = path.join(root,'media');
   await mkdir(offlineFolder);
   const offline = createOfficialPluginStore({...proof,directory:path.join(root,'offline'),fetchPackage:() => assert.fail('offline network access')});

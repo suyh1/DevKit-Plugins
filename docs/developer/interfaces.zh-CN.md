@@ -21,7 +21,7 @@
 
 ¹ 标记的是示例包的能力名。开发同类包时按实际协议及消费方选择名称，照抄能力名不会自动接入。当前常规包通过 `tools`、`workspaces`、`protocols`、`features` 注册。SDK 词表中的 `resources` 和 `providers` 尚不能作为常规包的入口组安装。
 
-分清四个版本号。插件的 `version` 标识一次交付，签名目录的 `schema: 2` 和包的 `format: 2` 标识数据格式，表中的 `apiVersion` 标识适配器，`devkit:v1/*` 标识工作区公开模块。日常开发使用仓库固定的 [SDK 契约](../../sdk/plugin-contract-v2.mjs)和[构建器](../../scripts/build.mjs)，仅在平台接口升级时同步 SDK。
+分清四个版本号。插件的 `version` 标识一次交付，[V3 签名目录](../../sdk/plugin-catalog-v3.mjs)使用 `schema: 3`，插件包仍使用 `format: 2`，表中的 `apiVersion` 标识适配器，`devkit:v1/*` 标识工作区公开模块。日常开发使用仓库固定的 [SDK 契约](../../sdk/plugin-contract-v2.mjs)和[构建器](../../scripts/build.mjs)，仅在平台接口升级时同步 SDK。
 
 ## 工具和浏览器客户端
 
@@ -114,7 +114,7 @@ const loadJobs = () => opsRequest<JobList>('cron-jobs', 'get')
 
 仅在明确需要匿名服务时声明 `service.publicRoute`，为每个工作区单独声明 `public` 操作，唯一调用端为 `anonymous`，明确列出 HTTP 方法，使用 `enabled` 和 `shared`。一般访客访问沿用登录和授权流程。
 
-[操作校验器](../../sdk/plugin-contract-v2.mjs)要求每个服务工作区及显示协议都有规则，展开后每包最多 512 项。构建器将紧凑 JSON 写为私有 `server/actions.json`，上限 128 KiB，摘要记入 `service.actionsDigest`。整个签名目录上限 256 KiB。重复操作、未知字段、漏列权限都会被拒绝。
+[操作校验器](../../sdk/plugin-contract-v2.mjs)要求每个服务工作区及显示协议都有规则，展开后每包最多 512 项。构建器将紧凑 JSON 写为私有 `server/actions.json`，上限 128 KiB，摘要记入 `service.actionsDigest`。同一逻辑插件的所有平台包共用一份签名凭证，凭证上限 192 KiB。其他限制见[验收与交付](delivery.zh-CN.md)。重复操作、未知字段、漏列权限都会被拒绝。
 
 ### 加载、调用和释放
 

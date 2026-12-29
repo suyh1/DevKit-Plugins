@@ -116,7 +116,7 @@
 ## 4. 核对筛选、发布展示和词表变更
 
 - **主程序插件目录**按发布者和逻辑插件 ID 去重。可按主入口或次入口找到插件。类别与领域须在同一个入口上命中。图片处理工具箱可在三个小类中分别被找到，合并结果只计一次。
-- **GitHub 下载页**按包的 `category` 分组，导航按大类和小类各自的 `order` 排列。多平台包分别提供下载，次入口不会重复上架。[分类发布页](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2)链接到 README 对应小类，批次页只列本批次涉及的包。空组自动隐藏，当前没有以 `support.provider` 或 `support.resource` 为主类的正式插件。
+- **GitHub 下载页**按包的 `category` 分组，导航按大类和小类各自的 `order` 排列。多平台包分别提供下载，次入口不会重复上架。[分类发布页](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)链接到 README 对应小类，批次页列出本批更新，较大批次提供完整目录链接。空组自动隐藏，当前没有以 `support.provider` 或 `support.resource` 为主类的正式插件。
 - **词表维护**时先核对现有边界。新增格式或技术通常沿用原小类。确实不适用时，说明结果、最接近的两个小类及排除理由，补充中英文名、定义、边界、排序、状态、父级和正反例。更名保留 ID，废弃项用 `deprecated` 和 `replacements` 记录去向，禁止循环或复用。新增兼容项升词表次版本，拆分、删除、语义或层级变化升主版本。详见[分类演进规则](../architecture-v3.1.md#55-新插件与词表演进)。
 
 在插件仓库根目录运行以下命令。第一条从实际清单解析三个入口，可将 `image-tools` 换成自己的插件目录名。第二条检查分类及下载页分组。

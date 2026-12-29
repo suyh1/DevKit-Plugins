@@ -21,7 +21,7 @@ Start with the task. A worker can generate a CSV, a panel backed by a host servi
 
 ¹ These capability names belong to the examples. Choose a name that matches the protocol and its consumer. Copying a name alone does not connect a new implementation. Regular packages currently register through `tools`, `workspaces`, `protocols` and `features`. The SDK lists `resources` and `providers` but the host does not yet accept them as entry groups in regular packages.
 
-Keep four version concepts separate. The plugin's `version` identifies a release. Catalog `schema: 2` and package `format: 2` describe the wire format. The table's `apiVersion` identifies an adapter. The `devkit:v1/*` prefix versions public workspace modules. Use the pinned [SDK contract](../../sdk/plugin-contract-v2.mjs) and [builder](../../scripts/build.mjs). Refresh the SDK only for a platform API change.
+Keep four version concepts separate. The plugin's `version` identifies a release. The [V3 catalog](../../sdk/plugin-catalog-v3.mjs) uses `schema: 3` for distribution. Each plugin archive keeps `format: 2`. The table's `apiVersion` identifies an adapter. The `devkit:v1/*` prefix versions public workspace modules. Use the pinned [SDK contract](../../sdk/plugin-contract-v2.mjs) and [builder](../../scripts/build.mjs). Refresh the SDK only for a platform API change.
 
 ## Tools and browser clients
 
@@ -110,7 +110,7 @@ Set `risk` to `read`, `write` or `destructive`. Only `write` permissions that de
 
 For deliberately anonymous service only, set `service.publicRoute` and declare a separate `public` action per workspace. Use `anonymous` as its sole surface, list HTTP methods explicitly, and use `enabled` and `shared`. Keep ordinary visitor requests behind sign-in and grants.
 
-The [policy validator](../../sdk/plugin-contract-v2.mjs) requires rules for every service workspace and display protocol, with at most 512 expanded operations per package. The builder writes compact JSON to private `server/actions.json` with a 128 KiB limit and records `service.actionsDigest`. The entire signed catalog has a 256 KiB limit. Duplicate operations, unknown rule fields and undeclared grants fail validation.
+The [policy validator](../../sdk/plugin-contract-v2.mjs) requires rules for every service workspace and display protocol, with at most 512 expanded operations per package. The builder writes compact JSON to private `server/actions.json` with a 128 KiB limit and records `service.actionsDigest`. All platform variants of a logical plugin share one signed receipt of at most 192 KiB. For the other limits see [Testing and delivery](delivery.md). Duplicate operations, unknown rule fields and undeclared grants fail validation.
 
 ### Loading, requests and cleanup
 

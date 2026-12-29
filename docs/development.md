@@ -183,7 +183,7 @@ See [demo-upper/plugin.json](../examples/demo-upper/plugin.json) for a complete 
 | --- | --- |
 | `id`, `logicalId` | Match `id` to the source directory. Start with a lowercase ASCII letter and use lowercase letters or digits with single hyphens between segments. Limit IDs to 64 characters. Avoid reserved words and system device names. Platform variants share a stable `logicalId` |
 | `version` | Use an independent plugin version such as `1.0.0`. Start with a positive major version. Omit leading zeros in all three components |
-| `kind`, `capability`, `apiVersion` | Choose a combination from the [API table](developer/interfaces.md). Workspace API 4, tool API 3 and signed catalog format 2 describe different contracts |
+| `kind`, `capability`, `apiVersion` | Choose a combination from the [API table](developer/interfaces.md). Workspace API 4, tool API 3 and signed catalog format 3 describe different contracts |
 | `taxonomyVersion`, `category`, `domains`, `tags` | The current vocabulary version is `"1.0"`. Select one subcategory, one to three domains and up to five optional tags. Avoid duplicates in each list |
 | `primaryEntry`, `outcome`, `entryOverrides` | Use a declared `group/local-id` as the primary entry. Describe the result the user gets. Secondary entries can override `category`, `domains` and `outcome` |
 | `name`, `description`, `entry`, `input`, `output` | Supply an English version of each field using the `En` suffix. All ten values must be nonempty, single-line text. Use `entry` to tell users where to open the feature |
@@ -230,9 +230,9 @@ Before committing, check each applicable item.
 
 For ordinary source commits, keep the released versions and [registry/versions.json](../registry/versions.json) unchanged. Editing this guide alone creates no new plugin version. Changes to packaged help, categories or permissions may change the package digest. Include affected packages in the next release.
 
-**Only when preparing an explicitly requested release**, bump the affected plugins, run `npm run release:prepare`, review all changes and complete `npm test`, `npm run build`, `npm run verify` and documentation checks. Pushing a release lock change to the official `main` branch or manually dispatching the release workflow there can publish a public release. Read [Release conditions, signature checks and recovery](developer/delivery.md) first.
+**For an explicitly requested release**, bump the affected plugins, run `npm run release:prepare`, then `node scripts/catalog-release.mjs --prepare`. Review both locks and the generated guides. Complete the [release checks](developer/delivery.md) before pushing. Only a push that advances `registry/catalog-release.json` on the official `main` branch can publish. A manual workflow dispatch runs checks only.
 
-After publication, verify the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2) and installed versions. Retain referenced historical batches and restorable data backups. When troubleshooting, distinguish development packages, artifacts that passed strict verification and signed packages available online.
+After publication, verify the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3) and installed versions. Retain referenced historical batches and restorable data backups. When troubleshooting, distinguish development packages, artifacts that passed strict verification and signed packages available online.
 
 ---
 

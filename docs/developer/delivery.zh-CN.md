@@ -46,9 +46,9 @@ git status --short
 ```
 
 - `npm test` 执行 TypeScript 检查、Node 测试和插件 Vitest 用例。核对最后的自动联调输出，见下一节。
-- 无参数的 [完整构建](../../scripts/build.mjs) 写入 `dist/<包ID>-<版本>.devkit-plugin` 和未签名的 `dist/official-plugins.json`，并更新两份 README 和两份 `docs/plugins*.md`。只需重新生成说明时用 `npm run docs:update`，提交前检查差异。带插件名的局部构建不会重写完整清单。
+- 无参数的 [完整构建](../../scripts/build.mjs) 写入 `dist/<包ID>-<版本>.devkit-plugin` 和未签名的 `dist/catalog-candidate.json`，并更新两份 README 和两份 `docs/plugins*.md`。只需重新生成说明时用 `npm run docs:update`，提交前检查差异。带插件名的局部构建不会重写完整清单。
 - [开发校验](../../scripts/catalog.mjs) 检查搜索索引、版本、包大小、SHA-256、ZIP 完整性、入口、资源、服务策略及包内清单。新包可尚未登记，已登记包仍须匹配锁定版本。同版本改动允许与旧摘要不同，显示 `Development only`。正式校验要求完整发布锁与本次构建逐包吻合。
-- [打包器](../../sdk/package.mjs) 保持 ZIP 条目顺序与时间戳稳定。自定义构建器也要固定依赖和换行。每包最多 150 个条目，解压后合计不超过 160 MiB，压缩包不超过 80 MiB。含签名的目录上限为 256 KiB。
+- [打包器](../../sdk/package.mjs) 保持 ZIP 条目顺序与时间戳稳定。自定义构建器也要固定依赖和换行。每包最多 150 个条目，解压后合计不超过 160 MiB，压缩包不超过 80 MiB。V3 按逻辑插件分别签名，同一插件的所有平台包共用一份凭证。
 
 选择 `serial-driver` 或 `ssh-node` 会构建该插件全部目标。串口驱动覆盖四种主机平台。[SSH Node](../../plugins/ssh-node/runtimes.mjs) 打包 Windows x64、Linux amd64 和 Linux ARM64 三种远端运行时，macOS 也能管理这些目标。首次构建需要取得并校验 Node.js 归档、二进制与许可证。离线构建可将 `DEVKIT_SSH_NODE_DIST_DIR` 指向存放这三个原始归档的目录。
 
@@ -93,44 +93,47 @@ $env:DEVKIT_PLUGINS_REPO = 'D:\code\DevKit-Plugins'
 仅在已明确要求发布时执行本节。使用仅含本次交付内容的源码，确保试验插件和其他未完成改动不会进入完整构建。插件按自身版本独立发布，无需给主程序升版或创建主程序标签。
 
 1. 核对受影响的 `plugins/<id>/plugin.json`。版本使用三段数字，如 `1.0.0`。修复增加修订号，兼容功能增加次版本，破坏性变更先协调接口与数据迁移，再增加主版本。核实所有目标平台使用同一版本。
-2. 运行 `npm run release:prepare`。该命令完整构建并写入 [registry/versions.json](../../registry/versions.json)，不上传。核对每个物理包的 `version`、`sha256`、`release`，并复核生成的双语文件。
-3. 按顺序运行 `npm test`、`npm run build`、`npm run verify`、`npm run test:docs`，补齐受影响的联调。正式校验不能带 `--development`。若准备后又修改了包内容，先重新核对版本和候选变更，不能手填摘要绕过校验。
-4. 使用 `git diff -- registry/versions.json` 和 `git diff --cached` 核对提交范围。一起提交源码、用例、生成说明和发布锁。记录发布提交 SHA、权限变化、数据兼容性和回退方案。若经 PR 提交，PR 检查通过后仍需核对合入 `main` 的工作流。
+2. 依次准备插件包版本和目录序号。前两条命令只写本地文件。请对最终候选做正式校验，并完成第 3 节的宿主联调。
 
-[批次规则](../../scripts/release-plan.mjs) 按准备机器的本地日期和本批次新增包的文件名、SHA-256 生成 `plugins-YYYYMMDD-12位摘要`。同一插件的各平台分包共用一个批次。相同版本、相同内容沿用已有下载地址。同版不同内容和降级都会失败。
+```sh
+npm run release:prepare
+node scripts/catalog-release.mjs --prepare
+npm test
+npm run build
+npm run verify
+npm run test:docs
+node scripts/catalog-release.mjs --check
+node --test tests/rehearse-release.mjs
+git diff -- registry/versions.json registry/catalog-release.json
+git diff --cached
+```
+
+3. 核对包版本锁、目录锁、双语指南和源码差异，记录兼容性、授权变化和恢复方案。两份锁的变更须随同一次推送进入 `main`。不要手填摘要。若包内容改变，推送前重新构建并核对计划。
+
+[批次规划器](../../scripts/release-plan.mjs)在 [registry/versions.json](../../registry/versions.json) 记录包版本、摘要和批次。每批至多 800 个文件，同一插件的各平台包放在同一批次。批次标签取自准备机器的本地日期、变更包文件名及其摘要。已发布的下载地址保持不变。只调整目录元数据时，无需给插件包升版。
+
+[目录规划器](../../scripts/catalog-release.mjs)在 `registry/catalog-release.json` 记录序号、前一份锁的摘要，以及规范化后的包版本锁和完整候选摘要。对同一候选重复准备不会提高序号。首次建立序号 1 时，必须使用已核准的 77 个包版本锁。仅这次可在完整构建后直接准备目录锁，保留原包版本锁。
 
 ## 5. 签名、发布和回读
 
-**手动运行官方仓库 main 上的[插件工作流](../../.github/workflows/plugins.yml)可能直接对外发布。** 仅做测试时使用上面的兼容性工作流。
+[插件工作流](../../.github/workflows/plugins.yml)对 PR、手动触发和普通推送执行检查。只有向官方 `main` 推送经过验证、恰好递增一个序号的目录锁才会发布。单独修改包版本锁会报错。工作流在签名和写入前均核对发布提交仍为分支最新提交。
 
-| 触发方式 | 实际行为 |
-| --- | --- |
-| PR | 测试、构建、开发校验和文档检查 |
-| 推送至 `main`，发布锁无差异 | 运行相同检查，不创建发布批次 |
-| 推送至 `main`，可读取推送前提交且前后发布锁有差异 | 执行正式校验并上传 `official-plugins` 构建产物 |
-| 手动触发 | 同样执行正式校验并上传构建产物，只有官方仓库 `main` 满足对外发布条件 |
+1. 正式校验核对完整候选和发布锁。[隔离演练](../../tests/rehearse-release.mjs)使用临时密钥和模拟仓库验证重试及更高序号修复。
+2. Actions 中仅[签名步骤](../../scripts/sign-catalog.mjs)读取 `DEVKIT_CATALOG_SIGNING_KEY`。每个逻辑插件的所有平台包及当前入口分别使用 Ed25519 签名，再以[仓库公钥](../../registry/catalog-key.json)验证。[V3 协议](../../sdk/plugin-catalog-v3.mjs)签署格式版本、对象类型和完整正文的 UTF-8 JSON 字节。父节点绑定子对象的摘要、字节数、位置、类型和条目数。未变化对象复用原地址。
+3. GitHub 每组最多为 400 个新增文件生成来源证明。[发布脚本](../../scripts/publish.mjs)核对历史资产和本地包摘要，上传缺少的新资产并核对不可变快照，再切换[签名入口](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v3/catalog-head.json)。切换后重新读取公开入口及其引用的完整目录树。
+4. 从[分类下载页](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)下载需要的包和对应的 `plugin-catalog-v3.json`，放在同一新文件夹中。该文件包含独立签名凭证，请保留原文件名。逐项核对分类、版本、平台、字节数、摘要与下载地址。用 DevKit 4.0 或更高版本验证在线安装、离线安装和升级。保留在用快照引用的所有批次。
 
-发布任务只接受 `suyh1/DevKit-Plugins` 的 `main`，在写入前核对该提交仍为分支最新提交。
+### 目录容量
 
-1. [签名脚本](../../scripts/sign-catalog.mjs) 使用 Ed25519 签署 `JSON.stringify({ schema, plugins })` 的 UTF-8 字节，按[仓库公钥](../../registry/catalog-key.json)验签后写入 Base64 `signature`。生产私钥仅存放于 Actions 的 `DEVKIT_CATALOG_SIGNING_KEY`。更换公钥需先协调客户端信任配置。
-2. 工作流生成 GitHub 构建来源证明。[发布脚本](../../scripts/publish.mjs) 先校验候选及上一版签名目录、发布锁、本地包和历史资产摘要，再上传新批次中缺失的包并复查。已发布文件不可同名替换。
-3. 批次校验通过后更新[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2)和[签名清单](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json)，核对线上清单摘要。工作流最后在必要时同步生成的双语说明。
-4. 回读线上清单与批次，检查分类、平台、版本、文件名、大小、SHA-256 和链接。在本地新目录下载匹配的清单与包，使用 DevKit 验证在线安装、离线安装和升级。离线分发时保留签名清单与对应包。任何仍被目录引用的批次都须保持可下载。
-
-在下载目录中可额外用 GitHub CLI 核对包的构建来源，将文件名换成实际下载的版本。来源证明与 DevKit 的目录验签分别检查。
-
-```sh
-gh attestation verify mermaid-1.3.0.devkit-plugin --repo suyh1/DevKit-Plugins
-```
+入口最多 16 KiB。索引最多 4 层，每个节点最多 128 个子引用且不超过 64 KiB。数据页以 128 KiB 为拆分目标，硬上限 256 KiB。每个逻辑插件的凭证上限 192 KiB。单次快照最多 10,000 个物理包、4,096 个对象及 64 MiB 元数据。三项预算都要核对，扩容前先验证读取端。单包 80 MiB 的限制独立生效。
 
 ## 6. 故障与回退
 
 | 现象 | 处理 |
 | --- | --- |
-| `Development only` | 比对包内容是否符合预期。开发态可继续联调，发布前须完成版本准备 |
-| `Bump the plugin version` 或 `Review the version and SHA-256` | 核对版本、包内元数据、依赖、换行和构建稳定性。确认是否提前升版或漏升了关联插件 |
-| `Incomplete catalog` | 检查是否只做了局部构建，核对源目录、目标平台及锁内的包 ID。重新完整构建，不随意删除旧记录 |
-| `A newer commit is on main` 或发布期间目录改变 | 先核对最新提交和远端目录，确认发布范围后再决定是否重试。禁止覆盖未知变更 |
-| 历史包缺失或摘要不符 | 停止发布并保留证据。核实既有资产及可信备份，禁止用不完整的包集合重建历史批次 |
-| 替换签名清单时中断 | 脚本会尝试恢复原先已验签的完整字节并核对摘要。回读线上文件确认恢复结果，若恢复也失败或发现未知资产，停止重试并保留两个错误 |
-| 已发布功能需撤回 | 保留原批次和数据备份。在隔离环境恢复已验证的功能实现，使用更高版本重新验证和发布。禁止降版或覆盖已发布的同名包 |
+| `Development only` 或包校验失败 | 核对版本、包内容、元数据、依赖、换行和构建一致性。发布前给发生变化的包升版 |
+| 目录不完整或计划过期 | 重新完整构建。对照源码 ID、平台变体与两份锁，确认差异后再准备 |
+| 切换入口前上传中断 | 核对不可变文件及摘要。若提交仍是分支最新提交，重试同一次运行的失败任务。已匹配的文件会复用 |
+| 切换入口时响应丢失 | 回读当前序号和摘要。重试时会识别已成功发布的相同内容。若入口缺失，须用已完整上传的同序号快照恢复 |
+| 入口未知、出现新提交或缺失历史包 | 停止写入，保留现场，对照前一份签名快照及可信备份。不可覆盖未知变更或用部分文件重建历史批次 |
+| 已发布结果需要修正 | 保留已有快照。已核验发布成功后仅需修复目录时，运行一次 `node scripts/catalog-release.mjs --prepare --advance`，再做完整的正式检查。插件本身有变动时以更高包版本恢复预期功能。不得降低序号或包版本 |

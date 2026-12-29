@@ -1,5 +1,10 @@
 name: Check DevKit compatibility
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'sdk/plugin-catalog-v3.mjs'
+      - '.github/workflows/compatibility.yml'
   workflow_dispatch:
     inputs:
       host_ref:
@@ -35,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: suyh1/DevKit
-          ref: ${{ inputs.host_ref }}
+          ref: ${{ inputs.host_ref || 'main' }}
           path: .devkit-host
           persist-credentials: false
       - run: npm ci --prefix .devkit-host --ignore-scripts --no-audit

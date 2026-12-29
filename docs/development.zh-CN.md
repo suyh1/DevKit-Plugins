@@ -183,7 +183,7 @@ plugins/<id>/
 | --- | --- |
 | `id`、`logicalId` | `id` 与源码目录同名。使用小写字母开头，后接小写字母或数字，用单个连字符分段，最多 64 个字符。避开保留字和系统设备名。多平台包共享稳定的 `logicalId` |
 | `version` | 插件独立版本，如 `1.0.0`。首段为正整数，三段均不补前导零 |
-| `kind`、`capability`、`apiVersion` | 按[接口对照表](developer/interfaces.zh-CN.md)成组选择。工作区接口 4、工具接口 3 和签名目录格式 2 是不同概念 |
+| `kind`、`capability`、`apiVersion` | 按[接口对照表](developer/interfaces.zh-CN.md)成组选择。工作区接口 4、工具接口 3 和签名目录格式 3 是不同概念 |
 | `taxonomyVersion`、`category`、`domains`、`tags` | 当前词表版本 `"1.0"`。选 1 个小类、1 至 3 个领域，可选最多 5 个标签，各列表内不重复 |
 | `primaryEntry`、`outcome`、`entryOverrides` | 主入口填写已声明的 `组/局部名`，结果写清用户能得到什么。次入口可单独覆盖 `category`、`domains` 和 `outcome` |
 | `name`、`description`、`entry`、`input`、`output` | 五项都要提供同名加 `En` 的英文版本，均为非空单行文本。`entry` 写给用户阅读的打开路径 |
@@ -230,9 +230,9 @@ npm run test:docs
 
 普通源码提交保留正式版本和 [registry/versions.json](../registry/versions.json)。只改本手册不会生成插件新版本。修改已打包的帮助、分类或权限也可能改变包摘要，需要纳入下一次发布范围。
 
-**仅在明确准备正式发布时**，为受影响插件升版，运行 `npm run release:prepare`，审阅全部变更，完成 `npm test`、`npm run build`、`npm run verify` 和文档检查。向官方 `main` 推送发布锁变更或在该分支手动触发发布工作流都可能真实发布。请先阅读[发布条件、签名验证与故障恢复](developer/delivery.zh-CN.md)。
+**仅在明确准备正式发布时**，为受影响插件升版，先运行 `npm run release:prepare`，再运行 `node scripts/catalog-release.mjs --prepare`。审阅两份锁和生成的指南，完成[发布验收](developer/delivery.zh-CN.md)后再推送。只有向官方 `main` 推送有效的 `registry/catalog-release.json` 序号变更才可能真实发布。手动触发工作流仅做检查。
 
-发布后核对[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2)与实际安装版本。保留仍被引用的历史批次和可回退的数据副本。排查时区分开发包、已通过正式校验的产物、线上已签名且可下载的包。
+发布后核对[分类下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)与实际安装版本。保留仍被引用的历史批次和可回退的数据副本。排查时区分开发包、已通过正式校验的产物、线上已签名且可下载的包。
 
 ---
 

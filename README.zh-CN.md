@@ -13,7 +13,8 @@
 - **界面与体验**  [外观主题](#category-experience.theme) · [界面与布局](#category-experience.layout) · [交互与辅助](#category-experience.interaction)
 - **基础支持**  [运行时与驱动](#category-support.runtime)
 
-- **手动下载**时，按分类选择插件包，将它们和配套的[离线签名文件](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-1/plugin-catalog-v3.json)保存在同一文件夹。
+- **请使用 DevKit 4.0 或更高版本**。在「官方插件」检查更新。若显示不兼容，请从已验证的来源重新安装相应插件。
+- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-1/plugin-catalog-v3.json) 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。
 - **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和离线签名文件。
 - **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。安装并启用插件后显示相关入口。
 
@@ -258,7 +259,7 @@ npm run build
 npm run verify
 ```
 
-完整构建在 `dist/` 生成插件包和 `catalog-candidate.json`。单独构建可运行 `npm run build -- mermaid`，只更新选中的包，保留原目录清单。
+完整构建在 `dist/` 生成插件包和未签名的构建清单 `catalog-candidate.json`。请勿将构建清单用于离线安装。单独构建可运行 `npm run build -- mermaid`，只更新选中的包，保留原目录清单。
 
 ## 开发插件
 

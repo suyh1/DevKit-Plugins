@@ -46,9 +46,9 @@ git status --short
 ```
 
 - `npm test` runs TypeScript checks, Node tests and plugin Vitest cases. Check the automatic host integration output at the end as described below.
-- A [full build](../../scripts/build.mjs) with no arguments writes `dist/<package-id>-<version>.devkit-plugin` and unsigned `dist/official-plugins.json`. It updates both READMEs and both `docs/plugins*.md` guides. To regenerate just the guides and README sections, run `npm run docs:update`. Review the diff before committing. A build with selected plugin names does not refresh the full catalog.
+- A [full build](../../scripts/build.mjs) with no arguments writes `dist/<package-id>-<version>.devkit-plugin` and unsigned `dist/catalog-candidate.json`. It updates both READMEs and both `docs/plugins*.md` guides. To regenerate just the guides and README sections, run `npm run docs:update`. Review the diff before committing. A build with selected plugin names does not refresh the full catalog.
 - [Development verification](../../scripts/catalog.mjs) checks the search index, versions, sizes, SHA-256, ZIP integrity, entries, assets, service policies and embedded manifests. New packages may have no pin. Existing packages must match the pinned version. A different digest at the same version is allowed and reported as `Development only`. Strict verification requires every package to match the complete release lock.
-- The [packager](../../sdk/package.mjs) keeps ZIP member order and timestamps stable. Pin dependencies and normalize line endings in custom builders. Each package allows up to 150 entries, 160 MiB uncompressed and 80 MiB compressed. The signed catalog limit is 256 KiB.
+- The [packager](../../sdk/package.mjs) keeps ZIP member order and timestamps stable. Pin dependencies and normalize line endings in custom builders. Each package allows up to 150 entries, 160 MiB uncompressed and 80 MiB compressed. V3 signs each logical plugin separately. Its variants belong to the same receipt.
 
 Selecting `serial-driver` or `ssh-node` builds every target of that plugin. The serial driver covers all four host platforms. [SSH Node](../../plugins/ssh-node/runtimes.mjs) packages remote runtimes for Windows x64, Linux amd64 and Linux ARM64. macOS can manage those targets. The first build obtains and verifies the Node.js archives, binaries and licenses. For an offline build, set `DEVKIT_SSH_NODE_DIST_DIR` to a directory containing the three original archives.
 
@@ -93,44 +93,47 @@ For upgrades, retain the previous package, its signed catalog and a separate dat
 Proceed only when a release has been explicitly requested. Use a checkout containing the intended changes and keep experiments and unfinished work out of the full build. Plugins ship independently of host versions and host tags.
 
 1. Review each affected `plugins/<id>/plugin.json`. Use three numeric components such as `1.0.0`. Bump patch for fixes and minor for compatible features. Coordinate contract and data migration changes before a breaking major release. All targets must share a version.
-2. Run `npm run release:prepare`. This builds the complete catalog and writes [registry/versions.json](../../registry/versions.json) without uploading. Review `version`, `sha256` and `release` for each physical package and inspect the generated bilingual files.
-3. Run `npm test`, `npm run build`, `npm run verify` and `npm run test:docs` in order. Complete the affected integration checks. Omit `--development` for strict verification. If the payload changed after preparation, review the candidate and version again. Never bypass verification by editing a digest manually.
-4. Review the intended commit with `git diff -- registry/versions.json` and `git diff --cached`. Commit source, tests, generated guides and release pins together. Record the release commit SHA, permission changes, data compatibility and recovery plan. For a PR, also check the workflow after merging to `main`.
+2. Prepare the package versions and the catalog sequence. The first two commands write local files. They do not publish. Test the exact candidate with strict verification and run the host checks from section 3.
 
-The [batch planner](../../scripts/release-plan.mjs) forms `plugins-YYYYMMDD-<12 hex digits>` from the preparation machine's local date and the new package filenames and SHA-256 values. All platform packages of a plugin share a batch. An unchanged package at the same version retains its download address. Different contents at the same version and downgrades fail.
+```sh
+npm run release:prepare
+node scripts/catalog-release.mjs --prepare
+npm test
+npm run build
+npm run verify
+npm run test:docs
+node scripts/catalog-release.mjs --check
+node --test tests/rehearse-release.mjs
+git diff -- registry/versions.json registry/catalog-release.json
+git diff --cached
+```
+
+3. Review the package pins, catalog lock, bilingual guides and source changes together. Record compatibility, grants and recovery steps. Keep both locks in one push to `main`. Never edit digests manually. If package contents change, rebuild and recheck the plan before pushing.
+
+The [batch planner](../../scripts/release-plan.mjs) records the package version, digest and release in [registry/versions.json](../../registry/versions.json). It groups changes in batches of at most 800 files, keeps variants together, and derives the tag from the local preparation date and the changed filenames and digests. Published URLs are immutable. Updating only catalog metadata requires no synthetic package version bump.
+
+The [catalog planner](../../scripts/catalog-release.mjs) records the sequence, predecessor and canonical digests of the pins and complete candidate in `registry/catalog-release.json`. A repeat preparation of the same candidate keeps its sequence. Sequence 1 starts from the reviewed 77-package lock. For that bootstrap only, run a full build and prepare the catalog lock directly. Leave the package pins unchanged.
 
 ## 5. Sign, publish and verify downloads
 
-**Manually starting the [plugin workflow](../../.github/workflows/plugins.yml) on the official main branch can publish a public release.** Use the compatibility workflow for testing.
+The [plugin workflow](../../.github/workflows/plugins.yml) checks PRs, manual dispatches and ordinary pushes without publishing. Only a push to the official `main` that advances the catalog lock by one verified sequence can publish. A change to package pins alone fails. The workflow verifies that the release commit remains the branch tip before signing and before writes.
 
-| Trigger | Behavior |
-| --- | --- |
-| PR | Runs tests, build, development verification and documentation checks |
-| Push to `main` without a release lock diff | Runs the same checks without creating a batch |
-| Push to `main` with an available previous commit and a release lock diff across the push | Runs strict verification and uploads the `official-plugins` build artifact |
-| Manual dispatch | Also runs strict verification and uploads the build artifact. Only the official repository's `main` qualifies for public release |
+1. Strict verification checks the entire candidate against the lock. The [isolated rehearsal](../../tests/rehearse-release.mjs) tests retries and forward recovery with temporary keys and a simulated repository.
+2. Only the [signing step](../../scripts/sign-catalog.mjs) receives the Actions secret `DEVKIT_CATALOG_SIGNING_KEY`. It signs each group of variants and the current head separately with Ed25519, then verifies them with the [repository public key](../../registry/catalog-key.json). The [V3 protocol](../../sdk/plugin-catalog-v3.mjs) covers the schema, object type and complete body as UTF-8 JSON bytes. Each authenticated parent binds the digest, size, location, type and count of its children. Unchanged objects keep their URLs.
+3. GitHub generates provenance in groups of up to 400 new files. The [publisher](../../scripts/publish.mjs) checks historical assets and local package hashes, uploads missing new assets and verifies the immutable snapshot before switching the [signed head](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v3/catalog-head.json). It then reads the public head and its complete tree again.
+4. From the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3), save the desired packages alongside the corresponding `plugin-catalog-v3.json` in a fresh directory. Keep the original filename. This file contains independently signed receipts. Check categories, versions, platforms, sizes, hashes and download addresses. Test online installation, offline installation and upgrade in DevKit 4.0 or later. Retain every batch referenced by an active snapshot.
 
-The publish job accepts only `main` on `suyh1/DevKit-Plugins` and checks that the commit is still the branch tip before writing.
+### Catalog limits
 
-1. The [signer](../../scripts/sign-catalog.mjs) signs the UTF-8 bytes of `JSON.stringify({ schema, plugins })` with Ed25519, verifies the signature against the [repository public key](../../registry/catalog-key.json) and stores a Base64 `signature`. Keep the production private key only in the Actions secret `DEVKIT_CATALOG_SIGNING_KEY`. Coordinate client trust changes before rotating the public key.
-2. The workflow generates GitHub build provenance attestations. The [publisher](../../scripts/publish.mjs) checks the candidate and previous signed catalogs, release pins, local packages and historical asset digests before uploading missing packages in a new batch and checking them again. Published package names are immutable.
-3. Once batches verify, the workflow updates the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v2) and [signed catalog](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v2/official-plugins.json), verifies the published catalog digest and syncs the generated bilingual guides if needed.
-4. Read back the published catalog and batches. Check categories, platforms, versions, filenames, sizes, SHA-256 and links. Download a matching catalog and packages into a fresh directory. Verify online installation, offline installation and upgrades in DevKit. Keep the signed catalog with its packages for offline distribution. Keep every referenced batch downloadable.
-
-To check build provenance separately from DevKit catalog verification, run GitHub CLI in the download directory. Substitute the actual filename.
-
-```sh
-gh attestation verify mermaid-1.3.0.devkit-plugin --repo suyh1/DevKit-Plugins
-```
+The head is limited to 16 KiB. Indexes have at most four levels, 128 children per node and 64 KiB per node. Pages split around 128 KiB and cannot exceed 256 KiB. Each logical plugin receipt must fit in 192 KiB. One snapshot allows up to 10,000 physical packages, 4,096 objects and 64 MiB of metadata. Check all three budgets and test higher capacity in the reader before increasing limits. The 80 MiB archive limit is independent.
 
 ## 6. Troubleshoot and recover
 
 | Symptom | Action |
 | --- | --- |
-| `Development only` | Check that the content change is intentional. Continue integration during development and prepare the version before publishing |
-| `Bump the plugin version` or `Review the version and SHA-256` | Check versions, embedded metadata, dependencies, line endings and deterministic builds. Look for a premature bump or a missed related package |
-| `Incomplete catalog` | Check for a partial build. Compare source folders, platform targets and pinned package IDs. Run a full build and preserve historical records |
-| `A newer commit is on main` or the catalog changed during publication | Check the latest commit and remote index. Confirm the intended release scope before retrying. Never overwrite unknown changes |
-| A historical asset is missing or its digest differs | Stop publication, retain evidence and inspect existing assets and trusted backups. Never reconstruct a historical batch from a partial set |
-| Signed index replacement interrupted | The publisher attempts to restore the verified original bytes and check the digest. Read back the remote asset. If recovery fails or an unknown asset appears, stop retries and retain both errors |
-| A published change needs to be undone | Keep the original batch and data backups. Restore the verified behavior in isolation, retest and publish a higher version. Never downgrade or overwrite an existing package |
+| `Development only` or package verification fails | Compare the version, package contents, metadata, dependencies, line endings and deterministic build output. Bump each changed package before release |
+| Incomplete catalog or stale plan | Rebuild the entire catalog. Compare source IDs and platform variants with both locks. Review any unintended change before preparing again |
+| An upload stopped before the head changed | Check the immutable files and digests. Retry the failed jobs for the same commit while it is still current. Matching files are reused |
+| The head upload lost its response | Read back the current sequence and digest. A retry recognizes the same bytes. A missing head can be repaired from the fully staged snapshot for the same sequence |
+| A different head, newer commit or missing historical package appears | Stop, retain evidence and compare the previous signed snapshot with trusted backups. Do not overwrite unknown changes or reconstruct a partial historical batch |
+| The published result needs correction | Keep all existing snapshots. For a metadata-only repair after a verified publication, run `node scripts/catalog-release.mjs --prepare --advance` once and repeat strict checks. For a package change, restore the intended behavior in a higher package version. Never republish a lower sequence or version |
