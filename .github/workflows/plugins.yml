@@ -13,6 +13,7 @@ jobs:
   build:
     outputs:
       release: ${{ steps.scope.outputs.release }}
+      candidate_sha256: ${{ steps.host_candidate.outputs.sha256 }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +46,26 @@ jobs:
         run: |
           node scripts/catalog-release.mjs --check
           node --test tests/rehearse-release.mjs
+      - name: Check out the released DevKit 4.0.0 host
+        if: steps.scope.outputs.release == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: suyh1/DevKit
+          ref: 1f357eeb98191bdbbbe1485367522de0a77fd70a
+          path: .devkit-host
+          persist-credentials: false
+      - name: Install the pinned host dependencies
+        if: steps.scope.outputs.release == 'true'
+        run: npm ci --prefix .devkit-host --ignore-scripts --no-audit
+      - name: Validate the release candidate with the released host
+        id: host_candidate
+        if: steps.scope.outputs.release == 'true'
+        env:
+          DEVKIT_HOST_REPO: ${{ github.workspace }}/.devkit-host
+        run: |
+          digest=$(sha256sum dist/catalog-candidate.json)
+          node scripts/validate-host-candidate.mjs
+          echo "sha256=${digest%% *}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.scope.outputs.release == 'true'
         with:
@@ -73,6 +94,14 @@ jobs:
         with:
           name: official-plugins
           path: dist
+      # The release lock covers canonical metadata. Also preserve the exact
+      # candidate bytes, including the order used for offline receipts.
+      - name: Verify the candidate bytes accepted by DevKit
+        env:
+          VALIDATED_CANDIDATE_SHA256: ${{ needs.build.outputs.candidate_sha256 }}
+        run: |
+          digest=$(sha256sum dist/catalog-candidate.json)
+          test "${digest%% *}" = "$VALIDATED_CANDIDATE_SHA256"
       - name: Check main and authenticate the previous V3 snapshot
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"

@@ -1,16 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { root } from '../scripts/descriptors.mjs';
+import { packageDigest } from '../scripts/catalog-release.mjs';
 
 const workflow = parse(await readFile(join(root,'.github/workflows/plugins.yml'),'utf8'));
 const {build,sign,attest,publish} = workflow.jobs;
 const step = (job,id) => job.steps.filter(row=>row.uses?.startsWith('actions/'+id+'@v4'));
 const paths = job => step(job,'upload-artifact')[0].with.path.trim().split('\n');
+const hostGate = build.steps.find(s=>s.id==='host_candidate');
+const byteCheck = sign.steps.find(s=>s.env?.VALIDATED_CANDIDATE_SHA256);
 
 test('the release lock gates the only signing step and publication requires all provenance jobs',()=>{
   assert.match(sign.if,/outputs\.release == 'true'/);
@@ -37,6 +41,61 @@ test('the release lock gates the only signing step and publication requires all 
   const proof = attest.steps.find(s=>s.uses?.startsWith('actions/attest@'));
   assert.equal(proof.with['subject-path'],'dist/subjects/*');
   assert.equal(proof.with['create-storage-record'],false);
+});
+
+test('the released host must accept the locked candidate before the signing job receives it',()=>{
+  const checkout=step(build,'checkout').find(s=>s.with.repository==='suyh1/DevKit');
+  assert.deepEqual(checkout.with,{
+    repository:'suyh1/DevKit',ref:'1f357eeb98191bdbbbe1485367522de0a77fd70a',
+    path:'.devkit-host','persist-credentials':false,
+  });
+  const install=build.steps.find(s=>s.run==='npm ci --prefix .devkit-host --ignore-scripts --no-audit');
+  const intent=build.steps.find(s=>s.run?.includes('node scripts/catalog-release.mjs --check'));
+  const upload=step(build,'upload-artifact')[0];
+  const chain=[intent,checkout,install,hostGate,upload];
+  for (const [i,s] of chain.entries()) {
+    assert.equal(s.if,"steps.scope.outputs.release == 'true'");
+    assert.equal(s['continue-on-error'],undefined);
+    if (i) assert.ok(build.steps.indexOf(chain[i-1])<build.steps.indexOf(s));
+  }
+  assert.equal(hostGate.env.DEVKIT_HOST_REPO,'${{ github.workspace }}/.devkit-host');
+  assert.match(hostGate.run,/^node scripts\/validate-host-candidate\.mjs$/m);
+  assert.equal(build.outputs.candidate_sha256,'${{ steps.host_candidate.outputs.sha256 }}');
+  assert.equal(byteCheck.env.VALIDATED_CANDIDATE_SHA256,'${{ needs.build.outputs.candidate_sha256 }}');
+  assert.equal(byteCheck.if,undefined);
+  assert.equal(byteCheck['continue-on-error'],undefined);
+  const checkIndex=sign.steps.indexOf(byteCheck);
+  assert.ok(sign.steps.indexOf(step(sign,'download-artifact')[0])<checkIndex);
+  assert.ok(checkIndex<sign.steps.findIndex(s=>s.env?.DEVKIT_CATALOG_SIGNING_KEY));
+});
+
+test('failed host validation, missing digests and reordered artifacts cannot pass the Ubuntu handoff',
+  {skip:process.platform==='win32'},async t=>{
+  const cwd=await mkdtemp(join(tmpdir(),'catalog-handoff-'));
+  t.after(()=>rm(cwd,{recursive:true,force:true}));
+  const output=join(cwd,'output'), file=join(cwd,'dist/catalog-candidate.json');
+  await mkdir(join(cwd,'dist'));
+  await mkdir(join(cwd,'scripts'));
+  await writeFile(join(cwd,'scripts/validate-host-candidate.mjs'),
+    "if (process.env.DEVKIT_HOST_REPO !== 'accepted') process.exit(1);");
+  const run=(s,env)=>execFileSync('bash',['-e','-c',s.run],{
+    cwd,env:{PATH:process.env.PATH,GITHUB_OUTPUT:output,...env},stdio:'pipe',
+  });
+  const plugins=[{id:'sample-a'},{id:'sample-b'}];
+  const contents=JSON.stringify({schema:3,type:'candidate',plugins});
+  await writeFile(file,contents);
+  assert.throws(()=>run(hostGate,{}));
+  await assert.rejects(readFile(output),{code:'ENOENT'});
+  run(hostGate,{DEVKIT_HOST_REPO:'accepted'});
+  const digest=createHash('sha256').update(contents).digest('hex');
+  assert.equal((await readFile(output,'utf8')).trim(),'sha256='+digest);
+  assert.throws(()=>run(byteCheck,{}));
+  const env={VALIDATED_CANDIDATE_SHA256:digest};
+  run(byteCheck,env);
+  const reordered=plugins.toReversed();
+  assert.equal(packageDigest(plugins),packageDigest(reordered));
+  await writeFile(file,JSON.stringify({schema:3,type:'candidate',plugins:reordered}));
+  assert.throws(()=>run(byteCheck,env));
 });
 
 test('clean runners need no development dependencies for scope, sign, publish or bounded provenance groups', async t=>{

@@ -160,3 +160,21 @@ test('serial backup suggests the driver for the receiving platform while SSH tar
     assert.equal(rows[1].issue, 'unknown');
   }
 });
+
+test('release validation uses the real reader without a business inventory or a signing secret',async()=>{
+  const {validateHostCandidate}=await import('../scripts/validate-host-candidate.mjs');
+  const {pluginManifest}=await load('scripts/plugin-fixture');
+  const {pluginBase}=await load('server/plugin-catalog');
+  function tool(id,hash,metadata) {
+    const filename=id+'-1.0.0.devkit-plugin';
+    return {...pluginManifest('echo','1.0.0',{id,tools:[id],contributes:{tools:[id]}}),
+      ...metadata,filename,url:pluginBase+filename,size:256,sha256:hash.repeat(64)};
+  }
+  const provider=tool('demo-upper','a',{provides:[{id:'demo-bridge',version:1}]});
+  const other=tool('demo-wire','b',{provides:provider.provides});
+  const user=tool('demo-panel','c',{requires:[{id:'demo-bridge',min:1,max:1,optional:false}]});
+  assert.match(await validateHostCandidate([provider,user],2,checkout),/^[a-f0-9]{64}$/);
+  await assert.rejects(validateHostCandidate([provider,other,user],2,checkout),/demo-bridge/);
+  await assert.rejects(validateHostCandidate([user],2,checkout),/demo-bridge/);
+  await assert.rejects(validateHostCandidate([provider],2,path.join(checkout,'missing-checkout')),/Cannot find module/);
+});

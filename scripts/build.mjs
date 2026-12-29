@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pack, digest as checksum, json, writeOutput } from '../sdk/package.mjs';
-import { out, verify, verifyAdapter, previewCatalog } from './catalog.mjs';
+import { out, verify, verifyAdapter, previewCatalog, orderCatalogPlugins } from './catalog.mjs';
 import { buildDevOutput } from './dev-output.mjs';
 import { packageUrl, descriptors, readJson, root, targets } from './descriptors.mjs';
 import { updateGuides } from './downloads.mjs';
@@ -96,28 +96,7 @@ async function buildPackages(directory) {
     } else throw new Error('Missing builder for ' + id);
   }
   validateVariants(plugins);
-  // Hosts import a batch one package at a time, in catalog order. Keep the
-  // category order for unrelated entries and emit required providers first.
-  const ordered = new Set(), visiting = new Set(), providers = new Map();
-  for (const item of plugins) for (const offer of item.provides ?? []) {
-    if (!providers.has(offer.id)) providers.set(offer.id, []);
-    providers.get(offer.id).push({item,version:offer.version});
-  }
-  function visit(item) {
-    if (ordered.has(item)) return;
-    if (visiting.has(item)) throw Error('Circular plugin dependency: ' + item.id);
-    visiting.add(item);
-    for (const rule of item.requires ?? []) {
-      if (rule.optional) continue;
-      const matches = providers.get(rule.id)?.filter(p=>p.version >= rule.min && p.version <= rule.max) ?? [];
-      if (!selected.length && !matches.length) throw Error(item.id + ': missing dependency ' + rule.id);
-      for (const provider of matches) visit(provider.item);
-    }
-    visiting.delete(item);
-    ordered.add(item);
-  }
-  plugins.forEach(visit);
-  return [...ordered];
+  return orderCatalogPlugins(plugins, { partial: selected.length > 0 });
 }
 
 if (development) {

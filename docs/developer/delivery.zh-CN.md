@@ -118,7 +118,7 @@ git diff --cached
 
 [插件工作流](../../.github/workflows/plugins.yml)对 PR、手动触发和普通推送执行检查。只有向官方 `main` 推送经过验证、恰好递增一个序号的目录锁才会发布。单独修改包版本锁会报错。工作流在签名和写入前均核对发布提交仍为分支最新提交。
 
-1. 正式校验核对完整候选和发布锁。[隔离演练](../../tests/rehearse-release.mjs)使用临时密钥和模拟仓库验证重试及更高序号修复。
+1. 正式校验核对完整候选和发布锁。[隔离演练](../../tests/rehearse-release.mjs)使用临时密钥和模拟仓库验证重试及更高序号修复。 签名前，发布构建使用固定版本的 DevKit 执行 `node scripts/validate-host-candidate.mjs`。临时签名的完整候选需要通过在线及离线读取，并核对每个声明的平台。缺少主程序、包不兼容或依赖有歧义时停止发布。签名任务再次核对候选文件原始字节和发布锁。
 2. Actions 中仅[签名步骤](../../scripts/sign-catalog.mjs)读取 `DEVKIT_CATALOG_SIGNING_KEY`。每个逻辑插件的所有平台包及当前入口分别使用 Ed25519 签名，再以[仓库公钥](../../registry/catalog-key.json)验证。[V3 协议](../../sdk/plugin-catalog-v3.mjs)签署格式版本、对象类型和完整正文的 UTF-8 JSON 字节。父节点绑定子对象的摘要、字节数、位置、类型和条目数。未变化对象复用原地址。
 3. GitHub 每组最多为 400 个新增文件生成来源证明。[发布脚本](../../scripts/publish.mjs)核对历史资产和本地包摘要，上传缺少的新资产并核对不可变快照，再切换[签名入口](https://github.com/suyh1/DevKit-Plugins/releases/download/plugin-catalog-v3/catalog-head.json)。切换后重新读取公开入口及其引用的完整目录树。
 4. 从[分类下载页](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)下载需要的包和对应的 `plugin-catalog-v3.json`，放在同一新文件夹中。该文件包含独立签名凭证，请保留原文件名。逐项核对分类、版本、平台、字节数、摘要与下载地址。用 DevKit 4.0 或更高版本验证在线安装、离线安装和升级。保留在用快照引用的所有批次。
