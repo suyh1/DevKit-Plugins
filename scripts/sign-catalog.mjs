@@ -1,6 +1,7 @@
 import { mkdir, copyFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { buildSnapshot, verifyCatalog, libraryName, objectName, snapshotRefs, limits } from '../sdk/plugin-catalog-v3.mjs';
+import { buildSnapshot, verifyCatalog, libraryName, objectName, snapshotRefs } from '../sdk/plugin-catalog-v3.mjs';
+import { capacityReport, catalogCapacity, checkCatalogCapacity } from './catalog-capacity.mjs';
 import { loadPlan, packageDigest, verifyHistoryLock, repository, validatePlan } from './catalog-release.mjs';
 import { readJson } from './descriptors.mjs';
 import { planReleases } from './release-plan.mjs';
@@ -11,6 +12,7 @@ export const stage = 'dist/release';
 export const encode = value => Buffer.from(JSON.stringify(value));
 
 export function signedRelease({ plugins, pins, lock, history=[], previous, privateKey, publicKey }) {
+  checkCatalogCapacity(plugins);
   verifyHistoryLock(lock,history);
   validatePlan(lock,pins,{schema:3,type:'candidate',plugins});
   if ((previous?.head?.sequence ?? 0) !== lock.sequence - 1) throw Error('Missing previous signed snapshot');
@@ -68,9 +70,9 @@ async function sign() {
   await writeFile('dist/signed-snapshot.json',bytes,{flag:'wx'});
   console.log('V3 signed and verified', {sequence:snapshot.head.sequence,count:snapshot.head.count,
     bytes:bytes.length,objects:refs.length,headBytes:encode(snapshot.head).length,root:snapshot.head.root.sha256});
-  for (const [name, used] of [['total',bytes.length],['count',snapshot.head.count],['objects',refs.length]]) {
-    if (used >= limits[name]*0.7) console.warn('::warning::Catalog capacity '+name+' '+used+'/'+limits[name]);
-  }
+  const {summary,warnings} = capacityReport(catalogCapacity(snapshot,library));
+  console.log(summary);
+  for (const warning of warnings) console.warn('::warning::'+warning);
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) await sign();

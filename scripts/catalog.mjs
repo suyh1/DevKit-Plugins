@@ -1,4 +1,5 @@
-import { buildSnapshot, limits, verifyCatalog } from '../sdk/plugin-catalog-v3.mjs';
+import { buildSnapshot, verifyCatalog } from '../sdk/plugin-catalog-v3.mjs';
+import { capacityReport, catalogCapacity, checkCatalogCapacity } from './catalog-capacity.mjs';
 import { generateKeyPairSync } from 'node:crypto';
 import { declaration } from './taxonomy.mjs';
 import { adapterTypes, matchesAdapter, serviceActions, entryKey, validateVariants, themePreview } from '../sdk/plugin-contract-v2.mjs';
@@ -130,17 +131,13 @@ export async function verify({ development = false, candidate, versions } = {}) 
 // Exercise the exact wire format with an ephemeral key. No test signature or
 // private key is written to disk. The official signer checks the actual bytes again.
 export function previewCatalog(plugins) {
+  checkCatalogCapacity(plugins);
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
   const snapshot = buildSnapshot(plugins, privateKey);
   const { receipts } = verifyCatalog(snapshot, publicKey);
-  const size = value => Buffer.byteLength(JSON.stringify(value));
-  const nodes = Object.values(snapshot.objects);
-  const metrics = { count: plugins.length, total: size(snapshot), objects: nodes.length,
-    head: size(snapshot.head), receipt: Math.max(...receipts.map(size)) };
-  for (const type of ['page','index']) metrics[type] = Math.max(0,...nodes.filter(n => n.type === type).map(size));
-  console.log('V3 catalog estimate', metrics);
-  for (const field of ['count','total','objects','head','receipt','index','page']) {
-    if (metrics[field] >= limits[field]*0.7) console.warn('Catalog capacity:',field,metrics[field],'of',limits[field]);
-  }
+  const metrics = catalogCapacity(snapshot,{schema:3,type:'library',receipts});
+  const {summary,warnings} = capacityReport(metrics);
+  console.log('V3 catalog estimate\n'+summary);
+  for (const warning of warnings) console.warn('::warning::'+warning);
   return metrics;
 }

@@ -150,4 +150,3 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   else if (process.argv[2]==='--restore' && !request.restart) await restore(plan);
   else throw Error('Invalid recovery command');
 }
-

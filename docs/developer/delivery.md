@@ -128,6 +128,12 @@ Run the preparation, verification and rehearsal above. Move the local input asid
 
 Ordinary withdrawal preserves existing installations and work data. Refreshed online and managed offline catalogs stop distributing the item. Users can explicitly import older V3 media. Disconnected devices may still have an older view. To restore old behavior, ship a higher package version at a higher sequence. Keep historical packages, references and sequence numbers intact.
 
+### Rehearse the plugin lifecycle with the host
+
+Install dependencies in both checkouts. In the plugin repository, run `npm run build` and `npm run verify`. When the candidate matches its release lock, run `npm run test:lifecycle`. The default host is the sibling `DevKit` checkout. Set `DEVKIT_HOST_REPO` to a trusted absolute path to use another checkout. This exercise uses the development host, ephemeral keys, disposable profiles, a simulated release repository and a loopback library. The production signing gate continues to use the pinned released host.
+
+Starting with the locked inventory, the exercise adds, upgrades, withdraws and relists a fictional plugin. It then rolls back offline, reopens the profile and checks that bulk update skips that version. Finally, it ships the known behavior at a higher version and verifies the disabled preference, historical bytes, selection on all four platforms and zero writes on repeat publication. It needs no production signing key and leaves the public catalog untouched.
+
 ## 5. Sign, publish and verify downloads
 
 From sequence 2, include the last published lock in `registry/catalog-predecessor.json`. Only a verified single increment pushed to the official main branch starts a new [release](../../.github/workflows/plugins.yml). Ordinary manual runs only verify.
@@ -139,7 +145,18 @@ From sequence 2, include the last published lock in `registry/catalog-predecesso
 
 ### Catalog limits
 
-The head is limited to 16 KiB. Indexes have at most four levels, 128 children per node and 64 KiB per node. Pages split around 128 KiB and cannot exceed 256 KiB. Each logical plugin receipt must fit in 192 KiB. One snapshot allows up to 10,000 physical packages, 4,096 objects and 64 MiB of metadata. Check all three budgets and test higher capacity in the reader before increasing limits. The 80 MiB archive limit is independent.
+Run `npm run build` or `npm run verify` for a V3 estimate with a temporary key. The official signer measures the actual sequence and all referenced objects, including reused pages. Both logs show usage and limits, with a warning at **70%** of each limit. Sizes use compact UTF-8 JSON. The preview can differ slightly when sequence numbers or reused references differ.
+
+| Log field | Limit and interpretation |
+| --- | --- |
+| `count`, `objects` | Up to 10,000 physical packages including platform variants, and 4,096 index and page objects combined |
+| `offline`, `total` | The offline library and the complete online snapshot must each fit in 64 MiB. The snapshot includes the signed head, index and object keys |
+| `head`, `page`, `index` | 16 KiB for the head, 256 KiB for the largest page and 64 KiB for the largest index node. The page split target is 128 KiB |
+| `depth`, `children` | Up to four index levels and 128 child references per node. A single root page has depth zero |
+| `receipt` | 192 KiB per signed logical plugin, including all platform variants |
+| `batch` | Up to 800 packages per release batch. The log counts current references to each batch and lists unassigned packages separately. Historical releases may contain more files than the current catalog references |
+
+For a large receipt, inspect the named logical group, its share of the offline library, the largest field across its variants and the largest `contributes` section. Reduce repeated metadata in the source declarations, keep variants together and rebuild. At 10,001 packages, defer additions or use reviewed withdrawals. More batches cannot lower the active count. For higher limits, first verify compatibility in supported readers. Keep historical batches intact. The 80 MiB limit on each package archive is independent.
 
 ## 6. Troubleshoot and recover
 

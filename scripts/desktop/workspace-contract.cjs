@@ -20,7 +20,10 @@ exports.checkDraft = async ({ js, query, wait }) => {
     const remount = async () => {
       await js('window.devkitPlugins.request("disable","cron-jobs")');
       await wait('!' + query(cron), '停用后栏目仍在');
-      await js('window.devkitPlugins.request("enable","cron-jobs")');
+      await js(`(async()=>{
+        const installed=(await window.devkitPlugins.request('list')).find(p=>p.id==='cron-jobs');
+        return window.devkitPlugins.request('enable',{...installed,confirmSchedule:true});
+      })()`);
       await wait(query(cron), '重新启用后未挂载栏目');
       await js("location.hash = '#cron-jobs'");
       await wait(query(cron + ':not([hidden]) .ops-header-actions .run-button'), '未能返回定时任务');

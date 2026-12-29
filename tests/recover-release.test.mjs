@@ -171,4 +171,3 @@ test('the real restore CLI accepts original artifacts, rejects byte changes and 
   for (const [name,data] of files)
     if (name.startsWith(stage+'/')) assert.deepEqual(await readFile(join(cwd,name)),data);
 });
-
