@@ -4,6 +4,8 @@ Use DevKit 4.0 or later. Open **Official plugins** in the desktop sidebar on the
 
 Install and enable a plugin to display its tools, workspaces or extra features. Disabling or uninstalling a plugin hides its entries. Shared visitors also need permission for the corresponding workspace. The desktop command supports disable, enable, update and uninstall.
 
+To select host folders directly in the shared web interface, use DevKit 4.2.0 or later on the host and update the relevant plugin. You need full remote administrator access and permission for the action in that workspace. Earlier hosts keep their existing access restrictions.
+
 [Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)
 
 ## Browse by category
@@ -14,7 +16,7 @@ Install and enable a plugin to display its tools, workspaces or extra features. 
 
 ## Install offline from a folder
 
-1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the offline signatures. For manual downloads, choose packages from the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3) and include the matching [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-3/plugin-catalog-v3.json).
+1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the offline signatures. For manual downloads, choose packages from the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3) and include the matching [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-4/plugin-catalog-v3.json).
 2. Open **Official plugins → Offline installation → Choose folder** on the offline computer. DevKit scans subfolders at any depth, groups verified packages by metadata and shows the highest compatible version of each plugin. You can mix files or rename folders. The latest packages include bilingual descriptions, categories and platforms in `plugin.json`.
 3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.
 
@@ -152,7 +154,7 @@ Extract, rotate and reorder pages from one or two static PDF files. Signed, encr
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install pdf-pages` · [pdf-pages-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/pdf-pages-1.2.0.devkit-plugin)
 
-#### Source project archives · v1.8.0
+#### Source project archives · v1.9.0
 
 Preview files in approved folders, apply exclusions and package projects together or separately.
 
@@ -160,7 +162,7 @@ Preview files in approved folders, apply exclusions and package projects togethe
 - **Input** Authorized local or remote directories, projects, exclusions, archive format and destination
 - **Result** A file and size preview, plus ZIP or tar.gz archives for saving or authorized download
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install project-archive` · [project-archive-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-af2ef7de83a0/project-archive-1.8.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/project-archive-1.9.0.devkit-plugin)
 
 #### Offline Screenshot OCR · v1.7.0
 
@@ -404,7 +406,7 @@ Review and manage authorized forwarding jobs and gateway status.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install relay` · [relay-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/relay-1.6.0.devkit-plugin)
 
-#### VNC and RDP remote desktop · v1.6.1
+#### VNC and RDP remote desktop · v1.7.0
 
 Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
 
@@ -412,7 +414,7 @@ Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the sy
 - **Input** A VNC or RDP connection from the host list
 - **Result** Separate sessions and connection status
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install remote-desktop` · [remote-desktop-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/remote-desktop-1.6.1.devkit-plugin)
+- `devkit plugin install remote-desktop` · [remote-desktop-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/remote-desktop-1.7.0.devkit-plugin)
 
 #### Telnet terminal · v1.4.2
 
@@ -438,7 +440,7 @@ Submit a versioned release request for independent approval or return and keep a
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install audit-release` · [audit-release-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/audit-release-1.6.0.devkit-plugin)
 
-#### Databases and caches · v1.8.0
+#### Databases and caches · v1.9.0
 
 Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
 
@@ -446,7 +448,7 @@ Browse schemas, query data and inspect caches. Writes require a separate grant a
 - **Input** Connection settings, queries or cache keys
 - **Result** Paged query results and exports
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install db-workbench` · [db-workbench-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/db-workbench-1.8.0.devkit-plugin)
+- `devkit plugin install db-workbench` · [db-workbench-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/db-workbench-1.9.0.devkit-plugin)
 
 #### Knowledge base and developer docs · v1.8.0
 
@@ -458,7 +460,7 @@ Write, search and restore pages in two separate libraries and optionally mount t
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install documents` · [documents-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/documents-1.8.0.devkit-plugin)
 
-#### Git workbench · v1.6.1
+#### Git workbench · v1.7.0
 
 Inspect history and diffs, review changes and manage repositories with the granted access.
 
@@ -466,9 +468,9 @@ Inspect history and diffs, review changes and manage repositories with the grant
 - **Input** Authorized repositories, branches and commits
 - **Result** Commit graph, diff previews and operation results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install git` · [git-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/git-1.6.1.devkit-plugin)
+- `devkit plugin install git` · [git-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-1.7.0.devkit-plugin)
 
-#### Batch Git remote editor · v1.4.0
+#### Batch Git remote editor · v1.5.0
 
 Scan approved project folders, preview and change Git remote names and URLs, save rules and undo batches.
 
@@ -476,7 +478,7 @@ Scan approved project folders, preview and change Git remote names and URLs, sav
 - **Input** Host folder, remote rename or URL mapping
 - **Result** Per-remote previews, results and undo history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install git-remote-batch` · [git-remote-batch-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/git-remote-batch-1.4.0.devkit-plugin)
+- `devkit plugin install git-remote-batch` · [git-remote-batch-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-remote-batch-1.5.0.devkit-plugin)
 
 #### Todo lists · v1.5.0
 
@@ -488,7 +490,7 @@ Organize tasks, subtasks and recurring work and share lists with authorized brow
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install project-todos` · [project-todos-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-todos-1.5.0.devkit-plugin)
 
-#### Batch File Rename · v1.3.0
+#### Batch File Rename · v1.4.0
 
 Preview literal replacements and numbering from a list of names. On desktop or as an authorized remote administrator, select a host folder, review changes, apply them without overwriting and undo verified results.
 
@@ -496,7 +498,7 @@ Preview literal replacements and numbering from a list of names. On desktop or a
 - **Input** One name per line or a single directory on the host
 - **Result** Preview, conflicts and local operation receipts
 - **Compatibility** Plugin API 3 · All desktop platforms
-- `devkit plugin install rename-preview` · [rename-preview-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/rename-preview-1.3.0.devkit-plugin)
+- `devkit plugin install rename-preview` · [rename-preview-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/rename-preview-1.4.0.devkit-plugin)
 
 #### Whiteboard · v1.5.1
 
@@ -512,7 +514,7 @@ Annotate screenshots together and save or export the canvas.
 
 ### Execution
 
-#### Containers and Compose · v1.5.1
+#### Containers and Compose · v1.6.0
 
 Inspect container status, logs and Compose projects on authorized hosts.
 
@@ -520,9 +522,9 @@ Inspect container status, logs and Compose projects on authorized hosts.
 - **Input** Host, container or Compose file
 - **Result** Runtime state, logs and control results
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install containers` · [containers-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/containers-1.5.1.devkit-plugin)
+- `devkit plugin install containers` · [containers-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/containers-1.6.0.devkit-plugin)
 
-#### Scheduled jobs · v1.8.0
+#### Scheduled jobs · v1.9.0
 
 Manage schedules and run history. Disabling the plugin pauses scheduling. Enabling it resumes at the next scheduled time.
 
@@ -530,7 +532,7 @@ Manage schedules and run history. Disabling the plugin pauses scheduling. Enabli
 - **Input** Job, time zone and schedule
 - **Result** Next run and job logs
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install cron-jobs` · [cron-jobs-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/cron-jobs-1.8.0.devkit-plugin)
+- `devkit plugin install cron-jobs` · [cron-jobs-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/cron-jobs-1.9.0.devkit-plugin)
 
 #### Runbooks · v1.6.1
 
@@ -760,7 +762,7 @@ Show task and workspace counts in the status bar. Select the total to focus a ta
 
 ### Interaction
 
-#### Offline smart search · v1.8.0
+#### Offline smart search · v1.9.0
 
 Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 
@@ -768,7 +770,7 @@ Find actions from Chinese requests when keyword matching falls short. Basic sear
 - **Input** A request in Chinese, such as “想让手机收到电脑里的这份文件”
 - **Result** Suggested tools or shared actions
 - **Compatibility** Plugin API 2 · All desktop platforms
-- `devkit plugin install task-search` · [task-search-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/task-search-1.8.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/task-search-1.9.0.devkit-plugin)
 
 #### Advanced terminal · v1.7.0
 

@@ -48,15 +48,21 @@ function appendSections(lines, groups, english, heading, render) {
   }
 }
 
+const remoteFolderAccess = english => english
+  ? 'To select host folders directly in the shared web interface, use DevKit 4.2.0 or later on the host and update the relevant plugin. You need full remote administrator access and permission for the action in that workspace. Earlier hosts keep their existing access restrictions.'
+  : '在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。旧版主机沿用原有访问限制。';
+
 function installOptions(english, sequence) {
   const catalogUrl = libraryUrl(sequence);
   return english ? [
     '- **Use DevKit 4.0 or later** for this catalog. In **Official plugins**, check for updates. Reinstall any plugin marked incompatible from a verified source.',
+    '- ' + remoteFolderAccess(english),
     '- **Choose individual plugins** from a category. Save the packages and [plugin-catalog-v3.json](' + catalogUrl + ') together. This file contains the matching signed receipts. Keep its original filename.',
     '- **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the offline signatures.',
     '- **Install offline** under **Official plugins → Offline installation → Choose folder**. Install and enable the plugin to display its entries.',
   ] : [
     '- **请使用 DevKit 4.0 或更高版本**。在「官方插件」检查更新。若显示不兼容，请从已验证的来源重新安装相应插件。',
+    '- ' + remoteFolderAccess(english),
     '- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](' + catalogUrl + ') 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。',
     '- **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和离线签名文件。',
     '- **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。安装并启用插件后显示相关入口。',
@@ -129,6 +135,7 @@ export function guide(specs, english, sequence = defaultSequence) {
       : '请使用 DevKit 4.0 或更高版本。在提供功能的主机上，从桌面端侧栏打开 **官方插件**。在同一页切换插件库。**在线安装** 显示官方在线库，**离线安装** 只显示指定文件夹中通过校验的插件。两种模式共用插件卡片、分类筛选和启用、停用操作。',
     '', english ? 'Install and enable a plugin to display its tools, workspaces or extra features. Disabling or uninstalling a plugin hides its entries. Shared visitors also need permission for the corresponding workspace. The desktop command supports disable, enable, update and uninstall.'
       : '安装并启用插件后显示对应工具、共享栏目或扩展功能。停用或卸载插件时隐藏相关入口。共享访客还需要对应栏目的访问权限。桌面命令也支持停用、启用、更新和卸载。',
+    '', remoteFolderAccess(english),
     '', english ? '[Downloads and compatibility](../README.md) · [简体中文](plugins.zh-CN.md)' : '[下载与兼容性](../README.zh-CN.md) · [English](plugins.md)',
     '', english ? '## Browse by category' : '## 按分类查看插件', '', navigation(groups, english),
     '', english ? '## Install offline from a folder' : '## 从文件夹离线安装', '',

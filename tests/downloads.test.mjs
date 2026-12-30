@@ -119,6 +119,7 @@ test('offline folder instructions remain available in both languages and point t
       assert.ok(text.includes(workflow));
       assert.ok(text.includes(libraryUrl(42)));
       assert.ok(!text.includes(catalogUrl));
+      assert.match(text, english ? /DevKit 4\.2\.0.*full remote administrator access and permission for the action/ : /DevKit 4\.2\.0.*完整远程管理权限和对应栏目操作权限/);
       assert.match(text, english ? /Install and enable.*display/i : /安装并启用.*显示/);
     }
     assert.ok(doc.includes(releaseUrl));

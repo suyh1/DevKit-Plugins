@@ -27,7 +27,7 @@ const plain=createPluginRegistry(plugins.filter(p=>!p.contributes.features?.incl
 const full=createPluginRegistry(plugins);
 assert.ok(!plain.sharing['dev-docs'].description.includes('Linux'));
 assert.ok(full.sharing['dev-docs'].description.includes('Linux'));
-assert.equal(Object.keys(full.sharing).length,19);
+assert.equal(Object.keys(full.sharing).length,20);
 // Preserve all default-deny assertions formerly embedded in the host's policy test.
 const {emptySharingServices}=await import(pathToFileURL(path.join(host,'shared/sharing.mjs')));
 const grants=emptySharingServices(full.sharing);
@@ -38,6 +38,7 @@ assert.deepEqual(Object.fromEntries(Object.keys(full.sharing).map(id=>[id,grants
     'git-remote-batch': {enabled:false,modify:false,undo:false},
     git: { enabled: false, edit: false, sync: false },
     'project-archive': {enabled:false,create:false,download:false},
+    'batch-rename': { enabled: false, edit: false },
     mock: { enabled: false, edit: false },
     relay: { enabled: false, edit: false, control: false },
     whiteboard: { enabled: false, edit: false },
