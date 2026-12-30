@@ -217,7 +217,7 @@ HTTP(S) 链接指向可用的共享栏目时，会推荐该栏目并保留链接
 | 截图协作白板（`whiteboard`） | 输入「白板」或图片文件名，如 screenshot.png。图片仍可进入本机对比和压缩工具。 |
 | Nginx 配置（`nginx`） | server、upstream 配置块或 proxy_pass 指令 |
 | 服务管理（`jar`） | JAR、可执行程序或脚本路径，java -jar、npm run、python3 main.py 或 node server.mjs 启动命令；打开相应登记表单并带入入口、JVM 参数、npm 脚本或应用参数。输入“替换服务文件”“替换 JAR”“恢复服务备份”或“恢复 JAR 备份”打开服务列表，从中选择已登记实例 |
-| 远程主机与终端（`lan-hosts`） | 单个 IPv4 地址可带入 SSH 档案；SSH、SFTP、VNC、RDP、Telnet、FTP 和 FTPS 连接 URI（如 `vnc://[::1]:5901`、`sftp://dev@host:2222`）、`新建 VNC 会话`、`ssh -p 2222 dev@host` 或 `sftp -P 2222 dev@host` 打开对应的新建表单并预填地址、端口及适用的用户名。`FTP 上传文件夹`、`FTPS 下载文件夹`、`SFTP 上传文件夹` 和 `SFTP 文件传输` 打开各自的会话草稿，连接后进入双栏文件工作区。`FileZilla` 默认打开 SFTP 档案。`vnc desk.local:1` 按显示号预填 TCP 端口 5901。`rdp://desk.local:3390` 可预填远程桌面的自定义端口。双击已保存的主机可直接打开其协议会话，右键或点行末「…」可查看完整地址和管理操作。连接后选择「会话全屏」，可在上沿直接切换会话，也可用「全部会话」按名称、协议或地址查找，再用「工具」操作当前会话。进入会话后可传长文本；`vnc://desktop.local` 走桌面 VNC 的位图协商，`rdp://desktop.local` 的网页连接可使用已启用的会话中转盘。例如 `telnet switch.local 2323` 带入终端端口，`ftps://dev@nas/backups` 带入隐式 TLS 和起始目录，`COM3 115200`、`/dev/ttyUSB0`、`/dev/ttyAMA0` 或 `/dev/cu.usbserial-A10 9600` 带入桌面串口设备及波特率。CIDR 进入子网计算。 |
+| 远程主机与终端（`lan-hosts`） | 单个 IPv4 地址可带入 SSH 档案；SSH、SFTP、VNC、RDP、Telnet、FTP 和 FTPS 连接 URI（如 `vnc://[::1]:5901`、`sftp://dev@host:2222`）、`新建 VNC 会话`、`ssh -p 2222 dev@host` 或 `sftp -P 2222 dev@host` 打开对应的新建表单并预填地址、端口及适用的用户名。`FTP 上传文件夹`、`FTPS 下载文件夹`、`SFTP 上传文件夹` 和 `SFTP 文件传输` 打开各自的会话草稿，连接后进入双栏文件工作区。`FileZilla` 默认打开 SFTP 档案。`vnc desk.local:1` 按显示号预填 TCP 端口 5901。`rdp://desk.local:3390` 可预填远程桌面的自定义端口。双击已保存的主机可直接打开其协议会话，右键或点行末「…」可查看完整地址和管理操作。连接后选择「会话全屏」，可在上沿直接切换会话，也可用「主机与会话」按名称、协议或地址查找，再用「工具」操作当前会话。进入会话后可传长文本；`vnc://desktop.local` 走桌面 VNC 的位图协商，`rdp://desktop.local` 的网页连接可使用已启用的会话中转盘。例如 `telnet switch.local 2323` 带入终端端口，`ftps://dev@nas/backups` 带入隐式 TLS 和起始目录，`COM3 115200`、`/dev/ttyUSB0`、`/dev/ttyAMA0` 或 `/dev/cu.usbserial-A10 9600` 带入桌面串口设备及波特率。CIDR 进入子网计算。 |
 | 数据库与缓存工作台（`db-workbench`） | SQLite 文件名（`.sqlite`/`.db`）、SQL 语句、`redis://`/`mysql://`/`postgres://` 连接串，或输入“数据库与缓存”“数据库连接”“Redis 客户端” |
 | 容器与 Compose 管理（`containers`） | `docker-compose.yml` 文件名、含 `services:` 与 `image:` 或 `build:` 的 Compose YAML、`docker compose` / `docker ps` / `podman logs` 命令或输入「容器与 Compose」「容器管理」 |
 | 定时任务调度中心（`cron-jobs`） | 五字段或带秒的六字段 Cron 表达式可带入新增任务的计划字段；也可输入“定时任务”“任务调度”打开列表 |
@@ -265,3 +265,14 @@ HTTP(S) 链接指向可用的共享栏目时，会推荐该栏目并保留链接
 输入「监控响应关键词」进入监控中心。「检查知识库链接」进入团队知识库。「检查模拟场景缺口」进入模拟服务。关闭相应插件或没有权限时不显示该推荐。
 
 单独询问「Parquet 有多少列」进入 Parquet 查看器。明确输入「联接 CSV 和 Parquet」才推荐双表联接。两种入口均需选择本机文件。
+
+## 运维操作入口
+
+启用智能搜索且有相应栏目权限时，以下输入仅打开栏目。不会自动选择服务、建立会话、上传文件或更改站点。
+
+| 输入 | 栏目 | 后续操作 |
+|---|---|---|
+| 批量启动服务、启动多个服务 | 服务管理 | 按范围勾选后提交，核对每项结果 |
+| Nginx 部署 dist.zip、dist 前端部署 | Nginx 配置 | 选择实例和授权目录，预览变更 |
+| 主机置顶、终端会话切换 | 远程主机与终端 | 在左侧选择主机或会话 |
+| 固定栏目 | 共享网页的导航抽屉 | 直接使用图钉和管理按钮，不作为工具执行 |

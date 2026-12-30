@@ -139,6 +139,13 @@ test('mock coverage revocation removes project and finding rows without writing 
  assert.doesNotMatch(app.container.textContent,/private project|缺响应|查看定义/);
  assert.match(app.container.textContent,/无法核对/);
 });
+async function waitForReferenceResults({container}) {
+ // The reference index is built asynchronously. Check the actual result, never the loading placeholder.
+ const deadline=Date.now()+10000;
+ while(container.querySelector('.kb-check-list') && container.textContent.includes('正在检查引用') && Date.now()<deadline)
+   await act(async()=>{await new Promise(resolve=>setTimeout(resolve,15))});
+ assert.doesNotMatch(container.textContent,/正在检查引用/);
+}
 test('document reference check jumps to a saved source and does not reveal missing target',async t=>{
  const pages=[{id:'source',revision:1,updated:new Date().toISOString(),title:'来源',project:'',folder:'测试',tags:[],body:'# 说明\n\n[引用](#knowledge/invisible)'}];
  let resource='';
@@ -147,6 +154,7 @@ test('document reference check jumps to a saved source and does not reveal missi
   'devkit:v1/navigation':{openWorkspaceLink:(_module,id)=>{resource=id}}
  });
  const ui=controls(app);await ui.click('检查引用');
+ await waitForReferenceResults(app);
  assert.doesNotMatch(app.container.textContent,/invisible/);
  assert.match(app.container.textContent,/第 3 行/);
  await ui.click('打开原文');assert.equal(resource,'source');
@@ -160,6 +168,7 @@ test('read-only reference checks restore filters, scroll and focus for first and
    'devkit:v1/navigation':{useWorkspaceResource:()=>resource,openWorkspaceLink:(_module,id)=>{resource=id}}
  });
  const ui=controls(app);await ui.click('检查引用');
+ await waitForReferenceResults(app);
  await ui.select(0,'测试');await ui.select(1,'source');await ui.select(2,'不可核实');
  await ui.click('再显示 50 条');
  const list=()=>app.container.querySelector('.kb-check-list');

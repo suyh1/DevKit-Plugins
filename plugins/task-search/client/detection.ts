@@ -405,6 +405,13 @@ function scalarRules(text: string, lines: string[], { tool, workspace, paste }: 
       if (!text.includes('/')) workspace('lan-hosts', '识别到 IPv4 主机地址');
     } catch { /* Version numbers can resemble an address. */ }
   }
+  // Navigate only. Never infer a deployment target, host credentials or a start selection.
+  if (/^(?:批量启动(?:应用)?服务|启动多个服务|服务批量启动|batch start services)$/i.test(text))
+    workspace('jar', '选择服务后批量启动');
+  if (/^(?:(?:nginx\s*)?(?:部署(?:前端)?\s*dist(?:\.zip)?|dist(?:\.zip)?\s*(?:前端)?部署|前端部署)|deploy dist(?:\.zip)?(?: to nginx)?)$/i.test(text))
+    workspace('nginx', '选择 Nginx 实例并预览静态资源部署');
+  if (/^(?:主机置顶|置顶(?:远程)?主机|远程主机排序|终端会话(?:切换|重命名)?|多终端会话)$/i.test(text))
+    workspace('lan-hosts', '管理主机顺序与终端会话');
   if (/^(?:Host\s+\S+[\r\n]+\s*HostName\s+|ssh[ \t]+-[iFJLo][ \t]+\S+)/i.test(text)) workspace('lan-hosts', '识别到 SSH 主机信息');
   if (/^tcp:\/\/[\w.[\]:-]+:\d+$/i.test(text)) workspace('monitor', '可配置 TCP 端口检测');
   if (/^otpauth:\/\/(?:totp|hotp)\//i.test(text)) tool('otp-debug', '解析 otpauth 链接并计算动态口令');

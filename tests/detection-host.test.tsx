@@ -134,6 +134,8 @@ describe('总览匹配清单', () => {
     ['定时任务', 'cron-jobs'], ['运维脚本库', 'runbooks'], ['Mock 接口', 'mock'], ['HTTP 代理', 'traffic-proxy'],
     ['网络协议调试', 'protocol-lab'], ['多机基线', 'fleet-radar'], ['故障复盘', 'incident-blackbox'],
     ['发布单', 'audit-release'], ['环境密钥', 'env-vault'], ['跨网隧道', 'relay'],
+    ['批量启动服务', 'jar'], ['启动多个服务', 'jar'], ['Nginx 部署 dist.zip', 'nginx'],
+    ['dist 前端部署', 'nginx'], ['主机置顶', 'lan-hosts'], ['终端会话切换', 'lan-hosts'],
     ['高级终端', 'lan-hosts'], ['VNC 与 RDP 远程桌面', 'lan-hosts'], ['FTP 与 FTPS', 'lan-hosts'],
   ])('按插件入口「%s」进入对应的共享栏目，不预填无关会话', (source, id) => {
     const [match] = detectTools(source);

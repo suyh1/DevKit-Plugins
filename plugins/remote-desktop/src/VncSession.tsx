@@ -20,6 +20,7 @@ type DisplayProps = {
   fullscreen?: boolean;
   summaryTarget?: HTMLElement | null;
   onHostsChanged: (hosts: ConnectionSummary[]) => void;
+  onConnectionState?: (state: 'connected' | 'connecting' | 'failed' | 'disconnected') => void;
 };
 export default function VncSession({
   id,
@@ -29,6 +30,7 @@ export default function VncSession({
   fullscreen,
   summaryTarget,
   onHostsChanged,
+  onConnectionState,
 }: DisplayProps) {
   const submitCredentials = useRef<(values: Record<string, string>, remember: boolean) => void>(() => {});
   const savedPassword = useRef('');
@@ -44,6 +46,12 @@ export default function VncSession({
     [viewOnly, setViewOnly] = useState(false);
   const [terminal, setTerminal] = useState(false);
   const [percent, setPercent] = useState<number>();
+  const [failed, setFailed] = useState(false);
+  const report = useRef(onConnectionState);
+  report.current = onConnectionState;
+  useEffect(() => {
+    report.current?.(connected ? 'connected' : running ? 'connecting' : failed ? 'failed' : 'disconnected');
+  }, [connected, running, failed]);
   useEffect(() => {
     const canvas = viewport.current?.querySelector('canvas');
     if (!canvas || !connected || !running) return;
@@ -59,8 +67,14 @@ export default function VncSession({
   useEffect(() => {
     if (!connected || !running) return;
     const frame = requestAnimationFrame(() => {
-      if (!document.activeElement?.closest('dialog, .lan-session-dock, input, textarea, select') &&
-          viewport.current?.getClientRects().length) client.current?.focus({ preventScroll: true });
+      const screen = viewport.current;
+      const focus = document.activeElement;
+      if (!screen?.getClientRects().length || screen.closest('[inert]')) return;
+      const panel = screen.closest('[data-session-panel]');
+      // Older hosts still use tab panels and have no session-state callback.
+      const mayFocus = panel ? focus === document.body || focus === panel || screen.contains(focus)
+        : !focus?.closest('dialog, .lan-session-dock, input, textarea, select');
+      if (mayFocus) client.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [connected, running]);
@@ -72,6 +86,7 @@ export default function VncSession({
     let disposed = false,
       failure = '';
     savedPassword.current = '';
+    setFailed(false);
     setMessage('正在连接 VNC…');
     setFields([]);
     setFingerprint('');
@@ -224,6 +239,7 @@ export default function VncSession({
           failure ||
             ((event as CustomEvent).detail.clean ? 'VNC 会话已断开' : 'VNC 连接失败，请检查目标端口、认证方式和服务状态。'),
         );
+        setFailed(!!failure || !(event as CustomEvent).detail.clean);
         setConnected(false);
         setRunning(false);
       }
@@ -251,6 +267,7 @@ export default function VncSession({
   }, [scale, viewOnly]);
 
   function stop() {
+    setFailed(false);
     setRunning(false);
     setConnected(false);
     setMessage('已断开连接');
