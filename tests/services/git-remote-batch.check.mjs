@@ -475,3 +475,57 @@ test('an interrupted combined change rolls the remote name back before publishin
   assert.equal(git('remote'), 'old');
   assert.equal(git('remote', 'get-url', 'old'), row.old);
 });
+
+test('remote administrator selects private roots without changing visitor URL grants or sharing plans', async (t) => {
+  const { fixture } = await import('./service-fixture.mjs');
+  const api = await fixture(id);
+  const dir = await mkdtemp(path.join(tmpdir(), 'git-remote-operator-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const projects = path.join(dir, 'projects'), repo = path.join(projects, 'web');
+  await mkdir(repo, { recursive: true });
+  const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+  const from = 'https://old.example/team/', to = 'git@new.example:group/';
+  git('init', '-q');
+  git('remote', 'add', 'origin', from + 'web.git');
+  let manager = await api.open({ directory: dir });
+  const call = (action, input = {}, { admin = true, visitor = 'same', modify = true, undo = false } = {}) =>
+    api.shared(manager, action, input, {
+      session: { visitor, remoteAdmin: admin }, token: 'token',
+      access: { enabled: true, modify, undo, authorize() {} },
+    });
+  const ordinary = { admin: false };
+  const spoof = { path: projects, remoteAdmin: true, admin: true, modify: true };
+  for (const rights of [ordinary, { modify: false }, { admin: 'true' }])
+    await assert.rejects(call('add-root', spoof, rights), { status: 403 });
+  const root = await call('add-root', { path: projects });
+  const rule = { root, from, to, mode: 'prefix', remote: 'origin', recursive: true, name: 'private' };
+  await call('save-rule', rule);
+  manager = await api.open({ directory: dir });
+  assert.equal((await call('get')).roots[0].personal, true);
+  await assert.rejects(call('targets', { targets: [to] }), { status: 403 });
+  const plan = await call('preview', rule);
+  assert.equal(plan.rows[0].next, to + 'web.git');
+  const submit = { id: plan.id, selected: ['web'] };
+  for (const rights of [ordinary, { visitor: 'other' }, { modify: false }]) {
+    const info = await call('get', {}, rights);
+    assert.deepEqual(info.roots, []);
+    assert.deepEqual(info.rules, []);
+    await assert.rejects(call('scan', rule, rights));
+    await assert.rejects(call('apply', submit, rights));
+  }
+  const batch = await call('apply', submit);
+  assert.equal(batch.done, 1);
+  assert.equal(git('remote', 'get-url', 'origin'), to + 'web.git');
+  assert.deepEqual((await call('get', {}, ordinary)).history, []);
+  await assert.rejects(call('history', { id: batch.id }, ordinary), { status: 403 });
+  const undo = await call('undo-preview', { id: batch.id });
+  const revert = { id: undo.id, selected: ['web'] };
+  await assert.rejects(call('undo', revert), { status: 403 });
+  assert.equal((await call('undo', revert, { undo: true })).done, 1);
+  assert.equal(git('remote', 'get-url', 'origin'), from + 'web.git');
+  const { data: published } = await api.desktop(manager, 'add-root', { path: projects }, { authorize() {} });
+  await assert.rejects(call('remove-root', { id: published }), { status: 403 });
+  assert.ok((await call('preview', { ...rule, root: published }, ordinary)).rows[0].reason);
+  await call('remove-root', { id: root });
+  assert.deepEqual((await call('get', {}, ordinary)).roots.map((r) => r.id), [published]);
+});

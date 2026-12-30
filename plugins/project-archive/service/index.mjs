@@ -32,9 +32,17 @@ export async function guest(manager, { section, action, request, response, url, 
   if (request.method !== 'POST' && !(action === 'download' && request.method === 'GET')) return json(405,{error:'请求方法无效。'});
   const input = request.method === 'POST' ? await body() : Object.fromEntries(url.searchParams);
   ensureCurrentSession();
-  const owner = session.visitor ? 'visitor:' + session.visitor : 'session:' + createHash('sha256').update(token).digest('hex');
+  const remoteAdmin = session.remoteAdmin === true && !!session.visitor && access.create === true;
+  const lan = services['lan-hosts'];
+  const remoteFiles = remoteAdmin && lan?.enabled === true && lan.terminal === true && lan.files === true;
+  const namespace = remoteAdmin ? 'admin:' : '';
+  const owner = namespace + (session.visitor ? 'visitor:' + session.visitor : 'session:' + createHash('sha256').update(token).digest('hex'));
   const presetOwner = !session.visitor && /^[a-f0-9-]{36}$/.test(input.presetDevice) ? 'device:' + createHash('sha256').update(input.presetDevice).digest('hex') : owner;
-  const ctx = {...access, owner, presetOwner, named:!!session.visitor, localOnly:input.scope === 'local', signal:session.abort.signal, authorize:ensureCurrentSession};
+  const ctx = {
+    create: access.create === true, download: access.download === true, remoteAdmin, remoteFiles,
+    owner, presetOwner, named: !!session.visitor, localOnly: input.scope === 'local' || (remoteAdmin && !remoteFiles),
+    signal: session.abort.signal, authorize: ensureCurrentSession,
+  };
   try {
   if (action === 'download') {
     const file = await manager.download(input, ctx);
@@ -50,7 +58,7 @@ export async function guest(manager, { section, action, request, response, url, 
   }
   const result = await manager.request(action,input,ctx);
   ensureCurrentSession();
-  if (['start','cancel','retry-output','create-preset','save-preset','delete-preset'].includes(action)) audit.record(session.visitor,'project-archive.' + action,'ok');
+  if (['start','cancel','retry-output','create-preset','save-preset','delete-preset','add-root','remove-root','peer-roots','browse-host-directory'].includes(action)) audit.record(session.visitor,'project-archive.' + action,'ok');
   return json(200,result);
   } catch (error) {
     if (response.destroyed) return;

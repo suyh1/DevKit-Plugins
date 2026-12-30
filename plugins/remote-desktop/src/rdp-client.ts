@@ -133,6 +133,10 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
       });
       if (disposed) return;
       drivePermitted = response.headers.get('X-DevKit-File-Access') === '1';
+      const driveNotice = response.headers.get('X-DevKit-Drive-Notice');
+      if (driveNotice === 'configure') onNotice('未启用临时中转盘。请核对同机 guacd 用户和目录权限，容器或异机网关需配置共享目录映射。');
+      if (driveNotice === 'unsupported') onNotice('当前 guacd 网关不支持 RDP 中转盘，可使用 SFTP 传输文件。');
+      if (driveNotice === 'auto' && drivePermitted) onNotice('已为本次连接准备临时中转盘，断开后会清理文件。');
       sessionId = response.headers.get('X-DevKit-Session') || '';
       if (!sessionId || !response.body) throw new Error('远程桌面显示通道不可用。');
       tunnel.setState(Guacamole.Tunnel.State.OPEN);

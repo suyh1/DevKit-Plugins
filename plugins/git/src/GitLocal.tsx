@@ -5,7 +5,7 @@ import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useGitRead, type GitMutation, type GitState } from './git-api';
 import { DiffText } from './GitReview';
 
-export type LocalProps = { id: string; generation: number; busy: boolean; mutate: GitMutation };
+export type LocalProps = { portal: boolean; id: string; generation: number; busy: boolean; mutate: GitMutation };
 type RecordItem = { reference: string; key: string; commit: string; time: string; description: string };
 type Candidate = { id: string; parent: string; subject: string };
 type Reorder = {
@@ -17,7 +17,7 @@ type Reorder = {
   blocked?: string;
 };
 
-export function ApplyCommit({ id, source, generation, busy, mutate }: LocalProps & { source: string }) {
+export function ApplyCommit({ portal, id, source, generation, busy, mutate }: LocalProps & { source: string }) {
   const [kind, choose] = useState('');
   const { data, error, loading } = useGitRead<{
     token: string;
@@ -25,7 +25,7 @@ export function ApplyCommit({ id, source, generation, busy, mutate }: LocalProps
     files: string;
     message: string;
     branch: string;
-  }>(false, 'apply-commit-plan', { id, kind, source }, !!kind, generation);
+  }>(portal, 'apply-commit-plan', { id, kind, source }, !!kind, generation);
   const confirm = useConfirmation();
   const verb = kind === 'revert' ? '反做' : '挑选';
   return (
@@ -196,13 +196,13 @@ export function OperationBanner({
   );
 }
 
-function Recovery({ id, generation, busy, mutate, initialScope }: LocalProps & { initialScope?: 'branches' }) {
+function Recovery({ portal, id, generation, busy, mutate, initialScope }: LocalProps & { initialScope?: 'branches' }) {
   const [key, select] = useState(''),
     [name, setName] = useState('');
   const [recordScope, setRecordScope] = useState<string>(initialScope ?? 'head');
-  const { data, error } = useGitRead<RecordItem[]>(false, 'recovery-list', { id, recordScope }, true, generation);
+  const { data, error } = useGitRead<RecordItem[]>(portal, 'recovery-list', { id, recordScope }, true, generation);
   const preview = useGitRead<{ token: string; diff: string; commit: string; head: string }>(
-    false,
+    portal,
     'recovery-preview',
     { id, key, recordScope },
     !!key,
@@ -433,9 +433,9 @@ function Rearrange({ plan, busy, mutate }: { plan: Reorder } & LocalProps) {
   );
 }
 function RebasePreview(props: LocalProps) {
-  const { id, generation } = props;
+  const { portal, id, generation } = props;
   const [count, choose] = useState(3);
-  const { data, error, loading } = useGitRead<Reorder>(false, 'rebase-plan', { id, count }, true, generation);
+  const { data, error, loading } = useGitRead<Reorder>(portal, 'rebase-plan', { id, count }, true, generation);
   return (
     <>
       <label>
@@ -457,7 +457,7 @@ function RebasePreview(props: LocalProps) {
     </>
   );
 }
-function UndoReplay({ id, generation, busy, mutate }: LocalProps) {
+function UndoReplay({ portal, id, generation, busy, mutate }: LocalProps) {
   const [show, set] = useState(false);
   const confirm = useConfirmation();
   const [ack, check] = useState(false);
@@ -467,7 +467,7 @@ function UndoReplay({ id, generation, busy, mutate }: LocalProps) {
     original: string;
     token: string;
     blocked?: string;
-  }>(false, 'rebase-undo-plan', { id }, show, generation);
+  }>(portal, 'rebase-undo-plan', { id }, show, generation);
   return (
     <div>
       <button
@@ -535,7 +535,7 @@ export function LocalTools(props: LocalProps & { state: GitState; initial?: stri
   return (
     <section className="git-local">
       <div className="git-actions">
-        {Object.entries({ recovery: '本机恢复', trees: '关联工作树', plan: '变基预演' }).map(([k, label]) => (
+        {Object.entries({ recovery: props.portal ? '主机恢复' : '本机恢复', trees: '关联工作树', plan: '变基预演' }).map(([k, label]) => (
           <button key={k} className="text-button" aria-expanded={tool === k} onClick={() => choose(tool === k ? '' : k)}>
             {label}
           </button>

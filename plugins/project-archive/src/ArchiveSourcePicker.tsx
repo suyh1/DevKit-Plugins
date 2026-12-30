@@ -9,7 +9,7 @@ type Frame = { root?: Root; folder: string[]; query: string; page: number };
 const initial: Frame = { folder: [], query: '', page: 0 };
 
 export function projectFolderPath(root: Root, folder: string[]) {
-  const base = (root.mode !== 'share' && root.path) || root.label;
+  const base = root.peerPath || (root.mode !== 'share' && root.path) || root.label;
   const separator = root.platform === 'win32' && base.includes('\\') ? '\\' : '/';
   return folder.length ? base.replace(/[\\/]+$/, '') + separator + folder.join(separator) : base;
 }
@@ -119,7 +119,7 @@ export default function ArchiveSourcePicker({
           </button>
         )}
         <strong ref={location} tabIndex={-1}>
-          {root ? projectFolderPath(root, folder) : '授权文件夹'}
+          {root ? projectFolderPath(root, folder) : '可用文件夹'}
         </strong>
       </div>
       <ArchiveSearch label="筛选文件夹" value={query} change={(query) => setFrame({ ...frame, query, page: 0 })} />

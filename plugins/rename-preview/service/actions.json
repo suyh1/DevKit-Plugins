@@ -2,21 +2,32 @@
   "workspaces/batch-rename": {
     "choose refresh release preview retry undo record progress": {
       "surfaces": [
-        "desktop"
+        "desktop",
+        "portal"
       ],
-      "permission": "enabled",
+      "permission": "edit",
       "write": false,
       "scope": "own",
       "maxBytes": 64000
     },
     "apply stop export": {
       "surfaces": [
-        "desktop"
+        "desktop",
+        "portal"
       ],
-      "permission": "enabled",
+      "permission": "edit",
       "write": true,
       "scope": "own",
       "maxBytes": 64000
+    },
+    "browse-host-path": {
+      "surfaces": [
+        "portal"
+      ],
+      "permission": "edit",
+      "write": false,
+      "scope": "own",
+      "maxBytes": 65536
     }
   }
 }

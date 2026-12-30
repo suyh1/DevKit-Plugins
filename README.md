@@ -143,7 +143,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 - **Todo lists** · [project-todos-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-todos-1.5.0.devkit-plugin)<br>
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
 - **Batch File Rename** · [rename-preview-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/rename-preview-1.3.0.devkit-plugin)<br>
-  Preview literal replacements and numbering from a list of names. On desktop, select a local folder, review changes, apply them without overwriting and undo verified results.
+  Preview literal replacements and numbering from a list of names. On desktop or as an authorized remote administrator, select a host folder, review changes, apply them without overwriting and undo verified results.
 - **Whiteboard** · [whiteboard-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/whiteboard-1.5.1.devkit-plugin)<br>
   Annotate screenshots together and save or export the canvas.
 

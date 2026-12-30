@@ -12,6 +12,8 @@ import { archiveExtension, archiveOutputName, archiveStem, isArchiveOutput, lega
 const ttl = 24 * 3600_000;
 const uuid = /^[a-f0-9-]{36}$/;
 const desktop = { admin: true, owner: 'desktop', create: true, download: true };
+const direct = (ctx) => ctx.admin === true || (ctx.remoteAdmin === true && ctx.create === true);
+const remoteFiles = (ctx) => !ctx.localOnly && direct(ctx) && (ctx.admin || ctx.remoteFiles === true);
 const denied = () => {
   throw Object.assign(new Error('没有此项权限或资源已失效。'), { status: 403 });
 };
@@ -64,7 +66,10 @@ export async function createProjectArchive(directory, lan, bindings) {
   const jobs = new Map(),
     peers = new Map(),
     queues = new Map();
-  const rootsLifetime = new Map(state.roots.map((r) => [r.id, new AbortController()]));
+  // Older versions treat every item in roots as a grant to all visitors.
+  // Persist private selections separately so even a downgrade cannot publish them.
+  state.privateRoots ??= [];
+  const rootsLifetime = new Map([...state.roots, ...state.privateRoots].map((r) => [r.id, new AbortController()]));
   let mutations = Promise.resolve(),
     closed = false;
   function change(update, context) {
@@ -144,9 +149,12 @@ export async function createProjectArchive(directory, lan, bindings) {
   }, 60_000);
   timer.unref();
   const hostList = () => lan?.archiveHosts() || [];
-  function rootFor(id, localOnly) {
-    const root = state.roots.find((r) => r.id === id);
-    if (!root || (localOnly && root.hostId)) denied();
+  const visibleHost = (root, ctx) => !root.hostId || (!ctx.localOnly && (!ctx.remoteAdmin || remoteFiles(ctx)));
+  const ownRoot = (root, ctx) => direct(ctx) && !ctx.admin && !!root.owner && root.owner === (ctx.presetOwner || ctx.owner);
+  function rootFor(id, ctx) {
+    const root = state.roots.find((r) => r.id === id) ||
+      (direct(ctx) && state.privateRoots.find((r) => r.id === id && ownRoot(r, ctx)));
+    if (!root || !visibleHost(root, ctx)) denied();
     if (root.hostId && !hostList().some((h) => h.id === root.hostId && h.revision === root.revision))
       throw new Error('来源档案已变更，请重新登记目录。');
     return root;
@@ -159,22 +167,37 @@ export async function createProjectArchive(directory, lan, bindings) {
       host: host?.name || (root.hostId ? '远程主机' : '共享主机'),
       platform: host?.platform || root.platform || process.platform,
       mode: root.mode,
+      ...(root.owner && { personal: true }),
+      ...(admin && root.peerPath && { peerPath: root.peerPath }),
       ...(admin ? { path: root.path, hostId: root.hostId } : {}),
     };
   }
-  async function prepareRoot(v) {
+  async function prepareRoot(v, ctx) {
+    if (!direct(ctx) || (v.hostId && !remoteFiles(ctx))) denied();
     if (typeof v.path !== 'string' || !v.path.trim() || v.path.length > 4096)
       throw new Error('请填写来源目录或远端根目录 ID。');
     const host = v.hostId ? hostList().find((h) => h.id === v.hostId) : null;
     if (v.hostId && !host) throw new Error('主机档案无效。');
     let base = v.path,
       platform = host?.platform || process.platform;
-    let peerLabel;
+    let peerLabel, peerPath;
     if (host?.mode === 'share') {
       const peer = await lan.archivePeer(host.id);
       try {
         const data = await peer.request('project-archive', 'get', {});
-        const remote = data.roots.find((r) => r.id === base);
+        let remote;
+        if (v.peerDirect === true) {
+          // Never turn an administrator's private peer selection into a desktop grant.
+          if (ctx.admin || !remoteFiles(ctx) || data.directFolders !== true) denied();
+          validateSession(ctx);
+          if (peer.current && !peer.current()) denied();
+          remote = await peer.request('project-archive', 'add-root', { path: base });
+          if (!remote.personal || remote.hostId || !remote.path || !uuid.test(remote.id)) denied();
+          peerPath = remote.path;
+          base = remote.id;
+        } else {
+          remote = data.roots.find((r) => !r.personal && r.id === base);
+        }
         if (!remote) throw new Error('目标机未开放此根目录。');
         platform = remote.platform;
         peerLabel = remote.label;
@@ -191,6 +214,8 @@ export async function createProjectArchive(directory, lan, bindings) {
     const basename = (host ? path.posix : path).basename(base) || 'project';
     const root = {
       id: randomUUID(),
+      ...(!ctx.admin && { owner: ctx.presetOwner || ctx.owner }),
+      ...(peerPath && { peerPath }),
       hostId: host?.id || '',
       mode: host?.mode || 'local',
       platform,
@@ -220,7 +245,7 @@ export async function createProjectArchive(directory, lan, bindings) {
         level: 6,
         ...p.rule,
         saveOutput: !!p.destination,
-        outputPath: ctx.admin ? p.destination?.output || '' : '',
+        outputPath: direct(ctx) ? p.destination?.output || '' : '',
         outputRef: p.destination ? p.id : '',
       },
     };
@@ -228,7 +253,7 @@ export async function createProjectArchive(directory, lan, bindings) {
   async function ruleDestination(v, root, ctx) {
     if (v.outputPath != null && typeof v.outputPath !== 'string') throw new Error('保存目录须为路径文本。');
     const output = v.outputPath?.trim() || '';
-    if (output && !ctx.admin) denied();
+    if (output && !direct(ctx)) denied();
     if (v.outputRef) {
       const saved = state.presets.find(
         (p) =>
@@ -244,6 +269,11 @@ export async function createProjectArchive(directory, lan, bindings) {
       return undefined;
     }
     if (output.length > 4096) throw new Error('保存路径过长。');
+    if (root.peerPath) {
+      if (!ownRoot(root, ctx) || !remoteFiles(ctx)) denied();
+      const target = await browsePeerDirectory(root.hostId, output);
+      return { peer: true, output: target.directory };
+    }
     if (root.hostId && root.mode !== 'share') {
       const target = remoteDirectory(output, root.platform);
       const src = await openSource(
@@ -266,6 +296,12 @@ export async function createProjectArchive(directory, lan, bindings) {
     return { output: base };
   }
   function insertRoot(draft, root) {
+    if (root.owner) {
+      if (draft.privateRoots.filter((r) => r.owner === root.owner).length >= 100)
+        throw new Error('最多保存 100 个个人来源目录。');
+      draft.privateRoots.push(root);
+      return;
+    }
     if (draft.roots.length >= 100) throw new Error('最多登记 100 个根目录。');
     draft.roots.push(root);
   }
@@ -275,13 +311,24 @@ export async function createProjectArchive(directory, lan, bindings) {
   function findJob(id, ctx) {
     const j = jobs.get(id);
     if (!j || expires(j) || (!ctx.admin && j.owner !== ctx.owner)) denied();
-    rootFor(j.rootId, ctx.localOnly);
+    rootFor(j.rootId, ctx);
     return j;
   }
   function validateSession(ctx) {
     ctx.signal?.throwIfAborted();
     ctx.authorize?.();
     if (closed) throw new Error('打包服务已关闭。');
+  }
+  async function browsePeerDirectory(hostId, directory) {
+    const peer = await lan.archivePeer(hostId);
+    try {
+      // The peer's own authenticated session and create grant gate this route.
+      const listing = await peer.request('project-archive', 'browse-host-path', { directory, kind: 'directory' });
+      if (typeof listing?.directory !== 'string' || !listing.directory || !Array.isArray(listing.entries)) denied();
+      return listing;
+    } finally {
+      peer.close();
+    }
   }
   async function peerRequest(root, action, v) {
     const peer = await lan.archivePeer(root.hostId);
@@ -297,7 +344,7 @@ export async function createProjectArchive(directory, lan, bindings) {
     function check() {
       signal.throwIfAborted();
       validateSession(ctx);
-      rootFor(root.id);
+      rootFor(root.id, ctx);
     }
     let source;
     try {
@@ -312,6 +359,7 @@ export async function createProjectArchive(directory, lan, bindings) {
           ruleName: j.label,
           timeZone: j.timeZone,
           saveOutput: j.destination?.peer === true,
+          ...(root.peerPath && j.destination?.peer && { outputPath: j.destination.output }),
           password,
           requestId: j.id,
         });
@@ -346,7 +394,7 @@ export async function createProjectArchive(directory, lan, bindings) {
             j.remoteNames = remoteNames;
             j.saved = r.saved;
             j.error = r.error;
-            if (j.destination?.output) {
+            if (j.destination?.output && !j.destination.peer) {
               j.status = '保存中';
               j.saved = await saveJobOutput(j, signal);
               j.status = '完成';
@@ -433,8 +481,11 @@ export async function createProjectArchive(directory, lan, bindings) {
   async function saveJobOutput(j, signal) {
     const peer = j.remoteId && peers.get(j.id);
     if (j.remoteId && !peer?.current()) throw new Error('远程档案已变更。');
-    if (j.destination?.peer)
-      return (await peer.request('project-archive', 'retry-output', { id: j.remoteId })).saved;
+    if (j.destination?.peer) {
+      const result = await peer.request('project-archive', 'retry-output', { id: j.remoteId });
+      if (!result.saved || result.status === '保存失败') throw new Error(result.error || '对端保存未完成。');
+      return result.saved;
+    }
     const separate = j.separate ?? (new Set(j.products.map(product => archiveStem(product.name))).size > 1);
     const layout = { name: j.outputName || archiveOutputName(j.label, j.created, undefined, localFileTimestamp), separate };
     const products = j.products.map(product => ({
@@ -457,6 +508,8 @@ export async function createProjectArchive(directory, lan, bindings) {
     validateSession(ctx);
     const presetOwner = ctx.presetOwner || ctx.owner;
     if (action === 'get') {
+      const roots = state.roots.concat(state.privateRoots.filter((r) => ownRoot(r, ctx))).filter((r) => visibleHost(r, ctx));
+      const rootIds = new Set(roots.map((r) => r.id));
       const ids = Array.isArray(v.jobIds) ? new Set(v.jobIds) : null;
       const visible = [...jobs.values()]
         .filter(
@@ -464,29 +517,39 @@ export async function createProjectArchive(directory, lan, bindings) {
             (!ids || ids.has(j.id)) &&
             !expires(j) &&
             (ctx.admin || j.owner === ctx.owner) &&
-            state.roots.some((r) => r.id === j.rootId && (!ctx.localOnly || !r.hostId)),
+            rootIds.has(j.rootId),
         )
-        .map((j) => publicJob(j, ctx.admin === true))
+        .map((j) => publicJob(j, direct(ctx)))
         .reverse();
       if (ids) return { jobs: visible };
       return {
-        roots: state.roots.filter((r) => !ctx.localOnly || !r.hostId).map((r) => summary(r, ctx.admin)),
-        hosts: ctx.admin ? hostList() : [],
+        ...(ctx.localOnly && ctx.remoteAdmin && direct(ctx) && { directFolders: true }),
+        roots: roots.map((r) => summary(r, direct(ctx))),
+        hosts: remoteFiles(ctx) ? hostList() : [],
         presets: state.presets
-          .filter((p) => p.owner === presetOwner || p.owner === 'desktop')
+          .filter((p) => rootIds.has(p.rule.rootId) && (p.owner === presetOwner || p.owner === 'desktop'))
           .map((p) => visiblePreset(p, ctx)),
         jobs: visible,
       };
     }
     if (action === 'add-root') {
-      if (!ctx.admin) denied();
-      const root = await prepareRoot(v);
-      await change((draft) => insertRoot(draft, root), ctx);
-      rootsLifetime.set(root.id, new AbortController());
-      return summary(root, true);
+      const root = await prepareRoot(v, ctx);
+      const item = await change((draft) => {
+        const existing = root.owner && draft.privateRoots.find((r) =>
+          r.owner === root.owner && r.hostId === root.hostId && r.path === root.path &&
+          r.revision === root.revision && r.canonical === root.canonical);
+        if (existing) return existing;
+        insertRoot(draft, root);
+        return root;
+      }, ctx);
+      if (!rootsLifetime.has(item.id)) rootsLifetime.set(item.id, new AbortController());
+      return summary(item, true);
     }
     if (action === 'browse-host-directory') {
-      if (!ctx.admin) denied();
+      if (!remoteFiles(ctx)) denied();
+      const host = hostList().find((h) => h.id === v.hostId);
+      if (host?.mode === 'share' && !ctx.admin) return browsePeerDirectory(host.id, v.directory);
+      if (!['ssh', 'sftp'].includes(host?.mode)) denied();
       const { client, platform } = await lan.archiveSftp(v.hostId);
       try {
         const listing = await useSftp(client, 'file-list', { path: v.directory }, { platform });
@@ -502,18 +565,23 @@ export async function createProjectArchive(directory, lan, bindings) {
       }
     }
     if (action === 'peer-roots') {
-      if (!ctx.admin) denied();
+      if (!remoteFiles(ctx) || !hostList().some((h) => h.id === v.hostId && h.mode === 'share')) denied();
       const peer = await lan.archivePeer(v.hostId);
       try {
-        return (await peer.request('project-archive', 'get', {})).roots;
+        const data = await peer.request('project-archive', 'get', {});
+        const roots = data.roots.filter((r) => !r.personal);
+        return v.details === true ? { roots, direct: !ctx.admin && data.directFolders === true } : roots;
       } finally {
         peer.close();
       }
     }
     if (action === 'remove-root') {
-      if (!ctx.admin) denied();
+      if (!direct(ctx)) denied();
       await change((s) => {
-        s.roots = s.roots.filter((r) => r.id !== v.id);
+        const bucket = ctx.admin ? 'roots' : 'privateRoots';
+        if (!s[bucket].some((r) => r.id === v.id &&
+            (ctx.admin || (r.owner === presetOwner && (!r.hostId || remoteFiles(ctx)))))) denied();
+        s[bucket] = s[bucket].filter((r) => r.id !== v.id);
         s.presets = s.presets.filter((p) => p.rule.rootId !== v.id);
       }, ctx);
       rootsLifetime.get(v.id)?.abort();
@@ -525,7 +593,7 @@ export async function createProjectArchive(directory, lan, bindings) {
         }
       return true;
     }
-    if (action === 'status') return publicJob(findJob(v.id, ctx), ctx.admin === true);
+    if (action === 'status') return publicJob(findJob(v.id, ctx), direct(ctx));
     if (!ctx.create) denied();
     if (action === 'cancel') {
       findJob(v.id, ctx).controller?.abort();
@@ -547,7 +615,7 @@ export async function createProjectArchive(directory, lan, bindings) {
         j.error = error.message;
       }
       if (!j.remoteId) await persistJob(j);
-      return publicJob(j, ctx.admin === true);
+      return publicJob(j, direct(ctx));
     }
     if (action === 'delete-preset')
       return change((s) => {
@@ -559,8 +627,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       if (!ctx.admin && !ctx.named && !ctx.presetOwner?.startsWith('device:'))
         throw new Error('保存规则需要浏览器设备标识或命名访客账号。');
       const addingSource = action === 'create-preset' && !!v.source;
-      if (addingSource && !ctx.admin) denied();
-      const root = addingSource ? await prepareRoot(v.source) : rootFor(v.rootId, ctx.localOnly);
+      const root = addingSource ? await prepareRoot(v.source, ctx) : rootFor(v.rootId, ctx);
       const rule = archiveRule(
         addingSource ? { ...v, rootId: root.id, format: root.platform === 'win32' ? 'zip' : 'tar.gz' } : v,
       );
@@ -570,7 +637,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       const id = await change((s) => {
         validateSession(ctx);
         if (addingSource) insertRoot(s, root);
-        else rootFor(root.id, ctx.localOnly);
+        else rootFor(root.id, ctx);
         const old = s.presets.find((p) => p.owner === presetOwner && p.name === v.name.trim());
         if (action === 'save-preset' && v.id) {
           const current = s.presets.find((p) => p.id === v.id && p.owner === presetOwner);
@@ -597,7 +664,7 @@ export async function createProjectArchive(directory, lan, bindings) {
         ? visiblePreset({ id, name: v.name.trim(), rule, owner: presetOwner, destination }, ctx)
         : true;
     }
-    const root = rootFor(v.rootId, ctx.localOnly);
+    const root = rootFor(v.rootId, ctx);
     const rule = archiveRule(v);
     checkFolder(rule);
     if (action === 'browse' || action === 'preview') {
@@ -642,11 +709,11 @@ export async function createProjectArchive(directory, lan, bindings) {
       throw new Error('请输入 8–256 字的 ZIP 密码。');
     const destination = await ruleDestination(v, root, ctx);
     validateSession(ctx);
-    rootFor(root.id, ctx.localOnly);
+    rootFor(root.id, ctx);
     rule.saveOutput = !!destination;
     if (!uuid.test(v.requestId)) throw new Error('任务请求 ID 无效。');
     const duplicate = [...jobs.values()].find((j) => j.owner === ctx.owner && j.requestId === v.requestId);
-    if (duplicate) return publicJob(duplicate, ctx.admin === true);
+    if (duplicate) return publicJob(duplicate, direct(ctx));
     if (jobs.size >= 256 || [...jobs.values()].filter((j) => !j.finished).length >= 16)
       throw new Error('队列已满，请稍后再试。');
     const controller = new AbortController(),

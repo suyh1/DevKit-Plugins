@@ -2,7 +2,7 @@ import {it,expect,afterEach} from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
-import {createRename,validPath} from './service/index.mjs';
+import {createRename,validPath,open,guest} from './service/index.mjs';
 import {directoryId,openNative,fileStamp} from './service/native.mjs';
 import {beginRecord,replay,readRecord} from './service/records.mjs';
 import {key,permitted} from './names.mjs';
@@ -38,9 +38,9 @@ async function sandbox(names:string[]=['a.txt','b.txt']){
   const apply=(p:any,ids=list(p.rows))=>call('apply',{ids,plan:p.plan});
   return {root,folder,file,store,read,write,ctx,call,plan,apply};
 }
-it('registers one local workspace with desktop-only service actions',()=>{
+it('requires explicit edit permissions for all shared file operations',()=>{
   expect(meta.contributes.workspaces).toEqual(['batch-rename']);
-  for(const rule of Object.values(policy['workspaces/batch-rename'])) expect(rule.surfaces).toEqual(['desktop']);
+  for(const rule of Object.values(policy['workspaces/batch-rename'])) expect(rule).toMatchObject({ surfaces:expect.arrayContaining(['portal']), permission:'edit' });
   expect(permitted('..')).toBe(false);
   expect(permitted('COM¹.txt')).toBe(false);
   expect(permitted('C:\\folder')).toBe(false);
@@ -202,3 +202,21 @@ it('names the exported preview and receipt by direction and keeps the selection 
     expect.stringMatching(/^文件撤回预演-.+\.json$/),expect.stringMatching(/^文件撤回回执-.+\.jsonl$/),
   ]);
 },25000);
+
+it('separates shared rename selections by session and refuses visitor control or protected folders', async () => {
+  const {root,store}=await sandbox();
+  const manager=await open({directory:store});
+  cleanup.push(()=>manager.close());
+  const send=(token:string,admin:boolean,edit:boolean, action='choose', input:object={directory:root})=>
+    guest(manager,{action,section:'batch-rename',token,services:{'batch-rename':{edit}},
+      session:{visitor:'user',remoteAdmin:admin},body:async()=>({...input,remoteAdmin:true}),
+      ensureCurrentSession(){},json:(status:number,data:any)=>({status,data})});
+  expect((await send('user',false,true)).status).toBe(403);
+  expect((await send('user',true,false)).status).toBe(403);
+  await expect(send('admin',true,true,'choose',{directory:store})).rejects.toThrow();
+  const {data}=await send('admin',true,true);
+  expect(data.root).toBe(root);
+  await expect(send('other',true,true,'refresh',{grant:data.grant})).rejects.toThrow('授权');
+  await manager.release('admin');
+  await expect(send('admin',true,true,'refresh',{grant:data.grant})).rejects.toThrow('授权');
+});

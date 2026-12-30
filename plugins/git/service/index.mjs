@@ -1,4 +1,5 @@
 export { command } from './command.mjs';
+import { createHash } from 'node:crypto';
 import { gitReads } from './git-workspace.mjs';
 import { createGitWorkspace } from './git-workspace.mjs';
 export * from './git-workspace.mjs';
@@ -72,17 +73,21 @@ export async function guest(
 ) {
   const access = services[section];
   const payload = await body();
+  const remoteAdmin = session.remoteAdmin === true && !!session.visitor && access.edit === true;
   const writing = !gitReads.has(action);
   let result;
   try {
     result = await manager.request(action, payload, {
       ...access,
       portal: true,
+      remoteAdmin,
+      worktreeOwner: remoteAdmin && token ? 'portal:' + createHash('sha256').update(token).digest('hex') : Symbol(),
+      worktreeParent: remoteAdmin && action === 'worktree-plan' ? payload?.parent : undefined,
       visitor: session.visitor || '',
       authorize: ensureCurrentSession,
     });
   } catch (error) {
-    if (writing)
+    if (writing || error.status === 403)
       audit.record(
         session.visitor,
         'git.' + action.slice(0, 32),
@@ -91,6 +96,9 @@ export async function guest(
     throw error;
   }
   ensureCurrentSession();
+  if (action === 'worktree-plan') result = { ...result, enabled: worktreePlatforms.has(native) };
+  if (['rebase-plan', 'rebase-undo-plan'].includes(action) && !replayPlatforms.has(native))
+    result = { ...result, blocked: result.blocked || '本平台尚未完成变基和恢复验证，仅可预演。' };
   if (writing) audit.record(session.visitor, 'git.' + action, 'ok');
   return json(200, result);
 }

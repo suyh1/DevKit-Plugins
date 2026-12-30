@@ -33,7 +33,9 @@ VNC 可选「从共享主机直连 VNC」。共享主机需要能访问档案里
 
 #### 网页 RDP 文件与截图
 
-给运行 DevKit 的进程设置绝对路径 `DEVKIT_RDP_DRIVE_ROOT`，指向专用的本地目录。guacd 在容器或另一台机器时，将同一存储卷映射给 guacd，并设置 `DEVKIT_GUACD_DRIVE_ROOT` 为网关内的绝对路径。例如 DevKit 使用 `/srv/devkit-rdp`，容器使用 `-v /srv/devkit-rdp:/drive`，则网关路径填 `/drive`。两个服务需有读写权限；Linux 可使用同一服务用户，或在根目录设置共享组和 setgid。存储卷需支持硬链接。重新启动 DevKit，并向访客开放远程桌面、终端和文件传输权限。目标 Windows 需允许驱动器重定向。
+独立账号同时拥有完整远程管理、远程桌面、终端和文件传输权限时，若能确认 guacd 与共享主机同机、同用户运行，在 Linux 和 macOS 上可自动创建本次会话的临时中转盘。会话结束后清理。临时盘不会开放主机已有文件夹。已设置的中转盘映射优先。
+
+Windows 主机、容器、异机网关、无法核实本地网关身份，或需要为普通访客提供传输时，使用显式映射。给运行 DevKit 的进程设置绝对路径 `DEVKIT_RDP_DRIVE_ROOT`，指向专用的本地目录。guacd 在容器或另一台机器时，将同一存储卷映射给 guacd，并设置 `DEVKIT_GUACD_DRIVE_ROOT` 为网关内的绝对路径。例如 DevKit 使用 `/srv/devkit-rdp`，容器使用 `-v /srv/devkit-rdp:/drive`，则网关路径填 `/drive`。两个服务需有读写权限；Linux 可使用同一服务用户，或在根目录设置共享组和 setgid。存储卷需支持硬链接。重新启动 DevKit，并向访客开放远程桌面、终端和文件传输权限。目标 Windows 需允许驱动器重定向。
 
 - 在电脑上复制截图或文件，聚焦网页 RDP 画面后按 Ctrl+V，工具栏会显示文件在 `\\tsclient\DevKit` 中的位置。截图保存为 PNG，超过网关文本容量的粘贴会保存为 UTF-8 的 `.txt` 文件。浏览器没有传入文件时可以点「发送文件」。单文件最多 128 MiB，已有同名文件会提示重命名。
 - 在远端文件资源管理器复制文件，粘贴到 `\\tsclient\DevKit\Download`，浏览器会下载该文件。远端应用中选中的图片可先保存为文件再放入 Download。

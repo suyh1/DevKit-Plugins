@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { gitRequest, useGitRead, type GitState } from './git-api';
 import type { LocalProps } from './GitLocal';
+import { GitHostDirectory } from './GitHostControls';
 
 type Tree = { folder: string; branch: string; locked: boolean; missing: boolean; current: boolean };
 type Plan = {
@@ -15,8 +16,9 @@ type Plan = {
   enabled: boolean;
 };
 
-export default function Worktrees({ id, generation, busy, mutate, state }: LocalProps & { state: GitState }) {
-  const { data, error, loading } = useGitRead<Tree[]>(false, 'worktrees', { id }, true, generation);
+export default function Worktrees({ portal, id, generation, busy, mutate, state }: LocalProps & { state: GitState }) {
+  const { data, error, loading } = useGitRead<Tree[]>(portal, 'worktrees', { id }, true, generation);
+  const [picking, setPicking] = useState(false);
   const confirm = useConfirmation();
   const [createBranch, create] = useState(false);
   const [name, setName] = useState(''),
@@ -30,15 +32,17 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
   const folder = useRef<HTMLInputElement>(null);
   const returnToPicker = useActionFocus(locked);
   const available = state.references.filter((r) => r.kind === 'heads' && !data?.some((t) => t.branch === r.name));
-  async function preview() {
+  async function preview(parent?: string) {
     if (!name.trim() || !branch || locked) return;
+    if (portal && !parent) return setPicking(true);
     returnToPicker(folder.current);
     setChoosing(true);
     report('');
     show('');
     try {
-      const result = await gitRequest<Plan | null>(false, 'worktree-plan', {
+      const result = await gitRequest<Plan | null>(portal, 'worktree-plan', {
         id,
+        ...(portal && { parent }),
         branch,
         name,
         createBranch,
@@ -91,6 +95,7 @@ export default function Worktrees({ id, generation, busy, mutate, state }: Local
   if (!data) return <p>读取工作树…</p>;
   return (
     <section className="git-trees">
+      {picking && <GitHostDirectory purpose="新工作树的父目录" close={() => setPicking(false)} select={(path) => void preview(path)} />}
       <p>同一仓库的工作树共享引用和贮藏，文件、暂存区和提交草稿各自独立。新登记的目录默认不共享。</p>
       {created && <p role="status">已登记 {created}。可在顶部切换仓库。</p>}
       {!plan ? (

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { openVncDisplay } from './lan-vnc.mjs';
+import { localDriveRoot } from './guacd-local.mjs';
 import { openDrive } from './rdp-drive.mjs';
 import { acquireWorkspaceLease } from 'devkit:service';
 import { once } from 'node:events';
@@ -70,7 +71,7 @@ function optionsFor(target, input) {
   };
 }
 
-async function connectGateway(endpoint, options, signal, protocol) {
+async function connectGateway(endpoint, options, signal, protocol, prepareDrive) {
   // A fixed deadline covers TCP/TLS and the Guacamole handshake.
   const { host, port, tls } = endpoint;
   const socket = tls ? connectTls({ host, port, ...(isIP(host) ? {} : { servername: host }) }) : createConnection({ host, port });
@@ -101,6 +102,11 @@ async function connectGateway(endpoint, options, signal, protocol) {
     const [opcode, ...args] = await nextInstruction();
     if (opcode !== 'args' || !args.includes('hostname') || !args.includes('port')) throw new Error('RDP arguments unavailable');
     if (options['cert-tofu'] && !args.includes('cert-tofu')) fail(502, '当前 guacd 不支持首次证书信任，请使用 guacd 1.6 或配置受信任的目标证书。');
+    const supportsDrive = ['enable-drive', 'drive-name', 'drive-path'].every(key => args.includes(key));
+    if (prepareDrive) {
+      await prepareDrive(endpoint, socket, supportsDrive);
+      signal.throwIfAborted();
+    }
     const versioned = /^VERSION_\d+_\d+_\d+$/.test(args[0] || '');
     const version = versioned ? args[0].slice(8).split('_').map(Number) : [1, 0, 0];
     const timezone = version[0] > 1 || version[0] === 1 && version[1] >= 1;
@@ -117,7 +123,7 @@ async function connectGateway(endpoint, options, signal, protocol) {
     options.password = '';
     const [ready] = await nextInstruction();
     if (ready !== 'ready') throw new Error('RDP handshake rejected');
-    return { socket, driveEnabled: !!options['enable-drive'] && ['enable-drive', 'drive-name', 'drive-path'].every(key => args.includes(key)), async *display() {
+    return { socket, driveEnabled: !!options['enable-drive'] && supportsDrive, async *display() {
       if (buffer) yield buffer;
       for await (const chunk of read) yield chunk;
     } };
@@ -168,7 +174,7 @@ export function createRdpSessions(env = process.env, plugins) {
     return session;
   }
   return {
-    async open(target, payload, { token, verify, stream, allowFiles, direct = false }) {
+    async open(target, payload, { token, verify, stream, allowFiles, remoteAdmin, direct = false }) {
       if (sessions.size >= 8 || [...sessions.values()].filter(session => session.token === token).length >= 2) fail(429, '远程桌面连接数已达上限。');
       const protocol = target.protocol === 'vnc' ? 'vnc' : 'rdp';
       if (direct && protocol !== 'vnc') fail(400, '直连仅适用于已登记的 VNC 主机。');
@@ -184,11 +190,27 @@ export function createRdpSessions(env = process.env, plugins) {
       try {
         release = await acquireWorkspaceLease('remote-desktop', plugins);
         signal.throwIfAborted();
-        if (allowFiles && protocol === 'rdp') session.drive = await openDrive(env);
+        const files = allowFiles === true && protocol === 'rdp';
+        if (files && env.DEVKIT_RDP_DRIVE_ROOT) session.drive = await openDrive(env);
         Object.assign(options, session.drive?.options);
+        let driveNotice;
+        const prepareDrive = files && remoteAdmin === true ? async (endpoint, socket, supported) => {
+          if (!supported) { driveNotice = 'unsupported'; return; }
+          if (session.drive) return;
+          driveNotice = 'configure';
+          if (env.DEVKIT_GUACD_DRIVE_ROOT) return;
+          const root = await localDriveRoot(endpoint, socket, signal);
+          if (!root) return;
+          verify();
+          session.drive = await openDrive(env, root).catch(() => undefined);
+          if (!session.drive) return;
+          verify();
+          Object.assign(options, session.drive.options);
+          driveNotice = 'auto';
+        } : undefined;
         const { socket, display, driveEnabled } = direct
           ? await openVncDisplay(target, signal)
-          : await connectGateway(gateway(env), options, signal, protocol);
+          : await connectGateway(gateway(env), options, signal, protocol, prepareDrive);
         session.socket = socket; session.driveEnabled = driveEnabled;
         signal.throwIfAborted();
         verify();
@@ -197,7 +219,7 @@ export function createRdpSessions(env = process.env, plugins) {
           catch { controller.abort(); }
         }, 5000);
         timer.unref();
-        await stream.write(id, display(), signal, driveEnabled);
+        await stream.write(id, display(), signal, driveEnabled, driveNotice);
       } finally {
         clearInterval(timer);
         signal.removeEventListener('abort', abort);

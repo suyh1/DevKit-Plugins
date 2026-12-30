@@ -181,7 +181,7 @@ export async function pushPlan(root, current, remote) {
     token,
   };
 }
-export async function cloneRepository(parent, source) {
+export async function cloneRepository(parent, source, authorize) {
   if (
     typeof parent !== 'string' ||
     !path.isAbsolute(parent) ||
@@ -206,6 +206,7 @@ export async function cloneRepository(parent, source) {
   if (!name || name === '.' || name === '..' || /[<>:"|?*]/.test(name) || name.endsWith('.'))
     fail(400, '无法从地址取得有效仓库名。');
   const target = path.join(await realpath(parent), name);
+  authorize?.();
   try {
     await mkdir(target);
   } catch (e) {
@@ -213,6 +214,7 @@ export async function cloneRepository(parent, source) {
     throw e;
   }
   try {
+    authorize?.();
     await git(
       target,
       [

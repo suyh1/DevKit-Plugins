@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -74,12 +75,25 @@ async function inspectBatch(items, inspect) {
   }
   return results;
 }
+const privateName = name => /^\.|^(?:authorized_keys|id_rsa|id_ed25519|.*\.(?:pem|key|pfx|p12))$/i.test(name);
+function remoteDirectory(root, config) {
+  if (!path.isAbsolute(root) || path.normalize(root) !== root || /^[/\\]{2}/.test(root)) return false;
+  const parts = root.slice(path.parse(root).root.length).split(path.sep);
+  const system = /^(?:etc|bin|boot|dev|proc|sys|run|root|sbin|lib(?:32|64)?|usr|system|applications|library|windows|program files(?: \(x86\))?|programdata|recovery)$/i;
+  return parts.length >= 2 && !parts.some(privateName) && !system.test(parts[0]) &&
+    !/^var[\\/](?:log|lib|run|spool|cache)(?:[\\/]|$)/i.test(parts.join(path.sep)) &&
+    [homedir(), config].every(file => {
+      const relative = path.relative(root, file);
+      return path.isAbsolute(relative) || relative === '..' || relative.startsWith('..'+path.sep);
+    });
+}
 async function snapshot(grant) {
   const names = (await entries(grant)).sort();
   const existing = counts(names);
   const rows=await inspectBatch(names,async from=>{
     let reason='';
-    if (from.includes('\uFFFD') || !validPath(grant.root,from)) reason='名称或完整路径不符合限制';
+    if (grant.remote && privateName(from)) reason='跳过敏感文件';
+    else if (from.includes('\uFFFD') || !validPath(grant.root,from)) reason='名称或完整路径不符合限制';
     else if (existing.get(key(from))!==1) reason='大小写或 Unicode 形式冲突';
     const s = !reason && await stat(path.join(grant.root,from)).catch(()=>null);
     if (!reason && !usable(s)) reason='跳过目录、链接、不可读或身份不明确的文件';
@@ -89,6 +103,7 @@ async function snapshot(grant) {
   return rows;
 }
 async function checkCandidate(grant,row,names) {
+  if (grant.remote && (privateName(row.from) || privateName(row.to))) return '不能改动敏感文件名';
   if (!validPath(grant.root,row.from)||!validPath(grant.root,row.to)) return '保留名、非法名称或路径过长';
   if (row.from===row.to) return '名称不变';
   if (key(row.from)===key(row.to)) return '仅大小写或 Unicode 形式不同';
@@ -112,19 +127,22 @@ export function createRename(store) {
     const history=await recent(store,grant);
     return {grant:grant.id,root:grant.root,rows:rows.map(view),history,notice:grant.notice};
   }
-  async function choose(ctx) {
-    const result = await ctx.dialog.showOpenDialog({title:'选择要整理的本机目录（仅当前层）',properties:['openDirectory']});
+  async function choose(ctx, input) {
+    const result = ctx.remote ? { filePaths:[input.directory] } : await ctx.dialog.showOpenDialog({title:'选择要整理的本机目录（仅当前层）',properties:['openDirectory']});
     ctx.authorize();
     if (result.canceled || !result.filePaths[0]) return null;
+    if (ctx.remote && (typeof input.directory !== 'string' || !path.isAbsolute(input.directory)))
+      throw Error('请选择共享主机绝对目录。');
     const root = path.resolve(result.filePaths[0]);
     const s = await stat(root);
     const config = await fs.realpath(store);
     const relative = path.relative(config,root);
+    if (ctx.remote && !remoteDirectory(root, config)) throw Error('该目录不允许远程批量改名。');
     if (!s.isDirectory() || !s.ino || await fs.realpath(root)!==root || path.dirname(root)===root ||
         (!relative || (!path.isAbsolute(relative) && relative!=='..' && !relative.startsWith('..'+path.sep))) ||
         process.platform==='win32' && !/^[A-Za-z]:\\/.test(root))
       throw Error('请选择本机普通目录。不能使用磁盘根目录、共享盘、链接或应用配置目录。');
-    const next = {id:randomUUID(),root,directory:directoryId(s),owner:ctx.owner,notice:''};
+    const next = {id:randomUUID(),root,remote:ctx.remote,directory:directoryId(s),owner:ctx.owner,notice:''};
     let helper;
     try {
       helper=openNative();
@@ -225,9 +243,9 @@ export function createRename(store) {
     return {...await record(receipt.id),history:await recent(store,grant),message};
   }
   async function request(action,input={},ctx) {
-    if (closed || !ctx?.authorize || !ctx.dialog) throw Error('仅可通过桌面工作台使用。');
+    if (closed || !ctx?.authorize || (!ctx.dialog && !ctx.remote)) throw Error('仅可通过桌面工作台使用。');
     ctx.authorize();
-    if (action==='choose') return choose(ctx);
+    if (action==='choose') return choose(ctx,input);
     verify(input,ctx);
     if (action==='refresh') { plan=undefined;return scan(grant); }
     if (action==='release') { grant=undefined;plan=undefined;return true; }
@@ -247,6 +265,7 @@ export function createRename(store) {
         bytes=Buffer.from(JSON.stringify({mode:plan.mode,directory:grant.root,preview:true,rows:plan.rows.map(view)},null,2));
       }
       const title=(mode==='undo'?'文件撤回':mode==='rename'?'文件改名':'本机文件')+(input.record?'回执':'预演');
+      if (ctx.remote) return { name:title+'-'+today(Date.now())+(input.record?'.jsonl':'.json'), text:bytes.toString('utf8') };
       const save=await ctx.dialog.showSaveDialog({title:'另存'+title+'（仅新文件）',
         defaultPath:title+'-'+today(Date.now())+(input.record?'.jsonl':'.json')});
       if (save.canceled || !save.filePath) return null;
@@ -271,7 +290,35 @@ export function createRename(store) {
     async close() { closed=true;if (job) job.stopped=true;await busy?.catch(()=>{});grant=undefined;plan=undefined; },
   };
 }
-export async function open({directory}) { return createRename(directory); }
+export async function open({directory}) {
+  const local = createRename(directory), visitors = new Map();
+  return {
+    desktop: local.desktop,
+    remote(token) {
+      if (!visitors.has(token)) visitors.set(token, createRename(directory));
+      return visitors.get(token);
+    },
+    async release(token) {
+      const manager = visitors.get(token);
+      visitors.delete(token);
+      await manager?.close();
+    },
+    async close() {
+      await Promise.all([local, ...visitors.values()].map(manager => manager.close()));
+      visitors.clear();
+    },
+  };
+}
+
+export async function guest(manager, {action, section, services, session, token, body, json, ensureCurrentSession}) {
+  if (!token || !session.visitor || session.remoteAdmin !== true || services[section]?.edit !== true)
+    return json(403, {error:'仅获准改名的完整远程管理员可以操作共享主机文件。'});
+  const input = await body();
+  ensureCurrentSession();
+  const result = await manager.remote(token).desktop(action,input,{owner:token,remote:true,authorize:ensureCurrentSession});
+  ensureCurrentSession();
+  return json(200, result);
+}
 export async function desktop(manager,action,input,context) {
   return {data:await manager.desktop(action,input,context)};
 }

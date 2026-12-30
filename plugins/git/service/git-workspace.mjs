@@ -96,6 +96,7 @@ function policyFor(v) {
 }
 function accessFor(repo, actor) {
   if (!actor.portal) return { visible: true, worktree: true, edit: true, sync: true };
+  if (actor.maintain) return { visible: true, worktree: true, edit: true, sync: actor.sync === true };
   const p = repo.policy ?? legacyPolicy,
     level = p.visitors.find((v) => v.name === actor.visitor)?.level ?? p.default;
   return {
@@ -478,17 +479,24 @@ export async function createGitWorkspace(directory) {
   const list = (actor) =>
     repositories
       .filter((r) => accessFor(r, actor).visible)
-      .map((r) =>
-        actor.portal
-          ? { id: r.id, name: r.name, published: r.published, access: accessFor(r, actor) }
-          : { ...r, policy: r.policy ?? legacyPolicy },
-      );
+      .map((r) => {
+        const policy = r.policy ?? legacyPolicy;
+        if (!actor.portal) return { ...r, policy };
+        const row = { id: r.id, name: r.name, published: r.published, access: accessFor(r, actor) };
+        if (!actor.maintain) return row;
+        // Show the scope of publishing without disclosing the visitor directory.
+        return {
+          ...row, root: r.root,
+          sharing: { default: policy.default, exceptions: policy.visitors.map((v) => v.level) },
+        };
+      });
   return {
     async request(
       action,
       value = {},
       {
         portal = false,
+        remoteAdmin = false,
         edit = !portal,
         sync = !portal,
         worktreeParent,
@@ -497,19 +505,21 @@ export async function createGitWorkspace(directory) {
         authorize = () => {},
       } = {},
     ) {
-      const actor = { portal, edit, sync, visitor };
+      const maintain = !portal || (remoteAdmin === true && edit === true);
+      const actor = { portal, maintain, edit, sync, visitor };
       authorize();
       if (!value || typeof value !== 'object' || Array.isArray(value)) fail(400, '请求参数无效。');
       if (action === 'list') return list(actor);
       if (['register', 'clone', 'policy', 'publish', 'remove'].includes(action)) {
-        if (portal) fail(403, '请在主机管理仓库登记。');
+        if (!maintain) fail(403, '此操作需要完整远程管理和编辑仓库权限。');
+        if (portal && action === 'policy') fail(403, '仅主机所有者可以修改访客策略。');
         if (busy || writing.size) fail(409, '仓库操作正在进行，请稍后再试。');
         busy = true;
         try {
           let next;
           if (action === 'register' || action === 'clone') {
             const root = await rootOf(
-              action === 'clone' ? await cloneRepository(value.parent, value.source) : value.root,
+              action === 'clone' ? await cloneRepository(value.parent, value.source, authorize) : value.root,
             );
             if (repositories.some((r) => path.relative(r.root, root) === '')) fail(409, '该仓库已登记。');
             next = [
@@ -551,7 +561,7 @@ export async function createGitWorkspace(directory) {
       const treeWrite = treeWrites.includes(action);
       const treeAction = treeWrite || action === 'worktree-plan';
       const local = treeAction || localReads.includes(action) || localWrites.includes(action);
-      if (portal && local) fail(403, '此操作仅在主机开放。');
+      if (!maintain && local) fail(403, '此操作需要主机管理权限。');
       const rights = accessFor(repo, actor);
       if (!rights.worktree && !publicReads.has(action)) fail(403, '此仓库仅授权查看提交历史。');
       const mutation = !gitReads.has(action);
@@ -614,7 +624,7 @@ export async function createGitWorkspace(directory) {
             current,
             journal,
             () =>
-              !portal &&
+              maintain &&
               !repo.published &&
               checkPrivate(repo, repositories).then(
                 () => true,
@@ -623,7 +633,7 @@ export async function createGitWorkspace(directory) {
           );
         }
         if (current.operation && !['external', 'rebase'].includes(current.operation.kind)) {
-          const tracked = !portal && !repo.published && (await matchingOperation(current, journal));
+          const tracked = maintain && !repo.published && (await matchingOperation(current, journal));
           const allowed =
             tracked &&
             (await checkPrivate(repo, repositories).then(
@@ -638,7 +648,7 @@ export async function createGitWorkspace(directory) {
           mutation &&
           !(
             current.operation.kind !== 'external' &&
-            !portal &&
+            maintain &&
             (current.operation.kind === 'rebase'
               ? ['rebase-continue', 'rebase-abort', 'resolve', 'stage', 'unstage']
               : ['apply-continue', 'apply-abort', 'resolve', 'stage', 'unstage']
@@ -680,7 +690,7 @@ export async function createGitWorkspace(directory) {
             ? await localAction(repo.root, current, action, value, verify, journal)
             : await perform(repo.root, action, value, current, verify, rights.worktree);
         if (local) await checkPrivate(repo, repositories);
-        if (portal && action === 'state' && result.operation) result.operation = { kind: 'external' };
+        if (!maintain && action === 'state' && result.operation) result.operation = { kind: 'external' };
         verify();
         return mutation
           ? {

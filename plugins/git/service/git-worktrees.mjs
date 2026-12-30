@@ -18,7 +18,8 @@ async function directory(name) {
   return info.dev + ':' + info.ino + ':' + info.birthtimeNs;
 }
 
-// The parent comes directly from the native directory picker. Never take it from a renderer payload.
+// Desktop supplies the native selection. The remote admin's selection is untrusted
+// until all path and identity checks below pass, both at preview and execution.
 async function parentIdentity(parent, repositories) {
   if (
     typeof parent !== 'string' ||

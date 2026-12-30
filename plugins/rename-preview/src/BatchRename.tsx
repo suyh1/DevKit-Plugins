@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, FolderOpen, ArrowRight, RotateCcw, Download, RefreshCw, AlertTriangle } from 'lucide-react';
+import HostPathPicker, { type RemoteDirectory } from 'devkit:v1/HostPathPicker';
+import { remoteAccess } from 'devkit:v1/remote';
 import { isOpsDesktop, opsRequest } from 'devkit:v1/operations';
 import { useBeforeUnload, useConfirmation } from 'devkit:v1/Confirmation';
 import { FileText, History as HistoryIcon } from 'lucide-react';
@@ -38,17 +40,20 @@ const defaults = { find: '', replace: '', start: '1', width: '3' };
 const freshFilter = { query: '', scope: 'all', page: 0 };
 
 export default function BatchRename({ portal }: { portal?: boolean }) {
-  if (portal || !isOpsDesktop())
+  const remote = portal || !isOpsDesktop();
+  const access = remote ? remoteAccess() : null;
+  if (remote && (!access?.remoteAdmin || !access.services?.['batch-rename']?.edit))
     return (
       <section className="br-local">
         <h1>本机文件批量改名</h1>
-        <p>请在 DevKit 桌面端打开此栏目。网页无法访问本机目录和操作回执。</p>
+        <p>需要完整远程管理和本栏目的改名权限。也可以在 DevKit 桌面端操作。</p>
       </section>
     );
-  return <LocalFiles />;
+  return <LocalFiles remote={remote} />;
 }
 
-function LocalFiles() {
+function LocalFiles({ remote }: { remote: boolean }) {
+  const [picker, setPicker] = useState(false);
   const confirm = useConfirmation();
   const [dir, setDir] = useState<Directory>();
   const [preview, setPreview] = useState<Preview>();
@@ -192,14 +197,15 @@ function LocalFiles() {
     setSelected(new Set());
     setProgress(undefined);
   }
-  function folder(what: 'choose' | 'refresh' | 'release') {
+  function folder(what: 'choose' | 'refresh' | 'release', directory?: string) {
+    if (remote && what === 'choose' && !directory) { setPicker(true); return; }
     return run(what, async () => {
       if (what === 'release') {
         await request(what);
         reset();
         return;
       }
-      const next = await request<Directory | null>(what);
+      const next = await request<Directory | null>(what, {directory});
       if (next) reset(next);
     });
   }
@@ -282,11 +288,18 @@ function LocalFiles() {
   }
   function save(which: 'preview' | 'receipt', recordId = current) {
     return run('export', async () => {
-      const path = await request<string | null>(
+      const path = await request<string | { name: string; text: string } | null>(
         'export',
         which === 'preview' ? { plan: preview?.plan } : { record: recordId },
       );
-      if (path) setNotice('清单已保存到 ' + path);
+      if (path && typeof path !== 'string') {
+        const link = document.createElement('a');
+        link.download = path.name;
+        link.href = URL.createObjectURL(new Blob([path.text], { type: 'application/octet-stream' }));
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        setNotice('已交给浏览器下载 ' + path.name);
+      } else if (path) setNotice('清单已保存到 ' + path);
     });
   }
 
@@ -327,6 +340,9 @@ function LocalFiles() {
   return (
     <section className="br-local" aria-label="本机文件批量改名">
       <h1 className="sr-only">本机文件批量改名</h1>
+      {picker && <HostPathPicker name="共享主机" kind="directory" purpose="要整理的目录"
+        request={directory => opsRequest<RemoteDirectory>('batch-rename', 'browse-host-path', {directory, kind:'directory'})}
+        close={() => setPicker(false)} select={path => { setPicker(false); void folder('choose',path); }} />}
       <header className="br-start" data-empty={!dir}>
         <FolderOpen size={19} />
         <div className="br-main">
@@ -346,7 +362,7 @@ function LocalFiles() {
           )}
         </div>
         <button className={dir ? 'br-link' : 'br-primary'} disabled={locked} onClick={() => folder('choose')}>
-          {dir ? '更换目录' : '选择目录'}
+          {dir ? '更换目录' : remote ? '选择共享主机目录' : '选择目录'}
         </button>
         {dir && (
           <div className="br-tools">

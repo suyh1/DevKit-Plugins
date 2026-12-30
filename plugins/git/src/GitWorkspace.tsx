@@ -42,7 +42,7 @@ import { ToastStack, type Notice } from 'devkit:v1/ToastStack';
 import GitDelivery from './GitDelivery';
 import { FileReview, ConflictReview } from './GitReview';
 import { MergeProgress, MergePanel } from './GitMerge';
-import { GrantsDialog, CloneDialog } from './GitHostControls';
+import { GrantsDialog, CloneDialog, GitHostDirectory, sharingImpact } from './GitHostControls';
 import { GitHistory } from './GitHistory';
 import { gitRequest, useGitRead, type GitSeed, type GitMode, type GitMutation, type GitState, type Repository } from './git-api';
 import './git-workspace.css';
@@ -881,7 +881,7 @@ function RepositoryView({
             </summary>
             <section className="git-context">
               <strong>{repo.name}</strong>
-              {repo.root && !portal && (
+              {repo.root && (
                 <p className="git-path-parts">
                   {repo.root.split(/([/\\])/).map((part, index) => (
                     <span key={index}>
@@ -975,7 +975,7 @@ function RepositoryView({
             review={() => onModeChange('changes')}
           />
         )}
-        {!portal &&
+        {(!portal || !!repo.root) &&
           !repo.published &&
           edit &&
           !state.operation &&
@@ -983,6 +983,7 @@ function RepositoryView({
           (mode === 'history' || mode === 'refs') && (
             <LocalTools
               id={repo.id}
+              portal={portal}
               state={state}
               initial={seed?.localTool}
               initialScope={seed?.recordScope}
@@ -1017,8 +1018,8 @@ function RepositoryView({
         ) : mode === 'history' || !state.worktree ? (
           <GitHistory
             local={
-              !portal && !repo.published && edit && !state.operation && !state.mergeHead
-                ? { id: repo.id, busy: busy || loading, mutate, generation }
+              (!portal || !!repo.root) && !repo.published && edit && !state.operation && !state.mergeHead
+                ? { id: repo.id, portal, busy: busy || loading, mutate, generation }
                 : undefined
             }
             initialPath={seed?.mode === 'history' ? seed.path : undefined}
@@ -1067,6 +1068,7 @@ export default function GitWorkspace(props: Parameters<typeof SessionWorkspace>[
   const identity = JSON.stringify([
     props.portal === true,
     props.portal ? remoteAccess()?.visitor : '',
+    props.portal && props.edit && remoteAccess()?.remoteAdmin === true,
     session && sessionIds.get(session),
   ]);
   return <SessionWorkspace key={identity} {...props} />;
@@ -1087,7 +1089,8 @@ function SessionWorkspace({
   canSync?: boolean;
   seed?: import('./git-api').GitSeed;
 }) {
-  const schema = portal ? 'git-v1:portal:' + JSON.stringify(remoteAccess()?.visitor ?? '') : 'git-v1';
+  const manageHost = !portal || (edit && remoteAccess()?.remoteAdmin === true);
+  const schema = portal ? 'git-v1:portal:' + (manageHost ? 'admin:' : '') + JSON.stringify(remoteAccess()?.visitor ?? '') : 'git-v1';
   const [drafts, setDrafts] = useState<Drafts>(() => (edit ? (draftSession?.read<Drafts>(schema) ?? {}) : {}));
   const [request, setRequest] = useState<{ id: number; value?: GitSeed }>({ id: 0 });
   const [mode, setMode] = useState<GitMode>('changes');
@@ -1099,7 +1102,7 @@ function SessionWorkspace({
   const returnToPicker = useActionFocus(busy);
   const [notice, setNotice] = useState<Notice>();
   const noticeId = useRef(0);
-  const [dialog, setDialog] = useState<'grants' | 'clone'>();
+  const [dialog, setDialog] = useState<'grants' | 'clone' | 'register'>();
   const picker = useRef<HTMLSelectElement>(null);
   const restore = useRef(false);
   useLayoutEffect(() => {
@@ -1141,7 +1144,7 @@ function SessionWorkspace({
     }
     if (!seed) return;
     setMode(seed.mode);
-    if (seed.clone && !portal) setDialog('clone');
+    if (seed.clone && manageHost) setDialog('clone');
     setRequest((previous) => ({ id: previous.id + 1, value: seed }));
     seed.consume?.();
   }, [active, seed]);
@@ -1151,37 +1154,39 @@ function SessionWorkspace({
   const refresh = () => bump((n) => n + 1);
   const report = (message: string, error = false) =>
     setNotice(message ? { id: ++noticeId.current, kind: error ? 'error' : 'success', message } : undefined);
-  async function manage(action: 'register' | 'publish' | 'remove') {
-    if (busy) return;
+  async function manage(action: 'register' | 'publish' | 'remove', selection?: string) {
+    if (busy || !manageHost) return;
+    if (portal && action === 'register' && !selection) return setDialog('register');
     setBusy(true);
     report('');
     try {
       if (action === 'register') {
         returnToPicker();
-        const root = await gitRequest<string>(false, 'choose');
+        const root = selection || await gitRequest<string>(false, 'choose');
         if (!root) return;
-        const updated = await gitRequest<Repository[]>(false, action, { root });
+        const updated = await gitRequest<Repository[]>(portal, action, { root });
         restore.current = true;
         setSelected(updated[updated.length - 1].id);
-        report('已登记仓库');
+        report(portal ? '已登记仓库，未向访客发布' : '已登记仓库');
       } else if (repo) {
         const publishing = action === 'publish' && !repo.published;
         const title = action === 'remove' ? '移除仓库登记' : publishing ? '发布仓库' : '撤下仓库';
         if (
           !(await confirm({
             title,
-            context: repo.name,
+            context: repo.root || repo.name,
             confirm: title,
             detail:
               action === 'remove'
-                ? '只撤销当前工作台登记，磁盘目录、文件和 Git 工作树关联都会保留。'
+                ? (repo.published ? '普通访客将失去此仓库的共享访问权限。\n' : '') +
+                  '将移除主机登记及仓库访问策略，保留磁盘目录、文件和 Git 工作树关联。'
                 : publishing
-                  ? '历史　仅向授权访客提供提交历史。\n工作区　开放后可查看未提交的改动。\n贮藏　随工作区一并开放。实际范围还受共享权限限制。'
-                  : '此仓库将从共享网页撤下。本机登记保持不变。',
+                  ? sharingImpact(repo)
+                  : '普通访客将失去此仓库的共享访问权限。主机登记、文件和仓库访问策略保持不变。',
           }))
         )
           return;
-        await gitRequest(false, action, { id: repo.id, published: !repo.published });
+        await gitRequest(portal, action, { id: repo.id, published: !repo.published });
         if (action === 'remove') {
           returnAfterRemoval.current = true;
           setSelected('');
@@ -1205,7 +1210,7 @@ function SessionWorkspace({
     report('');
     if (!id) refresh();
   }
-  const add = !portal && (
+  const add = manageHost && (
     <>
       <button
         type="button"
@@ -1253,6 +1258,7 @@ function SessionWorkspace({
   );
   const menu = repo && (
     <>
+      {portal && manageHost && !repo.published && <small>未发布</small>}
       {portal && repo.access && (
         <small>
           {historyOnly
@@ -1263,7 +1269,7 @@ function SessionWorkspace({
         </small>
       )}
       {repo.published && <ResourceLink page="git" id={repo.id} compact />}
-      {!portal && (
+      {manageHost && (
         <FloatingDetails className="git-repository-menu" panelTitle={repo.name + ' · 仓库操作'}>
           <summary aria-label="仓库操作" title="仓库操作" className="icon-button">
             <Ellipsis size={18} />
@@ -1280,10 +1286,10 @@ function SessionWorkspace({
             }}
           >
             {add}
-            <button className="text-button" disabled={busy} aria-haspopup="dialog" onClick={() => setDialog('grants')}>
+            {!portal && <button className="text-button" disabled={busy} aria-haspopup="dialog" onClick={() => setDialog('grants')}>
               <ShieldCheck size={15} />
               仓库访问权限
-            </button>
+            </button>}
             <button className="text-button" disabled={busy} onClick={() => void manage('publish')}>
               <Globe2 size={14} />
               {repo.published ? '撤下共享' : '发布到网页'}
@@ -1312,8 +1318,12 @@ function SessionWorkspace({
           </div>
         )}
       </header>
-      {!portal && dialog === 'clone' && (
+      {manageHost && dialog === 'register' && (
+        <GitHostDirectory purpose="Git 工作目录" close={() => setDialog(undefined)} select={(path) => void manage('register', path)} />
+      )}
+      {manageHost && dialog === 'clone' && (
         <CloneDialog
+          portal={portal}
           key={request.id}
           initialSource={request.value?.clone}
           close={() => setDialog(undefined)}
@@ -1350,9 +1360,9 @@ function SessionWorkspace({
       ) : !repos.length ? (
         <div className="git-empty" data-resource-card>
           <GitPullRequest size={36} strokeWidth={1.25} />
-          <h2>{portal ? '暂无已发布仓库' : '连接第一个 Git 仓库'}</h2>
-          <p>{portal ? '主机发布仓库后，即可在这里审阅改动和提交。' : '选择已有工作目录，即可审阅差异、整理提交和切换分支。'}</p>
-          {!portal && (
+          <h2>{manageHost ? '连接第一个 Git 仓库' : '暂无已发布仓库'}</h2>
+          <p>{!manageHost ? '主机发布仓库后，即可在这里审阅改动和提交。' : portal ? '选择共享主机上的工作目录或克隆仓库，新登记的仓库不会自动发布。' : '选择已有工作目录，即可审阅差异、整理提交和切换分支。'}</p>
+          {manageHost && (
             <MotionButton className="run-button" disabled={busy} onClick={() => void manage('register')}>
               <FolderGit2 size={16} />
               选择工作目录

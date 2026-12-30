@@ -3,6 +3,8 @@ import { FolderOpen, GitBranch, History, ArrowRight, Pencil, Save, ShieldCheck, 
 import { Modal } from 'devkit:v1/forms';
 import WorkspaceMenu from '../../../tool-ui/WorkspaceMenu';
 import { opsRequest } from 'devkit:v1/operations';
+import { remoteAccess } from 'devkit:v1/remote';
+import HostPathPicker, { type RemoteDirectory } from 'devkit:v1/HostPathPicker';
 import { useConfirmation } from 'devkit:v1/Confirmation';
 import { useInputSeed, type InputSeed } from 'devkit:v1/useInputSeed';
 import { copyText } from 'devkit:v1/clipboard';
@@ -74,7 +76,7 @@ type Batch = {
   remote: string;
 };
 type Info = {
-  roots: { name: string; id: string }[];
+  roots: { name: string; id: string; personal?: boolean }[];
   targets: string[];
   rules: Rule[];
   history: Batch[];
@@ -191,6 +193,8 @@ export default function GitRemoteBatch({
   visitor,
   seed,
 }: Props) {
+  const personal = portal && canModify && remoteAccess()?.remoteAdmin === true;
+  const [picking, setPicking] = useState(false);
   const [info, setInfo] = useState<Info>(),
     [draft, setRule] = useState(empty),
     [targets, setTargets] = useState('');
@@ -434,7 +438,8 @@ export default function GitRemoteBatch({
   useEffect(() => {
     setRule(empty);
     setHistory(false);
-  }, [visitor]);
+    setPicking(false);
+  }, [visitor, personal]);
   useEffect(() => {
     if (active) {
       show();
@@ -451,7 +456,7 @@ export default function GitRemoteBatch({
     return () => {
       generation.current++;
     };
-  }, [active, visitor, canModify, canUndo]);
+  }, [active, visitor, canModify, canUndo, personal]);
   useInputSeed(active && !!info && !busy, seed, (text) => {
     const rename = /^git\s+remote\s+rename\s+(\S+)\s+(\S+)$/i.exec(text);
     if (rename || /^(?:git\s+remote\s+rename|(?:批量)?(?:修改\s*Git\s*远端名称|Git\s*远端改名))$/i.test(text)) {
@@ -506,13 +511,14 @@ export default function GitRemoteBatch({
     setConfigure(false);
     show(data, false);
   }
-  function manage(action: string, input?: unknown) {
+  function manage(action: string, input?: unknown, selection?: string) {
+    if (portal && action === 'add-root' && !selection) return setPicking(true);
     const before = document.activeElement;
     if (before instanceof HTMLElement) restoreAction.current = before;
     void run(action, async (tick) => {
       let newRoot;
       if (action === 'add-root') {
-        const path = await request<string>('choose');
+        const path = selection ?? await request<string>('choose');
         if (!path || tick !== generation.current) return;
         newRoot = await request<string>(action, { path });
       } else await request(action, input);
@@ -659,14 +665,15 @@ export default function GitRemoteBatch({
     setHistory(false);
     setTargets(info?.targets.join('\n') ?? '');
   };
-  const title = history ? '修改历史' : panel === 'rules' ? '已保存规则' : portal ? '允许的目标地址' : '访客目标授权';
+  const targetLabel = personal ? '目标地址说明' : portal ? '允许的目标地址' : '访客目标授权';
+  const title = history ? '修改历史' : panel === 'rules' ? '已保存规则' : targetLabel;
   const isOutcome = past || !!result?.undo || !!result?.retry;
   const currentStep = past ? 4 : confirming || running || isOutcome ? 3 : result ? 2 : rule.root ? 1 : 0;
   const pathRoot = collapsed ? result?.root || rule.root : rule.root;
   const removeRoot = async () => {
     if (
       await confirm({
-        title: '移除授权目录',
+        title: personal ? '移除个人目录' : '移除授权目录',
         detail: (
           <>
             <strong className="grb-confirm-path">{rootName(rule.root)}</strong>
@@ -739,6 +746,18 @@ export default function GitRemoteBatch({
           ))}
         </ol>
       </header>
+      {active && personal && picking && (
+        <HostPathPicker
+          name="共享主机" kind="directory" purpose="项目目录"
+          hint="选择后自动扫描。目录保存在个人列表中，不向访客授权。"
+          request={(directory) => request<RemoteDirectory>('browse-host-path', { directory, kind: 'directory' })}
+          close={() => setPicking(false)}
+          select={(path) => {
+            setPicking(false);
+            manage('add-root', undefined, path);
+          }}
+        />
+      )}
       {!info && !error && <Skeleton kind="list" label="读取授权目录…" />}
       {info && (panel || history) && (
         <Modal
@@ -852,7 +871,9 @@ export default function GitRemoteBatch({
 
           {panel === 'access' && (
             <div className="grb-targets">
-              {portal ? (
+              {personal ? (
+                <p>完整远程管理员可直接设置有效的目标地址。普通访客仍受主机目标前缀限制，撤销需单独授权。</p>
+              ) : portal ? (
                 <>
                   {info.targets.map((t) => (
                     <code key={t}>{t}</code>
@@ -911,7 +932,7 @@ export default function GitRemoteBatch({
               ) : (
                 <strong>选择项目目录</strong>
               )}
-              {pathRoot && !portal && <DirectoryPath key={pathRoot} path={rootName(pathRoot)} />}
+              {pathRoot && (!portal || personal) && <DirectoryPath key={pathRoot} path={rootName(pathRoot)} />}
               <div className="grb-tools">
                 <button className="text-button" onClick={() => setPanel('rules')}>
                   已保存规则
@@ -924,9 +945,9 @@ export default function GitRemoteBatch({
                   label="更多"
                   disabled={locked}
                   items={[
-                    { label: portal ? '允许的目标地址' : '访客目标授权', run: () => setPanel('access') },
-                    ...(!portal && rule.root && pathRoot === rule.root
-                      ? [{ label: '移除授权', danger: true, run: () => void removeRoot() }]
+                    { label: targetLabel, run: () => setPanel('access') },
+                    ...((!portal || (personal && info.roots.some((r) => r.id === rule.root && r.personal))) && rule.root && pathRoot === rule.root
+                      ? [{ label: personal ? '移除个人目录' : '移除授权', danger: true, run: () => void removeRoot() }]
                       : []),
                   ]}
                 />
@@ -945,15 +966,15 @@ export default function GitRemoteBatch({
                       void run('scan', (tick) => scanProjects(tick, root));
                     }}
                   >
-                    {!info.roots.length && <option value="">尚无授权目录</option>}
+                    {!info.roots.length && <option value="">{personal ? '请选择主机目录' : '尚无授权目录'}</option>}
                     {info.roots.map((r) => (
                       <option key={r.id} value={r.id} title={r.name}>
-                        {shortRoot(r.id)}
+                        {r.personal && '个人 · '}{shortRoot(r.id)}
                       </option>
                     ))}
                   </select>
                 </label>
-                {!portal && (
+                {(!portal || personal) && (
                   <>
                     <button className={btn} onClick={() => manage('add-root')}>
                       <FolderOpen size={15} />
@@ -964,7 +985,7 @@ export default function GitRemoteBatch({
               </div>
               {!rule.root && (
                 <p>
-                  {portal ? '请联系管理员添加授权目录。' : '选择项目父目录后，获准访问本栏目的访客可扫描其中的项目。'}
+                  {personal ? '选择共享主机上的项目父目录。所选目录不会自动授权给普通访客。' : portal ? '请联系管理员添加授权目录。' : '选择项目父目录后，获准访问本栏目的访客可扫描其中的项目。'}
                 </p>
               )}
               <div className="grb-line grb-names">

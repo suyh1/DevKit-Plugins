@@ -143,7 +143,7 @@
 - **待办清单** · [project-todos-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-todos-1.5.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
 - **文件批量改名** · [rename-preview-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/rename-preview-1.3.0.devkit-plugin)<br>
-  可粘贴文件名预演替换与编号。桌面可选定本机目录，核对清单后逐项改名并按回执撤回。
+  可粘贴文件名预演替换与编号。在桌面或通过获准的完整远程管理账号选择主机目录，预演后逐项改名并按回执撤回。
 - **白板** · [whiteboard-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/whiteboard-1.5.1.devkit-plugin)<br>
   在截图上共同标注、保存和导出画布。
 

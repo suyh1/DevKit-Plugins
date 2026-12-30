@@ -59,11 +59,13 @@ export async function desktop(manager, action, input, { dialog, authorize }) {
 }
 export async function shared(manager, action, input, { session, token, access }) {
   const actor = session.visitor || '共享访客';
+  const remoteAdmin = session.remoteAdmin === true && !!session.visitor && access.modify === true;
   const owner = session.visitor
     ? 'visitor:' + actor
     : 'session:' + createHash('sha256').update(token).digest('hex');
   return manager.request(action, input, {
-    owner,
+    owner: remoteAdmin ? 'admin:' + owner : owner,
+    remoteAdmin,
     actor,
     modify: access.modify,
     undo: access.undo,
@@ -84,13 +86,12 @@ export async function open({ directory }) {
   // Keep the previous destination of saved HTTP-to-SSH conversions.
   for (const rule of data.rules)
     if (rule.mode === 'protocol' && rule.to === 'ssh' && rule.from !== 'ssh') rule.sshUser ??= 'git';
+  // Keep private selections out of the grant list, including after a downgrade.
+  data.privateRoots ??= [];
   const plans = new Map();
   const scanning = new Set();
   let job,
     writing = false;
-  function rootFor(id) {
-    return data.roots.find((r) => r.id === id) ?? fail('授权目录已失效，请重新选择。', 409);
-  }
   function savePlan(plan) {
     const id = randomUUID();
     for (const [key, value] of plans)
@@ -133,9 +134,9 @@ export async function open({ directory }) {
   }
   // A crash can leave the last repository between the journal write and the
   // post-rename verification. Recheck it on demand, without resuming writes.
-  async function recover(batch, authorize) {
+  async function recover(batch, authorize, findRoot) {
     if (job?.id === batch.id || !batch.rows.some((row) => row.state === 'pending')) return batch;
-    const root = data.roots.find((r) => r.id === batch.root);
+    const root = findRoot(batch.root);
     if (!root) return batch;
     const rows = [];
     for (const item of batch.rows) {
@@ -159,37 +160,45 @@ export async function open({ directory }) {
       rows.push({ ...item, state });
     }
     authorize();
-    rootFor(root.id);
+    if (!findRoot(root.id)) deny();
     return { ...batch, rows };
   }
   async function request(action, input = {}, ctx) {
     const { admin, owner, actor, authorize } = ctx;
+    const personal = !admin && ctx.remoteAdmin === true && ctx.modify === true;
+    const direct = admin || personal;
     authorize();
     if (!admin) {
-      if (['add-root', 'remove-root', 'targets'].includes(action)) deny();
+      if (action === 'targets' || (!personal && ['add-root', 'remove-root'].includes(action))) deny();
       if (['apply', 'save-rule', 'delete-rule'].includes(action) && !ctx.modify) deny();
       if (action === 'undo' && !ctx.undo) deny();
     }
+    const roots = () => personal
+      ? data.roots.concat(data.privateRoots.filter((r) => r.owner === owner))
+      : data.roots;
+    const findRoot = (id) => roots().find((r) => r.id === id);
+    const rootFor = (id) => findRoot(id) ?? fail('授权目录已失效，请重新选择。', 409);
     const own = (batch) => admin || batch.owner === owner;
     const history = (id) =>
-      data.history.find((b) => b.id === id && own(b) && (admin || data.roots.some((r) => r.id === b.root))) ??
+      data.history.find((b) => b.id === id && own(b) && (admin || findRoot(b.root))) ??
       deny();
     if (action === 'get') {
       return {
-        roots: data.roots.map((r) => ({
+        roots: roots().map((r) => ({
           id: r.id,
-          name: admin ? r.path : path.basename(r.path),
+          name: direct ? r.path : path.basename(r.path),
+          ...(r.owner && { personal: true }),
         })),
         targets: data.targets,
         rules: data.rules
-          .filter((r) => r.owner === owner && data.roots.some((x) => x.id === r.root))
+          .filter((r) => r.owner === owner && findRoot(r.root))
           .map(({ owner, ...rule }) => rule),
         history: data.history
-          .filter((b) => own(b) && (admin || data.roots.some((r) => r.id === b.root)))
+          .filter((b) => own(b) && (admin || findRoot(b.root)))
           .map(summary),
       };
     }
-    if (action === 'history') return visible(await recover(history(input.id), authorize));
+    if (action === 'history') return visible(await recover(history(input.id), authorize, findRoot));
     if (action === 'stop' || action === 'status') {
       if (!job || job.owner !== owner) return null;
       if (action === 'stop') {
@@ -243,7 +252,7 @@ export async function open({ directory }) {
           } catch (e) {
             row.reason = reason(e);
           }
-          check(row, admin);
+          check(row, direct);
         }
       }
       await checkRenames(root, rows, authorize);
@@ -262,7 +271,7 @@ export async function open({ directory }) {
     }
     if (action === 'undo-preview' || action === 'retry-preview') {
       const retry = action === 'retry-preview';
-      const batch = await recover(history(input.id), authorize),
+      const batch = await recover(history(input.id), authorize, findRoot),
         root = rootFor(batch.root);
       if (batch.undo || job?.id === batch.id) fail('无法撤销此批次。');
       await gitReady();
@@ -290,7 +299,7 @@ export async function open({ directory }) {
         } catch (e) {
           row.reason = reason(e);
         }
-        rows.push(check(row, admin));
+        rows.push(check(row, direct));
       }
       await checkRenames(root, rows, authorize);
       return savePlan({
@@ -305,22 +314,24 @@ export async function open({ directory }) {
     if (writing) fail('主机正在处理另一项修改，请稍后重试。', 409);
     writing = true;
     try {
+      const bucket = personal ? 'privateRoots' : 'roots';
       if (action === 'add-root') {
         const selected = await checkRoot(field(input.path, 4096));
-        const existing = data.roots.find((r) => r.path === selected.path);
+        const existing = data[bucket].find((r) => (!personal || r.owner === owner) && r.path === selected.path);
         if (existing && selected.identity !== existing.identity)
           fail('目录已被替换，请移除旧授权后重新选择。');
         if (existing) return existing.id;
-        const root = { ...selected, id: randomUUID() };
-        await persist({ ...data, roots: [...data.roots, root] }, authorize);
+        const root = { ...selected, id: randomUUID(), ...(personal && { owner }) };
+        await persist({ ...data, [bucket]: [...data[bucket], root] }, authorize);
         return root.id;
       }
       if (action === 'remove-root') {
-        rootFor(input.id);
+        const root = rootFor(input.id);
+        if (personal && root.owner !== owner) deny();
         await persist(
           {
             ...data,
-            roots: data.roots.filter((r) => r.id !== input.id),
+            [bucket]: data[bucket].filter((r) => r.id !== input.id),
             rules: data.rules.filter((r) => r.root !== input.id),
           },
           authorize,
@@ -364,7 +375,7 @@ export async function open({ directory }) {
       if (rows.length !== selected.size) fail('项目不在预览范围内。');
       const conflict = selectionProblem(rows);
       if (conflict) fail(conflict);
-      for (const row of rows) allowed(row.next, data.targets, admin);
+      for (const row of rows) allowed(row.next, data.targets, direct);
       plans.delete(input.id);
       const batch = {
         id: randomUUID(),

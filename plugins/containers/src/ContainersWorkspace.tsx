@@ -1,3 +1,4 @@
+import { RemotePathButton } from '../../../tool-ui/RemotePathButton';
 import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useWorkspaceDraft, type DraftSession } from '../../../sdk/workspace-draft';
@@ -902,7 +903,7 @@ export default function ContainersWorkspace({
               onChange={(e) => setEditing({ ...editing, directory: e.target.value })}
               placeholder="/srv/docker/app"
               action={
-                isOpsDesktop() && (
+                isOpsDesktop() ? (
                   <EditorAction
                     className="secondary-button"
                     run={() =>
@@ -915,6 +916,9 @@ export default function ContainersWorkspace({
                     <FolderOpen size={14} />
                     选择目录
                   </EditorAction>
+                ) : canEdit && (
+                  <RemotePathButton section="containers" kind="directory" purpose="Compose 项目目录"
+                    select={path => setEditing(old => old && { ...old, directory: path })} />
                 )
               }
             />

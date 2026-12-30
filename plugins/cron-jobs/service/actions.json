@@ -1,5 +1,6 @@
 {
   "workspaces/cron-jobs": {
+    "browse-host-path": { "surfaces": ["portal"], "permission": "edit", "write": false, "scope": "own", "maxBytes": 65536 },
     "get preview snippet": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
     "pick-cwd": { "surfaces": ["desktop"], "permission": "edit", "write": false, "scope": "shared", "maxBytes": 4100000 },
     "upsert remove": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },

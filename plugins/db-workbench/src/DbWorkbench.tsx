@@ -1,3 +1,4 @@
+import { RemotePathButton } from '../../../tool-ui/RemotePathButton';
 import { focusEditorField } from '../../../tool-ui/fieldFocus';
 import '../../../tool-ui/Operations.css';
 import './workspace.css';
@@ -1320,7 +1321,7 @@ export default function DbWorkbench({
                 onChange={(e) => setEditing({ ...editing, filePath: e.target.value })}
                 placeholder="/path/to/app.sqlite"
                 action={
-                  isOpsDesktop() && (
+                  isOpsDesktop() ? (
                     <EditorAction
                       className="secondary-button"
                       run={async () => {
@@ -1334,6 +1335,9 @@ export default function DbWorkbench({
                       <FolderOpen size={14} />
                       选择文件
                     </EditorAction>
+                  ) : canEdit && (
+                    <RemotePathButton section="db-workbench" kind="file" purpose="SQLite 数据库文件"
+                      select={path => setEditing(old => old && { ...old, filePath: path })} />
                   )
                 }
               />

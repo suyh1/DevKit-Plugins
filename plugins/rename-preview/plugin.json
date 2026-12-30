@@ -18,12 +18,12 @@
   "tools": [
     "rename-preview"
   ],
-  "description": "可粘贴文件名预演替换与编号。桌面可选定本机目录，核对清单后逐项改名并按回执撤回。",
-  "descriptionEn": "Preview literal replacements and numbering from a list of names. On desktop, select a local folder, review changes, apply them without overwriting and undo verified results.",
-  "entry": "文件批量改名预演、本机文件批量改名（桌面）",
-  "entryEn": "Batch Rename Preview or Batch rename local files (desktop)",
-  "input": "每行一个文件名，或通过桌面授权一个本机目录",
-  "inputEn": "One name per line or a single directory selected on desktop",
+  "description": "可粘贴文件名预演替换与编号。在桌面或通过获准的完整远程管理账号选择主机目录，预演后逐项改名并按回执撤回。",
+  "descriptionEn": "Preview literal replacements and numbering from a list of names. On desktop or as an authorized remote administrator, select a host folder, review changes, apply them without overwriting and undo verified results.",
+  "entry": "文件批量改名预演、本机文件批量改名（桌面或完整远程管理）",
+  "entryEn": "Batch Rename Preview or Batch rename local files (desktop or remote administration)",
+  "input": "每行一个文件名，或选择主机上的一个目录",
+  "inputEn": "One name per line or a single directory on the host",
   "output": "改名预演、冲突提示和本机操作回执",
   "outputEn": "Preview, conflicts and local operation receipts",
   "libraries": [],
@@ -33,7 +33,7 @@
       "id": "rename-preview",
       "name": "文件批量改名预演",
       "english": "Batch Rename Preview",
-      "description": "粘贴文件名，只读预演字面替换、编号和重名冲突。执行请在桌面打开「本机文件批量改名」。",
+      "description": "粘贴文件名，只读预演字面替换、编号和重名冲突。执行请打开「本机文件批量改名」。",
       "section": "data",
       "input": "同一目录的文件名，每行一个",
       "output": "改名预演与重名提示",
@@ -92,9 +92,9 @@
       "english": "Batch rename local files",
       "icon": "FileDiff",
       "description": "选择本机目录，替换文件名文字或添加编号。逐项核对冲突后改名，可按回执撤回。",
-      "hint": "仅桌面 · 不覆盖已有文件",
-      "badge": "桌面",
-      "readLabel": "仅桌面可选择本机目录、核对及执行改名",
+      "hint": "桌面与完整远程管理 · 不覆盖已有文件",
+      "badge": "共享",
+      "readLabel": "完整远程管理账号另需改名权限",
       "commands": [
         "本机文件批量改名",
         "批量重命名",
@@ -109,18 +109,18 @@
       "guide": {
         "id": "batch-rename",
         "tagline": "确认新旧文件名，逐个改名，按回执撤回",
-        "summary": "在桌面选定一个本机目录，只处理当前层的普通文件。已存在的文件不会被覆盖。",
+        "summary": "选择本机或共享主机上的目录，只处理当前层的普通文件。已存在的文件不会被覆盖。",
         "scenarios": [
           "按名称顺序给一组发票加编号。",
           "撤回上次批量改名中成功且未变化的文件。"
         ],
         "prerequisites": [
-          "在桌面选择一个本机普通目录。每个目录最多 2,000 项，包含子目录。系统排他改名不可用时仅支持预演。"
+          "在桌面或由获准的完整远程管理员选择一个普通目录。每个目录最多 2,000 项，包含子目录。系统排他改名不可用时仅支持预演。"
         ],
         "steps": [
           {
             "title": "选择目录和文件",
-            "detail": "在系统选择器选定目录，勾选文件。子目录、链接和身份不明确的文件会被跳过。"
+            "detail": "在桌面或共享主机选择器选定目录，勾选文件。子目录、链接和身份不明确的文件会被跳过。"
           },
           {
             "title": "预演和确认",
@@ -143,8 +143,8 @@
         ],
         "permissions": [
           {
-            "key": "桌面目录授权",
-            "detail": "仅本机桌面可主动选择目录。网页访客及命令行无权操作。"
+            "key": "主机文件改名",
+            "detail": "网页仅允许获得本栏目改名权限的完整远程管理员操作。"
           }
         ],
         "storage": "回执保存在主机配置目录，包含完整路径、文件身份和逐项结果，不包含文件内容。",
@@ -164,6 +164,14 @@
   "client": true,
   "styles": true,
   "service": {},
+  "permissions": [
+    {
+      "id": "edit",
+      "label": "管理共享主机文件名",
+      "detail": "完整远程管理员可选择目录，核对后逐项改名或撤回，允许导出回执。",
+      "risk": "destructive"
+    }
+  ],
   "components": [
     "BatchRename"
   ],

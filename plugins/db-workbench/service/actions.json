@@ -1,5 +1,6 @@
 {
   "workspaces/db-workbench": {
+    "browse-host-path": { "surfaces": ["portal"], "permission": "edit", "write": false, "scope": "own", "maxBytes": 65536 },
     "get": { "surfaces": ["desktop", "portal"], "permission": "enabled", "write": false, "scope": "shared", "maxBytes": 4100000 },
     "pick-sqlite": { "surfaces": ["desktop"], "permission": "edit", "write": false, "scope": "shared", "maxBytes": 4100000 },
     "save-connection remove-connection save-query remove-query": { "surfaces": ["desktop", "portal"], "permission": "edit", "write": true, "scope": "shared", "maxBytes": 4100000 },

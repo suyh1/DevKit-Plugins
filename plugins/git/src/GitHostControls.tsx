@@ -4,6 +4,26 @@ import { gitRequest, type Repository, type RepoLevel, type RepoPolicy } from './
 import { Modal, ModalCancel, ModalForm } from 'devkit:v1/forms';
 import { pathSuffix } from 'devkit:v1/PathSummary';
 import { visitorGrants, type VisitorGrant } from 'devkit:v1/grants';
+import HostPathPicker, { type RemoteDirectory } from 'devkit:v1/HostPathPicker';
+
+export function GitHostDirectory({ purpose, select, close }: {
+  purpose: string;
+  select: (path: string) => void;
+  close: () => void;
+}) {
+  return <HostPathPicker
+    name="共享主机"
+    kind="directory"
+    purpose={purpose}
+    hint="新登记的仓库不会自动发布给访客。"
+    request={(directory) => gitRequest<RemoteDirectory>(true, 'browse-host-path', { directory, kind: 'directory' })}
+    close={close}
+    select={(path) => {
+      close();
+      select(path);
+    }}
+  />;
+}
 const labels: Record<RepoLevel, string> = {
   none: '不可访问',
   history: '仅提交历史',
@@ -12,6 +32,18 @@ const labels: Record<RepoLevel, string> = {
   sync: '查看与远端同步',
   collaborate: '读写与同步',
 };
+export function sharingImpact(repo: Repository) {
+  const level = repo.sharing?.default ?? repo.policy?.default;
+  const overrides = repo.sharing?.exceptions ?? repo.policy?.visitors.map((v) => v.level) ?? [];
+  const counts = new Map<RepoLevel, number>();
+  for (const item of overrides) counts.set(item, (counts.get(item) ?? 0) + 1);
+  const summary = [...counts].map(([grant, count]) => labels[grant] + ' ' + count + ' 人').join('、');
+  return [
+    '默认权限　' + (level ? labels[level] : '沿用主机设置'),
+    '访客例外　' + (summary || '无'),
+    '发布后，将按以上策略与栏目权限开放访问。工作区权限包含未提交的改动和贮藏。',
+  ].join('\n');
+}
 export function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close: () => void; onSaved: () => void }) {
   const [policy, setPolicy] = useState<RepoPolicy>(repo.policy ?? { default: 'history', visitors: [] });
   const [sharing, setSharing] = useState<VisitorGrant[]>();
@@ -145,14 +177,17 @@ export function GrantsDialog({ repo, close, onSaved }: { repo: Repository; close
 }
 export function CloneDialog({
   onAdded,
+  portal,
   initialSource = '',
   close,
 }: {
   initialSource?: string;
+  portal: boolean;
   onAdded: (repo: Repository) => void;
   close: () => void;
 }) {
   const [source, setSource] = useState(initialSource),
+    [picking, setPicking] = useState(false),
     [parent, setParent] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -172,7 +207,7 @@ export function CloneDialog({
           setBusy(true);
           setError('');
           try {
-            const list = await gitRequest<Repository[]>(false, 'clone', { source: source.trim(), parent });
+            const list = await gitRequest<Repository[]>(portal, 'clone', { source: source.trim(), parent });
             onAdded(list[list.length - 1]);
             close();
           } catch (e) {
@@ -191,7 +226,7 @@ export function CloneDialog({
       >
         <label className="pc-field">
           <span>仓库地址</span>
-          <input placeholder="HTTPS、SSH 或本地仓库路径" value={source} required onChange={(e) => setSource(e.target.value)} />
+          <input placeholder="HTTPS、SSH 或主机仓库路径" value={source} required onChange={(e) => setSource(e.target.value)} />
         </label>
         <div className="pc-field">
           <span>目标父目录</span>
@@ -199,6 +234,7 @@ export function CloneDialog({
             type="button"
             className="secondary-button"
             onClick={async () => {
+              if (portal) return setPicking(true);
               try {
                 const dir = await gitRequest<string>(false, 'choose-parent');
                 if (dir) setParent(dir);
@@ -224,6 +260,7 @@ export function CloneDialog({
           </p>
         )}
       </ModalForm>
+      {picking && <GitHostDirectory purpose="克隆目标父目录" close={() => setPicking(false)} select={setParent} />}
     </Modal>
   );
 }

@@ -490,10 +490,10 @@ Organize tasks, subtasks and recurring work and share lists with authorized brow
 
 #### Batch File Rename · v1.3.0
 
-Preview literal replacements and numbering from a list of names. On desktop, select a local folder, review changes, apply them without overwriting and undo verified results.
+Preview literal replacements and numbering from a list of names. On desktop or as an authorized remote administrator, select a host folder, review changes, apply them without overwriting and undo verified results.
 
-- **Open** Batch Rename Preview or Batch rename local files (desktop)
-- **Input** One name per line or a single directory selected on desktop
+- **Open** Batch Rename Preview or Batch rename local files (desktop or remote administration)
+- **Input** One name per line or a single directory on the host
 - **Result** Preview, conflicts and local operation receipts
 - **Compatibility** Plugin API 3 · All desktop platforms
 - `devkit plugin install rename-preview` · [rename-preview-1.3.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/rename-preview-1.3.0.devkit-plugin)

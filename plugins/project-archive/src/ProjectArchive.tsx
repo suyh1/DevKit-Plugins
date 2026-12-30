@@ -5,6 +5,7 @@ import {
   HostPathPicker,
   type RemoteDirectory,
   Skeleton,
+  remoteAccess,
   remoteRequest,
   opsRequest,
   isOpsDesktop,
@@ -64,6 +65,8 @@ type Rule = {
 };
 type Root = {
   id: string;
+  personal?: boolean;
+  peerPath?: string;
   label: string;
   host: string;
   mode: string;
@@ -138,9 +141,11 @@ export default function ProjectArchive({
   };
 }) {
   const confirm = useConfirmation();
-  const admin = isOpsDesktop(),
-    create = access?.create ?? admin,
-    download = access?.download ?? admin;
+  const desktop = isOpsDesktop(),
+    create = access?.create ?? desktop,
+    download = access?.download ?? desktop,
+    personal = !desktop && create && remoteAccess()?.remoteAdmin === true,
+    admin = desktop || personal;
   const [state, setState] = useState<ArchiveState>(),
     [rule, setRule] = useState<Rule>(() => recovery.draft?.rule ?? defaultRule()),
     [dirs, setDirs] = useState<string[]>([]);
@@ -185,6 +190,8 @@ export default function ProjectArchive({
   const [presetId, setPresetId] = useState(recovery.draft?.presetId ?? '');
   const [presetFilter, setPresetFilter] = useState('');
   const root = state?.roots.find((r) => r.id === rule.rootId);
+  const removableRoots = state?.roots.filter((r) => desktop || (personal && r.personal)) ?? [];
+  const remoteOutput = root?.hostId && (root.mode !== 'share' || !!root.peerPath);
   const selected = state?.presets.find((p) => p.id === presetId);
   const baseline = selected?.rule ?? defaultRule();
   const modified =
@@ -243,13 +250,13 @@ export default function ProjectArchive({
               : action === 'switch'
                 ? '放弃后载入目标规则的来源、范围和归档设置。'
                 : authorize
-                  ? '此路径尚未授权。下一步将打开文件夹授权窗口。'
+                  ? personal ? '下一步将选择个人来源目录。' : '此路径尚未授权。下一步将打开文件夹授权窗口。'
                   : '放弃后将从该项目路径建立新规则。'}
           </>
         ),
         confirm: '放弃修改',
       }),
-    [confirm, dirty, newName, presetName, selected?.name],
+    [confirm, dirty, newName, personal, presetName, selected?.name],
   );
   const stateRead = useRef(0);
   const [stateAttempt, retryState] = useState(0);
@@ -300,7 +307,7 @@ export default function ProjectArchive({
     return () => {
       disposed = true;
     };
-  }, [active, stateAttempt]);
+  }, [active, personal, stateAttempt]);
   useEffect(() => {
     const jobIds: string[] = JSON.parse(runningIds);
     if (!active || !jobIds.length) return;
@@ -435,7 +442,7 @@ export default function ProjectArchive({
     setFilter('');
     setPage(0);
   }
-  function choosePath(rootId: string, folder: string[]) {
+  function choosePath(rootId: string, folder: string[], added?: Root) {
     setRecent((items) =>
       [
         { rootId, folder },
@@ -445,8 +452,8 @@ export default function ProjectArchive({
     setLoading(true);
     setDirs([]);
     setError('');
-    const next = state?.roots.find((r) => r.id === rootId);
-    const outputHost = (r?: Root) => (r?.mode === 'share' ? '' : r?.hostId || '');
+    const next = added ?? state?.roots.find((r) => r.id === rootId);
+    const outputHost = (r?: Root) => (r?.mode === 'share' && !r.peerPath ? '' : r?.hostId || '');
     const keepPath = admin && outputHost(root) === outputHost(next) && !!rule.outputPath;
     update({
       rootId,
@@ -464,7 +471,7 @@ export default function ProjectArchive({
     update({ outputPath, outputRef: '', saveOutput: !!outputPath.trim() });
   }
   function browseOutput() {
-    if (root?.hostId && root.mode !== 'share') {
+    if (personal || remoteOutput) {
       setOutputPicker(true);
       return;
     }
@@ -543,7 +550,7 @@ export default function ProjectArchive({
       detail: (
         <>
           <strong className="ar-confirm-target">{preset.name}</strong>
-          仅删除这条规则。授权文件夹仍可供其他规则使用。
+          仅删除这条规则。来源文件夹仍可供其他规则使用。
         </>
       ),
       confirm: '删除规则',
@@ -559,19 +566,19 @@ export default function ProjectArchive({
   }
   async function removeSource(source: Root) {
     const approved = await confirm({
-      title: '撤销文件夹授权？',
+      title: personal ? '移除个人目录？' : '撤销文件夹授权？',
       detail: (
         <>
-          将撤销以下位置的授权
+          {personal ? '仅移除目录记录，不删除磁盘文件' : '将撤销以下位置的授权'}
           <strong className="ar-confirm-target">
-            {source.host} · {(source.mode !== 'share' && source.path) || source.label}
+            {source.host} · {projectFolderPath(source, [])}
           </strong>
-          使用此授权的规则将被删除。
+          使用此目录的规则将被删除。{source.peerPath && '对端账号的个人目录记录仍会保留。'}
           <br />
           正在进行的相关执行将停止。
         </>
       ),
-      confirm: '撤销授权',
+      confirm: personal ? '移除目录' : '撤销授权',
       cancel: '取消',
     });
     if (!approved) return;
@@ -581,7 +588,7 @@ export default function ProjectArchive({
       setRecent((items) => items.filter((item) => item.rootId !== source.id));
       if (rule.rootId === source.id) newDraft();
       else if (presetId && !data.presets.some((p) => p.id === presetId)) setPresetId('');
-      setNotice('文件夹授权已撤销。');
+      setNotice(personal ? '个人目录已移除。' : '文件夹授权已撤销。');
     });
   }
   const count = !root ? 0 : rule.mode === 'current' ? 1 : rule.projects.length;
@@ -685,7 +692,9 @@ export default function ProjectArchive({
   const scopeHint = !root
     ? state?.roots.length
       ? '请选择项目文件夹'
-      : admin
+      : personal
+        ? '请先选择项目目录'
+      : desktop
         ? '请先添加文件夹授权'
         : '请联系管理员授权文件夹'
     : loading
@@ -857,7 +866,7 @@ export default function ProjectArchive({
                     <FolderOpen />
                   </span>
                   <h2>项目文件夹</h2>
-                  {root && <small>{admin && !root.hostId ? '本机' : root.host}</small>}
+                  {root && <small>{desktop && !root.hostId ? '本机' : root.host}</small>}
                 </div>
                 {!!state.roots.length && (
                   <div className="ar-field">
@@ -904,33 +913,35 @@ export default function ProjectArchive({
                     )}
                   </div>
                 )}
-                <div className="ar-grants" aria-label="文件夹授权管理">
+                <div className="ar-grants" aria-label={personal ? '个人目录管理' : '文件夹授权管理'}>
                   {!state.roots.length ? (
                     <p>
-                      {admin
+                      {personal
+                        ? '选择共享主机或已获授权的远程主机上的项目目录，不会向普通访客发布。'
+                        : desktop
                         ? '添加项目所在的文件夹，授权后即可选择其中的项目。'
                         : '请联系管理员授权项目所在的文件夹。'}
                     </p>
                   ) : (
-                    admin && (
+                    !!removableRoots.length && (
                       <details>
-                        <summary>管理授权 · {state.roots.length}</summary>
+                        <summary>{personal ? '个人目录' : '管理授权'} · {removableRoots.length}</summary>
                         <ul className="ar-scroll ar-grant-list">
-                          {state.roots.map((r) => (
+                          {removableRoots.map((r) => (
                             <li key={r.id}>
                               <div>
                                 <strong>{r.label}</strong>
                                 <small>
                                   {r.host}
-                                  {r.path && r.mode !== 'share' && ' · ' + r.path}
+                                  {(r.peerPath || (r.path && r.mode !== 'share')) && ' · ' + projectFolderPath(r, [])}
                                 </small>
                               </div>
                               <button
                                 disabled={busy}
-                                aria-label={'撤销授权 ' + r.label}
+                                aria-label={(personal ? '移除目录 ' : '撤销授权 ') + r.label}
                                 onClick={() => removeSource(r)}
                               >
-                                撤销授权
+                                {personal ? '移除目录' : '撤销授权'}
                               </button>
                             </li>
                           ))}
@@ -944,7 +955,7 @@ export default function ProjectArchive({
                       onClick={() => setAuthorizationPath('')}
                     >
                       <Plus />
-                      添加授权
+                      {personal ? '选择主机目录' : '添加授权'}
                     </button>
                   )}
                 </div>
@@ -1154,7 +1165,7 @@ export default function ProjectArchive({
                         browse={browseOutput}
                       />
                       <small className="ar-output-hint">
-                        {root?.hostId && root.mode !== 'share' ? root.host : '本机'}保存。留空时仅在打包结果中提供下载。
+                        {remoteOutput ? root.host : desktop ? '本机' : '共享主机'}保存。留空时仅在打包结果中提供下载。
                       </small>
                       {rule.saveOutput && !rule.outputPath && rule.outputRef && (
                         <button onClick={() => changeOutput('')}>取消沿用旧远端保存位置</button>
@@ -1249,7 +1260,7 @@ export default function ProjectArchive({
                 <dl>
                   <dt>来源</dt>
                   <dd>
-                    {root && (admin && !root.hostId ? '本机' : root.host)} · {projectPath}
+                    {root && (desktop && !root.hostId ? '本机' : root.host)} · {projectPath}
                   </dd>
                   <dt>范围</dt>
                   <dd>
@@ -1265,7 +1276,7 @@ export default function ProjectArchive({
                   <dt>成品</dt>
                   <dd>
                     {rule.saveOutput
-                      ? '另存到 ' + (rule.outputPath || '已授权规则的成品目录')
+                      ? '另存到 ' + (remoteOutput ? root?.host + ' · ' : '') + (rule.outputPath || '已授权规则的成品目录')
                       : download
                         ? '在打包结果中下载'
                         : '当前账号没有成品下载权限'}
@@ -1347,7 +1358,7 @@ export default function ProjectArchive({
             jobs={state.jobs}
             create={create}
             download={download}
-            admin={admin}
+            admin={desktop}
             busy={busy || downloading}
             selectedId={resultId}
             select={setResultId}
@@ -1356,7 +1367,7 @@ export default function ProjectArchive({
             source={(job, folder) => {
               const source = state.roots.find((r) => r.id === job.rootId);
               return source
-                ? (admin && !source.hostId ? '本机' : source.host) + ' · ' + projectFolderPath(source, folder)
+                ? (desktop && !source.hostId ? '本机' : source.host) + ' · ' + projectFolderPath(source, folder)
                 : '';
             }}
             backLabel={'返回' + stages[returnStep - 1]}
@@ -1380,6 +1391,7 @@ export default function ProjectArchive({
       )}
       {authorizationPath !== undefined && admin && state && (
         <ArchiveFolderAuthorization
+          personal={personal}
           active={active}
           state={state}
           initialPath={authorizationPath}
@@ -1389,8 +1401,9 @@ export default function ProjectArchive({
             stateRead.current++;
             setState((s) => s && { ...s, roots: [...s.roots.filter((r) => r.id !== added.id), added] });
             if (authorizationPath) newDraft(added, lastSeed.current && archiveInput(lastSeed.current)?.level);
+            else if (personal) choosePath(added.id, [], added);
             setAuthorizationPath(undefined);
-            setNotice('文件夹已授权。');
+            setNotice(personal ? '已选择个人目录，未向访客授权。' : '文件夹已授权。');
           }}
         />
       )}
@@ -1406,13 +1419,15 @@ export default function ProjectArchive({
           }}
         />
       )}
-      {outputPicker && active && root?.hostId && (
+      {outputPicker && active && root && (personal || remoteOutput) && (
         <HostPathPicker
           kind="directory"
           purpose="成品保存目录"
           hint="仅更改保存位置，来源目录保持不变。"
-          name={root.host}
-          request={(directory) => request<RemoteDirectory>('browse-host-directory', { hostId: root.hostId, directory })}
+          name={remoteOutput ? root.host : '共享主机'}
+          request={(directory) => remoteOutput
+            ? request<RemoteDirectory>('browse-host-directory', { hostId: root.hostId, directory })
+            : request<RemoteDirectory>('browse-host-path', { directory, kind: 'directory' })}
           close={() => setOutputPicker(false)}
           select={(path) => {
             changeOutput(path);

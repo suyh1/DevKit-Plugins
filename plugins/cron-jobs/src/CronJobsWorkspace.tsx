@@ -1,3 +1,4 @@
+import { RemotePathButton } from '../../../tool-ui/RemotePathButton';
 import '../../../tool-ui/Operations.css';
 import './surface.css';
 import { useDraftEditor, type DraftSession } from '../../../sdk/workspace-draft';
@@ -555,7 +556,7 @@ export default function CronJobsWorkspace({
               onChange={(e) => setEditing({ ...editing, cwd: e.target.value })}
               style={{ flex: 1 }}
               action={
-                isOpsDesktop() && (
+                isOpsDesktop() ? (
                   <EditorAction
                     className="secondary-button"
                     aria-label="选择工作目录"
@@ -569,6 +570,9 @@ export default function CronJobsWorkspace({
                   >
                     <FolderOpen size={14} />
                   </EditorAction>
+                ) : canEdit && (
+                  <RemotePathButton section="cron-jobs" kind="directory" purpose="工作目录"
+                    select={path => setEditing(old => old && { ...old, cwd: path })} />
                 )
               }
             />

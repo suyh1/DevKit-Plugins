@@ -388,3 +388,160 @@ test('SFTP 保存整体分卷时不覆盖同名卷，分别打包保留项目名
   assert.equal(separate, `${base}/${name}`);
   assert.deepEqual((await readdir(local(separate))).sort(), ['前端.tar.gz', '后端.tar.gz']);
 });
+
+test('admin sources, outputs, private rules and jobs stay outside visitor grants after revocation', async (t) => {
+  const { service, source, config, parent } = await fixture(t);
+  const outputPath = path.join(parent, 'out');
+  await mkdir(outputPath);
+  const admin = { owner: 'admin:visitor:operator', remoteAdmin: true, create: true, named: true, download: false };
+  const visitor = { owner: 'visitor:operator', named: true, create: true, download: true };
+  const call = (action, input = {}, ctx = admin) => service.request(action, input, ctx);
+  const root = await call('add-root', { path: source });
+  assert.equal(root.personal, true);
+  assert.equal((await call('add-root', { path: source })).id, root.id);
+  const rule = { rootId: root.id, mode: 'current', format: 'tar.gz', outputPath, excludes: [], name: 'my private project' };
+  await call('save-preset', rule);
+  const info = await call('get');
+  assert.equal(info.roots[0].path, source);
+  assert.equal(info.presets[0].rule.outputPath, outputPath);
+  const stored = JSON.parse(await readFile(path.join(config, 'sharing', 'project-archive.json'), 'utf8'));
+  assert.deepEqual(stored.roots, []);
+  assert.equal(stored.privateRoots[0].id, root.id);
+  const job = await call('start', { ...rule, requestId: randomUUID() });
+  await service.completion(job.id);
+  const result = await call('status', { id: job.id });
+  assert.equal(result.status, '完成', result.error);
+  assert.ok(result.saved.includes(outputPath));
+  assert.ok((await readdir(outputPath)).length);
+  const product = { id: job.id, name: result.products[0].name };
+  await assert.rejects(service.download(product, admin), { status: 403 });
+  assert.ok((await buffer((await service.download(product, { ...admin, download: true })).stream)).length);
+  for (const other of [visitor, { ...admin, create: false }, { ...admin, owner: 'admin:visitor:other' }]) {
+    assert.deepEqual(await call('get', {}, other), { roots: [], presets: [], hosts: [], jobs: [] });
+    await assert.rejects(call('preview', rule, other), { status: 403 });
+    await assert.rejects(call('status', { id: job.id }, other), { status: 403 });
+    await assert.rejects(call('remove-root', { id: root.id }, other), { status: 403 });
+    await assert.rejects(service.download(product, { ...other, download: true }), { status: 403 });
+  }
+  const published = await service.request('add-root', { path: source });
+  await assert.rejects(call('remove-root', { id: published.id }), { status: 403 });
+  await assert.rejects(call('save-preset', { ...rule, rootId: published.id }, visitor), { status: 403 });
+  await call('remove-root', { id: root.id });
+  assert.deepEqual((await call('get', {}, visitor)).roots.map((r) => r.id), [published.id]);
+  assert.ok((await stat(source)).isDirectory());
+});
+
+test('admin archive peer access requires host permissions and a peer-published root on every request', async (t) => {
+  const hosts = [{ id: 'peer', name: 'Peer', mode: 'share', revision: '1' }];
+  let opens = 0;
+  const { service } = await fixture(t, {}, {
+    archiveHosts: () => hosts,
+    async archivePeer(hostId) {
+      assert.equal(hostId, 'peer');
+      opens++;
+      return {
+        close() {},
+        async request(section, action, value) {
+          assert.equal(section, 'project-archive');
+          if (action === 'get') return { roots: [{ id: 'approved', platform: 'linux', label: 'app' }] };
+          assert.equal(value.rootId, 'approved');
+          assert.equal(action, 'browse');
+          return ['src'];
+        },
+      };
+    },
+  });
+  const admin = { owner: 'admin:visitor:ops', create: true, named: true, remoteAdmin: true, remoteFiles: true };
+  const input = { hostId: 'peer', path: 'approved' };
+  const blocked = [{ ...admin, remoteFiles: false }, { ...admin, localOnly: true }, { ...admin, create: false }];
+  for (const ctx of blocked) {
+    assert.deepEqual((await service.request('get', {}, ctx)).hosts, []);
+    for (const action of ['peer-roots', 'browse-host-directory', 'add-root'])
+      await assert.rejects(service.request(action, input, ctx), { status: 403 });
+  }
+  assert.equal(opens, 0);
+  await assert.rejects(service.request('add-root', { ...input, path: 'not-published' }, admin));
+  const root = await service.request('add-root', input, admin);
+  const rule = { rootId: root.id, mode: 'current', format: 'zip', excludes: [] };
+  assert.deepEqual(await service.request('browse', rule, admin), ['src']);
+  for (const ctx of blocked) {
+    assert.deepEqual((await service.request('get', {}, ctx)).roots, []);
+    await assert.rejects(service.request('browse', rule, ctx), { status: 403 });
+  }
+  hosts[0].revision = '2';
+  await assert.rejects(service.request('browse', rule, admin), /档案已变更/);
+});
+
+test('two administrators select unlisted peer paths and write on that peer without publishing or downloading', async (t) => {
+  const remote = await fixture(t);
+  const output = path.join(remote.parent, 'peer-output');
+  await mkdir(output);
+  const admin = {
+    owner: 'admin:visitor:gateway', named: true, remoteAdmin: true, create: true,
+    remoteFiles: true, download: false,
+  };
+  const target = {
+    owner: 'admin:visitor:target', named: true, remoteAdmin: true, create: true,
+    remoteFiles: false, localOnly: true, download: false,
+  };
+  let targetSession = target;
+  let downloads = 0;
+  const host = { id: 'peer', mode: 'share', name: 'Target', revision: 'one' };
+  const gateway = await fixture(t, {}, {
+    archiveHosts: () => [host],
+    async archivePeer() {
+      return {
+        close() {}, current: () => true,
+        archiveDownload() { downloads++; throw Error('download not allowed'); },
+        async request(section, action, input) {
+          assert.equal(section, 'project-archive');
+          if (action === 'browse-host-path') {
+            if (!targetSession.remoteAdmin || !targetSession.create)
+              throw Object.assign(Error('denied'), { status: 403 });
+            assert.equal(input.kind, 'directory');
+            return { directory: await realpath(input.directory), entries: [] };
+          }
+          const result = await remote.service.request(action, input, targetSession);
+          if (action === 'start') await remote.service.completion(result.id);
+          return result;
+        },
+      };
+    },
+  });
+  const call = (action, value = {}, ctx = admin) => gateway.service.request(action, value, ctx);
+  const input = { hostId: host.id, peerDirect: true, path: remote.source };
+  const details = { hostId: host.id, details: true };
+  assert.deepEqual(await call('peer-roots', details), { direct: true, roots: [] });
+  for (const ctx of [{ ...admin, remoteFiles: false }, { ...admin, create: false }, { ...admin, remoteAdmin: false }])
+    await assert.rejects(call('add-root', input, ctx), { status: 403 });
+  for (const ctx of [{ ...target, create: false }, { ...target, remoteAdmin: false }]) {
+    targetSession = ctx;
+    assert.deepEqual(await call('peer-roots', details), { direct: false, roots: [] });
+    await assert.rejects(call('add-root', input), { status: 403 });
+  }
+  targetSession = target;
+  assert.equal((await call('browse-host-directory', { hostId: host.id, directory: remote.source })).directory, remote.source);
+  const selected = await call('add-root', input);
+  assert.equal(selected.peerPath, remote.source);
+  assert.equal(selected.personal, true);
+  const rule = { rootId: selected.id, mode: 'current', format: 'tar.gz', excludes: [], outputPath: output };
+  assert.ok((await call('preview', rule)).files > 0);
+  assert.deepEqual(await call('peer-roots', details), { direct: true, roots: [] });
+  await assert.rejects(gateway.service.request('add-root', { hostId: host.id, path: selected.path }));
+  for (const side of [gateway, remote]) {
+    const legacy = JSON.parse(await readFile(path.join(side.config, 'sharing', 'project-archive.json'), 'utf8'));
+    assert.deepEqual(legacy.roots, []);
+    assert.equal(legacy.privateRoots.length, 1);
+    assert.deepEqual((await side.service.request('get', {}, { owner: 'visitor:gateway', create: true })).roots, []);
+  }
+  const job = await call('start', { ...rule, requestId: randomUUID() });
+  await gateway.service.completion(job.id);
+  const done = await call('status', { id: job.id });
+  assert.equal(done.status, '完成', done.error);
+  assert.equal(path.dirname(done.saved), output);
+  assert.ok((await stat(done.saved)).size > 0);
+  assert.equal(downloads, 0);
+  targetSession = { ...target, remoteAdmin: false };
+  await assert.rejects(call('preview', rule), { status: 403 });
+  await assert.rejects(call('start', { ...rule, requestId: randomUUID() }), { status: 403 });
+});

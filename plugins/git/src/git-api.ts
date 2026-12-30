@@ -24,6 +24,7 @@ export type Repository = {
   root?: string;
   published: boolean;
   policy?: RepoPolicy;
+  sharing?: { default: RepoLevel; exceptions: RepoLevel[] };
   access?: { worktree: boolean; edit: boolean; sync: boolean };
 };
 export type Change = { path: string; index: string; work: string; conflict?: boolean };
