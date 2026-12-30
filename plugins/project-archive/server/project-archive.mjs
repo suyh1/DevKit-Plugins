@@ -624,7 +624,7 @@ export async function createProjectArchive(directory, lan, bindings) {
       }, ctx);
     if (action === 'save-preset' || action === 'create-preset') {
       if (!v.name?.trim() || v.name.length > 100) throw new Error('请输入 1–100 字的规则名称。');
-      if (!ctx.admin && !ctx.named && !ctx.presetOwner?.startsWith('device:'))
+      if (!direct(ctx) && !ctx.named && !ctx.presetOwner?.startsWith('device:'))
         throw new Error('保存规则需要浏览器设备标识或命名访客账号。');
       const addingSource = action === 'create-preset' && !!v.source;
       const root = addingSource ? await prepareRoot(v.source, ctx) : rootFor(v.rootId, ctx);

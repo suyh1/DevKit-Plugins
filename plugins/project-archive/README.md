@@ -8,12 +8,12 @@
 
 点「选择目录」，在已授权的文件夹中打开项目，点「选择此文件夹」。桌面端可先点「添加授权」。
 
-已获完整远程管理和「创建打包」权限的命名账号可点「选择主机目录」，浏览共享主机或输入绝对路径，再点「使用此目录」。选择只保存到个人列表，不会向普通访客授权。移除个人目录会删除关联规则并停止相关任务，保留源文件。
+通用口令或访客账号同时具备完整远程管理和「创建打包」权限时，可点「选择主机目录」，浏览共享主机或输入绝对路径，再点「使用此目录」。选择只保存到个人列表，不会向普通访客授权。使用同一通用口令的管理员共用个人目录和规则，更换口令后不能再访问原口令的个人记录。临时成品仅限提交任务的口令会话下载。移除个人目录会删除关联规则并停止相关任务，保留源文件。
 
-要选择 SSH、SFTP 或其他 DevKit 主机，还需「远程主机与终端」的终端和文件操作权限。SSH/SFTP 需要已确认的主机指纹。连接另一台 DevKit 时，使用远程主机档案中保存的对端账号登录。
+要选择 SSH、SFTP 或其他 DevKit 主机，还需「远程主机与终端」的终端和文件操作权限。SSH/SFTP 需要已确认的主机指纹。连接另一台 DevKit 时，使用远程主机档案中保存的通用口令或访客账号登录。
 
-- 两端均已更新宿主和打包插件，且两端账号都具备完整远程管理和「创建打包」权限时，可直接浏览对端目录或填写绝对路径。点「使用此目录」后，两端分别保存个人目录，不会给普通访客新增授权。移除一端的记录不会删除另一端的记录。
-- 若对端未支持直接选择或账号没有相应权限，只显示该账号可见的已授权目录。对端仍须允许创建打包。对端只处理自己的本地目录，不能通过它再访问第三台主机。
+- 两端均已更新宿主和打包插件，且两端登录身份都具备完整远程管理和「创建打包」权限时，可直接浏览对端目录或填写绝对路径。点「使用此目录」后，两端分别保存个人目录，不会给普通访客新增授权。移除一端的记录不会删除另一端的记录。
+- 若对端未支持直接选择或登录身份没有相应权限，只显示该账号可见的已授权目录。对端仍须允许创建打包。对端只处理自己的本地目录，不能通过它再访问第三台主机。
 
 - 「整个项目文件夹」包含项目根目录下的文件。
 - 「勾选直属子目录」只打包选中的项目。每页显示 50 个目录。例如，先勾选 `src`，再搜索 `tests`，点「全选筛选结果」会跨页加入所有匹配项，保留原选的 `src`。点「清空选择」后，需要重新勾选至少一个目录。
@@ -53,11 +53,11 @@ A rule name is optional for a one-time job. To reuse the settings, enter a name 
 
 Select **选择目录**, open the project in an authorized folder and choose **选择此文件夹**. On desktop, use **添加授权** to authorize a folder first if needed.
 
-Full remote administrators with **创建打包** (create archives) can select **选择主机目录** and browse the sharing host or enter an absolute path. Choose **使用此目录** to keep a private selection. Ordinary visitors receive no new grants. Removing a private selection deletes its rules and stops associated jobs while keeping source files.
+Full remote administrators with **创建打包** (create archives) can select **选择主机目录** and browse the sharing host or enter an absolute path. Choose **使用此目录** to keep a private selection. Use the shared password or a named visitor account. Administrators using the same shared password share private folders and rules. Changing the password starts a new list. Temporary products remain tied to the login that submitted the job. Ordinary visitors receive no new grants. Removing a private selection deletes its rules and stops associated jobs while keeping source files.
 
-SSH, SFTP and DevKit peer sources additionally require both terminal and file permissions in the remote hosts workspace. Verify SSH/SFTP host fingerprints first. For another DevKit instance, the peer uses the account saved in its connection profile.
+SSH, SFTP and DevKit peer sources additionally require both terminal and file permissions in the remote hosts workspace. Verify SSH/SFTP host fingerprints first. For another DevKit instance, the peer uses the shared password or named account saved in its connection profile.
 
-- Update the host and archive plugin on both sides. If both accounts have full remote administration and **创建打包**, choose a folder directly on the peer or enter an absolute path. Each side saves a private selection. Removing one selection leaves the other intact.
+- Update the host and archive plugin on both sides. If both logins have full remote administration and **创建打包**, choose a folder directly on the peer or enter an absolute path. Each side saves a private selection. Removing one selection leaves the other intact.
 - Older peers and accounts without direct access offer only previously authorized folders. Creating an archive still requires permission on the peer. A peer only processes its own local files and cannot forward this operation to another host.
 
 - Choose the entire folder to include files at its root.

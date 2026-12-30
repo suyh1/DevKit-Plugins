@@ -1,8 +1,8 @@
 # 文件批量改名
 
-插件提供两个入口。「文件批量改名预演」只处理输入的名称，可粘贴每行一个文件名或选取文件提取名称。「本机文件批量改名」在 DevKit 桌面端选择一个本机目录，核对文件后执行并留下回执。开启本栏目和改名权限后，完整远程管理员可选共享主机目录。预演和回执导出到浏览器，切换账号后需重新选择。普通访客和命令行无法执行改名。
+插件提供两个入口。「文件批量改名预演」只处理输入的名称，可粘贴每行一个文件名或选取文件提取名称。「本机文件批量改名」在 DevKit 桌面端选择一个本机目录，核对文件后执行并留下回执。用通用口令或访客账号登录网页，同时具备完整远程管理和本栏目的改名权限时，可选择共享主机目录。预演和回执导出到浏览器，重新登录后需重新选择目录。普通访客和命令行无法执行改名。
 
-Named remote administrators with edit permission can select a folder on the sharing host. Review the proposed changes before applying them and use the receipt for a verified undo. Ordinary visitors cannot rename files.
+Sign in with the shared password or a named visitor account. Full remote administrators with rename permission can select a folder on the sharing host. Select the folder again after signing in to a new session. Review the proposed changes before applying them and use the receipt for a verified undo. Ordinary visitors cannot rename files.
 
 ## 使用方法
 

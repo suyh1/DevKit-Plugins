@@ -14,8 +14,8 @@
 - **基础支持**  [运行时与驱动](#category-support.runtime)
 
 - **请使用 DevKit 4.0 或更高版本**。在「官方插件」检查更新。若显示不兼容，请从已验证的来源重新安装相应插件。
-- 在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。旧版主机沿用原有访问限制。
-- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-4/plugin-catalog-v3.json) 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。
+- 在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。使用通用口令时，请将主机升级到 DevKit 4.2.1 或更高版本，在「局域网共享 → 共享设置」开启「通用口令完整远程管理」。独立访客仍按各自授权访问。
+- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-5/plugin-catalog-v3.json) 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。
 - **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和离线签名文件。
 - **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。安装并启用插件后显示相关入口。
 
@@ -59,7 +59,7 @@
   比较不同压缩质量，找出两张截图的像素差异，或生成网站和 PWA 所需的图标。可另存清理元数据的 JPEG 副本。
 - **PDF 页面整理** · [pdf-pages-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/pdf-pages-1.2.0.devkit-plugin)<br>
   选一至两份普通 PDF，输入 A:3-1,B:2@90 形式的页码与旋转角，检查顺序后另存。省略页码时取 A 全部。加密、签名、表单和活动内容会拦截。
-- **代码项目打包** · [project-archive-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/project-archive-1.9.0.devkit-plugin)<br>
+- **代码项目打包** · [project-archive-1.9.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/project-archive-1.9.1.devkit-plugin)<br>
   预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 - **截图离线文字识别** · [screenshot-ocr-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/screenshot-ocr-1.7.0.devkit-plugin)<br>
   使用 DevKit 3.11.0 或更高版本框选屏幕，松开自动离线识别中英文。3.12.0 起可从截图编辑区发送图片识别。也可粘贴或导入图片，校对后复制或另存文字和截图。
@@ -137,14 +137,14 @@
   浏览表结构、查询数据或查看缓存，写入需单独授权和确认。
 - **团队知识库与开发文档** · [documents-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/documents-1.8.0.devkit-plugin)<br>
   在独立的两个栏目中编写、搜索和恢复文档，可选挂载 Linux 命令手册。
-- **Git 仓库管理** · [git-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-1.7.0.devkit-plugin)<br>
+- **Git 仓库管理** · [git-1.7.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/git-1.7.1.devkit-plugin)<br>
   查看分支历史与差异，按授权管理仓库和评审变更。
-- **Git 远端仓库统一修改** · [git-remote-batch-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-remote-batch-1.5.0.devkit-plugin)<br>
+- **Git 远端仓库统一修改** · [git-remote-batch-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/git-remote-batch-1.5.1.devkit-plugin)<br>
   扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 - **待办清单** · [project-todos-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-todos-1.5.0.devkit-plugin)<br>
   记录任务、子任务和重复事项，按权限与浏览器访客共同维护清单。
-- **文件批量改名** · [rename-preview-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/rename-preview-1.4.0.devkit-plugin)<br>
-  可粘贴文件名预演替换与编号。在桌面或通过获准的完整远程管理账号选择主机目录，预演后逐项改名并按回执撤回。
+- **文件批量改名** · [rename-preview-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/rename-preview-1.4.1.devkit-plugin)<br>
+  可粘贴文件名预演替换与编号。桌面端或具备改名权限的完整远程管理员可选择主机目录，预演后逐项改名并按回执撤回。
 - **白板** · [whiteboard-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/whiteboard-1.5.1.devkit-plugin)<br>
   在截图上共同标注、保存和导出画布。
 
@@ -220,7 +220,7 @@
 
 #### 交互与辅助
 
-- **离线智能搜索** · [task-search-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/task-search-1.9.0.devkit-plugin)<br>
+- **离线智能搜索** · [task-search-1.9.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/task-search-1.9.1.devkit-plugin)<br>
   在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 - **高级终端** · [terminal-tools-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/terminal-tools-1.7.0.devkit-plugin)<br>
   按 Enter 或 Shift+Enter 在当前会话的匹配行之间移动，按 Esc 关闭查找。可单独另存当前缓冲区。

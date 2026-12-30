@@ -34,13 +34,13 @@
 
 ## 网页授权
 
-使用已获完整远程管理和「修改远端名称和地址」权限的命名账号登录网页，点「选择目录」浏览共享主机。新选的目录标记为「个人」，不会自动授权给其他访客。可直接填写受支持的目标地址，无需先添加访客目标前缀。仍需预览和逐项确认，撤销另需「撤销远端修改」权限。点「更多」中的「移除个人目录」会一并删除该目录的个人规则，保留项目文件。
+用通用口令或访客账号登录网页，同时具备完整远程管理和「修改远端名称和地址」权限时，点「选择目录」浏览共享主机。新选的目录标记为「个人」，不会自动授权给其他访客。可直接填写受支持的目标地址，无需先添加访客目标前缀。仍需预览和逐项确认，撤销另需「撤销远端修改」权限。点「更多」中的「移除个人目录」会一并删除该目录的个人规则，保留项目文件。
 
-管理员在桌面端从「更多」移除目录授权或打开「访客目标授权」，每行填写一个完整前缀。未指定任何前缀时普通访客不能写入。共享设置中分别授予「修改远端名称和地址」和「撤销远端修改」。撤销时原地址也要在允许范围内。访客可查看自己的历史，使用共享口令的匿名访客按会话隔离。主机管理员可以查看所有批次。目录、规则与历史保存在主机配置目录下的 `sharing/git-remote-batch.json`，请妥善保管。
+管理员在桌面端从「更多」移除目录授权或打开「访客目标授权」，每行填写一个完整前缀。未指定任何前缀时普通访客不能写入。共享设置中分别授予「修改远端名称和地址」和「撤销远端修改」。撤销时原地址也要在允许范围内。使用同一通用口令的完整远程管理员共用个人目录、规则和历史。更换口令后不能再访问原口令的个人记录。预览和进行中的操作仅限本次登录。普通访客使用通用口令时，历史按会话隔离。主机管理员可以查看所有批次。目录、规则与历史保存在主机配置目录下的 `sharing/git-remote-batch.json`，请妥善保管。
 
 ## Batch Git remote editor on the shared web page
 
-Install Git 2.30 or later on the sharing host. Full remote administrators with **修改远端名称和地址** (modify remotes) can select a host directory and enter a valid destination directly. Directories marked **个人** stay in that account's private list. Removing a personal directory drops its saved rules and keeps the projects on disk.
+Install Git 2.30 or later on the sharing host. Full remote administrators with **修改远端名称和地址** (modify remotes) can select a host directory and enter a valid destination directly. Use the shared password or a named visitor account. Administrators using the same shared password share their **个人** directories, saved rules and history. A password change starts a new list. Previews and active operations stay with the login that started them. Removing a personal directory drops its saved rules and keeps the projects on disk.
 
 After scanning, select a rule and preview the old and new remote names and URLs. Review the selected rows before confirming. This changes local Git configuration and tracking references only. It does not push code or contact the destination. To reverse a batch, open **修改历史**, preview it and confirm with the separate **撤销远端修改** (undo) permission.
 

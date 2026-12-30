@@ -18,7 +18,7 @@
   "service": {
     "resources": true
   },
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "查看分支历史与差异，按授权管理仓库和评审变更。",
   "descriptionEn": "Inspect history and diffs, review changes and manage repositories with the granted access.",
   "entry": "Git 仓库管理",
@@ -68,7 +68,7 @@
         "steps": [
           {
             "title": "登记或克隆仓库",
-            "detail": "桌面端或具备「编辑仓库」权限的完整远程管理员可点「登记仓库」选择主机工作目录，或点「克隆仓库」填写地址并选择主机父目录。新登记默认未发布。"
+            "detail": "在桌面端，或用具备完整远程管理和「编辑仓库」权限的通用口令或访客账号登录网页。点「登记仓库」选择主机工作目录，或点「克隆仓库」填写地址并选择主机父目录。新登记默认未发布。"
           },
           {
             "title": "审阅差异与精准暂存",

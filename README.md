@@ -14,8 +14,8 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 - **Support**  [Runtimes and drivers](#category-support.runtime)
 
 - **Use DevKit 4.0 or later** for this catalog. In **Official plugins**, check for updates. Reinstall any plugin marked incompatible from a verified source.
-- To select host folders directly in the shared web interface, use DevKit 4.2.0 or later on the host and update the relevant plugin. You need full remote administrator access and permission for the action in that workspace. Earlier hosts keep their existing access restrictions.
-- **Choose individual plugins** from a category. Save the packages and [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-4/plugin-catalog-v3.json) together. This file contains the matching signed receipts. Keep its original filename.
+- To select host folders directly in the shared web interface, use DevKit 4.2.0 or later on the host and update the relevant plugin. You need full remote administrator access and permission for the action in that workspace. For a shared password, use DevKit 4.2.1 or later and enable full remote management for that password on the host. Named visitors retain their own permissions.
+- **Choose individual plugins** from a category. Save the packages and [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-5/plugin-catalog-v3.json) together. This file contains the matching signed receipts. Keep its original filename.
 - **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the offline signatures.
 - **Install offline** under **Official plugins → Offline installation → Choose folder**. Install and enable the plugin to display its entries.
 
@@ -59,7 +59,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Compare compression levels, highlight changed pixels in screenshots or generate website and PWA icons. Save a re-encoded JPEG without the original metadata.
 - **PDF Page Organizer** · [pdf-pages-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/pdf-pages-1.2.0.devkit-plugin)<br>
   Extract, rotate and reorder pages from one or two static PDF files. Signed, encrypted and active documents are refused.
-- **Source project archives** · [project-archive-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/project-archive-1.9.0.devkit-plugin)<br>
+- **Source project archives** · [project-archive-1.9.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/project-archive-1.9.1.devkit-plugin)<br>
   Preview files in approved folders, apply exclusions and package projects together or separately.
 - **Offline Screenshot OCR** · [screenshot-ocr-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/screenshot-ocr-1.7.0.devkit-plugin)<br>
   Select a screen region in DevKit 3.11.0 or later for automatic offline OCR in English and Simplified Chinese. DevKit 3.12.0 adds recognition from the screenshot editor. You can also paste or import an image, review the text, and copy or save the text and screenshot.
@@ -137,14 +137,14 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Browse schemas, query data and inspect caches. Writes require a separate grant and confirmation.
 - **Knowledge base and developer docs** · [documents-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/documents-1.8.0.devkit-plugin)<br>
   Write, search and restore pages in two separate libraries and optionally mount the Linux manual.
-- **Git workbench** · [git-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-1.7.0.devkit-plugin)<br>
+- **Git workbench** · [git-1.7.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/git-1.7.1.devkit-plugin)<br>
   Inspect history and diffs, review changes and manage repositories with the granted access.
-- **Batch Git remote editor** · [git-remote-batch-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-remote-batch-1.5.0.devkit-plugin)<br>
+- **Batch Git remote editor** · [git-remote-batch-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/git-remote-batch-1.5.1.devkit-plugin)<br>
   Scan approved project folders, preview and change Git remote names and URLs, save rules and undo batches.
 - **Todo lists** · [project-todos-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-todos-1.5.0.devkit-plugin)<br>
   Organize tasks, subtasks and recurring work and share lists with authorized browser users.
-- **Batch File Rename** · [rename-preview-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/rename-preview-1.4.0.devkit-plugin)<br>
-  Preview literal replacements and numbering from a list of names. On desktop or as an authorized remote administrator, select a host folder, review changes, apply them without overwriting and undo verified results.
+- **Batch File Rename** · [rename-preview-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/rename-preview-1.4.1.devkit-plugin)<br>
+  Preview literal replacements and numbering from a list of names. On desktop or as a full remote administrator with rename permission, select a host folder, review changes, apply them without overwriting and undo verified results.
 - **Whiteboard** · [whiteboard-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/whiteboard-1.5.1.devkit-plugin)<br>
   Annotate screenshots together and save or export the canvas.
 
@@ -220,7 +220,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
 
 #### Interaction
 
-- **Offline smart search** · [task-search-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/task-search-1.9.0.devkit-plugin)<br>
+- **Offline smart search** · [task-search-1.9.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/task-search-1.9.1.devkit-plugin)<br>
   Find actions from Chinese requests when keyword matching falls short. Basic search works without the plugin.
 - **Advanced terminal** · [terminal-tools-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/terminal-tools-1.7.0.devkit-plugin)<br>
   Use Enter or Shift+Enter to find matching lines in this session. Esc closes search. Save the current buffer separately.

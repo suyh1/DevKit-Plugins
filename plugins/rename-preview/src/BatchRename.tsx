@@ -42,7 +42,7 @@ const freshFilter = { query: '', scope: 'all', page: 0 };
 export default function BatchRename({ portal }: { portal?: boolean }) {
   const remote = portal || !isOpsDesktop();
   const access = remote ? remoteAccess() : null;
-  if (remote && (!access?.remoteAdmin || !access.services?.['batch-rename']?.edit))
+  if (remote && (access?.remoteAdmin !== true || access.services?.['batch-rename']?.edit !== true))
     return (
       <section className="br-local">
         <h1>本机文件批量改名</h1>

@@ -17,7 +17,7 @@ async function workspace(t, id, props, request, confirm = async () => false) {
   };
   const view = await mountWorkspace(t, id, { portal: true, ...props }, {
     'devkit:v1/remote': {
-      remoteAccess: () => ({ visitor: 'user', remoteAdmin: true }),
+      remoteAccess: () => ({ visitor: '', remoteAdmin: true }),
       remoteRequest: submit,
     },
     'devkit:v1/operations': { opsRequest: submit },

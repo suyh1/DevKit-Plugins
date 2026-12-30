@@ -14,12 +14,12 @@
   "kind": "tool",
   "capability": "tool-worker-v1",
   "apiVersion": 3,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "tools": [
     "rename-preview"
   ],
-  "description": "可粘贴文件名预演替换与编号。在桌面或通过获准的完整远程管理账号选择主机目录，预演后逐项改名并按回执撤回。",
-  "descriptionEn": "Preview literal replacements and numbering from a list of names. On desktop or as an authorized remote administrator, select a host folder, review changes, apply them without overwriting and undo verified results.",
+  "description": "可粘贴文件名预演替换与编号。桌面端或具备改名权限的完整远程管理员可选择主机目录，预演后逐项改名并按回执撤回。",
+  "descriptionEn": "Preview literal replacements and numbering from a list of names. On desktop or as a full remote administrator with rename permission, select a host folder, review changes, apply them without overwriting and undo verified results.",
   "entry": "文件批量改名预演、本机文件批量改名（桌面或完整远程管理）",
   "entryEn": "Batch Rename Preview or Batch rename local files (desktop or remote administration)",
   "input": "每行一个文件名，或选择主机上的一个目录",
@@ -94,7 +94,7 @@
       "description": "选择本机目录，替换文件名文字或添加编号。逐项核对冲突后改名，可按回执撤回。",
       "hint": "桌面与完整远程管理 · 不覆盖已有文件",
       "badge": "共享",
-      "readLabel": "完整远程管理账号另需改名权限",
+      "readLabel": "需同时具备完整远程管理和改名权限",
       "commands": [
         "本机文件批量改名",
         "批量重命名",
@@ -115,7 +115,7 @@
           "撤回上次批量改名中成功且未变化的文件。"
         ],
         "prerequisites": [
-          "在桌面或由获准的完整远程管理员选择一个普通目录。每个目录最多 2,000 项，包含子目录。系统排他改名不可用时仅支持预演。"
+          "在桌面端，或用具备完整远程管理和改名权限的通用口令或访客账号登录网页。每个目录最多 2,000 项，包含子目录。系统排他改名不可用时仅支持预演。"
         ],
         "steps": [
           {

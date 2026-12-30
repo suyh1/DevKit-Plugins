@@ -488,9 +488,9 @@ test('remote administrator selects private roots without changing visitor URL gr
   git('init', '-q');
   git('remote', 'add', 'origin', from + 'web.git');
   let manager = await api.open({ directory: dir });
-  const call = (action, input = {}, { admin = true, visitor = 'same', modify = true, undo = false } = {}) =>
+  const call = (action, input = {}, { admin = true, visitor = 'same', modify = true, undo = false, passwordAdminId, token = 'token' } = {}) =>
     api.shared(manager, action, input, {
-      session: { visitor, remoteAdmin: admin }, token: 'token',
+      session: { visitor, remoteAdmin: admin, passwordAdminId }, token,
       access: { enabled: true, modify, undo, authorize() {} },
     });
   const ordinary = { admin: false };
@@ -523,6 +523,70 @@ test('remote administrator selects private roots without changing visitor URL gr
   await assert.rejects(call('undo', revert), { status: 403 });
   assert.equal((await call('undo', revert, { undo: true })).done, 1);
   assert.equal(git('remote', 'get-url', 'origin'), from + 'web.git');
+  const password = { visitor: '', passwordAdminId: '1'.repeat(64), token: 'login-a' };
+  const again = { ...password, token: 'login-b' };
+  const privateRoot = await call('add-root', { path: projects }, password);
+  assert.notEqual(privateRoot, root);
+  const privateRule = { ...rule, root: privateRoot };
+  await call('save-rule', privateRule, password);
+  const privatePlan = await call('preview', privateRule, password);
+  const saved = await call('get', {}, again);
+  assert.deepEqual(saved.roots.map((r) => r.id), [privateRoot]);
+  assert.deepEqual(saved.rules.map((r) => r.root), [privateRoot]);
+  assert.ok(!JSON.stringify(saved).includes(password.passwordAdminId));
+  const apply = { id: privatePlan.id, selected: ['web'] };
+  await assert.rejects(call('apply', apply, again), { status: 409 });
+  for (const rights of [{ admin: false }, { admin: 'true' }, { modify: false },
+    { passwordAdminId: '2'.repeat(64) }, { passwordAdminId: undefined }]) {
+    const other = { ...password, ...rights };
+    const altered = { ...spoof, passwordAdminId: password.passwordAdminId };
+    const info = await call('get', altered, other);
+    assert.deepEqual(info.roots, []);
+    assert.deepEqual(info.rules, []);
+    await assert.rejects(call('scan', privateRule, other));
+    await assert.rejects(call('apply', apply, other));
+  }
+  await assert.rejects(call('add-root', spoof, { ...password, token: '' }), { status: 403 });
+  // Hold the final write, after the pending batch is visible in memory.
+  const journal = path.join(dir, 'sharing', 'git-remote-batch.json');
+  const pending = Promise.withResolvers(), resume = Promise.withResolvers();
+  let writes = 0;
+  const renameFile = fs.rename;
+  const gate = t.mock.method(fs, 'rename', async (source, target) => {
+    if (target === journal && ++writes === 2) {
+      pending.resolve();
+      await resume.promise;
+    }
+    await renameFile(source, target);
+  });
+  syncBuiltinESMExports();
+  const running = call('apply', apply, password);
+  let completed;
+  try {
+    await Promise.race([pending.promise, running]);
+    const [active] = (await call('get', {}, password)).history;
+    assert.equal(active.pending, 1);
+    assert.deepEqual((await call('get', {}, again)).history, []);
+    for (const action of ['history', 'retry-preview', 'undo-preview'])
+      await assert.rejects(call(action, { id: active.id }, { ...again, undo: true }), { status: 403 });
+    assert.equal(await call('status', {}, again), null);
+    assert.equal(await call('stop', {}, again), null);
+    assert.equal((await call('status', {}, password)).stop, false);
+  } finally {
+    gate.mock.restore();
+    syncBuiltinESMExports();
+    resume.resolve();
+    completed = await running;
+  }
+  assert.equal(completed.done, 1);
+  const [history] = (await call('get', {}, again)).history;
+  assert.equal(history.id, completed.id);
+  assert.equal(history.done, 1);
+  assert.deepEqual((await call('get', {}, { ...password, admin: false })).history, []);
+  const undoPlan = await call('undo-preview', { id: history.id }, again);
+  assert.equal((await call('undo', { id: undoPlan.id, selected: ['web'] }, { ...again, undo: true })).done, 1);
+  await call('remove-root', { id: privateRoot }, again);
+  assert.deepEqual((await call('get', {}, password)).roots, []);
   const { data: published } = await api.desktop(manager, 'add-root', { path: projects }, { authorize() {} });
   await assert.rejects(call('remove-root', { id: published }), { status: 403 });
   assert.ok((await call('preview', { ...rule, root: published }, ordinary)).rows[0].reason);

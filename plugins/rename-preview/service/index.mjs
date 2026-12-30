@@ -311,7 +311,7 @@ export async function open({directory}) {
 }
 
 export async function guest(manager, {action, section, services, session, token, body, json, ensureCurrentSession}) {
-  if (!token || !session.visitor || session.remoteAdmin !== true || services[section]?.edit !== true)
+  if (!token || session.remoteAdmin !== true || services[section]?.edit !== true)
     return json(403, {error:'仅获准改名的完整远程管理员可以操作共享主机文件。'});
   const input = await body();
   ensureCurrentSession();

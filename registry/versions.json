@@ -30,9 +30,9 @@
     "release": "plugins-20261229-584284fb4b37"
   },
   "git-remote-batch": {
-    "version": "1.5.0",
-    "sha256": "c20269ba2727c629d426764b2793ea8a839f1068184398f92e2e1dfc180addd7",
-    "release": "plugins-20261230-a0eefd8e6f83"
+    "version": "1.5.1",
+    "sha256": "07075b8a737aff059c2d326045a78c069233ef5aa3ef585648b20bec5d1a8c67",
+    "release": "plugins-20261230-247727b77a0b"
   },
   "ui-favorites-widget": {
     "version": "1.0.2",
@@ -60,9 +60,9 @@
     "release": "plugins-20261228-27a895e98b03"
   },
   "rename-preview": {
-    "version": "1.4.0",
-    "sha256": "234aa9457970e82de3d7ca236ff6b37f616a5ce8c8046d821c3705b54631063e",
-    "release": "plugins-20261230-a0eefd8e6f83"
+    "version": "1.4.1",
+    "sha256": "1773fb51bb888444d440d374223251c1389be64b16a8f0ad7022d26905e194d9",
+    "release": "plugins-20261230-247727b77a0b"
   },
   "table-cluster": {
     "version": "1.2.0",
@@ -205,9 +205,9 @@
     "release": "plugins-20261229-584284fb4b37"
   },
   "project-archive": {
-    "version": "1.9.0",
-    "sha256": "4a009163a2864ff5d38460123d53fb5984dde19f03157dec9c3b00c5697e0c26",
-    "release": "plugins-20261230-a0eefd8e6f83"
+    "version": "1.9.1",
+    "sha256": "1c0ca3b440574e53ea08498b37e879c20eae6a4a09010fa2cd9259619ca66421",
+    "release": "plugins-20261230-247727b77a0b"
   },
   "file-join": {
     "version": "1.2.0",
@@ -290,9 +290,9 @@
     "release": "plugins-20261229-584284fb4b37"
   },
   "task-search": {
-    "version": "1.9.0",
-    "sha256": "4c7cd81e0cb75a3aee9417004f10cf58e3206e136ef4d03e38f22a62fc854dd6",
-    "release": "plugins-20261230-a0eefd8e6f83"
+    "version": "1.9.1",
+    "sha256": "9a3bf5b46d2ef5d24dc0abbdb6c97149b1cd20930245ad111149a2830127f196",
+    "release": "plugins-20261230-247727b77a0b"
   },
   "frontend-performance": {
     "version": "1.5.1",
@@ -315,9 +315,9 @@
     "release": "plugins-20261229-584284fb4b37"
   },
   "git": {
-    "version": "1.7.0",
-    "sha256": "18d1f6875e50f1422aa112b993899564f6e8abe6a55a40b77566159dfa620880",
-    "release": "plugins-20261230-a0eefd8e6f83"
+    "version": "1.7.1",
+    "sha256": "0615defdb83011656ba4f8748ac746da1d7f5f74a27480eb6826da722edaac5d",
+    "release": "plugins-20261230-247727b77a0b"
   },
   "theme-soft": {
     "version": "1.1.3",

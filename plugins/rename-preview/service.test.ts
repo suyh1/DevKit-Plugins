@@ -207,9 +207,9 @@ it('separates shared rename selections by session and refuses visitor control or
   const {root,store}=await sandbox();
   const manager=await open({directory:store});
   cleanup.push(()=>manager.close());
-  const send=(token:string,admin:boolean,edit:boolean, action='choose', input:object={directory:root})=>
+  const send=(token:string,admin:unknown,edit:boolean, action='choose', input:object={directory:root},visitor='user')=>
     guest(manager,{action,section:'batch-rename',token,services:{'batch-rename':{edit}},
-      session:{visitor:'user',remoteAdmin:admin},body:async()=>({...input,remoteAdmin:true}),
+      session:{visitor,remoteAdmin:admin},body:async()=>({...input,remoteAdmin:true}),
       ensureCurrentSession(){},json:(status:number,data:any)=>({status,data})});
   expect((await send('user',false,true)).status).toBe(403);
   expect((await send('user',true,false)).status).toBe(403);
@@ -217,6 +217,15 @@ it('separates shared rename selections by session and refuses visitor control or
   const {data}=await send('admin',true,true);
   expect(data.root).toBe(root);
   await expect(send('other',true,true,'refresh',{grant:data.grant})).rejects.toThrow('授权');
+  for (const flag of [false,undefined,'true',1])
+    expect((await send('password',flag,true,'choose',{directory:root},'')).status).toBe(403);
+  expect((await send('password',true,false,'choose',{directory:root},'')).status).toBe(403);
+  expect((await send('',true,true,'choose',{directory:root},'')).status).toBe(403);
+  const password=await send('password',true,true,'choose',{directory:root},'');
+  expect(password.data.root).toBe(root);
+  await expect(send('second',true,true,'refresh',{grant:password.data.grant},'')).rejects.toThrow('授权');
+  await manager.release('password');
+  await expect(send('password',true,true,'refresh',{grant:password.data.grant},'')).rejects.toThrow('授权');
   await manager.release('admin');
   await expect(send('admin',true,true,'refresh',{grant:data.grant})).rejects.toThrow('授权');
 });

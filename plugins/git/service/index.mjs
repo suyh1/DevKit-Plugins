@@ -73,7 +73,7 @@ export async function guest(
 ) {
   const access = services[section];
   const payload = await body();
-  const remoteAdmin = session.remoteAdmin === true && !!session.visitor && access.edit === true;
+  const remoteAdmin = session.remoteAdmin === true && !!token && access.edit === true;
   const writing = !gitReads.has(action);
   let result;
   try {
@@ -81,7 +81,7 @@ export async function guest(
       ...access,
       portal: true,
       remoteAdmin,
-      worktreeOwner: remoteAdmin && token ? 'portal:' + createHash('sha256').update(token).digest('hex') : Symbol(),
+      worktreeOwner: remoteAdmin ? 'portal:' + createHash('sha256').update(token).digest('hex') : Symbol(),
       worktreeParent: remoteAdmin && action === 'worktree-plan' ? payload?.parent : undefined,
       visitor: session.visitor || '',
       authorize: ensureCurrentSession,

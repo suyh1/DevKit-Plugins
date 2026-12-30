@@ -59,12 +59,18 @@ export async function desktop(manager, action, input, { dialog, authorize }) {
 }
 export async function shared(manager, action, input, { session, token, access }) {
   const actor = session.visitor || '共享访客';
-  const remoteAdmin = session.remoteAdmin === true && !!session.visitor && access.modify === true;
+  if (!token && !session.visitor) deny();
+  const remoteAdmin = session.remoteAdmin === true && !!token && access.modify === true;
   const owner = session.visitor
     ? 'visitor:' + actor
     : 'session:' + createHash('sha256').update(token).digest('hex');
+  // Saved selections follow the host's credential. A preview or active job
+  // belongs to the login that started it, even with the same shared password.
+  const passwordOwner = remoteAdmin && !session.visitor && typeof session.passwordAdminId === 'string' &&
+    /^[a-f0-9]{64}$/.test(session.passwordAdminId);
   return manager.request(action, input, {
-    owner: remoteAdmin ? 'admin:' + owner : owner,
+    owner: passwordOwner ? 'admin:password:' + session.passwordAdminId : remoteAdmin ? 'admin:' + owner : owner,
+    ...(passwordOwner && { sessionOwner: 'admin:' + owner }),
     remoteAdmin,
     actor,
     modify: access.modify,
@@ -164,7 +170,7 @@ export async function open({ directory }) {
     return { ...batch, rows };
   }
   async function request(action, input = {}, ctx) {
-    const { admin, owner, actor, authorize } = ctx;
+    const { admin, owner, sessionOwner = owner, actor, authorize } = ctx;
     const personal = !admin && ctx.remoteAdmin === true && ctx.modify === true;
     const direct = admin || personal;
     authorize();
@@ -178,7 +184,10 @@ export async function open({ directory }) {
       : data.roots;
     const findRoot = (id) => roots().find((r) => r.id === id);
     const rootFor = (id) => findRoot(id) ?? fail('授权目录已失效，请重新选择。', 409);
-    const own = (batch) => admin || batch.owner === owner;
+    // The durable journal is written before Git runs. Do not expose that
+    // pending record to another login through the shared history.
+    const own = (batch) => admin || (batch.owner === owner &&
+      (job?.id !== batch.id || job.owner === sessionOwner));
     const history = (id) =>
       data.history.find((b) => b.id === id && own(b) && (admin || findRoot(b.root))) ??
       deny();
@@ -200,7 +209,7 @@ export async function open({ directory }) {
     }
     if (action === 'history') return visible(await recover(history(input.id), authorize, findRoot));
     if (action === 'stop' || action === 'status') {
-      if (!job || job.owner !== owner) return null;
+      if (!job || job.owner !== sessionOwner) return null;
       if (action === 'stop') {
         if (!admin && !(job.undo ? ctx.undo : ctx.modify)) deny();
         job.stop = true;
@@ -258,7 +267,7 @@ export async function open({ directory }) {
       await checkRenames(root, rows, authorize);
       return {
         ...savePlan({
-          owner,
+          owner: sessionOwner,
           root: root.id,
           remote: rule.remote,
           rows,
@@ -303,7 +312,7 @@ export async function open({ directory }) {
       }
       await checkRenames(root, rows, authorize);
       return savePlan({
-        owner,
+        owner: sessionOwner,
         root: root.id,
         remote: batch.remote,
         rows,
@@ -361,7 +370,7 @@ export async function open({ directory }) {
         return;
       }
       if (action !== 'apply' && action !== 'undo') fail('操作无效。');
-      const plan = getPlan(input.id, owner),
+      const plan = getPlan(input.id, sessionOwner),
         root = rootFor(plan.root);
       if (plan.undo !== (action === 'undo')) deny();
       if (!Array.isArray(input.selected) || !input.selected.length || input.selected.length > maxRows)
@@ -389,7 +398,7 @@ export async function open({ directory }) {
       };
       job = {
         id: batch.id,
-        owner,
+        owner: sessionOwner,
         undo: plan.undo,
         total: rows.length,
         finished: 0,

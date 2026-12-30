@@ -32,12 +32,23 @@ export async function guest(manager, { section, action, request, response, url, 
   if (request.method !== 'POST' && !(action === 'download' && request.method === 'GET')) return json(405,{error:'请求方法无效。'});
   const input = request.method === 'POST' ? await body() : Object.fromEntries(url.searchParams);
   ensureCurrentSession();
-  const remoteAdmin = session.remoteAdmin === true && !!session.visitor && access.create === true;
+  if (!token && !session.visitor) return json(403, { error: '访问会话无效，请重新登录。' });
+  const remoteAdmin = session.remoteAdmin === true && !!token && access.create === true;
   const lan = services['lan-hosts'];
   const remoteFiles = remoteAdmin && lan?.enabled === true && lan.terminal === true && lan.files === true;
   const namespace = remoteAdmin ? 'admin:' : '';
   const owner = namespace + (session.visitor ? 'visitor:' + session.visitor : 'session:' + createHash('sha256').update(token).digest('hex'));
-  const presetOwner = !session.visitor && /^[a-f0-9-]{36}$/.test(input.presetDevice) ? 'device:' + createHash('sha256').update(input.presetDevice).digest('hex') : owner;
+  // Only the host can identify the same password administrator on a new
+  // peer connection. A client device ID is never an administrator identity.
+  let presetOwner = owner;
+  if (!session.visitor) {
+    if (remoteAdmin) {
+      if (typeof session.passwordAdminId === 'string' && /^[a-f0-9]{64}$/.test(session.passwordAdminId))
+        presetOwner = 'admin:password:' + session.passwordAdminId;
+    } else if (typeof input.presetDevice === 'string' && /^[a-f0-9-]{36}$/.test(input.presetDevice)) {
+      presetOwner = 'device:' + createHash('sha256').update(input.presetDevice).digest('hex');
+    }
+  }
   const ctx = {
     create: access.create === true, download: access.download === true, remoteAdmin, remoteFiles,
     owner, presetOwner, named: !!session.visitor, localOnly: input.scope === 'local' || (remoteAdmin && !remoteFiles),

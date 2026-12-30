@@ -376,6 +376,54 @@ integration('访客权限、路径边界、重复提交和主机路径', async (
   await assert.rejects(manager.download({ id: j.id, name: j.products[0].name }, ctx), /权限/);
 });
 
+integration('password admin roots survive peer re-login without leaking jobs or presets to a visitor device', async (t) => {
+  const { manager, rule, code, output } = await fixture(t);
+  const api = await serviceFixture('project-archive');
+  const passwordAdminId = 'a'.repeat(64), presetDevice = randomUUID();
+  const log = [];
+  const send = (action, input = {}, {
+    admin = true, create = true, visitor = '', token = 'first', passwordId = passwordAdminId,
+  } = {}) => api.guest(manager, {
+    action, token, section: 'project-archive', request: { method: 'POST' }, response: { removeHeader() {} },
+    services: { 'project-archive': { enabled: true, create, download: true } },
+    session: { visitor, remoteAdmin: admin, passwordAdminId: passwordId, abort: new AbortController() },
+    body: async () => ({ presetDevice, remoteAdmin: true, passwordAdminId, ...input }),
+    ensureCurrentSession() {}, audit: { record: (...row) => log.push(row) },
+    json: (status, data) => ({ status, data }),
+  });
+  const ordinary = { admin: false };
+  const peer = { scope: 'local', presetDevice: undefined };
+  const second = { token: 'next' };
+  const { data: root } = await send('add-root', { ...peer, path: code });
+  assert.equal(root.personal, true);
+  assert.equal((await send('get', peer, second)).data.directFolders, true);
+  const privateRule = { ...rule, rootId: root.id };
+  assert.equal((await send('preview', { ...peer, ...privateRule }, second)).status, 200);
+  assert.equal((await send('save-preset', { ...rule, outputPath: output, name: 'admin' })).status, 200);
+  assert.equal((await send('save-preset', { ...rule, name: 'ordinary' }, ordinary)).status, 200);
+  const restored = (await send('get', { presetDevice: randomUUID() }, second)).data;
+  assert.deepEqual(restored.presets.map(p => p.name), ['admin']);
+  assert.equal(restored.presets[0].rule.outputPath, output);
+  assert.ok(!JSON.stringify(restored).includes(passwordAdminId));
+  assert.deepEqual((await send('get', {}, ordinary)).data.presets.map(p => p.name), ['ordinary']);
+  for (const rights of [ordinary, { admin: 'true' }, { create: false }, { visitor: 'other' },
+    { passwordId: 'b'.repeat(64) }, { passwordId: '' }]) {
+    const { data } = await send('get', {}, rights);
+    assert.deepEqual(data.roots.map(r => r.id), [rule.rootId]);
+    assert.ok(!data.presets.some(p => p.name === 'admin'));
+    assert.equal((await send('preview', privateRule, rights)).status, 403);
+    assert.equal((await send('remove-root', { id: root.id }, rights)).status, 403);
+  }
+  assert.equal((await send('add-root', { path: code }, { token: '' })).status, 403);
+  const { data: job } = await send('start', { ...privateRule, requestId: randomUUID() });
+  assert.ok(job.id);
+  assert.equal((await send('status', { id: job.id }, second)).status, 403);
+  assert.deepEqual((await send('get', {}, second)).data.jobs, []);
+  assert.equal((await send('status', { id: job.id })).status, 200);
+  assert.ok(log.some(([actor, action]) => actor === '' && action === 'project-archive.add-root'));
+  assert.ok(!JSON.stringify(log).includes(passwordAdminId));
+});
+
 integration('DevKit 间使用目标机本地目录和会话，原地生成后经中心下载', async (t) => {
   const { manager: target, cfg, rule } = await fixture(t);
   const parent = path.dirname(cfg),

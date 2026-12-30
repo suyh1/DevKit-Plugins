@@ -49,8 +49,8 @@ function appendSections(lines, groups, english, heading, render) {
 }
 
 const remoteFolderAccess = english => english
-  ? 'To select host folders directly in the shared web interface, use DevKit 4.2.0 or later on the host and update the relevant plugin. You need full remote administrator access and permission for the action in that workspace. Earlier hosts keep their existing access restrictions.'
-  : '在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。旧版主机沿用原有访问限制。';
+  ? 'To select host folders directly in the shared web interface, use DevKit 4.2.0 or later on the host and update the relevant plugin. You need full remote administrator access and permission for the action in that workspace. For a shared password, use DevKit 4.2.1 or later and enable full remote management for that password on the host. Named visitors retain their own permissions.'
+  : '在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。使用通用口令时，请将主机升级到 DevKit 4.2.1 或更高版本，在「局域网共享 → 共享设置」开启「通用口令完整远程管理」。独立访客仍按各自授权访问。';
 
 function installOptions(english, sequence) {
   const catalogUrl = libraryUrl(sequence);

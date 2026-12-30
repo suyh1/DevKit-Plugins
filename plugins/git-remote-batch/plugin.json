@@ -3,7 +3,7 @@
   "logicalId": "git-remote-batch",
   "name": "Git 远端仓库统一修改",
   "nameEn": "Batch Git remote editor",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "taxonomyVersion": "1.0",
   "category": "task.manage",
   "domains": ["code", "collaboration"],
@@ -77,7 +77,7 @@
             ]
           }
         ],
-        "prerequisites": ["主机安装 Git 2.30 或更高版本。普通访客需桌面端授权目录和目标前缀。具备修改权的完整远程管理员可直接选择主机目录，个人目录不会共享。"],
+        "prerequisites": ["主机安装 Git 2.30 或更高版本。普通访客需桌面端授权目录和目标前缀。通用口令或访客账号同时具备完整远程管理和修改权限时，可直接选目录。同一通用口令的管理员共用个人目录、规则和历史。"],
         "steps": [
           { "title": "扫描", "detail": "选择目录自动扫描，已选目录可点「扫描项目」刷新。默认读取各项目的全部远端。" },
           { "title": "改名", "detail": "在新远端名称中填写目标名称，留空保留原名。仅改名时在修改方式中选「仅修改远端名称」。" },

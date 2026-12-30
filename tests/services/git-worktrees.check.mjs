@@ -305,14 +305,15 @@ serviceTest('remote administrator manages private repositories only with edit an
   const api = await fixture('git');
   const manager = await api.open({ directory: dir });
   const records = [];
-  const guest = (action, input = {}, { admin = true, edit = true, token = 'session-a' } = {}) =>
+  const guest = (action, input = {}, { admin = true, edit = true, token = 'session-a', visitor = 'ops' } = {}) =>
     api.guest(manager, {
       section: 'git', action, body: async () => input, services: { git: { enabled: true, edit } },
-      session: { visitor: 'ops', remoteAdmin: admin }, token, ensureCurrentSession() {},
+      session: { visitor, remoteAdmin: admin }, token, ensureCurrentSession() {},
       audit: { record(...row) { records.push(row); } },
       json(status, data) { assert.equal(status, 200); return data; },
     });
-  for (const rights of [{ admin: false }, { admin: 'true' }, { edit: false }]) {
+  for (const rights of [{ admin: false }, { admin: 'true' }, { edit: false },
+    { visitor: '', admin: false }, { visitor: '', admin: 'true' }, { visitor: '', edit: false }, { visitor: '', token: '' }]) {
     const spoof = { remoteAdmin: true, edit: true, root: source, id };
     assert.deepEqual(await guest('list', spoof, rights), []);
     await assert.rejects(guest('register', spoof, rights), { status: 403 });
@@ -321,6 +322,9 @@ serviceTest('remote administrator manages private repositories only with edit an
     await assert.rejects(guest('state', spoof, rights), { status: 404 });
   }
   const [entry] = await guest('list');
+  const password = { visitor: '', token: 'shared-password-session' };
+  assert.deepEqual(await guest('list', {}, password), [entry]);
+  await assert.rejects(guest('policy', { id, policy: { default: 'edit', visitors: [] } }, password), { status: 403 });
   assert.equal(entry.root, source);
   assert.equal(entry.published, false);
   assert.equal(entry.access.sync, false);
@@ -335,12 +339,14 @@ serviceTest('remote administrator manages private repositories only with edit an
     const revision = (await guest('state', { id })).revision;
     await assert.rejects(guest('worktree-create', { id, token: plan.token, revision }, { token: 'different' }));
   }
-  const [, clone] = await guest('clone', { source, parent });
+  const [, clone] = await guest('clone', { source, parent }, password);
   assert.equal(clone.published, false);
   assert.equal(clone.root, path.join(parent, 'source'));
-  await guest('remove', { id: clone.id });
-  const [, registered] = await guest('register', { root: clone.root, published: true });
+  await guest('remove', { id: clone.id }, password);
+  const [, registered] = await guest('register', { root: clone.root, published: true }, password);
   assert.equal(registered.published, false);
+  assert.ok(records.some(([actor, key, status]) => actor === '' && key === 'git.register' && status === 'ok'));
+  assert.deepEqual(await guest('list', {}, { ...password, admin: false }), []);
   assert.deepEqual(await guest('list', {}, { admin: false }), []);
   await manager.request('policy', {
     id, policy: { default: 'history', visitors: [{ name: 'another', level: 'edit' }] },

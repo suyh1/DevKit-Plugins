@@ -4,7 +4,7 @@
 
 安装并启用插件后显示对应工具、共享栏目或扩展功能。停用或卸载插件时隐藏相关入口。共享访客还需要对应栏目的访问权限。桌面命令也支持停用、启用、更新和卸载。
 
-在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。旧版主机沿用原有访问限制。
+在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。使用通用口令时，请将主机升级到 DevKit 4.2.1 或更高版本，在「局域网共享 → 共享设置」开启「通用口令完整远程管理」。独立访客仍按各自授权访问。
 
 [下载与兼容性](../README.zh-CN.md) · [English](plugins.md)
 
@@ -16,7 +16,7 @@
 
 ## 从文件夹离线安装
 
-1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和离线签名文件。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)手动下载所需插件和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-4/plugin-catalog-v3.json)。
+1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和离线签名文件。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)手动下载所需插件和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-5/plugin-catalog-v3.json)。
 2. 在离线电脑上打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会扫描任意层级的子文件夹，按官方元数据归类，每个插件只显示最高可用版本。可以混放文件或重命名文件夹。新版包内的 `plugin.json` 含双语介绍、分类和平台信息。
 3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。
 
@@ -154,7 +154,7 @@
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
 - `devkit plugin install pdf-pages` · [pdf-pages-1.2.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/pdf-pages-1.2.0.devkit-plugin)
 
-#### 代码项目打包 · v1.9.0
+#### 代码项目打包 · v1.9.1
 
 预览授权目录内的项目文件，按排除规则将多个项目合并或分别打包。
 
@@ -162,7 +162,7 @@
 - **输入** 本机或远程已授权目录、项目选择、排除规则、压缩格式和保存位置
 - **结果** 文件清单与体积预览，可保存或按权限下载的 ZIP 或 tar.gz 压缩包
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install project-archive` · [project-archive-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/project-archive-1.9.0.devkit-plugin)
+- `devkit plugin install project-archive` · [project-archive-1.9.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/project-archive-1.9.1.devkit-plugin)
 
 #### 截图离线文字识别 · v1.7.0
 
@@ -460,7 +460,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install documents` · [documents-1.8.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/documents-1.8.0.devkit-plugin)
 
-#### Git 仓库管理 · v1.7.0
+#### Git 仓库管理 · v1.7.1
 
 查看分支历史与差异，按授权管理仓库和评审变更。
 
@@ -468,9 +468,9 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 授权仓库、分支与提交
 - **结果** 提交图、差异预览和操作记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git` · [git-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-1.7.0.devkit-plugin)
+- `devkit plugin install git` · [git-1.7.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/git-1.7.1.devkit-plugin)
 
-#### Git 远端仓库统一修改 · v1.5.0
+#### Git 远端仓库统一修改 · v1.5.1
 
 扫描授权目录内的 Git 仓库，预览并修改远端名称和地址，支持保存规则和按批撤销。
 
@@ -478,7 +478,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 项目目录、远端名称或地址替换规则
 - **结果** 逐远端预览、修改结果和可撤销的历史记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install git-remote-batch` · [git-remote-batch-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/git-remote-batch-1.5.0.devkit-plugin)
+- `devkit plugin install git-remote-batch` · [git-remote-batch-1.5.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/git-remote-batch-1.5.1.devkit-plugin)
 
 #### 待办清单 · v1.5.0
 
@@ -490,15 +490,15 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install project-todos` · [project-todos-1.5.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/project-todos-1.5.0.devkit-plugin)
 
-#### 文件批量改名 · v1.4.0
+#### 文件批量改名 · v1.4.1
 
-可粘贴文件名预演替换与编号。在桌面或通过获准的完整远程管理账号选择主机目录，预演后逐项改名并按回执撤回。
+可粘贴文件名预演替换与编号。桌面端或具备改名权限的完整远程管理员可选择主机目录，预演后逐项改名并按回执撤回。
 
 - **入口** 文件批量改名预演、本机文件批量改名（桌面或完整远程管理）
 - **输入** 每行一个文件名，或选择主机上的一个目录
 - **结果** 改名预演、冲突提示和本机操作回执
 - **兼容性** 插件接口 3 · 通用包，适用于全部桌面平台
-- `devkit plugin install rename-preview` · [rename-preview-1.4.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/rename-preview-1.4.0.devkit-plugin)
+- `devkit plugin install rename-preview` · [rename-preview-1.4.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/rename-preview-1.4.1.devkit-plugin)
 
 #### 白板 · v1.5.1
 
@@ -762,7 +762,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 
 ### 交互与辅助
 
-#### 离线智能搜索 · v1.9.0
+#### 离线智能搜索 · v1.9.1
 
 在设备上理解中文问句，补充关键词未匹配到的操作。普通搜索无需安装。
 
@@ -770,7 +770,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 想做的事情，例如“想让手机收到电脑里的这份文件”
 - **结果** 匹配的工具或共享操作
 - **兼容性** 插件接口 2 · 通用包，适用于全部桌面平台
-- `devkit plugin install task-search` · [task-search-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/task-search-1.9.0.devkit-plugin)
+- `devkit plugin install task-search` · [task-search-1.9.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-247727b77a0b/task-search-1.9.1.devkit-plugin)
 
 #### 高级终端 · v1.7.0
 
