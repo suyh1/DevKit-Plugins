@@ -206,6 +206,8 @@ Use the repository's [SDK snapshot](../sdk). Sync from a trusted host checkout o
 
 ## Tests and documentation
 
+Follow the [offline and LAN guidelines](../AGENTS.md#离线与局域网设计原则). Test shared workspaces without internet access on a non-loopback LAN IP over HTTP. Verify that `window.isSecureContext === false`, then repeat the checks over HTTPS. Detect available APIs for task IDs, file checks and clipboard access. Verify visitor permissions, cancellation, errors and safe alternatives. Never silently downgrade target authentication.
+
 Run focused tests during development. Before committing, run the full checks in the **plugin repository** and verify which plugins were enabled. A full build updates generated documentation. Run `npm run docs:update` separately for documentation changes.
 
 ~~~sh

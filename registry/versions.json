@@ -75,9 +75,9 @@
     "release": "plugins-20261229-584284fb4b37"
   },
   "runbooks": {
-    "version": "1.6.1",
-    "sha256": "69ca64d90ccb96962243fa6d94451b0e2af1b72dd5b3e4ea110c405132a2e2da",
-    "release": "plugins-20261229-584284fb4b37"
+    "version": "1.6.2",
+    "sha256": "0e9ee06c8f4cb457f0025d0e051252824bf67180668b5ec9f2bd0491cdb685f2",
+    "release": "plugins-20261230-53f6ae99e815"
   },
   "audit-release": {
     "version": "1.6.0",
@@ -115,9 +115,9 @@
     "release": "plugins-20261230-a0eefd8e6f83"
   },
   "remote-desktop": {
-    "version": "1.7.0",
-    "sha256": "e6b159d71d18654dbfce5660a4d2d10ebc91f21b4970e66e8188642d21cf1dfc",
-    "release": "plugins-20261230-a0eefd8e6f83"
+    "version": "1.7.1",
+    "sha256": "afef36216d38afc2a89c474b3befaeecb3a76cb30bf8212f97247ac719c390c7",
+    "release": "plugins-20261230-53f6ae99e815"
   },
   "theme-brutalist": {
     "version": "1.1.2",

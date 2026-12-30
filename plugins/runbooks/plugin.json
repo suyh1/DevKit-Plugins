@@ -15,7 +15,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "维护脚本和运行参数，按主机授权执行并查看审计结果。",
   "descriptionEn": "Edit scripts and parameters and review authorized runs and audit history.",
   "entry": "运维脚本库",
@@ -72,7 +72,7 @@
           },
           {
             "title": "在共享主机执行",
-            "detail": "核对模板和参数后点击「在主机执行」（高风险模板自动弹出二次确认），完成后查看退出码、耗时与输出。超长输出保留首尾（内置 30 秒超时与进程树清理防僵尸进程）。"
+              "detail": "可信局域网的 HTTP 和 HTTPS 共享页均可使用。核对模板和参数后点击「在主机执行」，高风险模板需二次确认。运行中可以停止，结束后查看退出码、耗时与输出。超长输出保留首尾，超时 30 秒后清理进程树。"
           }
         ],
         "playbooks": [

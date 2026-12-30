@@ -6,8 +6,8 @@ import { remoteRequest, remoteResponse } from 'devkit:v1/remote';
 export type RdpCredentials = { username: string; password: string; domain: string; trustCertificate: boolean };
 
 export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credentials: RdpCredentials, {
-  resizeDesktop, terminalShortcuts, onConnect, onError, onClipboard, onNotice, onDrive,
-}: { onDrive: (value: boolean) => void; resizeDesktop: boolean; terminalShortcuts?: () => boolean; onConnect: () => void; onError: (message: string) => void; onClipboard: (text: string) => void; onNotice: (message: string) => void }) {
+  resizeDesktop, terminalShortcuts, onConnect, onError, onClipboard, onLimited, onNotice, onDrive,
+}: { onDrive: (value: boolean) => void; resizeDesktop: boolean; terminalShortcuts?: () => boolean; onConnect: () => void; onError: (message: string) => void; onClipboard: (text: string) => void; onLimited: () => void; onNotice: (message: string) => void }) {
   const controller = new AbortController(), tunnel = new Guacamole.Tunnel();
   const client = new Guacamole.Client(tunnel), parser = new Guacamole.Parser();
   const display = client.getDisplay(), screen = display.getElement();
@@ -52,6 +52,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   let keyboard: InstanceType<typeof Guacamole.Keyboard> | undefined;
   const clipboard = bindRemoteClipboard(viewport, {
     enabled: () => connected && !disposed && !localInput,
+    onText: onClipboard, onLimited,
     terminalShortcuts, protocol: resizeDesktop ? 'web-rdp' : 'web-vnc', sendFiles,
     prepareChord: ({ releaseMeta }) => { if (releaseMeta) keyboard?.reset(); },
     async sendLongText(text, usable) {
@@ -200,7 +201,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
     stream.onend = () => {
       if (disposed || problem) return;
       const text = parts.join('') + decoder.decode();
-      onClipboard(text); void clipboard.receive(text);
+      void clipboard.receive(text);
     };
   };
   client.onfilesystem = () => {
@@ -270,7 +271,7 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
   client.connect();
   return {
     close() { close(); client.disconnect(); },
-    paste, sendFiles,
+    paste: clipboard.sendManual, sendFiles,
     setOriginalSize(original: boolean) {
       if (disposed) return;
       originalSize = original;
@@ -280,13 +281,15 @@ export function openRemoteDesktop(viewport: HTMLElement, hostId: string, credent
     setLocalInput(local: boolean) {
       if (disposed) return;
       keyboard?.reset();
+      clipboard.reset();
       localInput = local;
       screen.inert = local;
       if (!local) screen.focus({ preventScroll: true });
     },
-    capture() {
+    capture(download = false) {
+      if (disposed || !connected) return;
       const png = new Promise<Blob>((resolve, reject) => display.flatten().toBlob(blob => blob ? resolve(blob) : reject(), 'image/png'));
-      void copyScreen(png, onNotice);
+      void copyScreen(png, message => { if (!disposed) onNotice(message); }, download);
     },
     secureAttention() {
       if (disposed || localInput) return;

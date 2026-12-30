@@ -13,10 +13,12 @@ export default function RemoteDesktop({
   host,
   close,
   direct,
+  gateway = false,
 }: {
   host: ConnectionSummary & { port?: number; displayPort?: number };
   close: () => void;
   direct: () => void;
+  gateway?: boolean;
 }) {
   const vnc = host.mode === 'vnc';
   const port = vnc || host.mode === 'rdp' ? host.port : host.displayPort;
@@ -24,7 +26,7 @@ export default function RemoteDesktop({
     host.address.includes(':') && !host.address.includes('://') && !host.address.startsWith('[')
       ? `[${host.address}]`
       : host.address;
-  const [route, setRoute] = useState<'direct' | 'gateway'>(vnc ? 'direct' : 'gateway');
+  const [route, setRoute] = useState<'direct' | 'gateway'>(vnc && !gateway ? 'direct' : 'gateway');
   const terminal = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
   const [drive, setDrive] = useState(false);
@@ -58,6 +60,7 @@ export default function RemoteDesktop({
   }, [maximized]);
   const [remote, setRemote] = useState(''),
     [notice, setNotice] = useState('');
+  const [limited, setLimited] = useState(false);
   useEffect(() => {
     const update = () => setFull(!!screen.current && document.fullscreenElement === screen.current);
     document.addEventListener('fullscreenchange', update);
@@ -68,6 +71,7 @@ export default function RemoteDesktop({
     setDrive(false);
     setMaximized(false);
     setRemote('');
+    setLimited(false);
     setNotice('');
     setLocal(false);
     setOriginal(false);
@@ -143,9 +147,8 @@ export default function RemoteDesktop({
                 setPhase('idle');
               },
               onDrive: setDrive,
-              onClipboard: (text) => {
-                if (!vnc) setRemote(text);
-              },
+              onClipboard: setRemote,
+              onLimited: () => setLimited(true),
               onNotice: setNotice,
             },
           );
@@ -169,13 +172,19 @@ export default function RemoteDesktop({
         <div className="lan-rdp-target">
           <small>目标主机</small>
           <code>
-            {address}
+            {gateway ? host.address : address}
             {port ? (address.includes('://') ? ` · 桌面端口 ${port}` : ':' + port) : ''}
           </code>
           <small>启动方式</small>
           <strong>{route === 'direct' ? 'VNC · 共享主机直连' : (vnc ? 'VNC' : 'RDP') + ' · 共享主机网关'}</strong>
         </div>
         {!vnc && <p className="lan-rdp-hint">在当前工作区连接。系统客户端需从桌面端打开。</p>}
+        {vnc && route === 'direct' && !window.crypto?.subtle && (
+          <p className="lan-rdp-hint">普通 VNC 可直连。RA2ne 和 Apple 远程桌面认证需要 HTTPS 共享页，或使用支持该认证的 guacd 网关。</p>
+        )}
+        {vnc && route === 'gateway' && (
+          <p className="lan-rdp-hint">需要共享主机配置支持目标认证方式的 guacd 网关。请在受信任的网络中输入凭据，建议使用 HTTPS 共享页。</p>
+        )}
         {route === 'gateway' && (
           <>
             <div className="lan-rdp-account">
@@ -231,6 +240,7 @@ export default function RemoteDesktop({
                   aria-pressed={local}
                   onClick={() => {
                     session.current?.setLocalInput(!local);
+                    setRemote('');
                     setLocal(!local);
                   }}
                 >
@@ -271,6 +281,9 @@ export default function RemoteDesktop({
                   </button>
                   <button type="button" className="text-button" onClick={() => session.current?.capture()}>
                     复制画面
+                  </button>
+                  <button type="button" className="text-button" onClick={() => session.current?.capture(true)}>
+                    下载画面 PNG
                   </button>
                 </SessionToolGroup>
               )}
@@ -334,12 +347,16 @@ export default function RemoteDesktop({
                 </button>
               </SessionToolGroup>
             </div>
-            {!vnc && !local && phase === 'connected' && (
+            {!local && phase === 'connected' && (
               <SessionClipboard
                 restore={restore}
-                protocol="web-rdp"
+                protocol={vnc ? 'web-vnc' : 'web-rdp'}
+                limited={limited}
                 remote={remote}
-                send={(text) => session.current?.paste(text)}
+                send={(text) => {
+                  if (!session.current) throw new Error('会话已断开。');
+                  return session.current.paste(text);
+                }}
               />
             )}
           </DockTools>

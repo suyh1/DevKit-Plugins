@@ -6,6 +6,7 @@ type PasteContent = { kind: 'text'; text: string } | { kind: 'files'; files?: Fi
 
 export async function writeSessionImage(blob: Blob) {
   if (hasDesktopConnections()) return lanRequest('clipboard-write-image', await blob.arrayBuffer());
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('浏览器不支持写入图片。');
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
 }
 
@@ -15,25 +16,31 @@ export function downloadBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-export async function copyScreen(png: Promise<Blob>, notice: (message: string) => void) {
+export async function copyScreen(png: Promise<Blob>, notice: (message: string) => void, download = false) {
   try {
-    if (!hasDesktopConnections() && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined')
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-    else await writeSessionImage(await png);
-    notice('远端画面已复制到本机。');
-  } catch {
-    try { downloadBlob(await png, '远端画面.png'); notice('已下载远端画面的 PNG。'); }
-    catch { notice('无法读取当前画面。'); }
-  }
+    if (!download) {
+      try {
+        if (!hasDesktopConnections() && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined')
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+        else await writeSessionImage(await png);
+        notice('远端画面已复制到本机。');
+        return;
+      } catch { /* A user-requested screen capture can still be saved as PNG. */ }
+    }
+    downloadBlob(await png, '远端画面.png');
+    notice(download ? '已提交画面 PNG 下载。' : '无法复制画面，已改为下载 PNG。');
+  } catch { notice('无法读取或下载当前画面。'); }
 }
 
-
 export async function readSessionClipboard(): Promise<string> {
-  return hasDesktopConnections() ? lanRequest<string>('clipboard-read') : navigator.clipboard.readText();
+  if (hasDesktopConnections()) return lanRequest<string>('clipboard-read');
+  if (!navigator.clipboard?.readText) throw new Error('请在输入框中粘贴本机文本。');
+  return navigator.clipboard.readText();
 }
 
 // LAN HTTP pages can write during a recent user gesture through the native copy event.
 function copyWithEvent(text: string, onTemporaryFocus?: (active: boolean) => void) {
+  if (typeof document.execCommand !== 'function') return false;
   let written = false;
   function copy(event: ClipboardEvent) {
     if (!event.clipboardData) return;
@@ -61,7 +68,8 @@ function copyWithEvent(text: string, onTemporaryFocus?: (active: boolean) => voi
       if (previous?.isConnected) previous.focus({ preventScroll: true });
       onTemporaryFocus?.(false);
     }
-  } finally { document.removeEventListener('copy', copy, true); }
+  } catch { return false; }
+  finally { document.removeEventListener('copy', copy, true); }
 }
 
 function isMacHost() {
@@ -89,9 +97,12 @@ type Options = {
   sendText: (text: string, usable: () => boolean) => void | Promise<void>;
   key: (symbol: number, code: string, down: boolean) => void;
   notice: (message: string) => void;
+  onText?: (text: string) => void;
+  onImage?: (image: Blob | null) => void;
+  onLimited?: () => void;
 };
 
-export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, terminalShortcuts, prepareChord, isModifierDown, sendText, sendFiles, sendLongText, key, notice }: Options) {
+export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, terminalShortcuts, prepareChord, isModifierDown, sendText, sendFiles, sendLongText, key, notice, onText, onImage, onLimited }: Options) {
   const listeners = new AbortController(), capture = { capture: true, signal: listeners.signal };
   const held = new Set<string>();
   const modifiers: Record<string, number> = { ControlLeft: 0xffe3, ControlRight: 0xffe4, ShiftLeft: 0xffe1, ShiftRight: 0xffe2 };
@@ -205,8 +216,14 @@ export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, 
         shift, releaseMeta,
         timer: setTimeout(() => {
           pendingBrowserPaste = undefined;
-          if (current !== generation || !active() || !document.hasFocus() || !navigator.clipboard?.readText) return;
-          paste(navigator.clipboard.readText().then(text => ({ kind: 'text', text })), shift, releaseMeta);
+          if (current !== generation || !active() || !document.hasFocus()) return;
+          void readSessionClipboard().then(text => {
+            if (current === generation && active() && document.hasFocus()) paste({ kind: 'text', text }, shift, releaseMeta);
+          }, () => {
+            if (current !== generation || !active()) return;
+            onLimited?.();
+            notice('请展开「文本剪贴板」，粘贴本机文本后发送。');
+          });
         }, 80),
       };
     }
@@ -261,9 +278,18 @@ export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, 
   window.addEventListener('blur', () => { clearPendingBrowserPaste(); held.clear(); consumed.clear(); interacted = false; generation++; }, { signal: listeners.signal });
 
   return {
+    sendManual(text: string) {
+      // Do not synthesize a keystroke: the user decides where to paste on the remote desktop.
+      const usable = () => enabled() && !listeners.signal.aborted && viewport.getClientRects().length > 0;
+      const problem = checkText(text, protocol);
+      if (problem) throw new Error(problem);
+      if (!usable()) throw new Error('当前会话无法发送文本，请确认远端输入已开启。');
+      cancelCopy();
+      lastSent = text;
+      return sendText(text, usable);
+    },
     async receive(text: string) {
       if (listeners.signal.aborted || !enabled() || !viewport.getClientRects().length) return;
-      if (!pending && !(interacted && focused() && document.hasFocus())) return;
       // Some servers echo ClientCutText. Preserve richer formats on the local clipboard in that case.
       const echoed = text === lastSent;
       lastSent = undefined;
@@ -273,25 +299,42 @@ export function bindRemoteClipboard(viewport: HTMLElement, { protocol, enabled, 
       pending = undefined; clearTimeout(timeout);
       const problem = checkText(text, protocol === 'web-rdp' ? 'web-vnc' : protocol);
       if (problem) { item?.cancel(); notice(problem); return; }
+      onImage?.(null);
+      onText?.(text);
+      // Updating the session panel must never grant permission to modify the OS clipboard.
+      if (!item && !(interacted && focused() && document.hasFocus())) return;
       try {
         if (hasDesktopConnections()) { await lanRequest('clipboard-write', text); return; }
         if (item?.deliver) {
           item.deliver(text);
           if (await item.written) return;
         }
-        if (!document.hasFocus() || (!item && !active())) return;
+        if (!enabled() || listeners.signal.aborted || !viewport.getClientRects().length || !document.hasFocus() || (!item && !active())) return;
         if (copyWithEvent(text, state => { suppressFocusOut = state; })) return;
-        await navigator.clipboard.writeText(text);
-      } catch { if (active()) notice(protocol === 'web-rdp' ? '浏览器未允许写入本机剪贴板，可从「文本剪贴板」复制。' : '写入本机剪贴板失败，请检查剪贴板权限。'); }
+        if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; }
+      } catch { /* Keep the validated selection available in this session only. */ }
+      if (!enabled() || listeners.signal.aborted) return;
+      onLimited?.();
+      if (active()) notice(onText ? '浏览器未允许写入本机剪贴板，可从「文本剪贴板」复制。' : '写入本机剪贴板失败，请检查剪贴板权限。');
     },
     async receiveImage(convert: () => Promise<Blob>) {
       if (!enabled() || listeners.signal.aborted || !viewport.getClientRects().length || (!pending && !(interacted && focused() && document.hasFocus()))) return;
       cancelCopy();
       const revision = copyRevision;
+      const current = () => revision === copyRevision && enabled() && !listeners.signal.aborted && viewport.getClientRects().length > 0;
+      onImage?.(null);
       try {
         const png = await convert();
-        if (revision === copyRevision && enabled() && !listeners.signal.aborted) await writeSessionImage(png);
-      } catch (error) { if (enabled()) notice((error as Error).message || '无法复制远端位图。'); }
+        if (!current()) return;
+        try { await writeSessionImage(png); }
+        catch (error) {
+          if (!onImage) throw error;
+          if (!current()) return;
+          // Never start a download on an unsolicited server event.
+          onImage(png);
+          notice('无法自动复制图片，请展开「文本剪贴板」下载 PNG。');
+        }
+      } catch (error) { if (current()) notice((error as Error).message || '无法复制远端位图。'); }
     },
     cancelCopy,
     reset,

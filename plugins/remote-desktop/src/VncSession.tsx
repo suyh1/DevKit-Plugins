@@ -10,6 +10,8 @@ import { VncChannel } from './vnc-channel';
 import SegmentedControl from 'devkit:v1/SegmentedControl';
 
 import { bindRemoteClipboard, copyScreen } from './remote-clipboard';
+import SessionClipboard from './SessionClipboard';
+import RemoteDesktop from './RemoteDesktop';
 
 const fieldLabels: Record<string, string> = { username: '用户名', password: 'VNC 密码', target: '目标' };
 type DisplayProps = {
@@ -47,6 +49,11 @@ export default function VncSession({
   const [terminal, setTerminal] = useState(false);
   const [percent, setPercent] = useState<number>();
   const [failed, setFailed] = useState(false);
+  const [secureAuth, setSecureAuth] = useState(false);
+  const [gateway, setGateway] = useState(false);
+  const [remote, setRemote] = useState('');
+  const [limited, setLimited] = useState(false);
+  const [image, setImage] = useState<Blob | null>(null);
   const report = useRef(onConnectionState);
   report.current = onConnectionState;
   useEffect(() => {
@@ -87,6 +94,10 @@ export default function VncSession({
       failure = '';
     savedPassword.current = '';
     setFailed(false);
+    setSecureAuth(false);
+    setLimited(false);
+    setRemote('');
+    setImage(null);
     setMessage('正在连接 VNC…');
     setFields([]);
     setFingerprint('');
@@ -128,7 +139,11 @@ export default function VncSession({
     }
     const clipboard = bindRemoteClipboard(viewport.current, {
       enabled: () => ready && !disposed && !rfb.viewOnly,
+      // Direct portal connections use the same RFB limits as desktop VNC.
       protocol: 'desktop-vnc',
+      onText: portal ? setRemote : undefined,
+      onImage: portal ? setImage : undefined,
+      onLimited: portal ? () => setLimited(true) : undefined,
       terminalShortcuts: () => options.current.terminal,
       prepareChord: ({ releaseMeta }) => rfb.prepareClipboardChord(releaseMeta),
       isModifierDown: (code) => rfb.isRemoteKeyDown(code),
@@ -209,17 +224,31 @@ export default function VncSession({
         setMessage(prompt);
       }
     });
+    function requireSecureAuth(method: string) {
+      if (disposed || disconnected) return;
+      clearTimeout(timer);
+      failure = method + ' 认证需要浏览器的安全加密接口。请通过 HTTPS 重新打开共享页，或选择支持该认证的 guacd 网关。';
+      setSecureAuth(true);
+    }
+    rfb.addEventListener('secureauthrequired', event => requireSecureAuth((event as CustomEvent<string>).detail));
     rfb.addEventListener('serververification', async (event) => {
       clearTimeout(timer);
-      if (!window.crypto.subtle) {
-        failure = '此 VNC 认证需要通过 HTTPS 访问共享页，请使用 HTTPS 地址或选择 guacd 网关。';
+      if (!window.crypto?.subtle) {
+        requireSecureAuth('RA2ne');
         rfb.disconnect();
         return;
       }
-      const hash = await crypto.subtle.digest('SHA-256', (event as CustomEvent).detail.publickey);
-      if (!disposed && !disconnected) {
-        setFingerprint(Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join(':'));
-        setMessage('请与管理员核对服务器公钥的 SHA-256 指纹');
+      try {
+        const hash = await window.crypto.subtle.digest('SHA-256', (event as CustomEvent).detail.publickey);
+        if (!disposed && !disconnected) {
+          setFingerprint(Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join(':'));
+          setMessage('请与管理员核对服务器公钥的 SHA-256 指纹');
+        }
+      } catch {
+        if (disposed || disconnected) return;
+        failure = '无法计算服务器公钥的 SHA-256 指纹，已终止验证。请检查浏览器安全设置或选择支持该认证的 guacd 网关。';
+        setSecureAuth(true);
+        rfb.disconnect();
       }
     });
     rfb.addEventListener('securityfailure', (event) => {
@@ -240,6 +269,8 @@ export default function VncSession({
             ((event as CustomEvent).detail.clean ? 'VNC 会话已断开' : 'VNC 连接失败，请检查目标端口、认证方式和服务状态。'),
         );
         setFailed(!!failure || !(event as CustomEvent).detail.clean);
+        setRemote('');
+        setImage(null);
         setConnected(false);
         setRunning(false);
       }
@@ -262,7 +293,11 @@ export default function VncSession({
     if (client.current) {
       client.current.scaleViewport = scale;
       client.current.viewOnly = viewOnly;
-      if (viewOnly) shortcuts.current?.reset();
+      if (viewOnly) {
+        shortcuts.current?.reset();
+        setRemote('');
+        setImage(null);
+      }
     }
   }, [scale, viewOnly]);
 
@@ -271,6 +306,8 @@ export default function VncSession({
     setRunning(false);
     setConnected(false);
     setMessage('已断开连接');
+    setRemote('');
+    setImage(null);
     setFingerprint('');
     setFields([]);
   }
@@ -282,24 +319,28 @@ export default function VncSession({
     if (details) details.open = false;
     focusScreen();
   }
+  function capture(el: HTMLElement, download = false) {
+    const rfb = client.current;
+    if (rfb) void copyScreen(
+      new Promise((resolve, reject) => rfb.toBlob((blob) => (blob ? resolve(blob) : reject()), 'image/png')),
+      message => { if (client.current === rfb) setMessage(message); },
+      download,
+    );
+    closeTools(el);
+  }
   const tools = (
     <>
       <SessionToolGroup label="画面">
         <button
           type="button"
           className="text-button"
-          onClick={(event) => {
-            const rfb = client.current;
-            if (rfb)
-              void copyScreen(
-                new Promise((resolve, reject) => rfb.toBlob((blob) => (blob ? resolve(blob) : reject()), 'image/png')),
-                setMessage,
-              );
-            closeTools(event.currentTarget);
-          }}
+          onClick={(event) => capture(event.currentTarget)}
         >
           复制画面
         </button>
+        {portal && <button type="button" className="text-button" onClick={(event) => capture(event.currentTarget, true)}>
+          下载画面 PNG
+        </button>}
       </SessionToolGroup>
       <SessionToolGroup label="远端输入">
         {viewOnly ? <small>仅查看，远端输入已停用</small> :
@@ -390,6 +431,11 @@ export default function VncSession({
             </>
           )}
           <SessionToolGroup label="连接">
+            {portal && secureAuth && !running && (
+              <button type="button" className="text-button" onClick={() => setGateway(true)}>
+                改用 guacd 网关
+              </button>
+            )}
             {running ? (
               <button type="button" className="text-button" onClick={stop}>
                 断开连接
@@ -401,7 +447,29 @@ export default function VncSession({
             )}
           </SessionToolGroup>
         </div>
+        {portal && running && connected && !viewOnly && (
+          <SessionClipboard
+            protocol="desktop-vnc"
+            limited={limited}
+            remote={remote}
+            image={image}
+            clearImage={() => setImage(null)}
+            restore={focusScreen}
+            send={text => {
+              if (!shortcuts.current) throw new Error('会话已断开。');
+              return shortcuts.current.sendManual(text);
+            }}
+          />
+        )}
       </SessionTools>
+      {gateway && portal && !running && (
+        <RemoteDesktop
+          gateway
+          host={{ id, name, address: endpoint || name, mode: 'vnc' }}
+          close={() => setGateway(false)}
+          direct={() => { setGateway(false); setRunning(true); }}
+        />
+      )}
       {running && fields.length > 0 && (
         <form
           className="lan-vnc-login"

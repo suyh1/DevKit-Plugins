@@ -15,7 +15,7 @@
 
 - **请使用 DevKit 4.0 或更高版本**。在「官方插件」检查更新。若显示不兼容，请从已验证的来源重新安装相应插件。
 - 在共享网页直接选择主机目录，需要主机使用 DevKit 4.2.0 或更高版本并更新对应插件。使用者须同时具备完整远程管理权限和对应栏目操作权限。使用通用口令时，请将主机升级到 DevKit 4.2.1 或更高版本，在「局域网共享 → 共享设置」开启「通用口令完整远程管理」。独立访客仍按各自授权访问。
-- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-5/plugin-catalog-v3.json) 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。
+- **手动下载**时，按分类选择插件包，将它们和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-6/plugin-catalog-v3.json) 放在同一文件夹。该文件包含离线签名凭证，请保留原文件名。
 - **下载整库**时，在 DevKit 中打开 **官方插件 → 在线安装 → 下载全部插件**，选择保存位置。复制整个 `DevKit-Plugins` 文件夹，其中包含按分类存放的全平台插件包和离线签名文件。
 - **离线安装**时，打开 **官方插件 → 离线安装 → 选择文件夹**。安装并启用插件后显示相关入口。
 
@@ -122,8 +122,8 @@
   使用文件面板管理 FTP 和 FTPS 传输，保留独立的 SFTP 入口。
 - **跨网隧道** · [relay-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/relay-1.6.0.devkit-plugin)<br>
   查看和管理已授权的转发任务与网关状态。
-- **VNC 与 RDP 远程桌面** · [remote-desktop-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/remote-desktop-1.7.0.devkit-plugin)<br>
-  在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。
+- **VNC 与 RDP 远程桌面** · [remote-desktop-1.7.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/remote-desktop-1.7.1.devkit-plugin)<br>
+  在独立会话中使用 VNC 或网页 RDP。网页支持手动传递文本和下载画面 PNG，桌面 RDP 使用系统客户端。
 - **Telnet 终端** · [telnet-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/telnet-1.4.2.devkit-plugin)<br>
   Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后释放会话。
 
@@ -156,7 +156,7 @@
   查看授权主机的容器状态、日志和 Compose 项目。
 - **定时任务** · [cron-jobs-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/cron-jobs-1.9.0.devkit-plugin)<br>
   管理计划和执行记录。停用插件会暂停调度，重新启用后从下个计划时间继续。
-- **运维脚本库** · [runbooks-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/runbooks-1.6.1.devkit-plugin)<br>
+- **运维脚本库** · [runbooks-1.6.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/runbooks-1.6.2.devkit-plugin)<br>
   维护脚本和运行参数，按主机授权执行并查看审计结果。
 
 <a name="category-task.protect"></a>

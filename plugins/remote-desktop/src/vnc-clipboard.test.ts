@@ -108,6 +108,41 @@ function extendedCut(flags: number, body = new Uint8Array()) {
   return frame;
 }
 
+describe('Direct VNC over shared HTTP', () => {
+  it.each([[6, 'RA2ne'], [30, 'Apple 远程桌面（ARD）']])('stops scheme %i before requesting credentials or sending data', (scheme, method) => {
+    const { rfb, events, fails, sent } = makeHarness();
+    rfb._rfbAuthScheme = scheme;
+    rfb._rfbCredentials = {};
+    expect(rfb._negotiateAuthentication()).toBe(false);
+    expect(events).toEqual([{ type: 'secureauthrequired', detail: method }]);
+    expect(fails).toEqual([method + ' requires WebCrypto']);
+    expect(rfb._rfbAuthScheme).toBe(scheme);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('continues standard password authentication without WebCrypto', () => {
+    const { rfb, sock, events, fails } = makeHarness();
+    rfb._rfbAuthScheme = 2;
+    rfb._rfbCredentials = {};
+    sock._recvMessage({ data: new ArrayBuffer(16) });
+    expect(rfb._negotiateAuthentication()).toBe(false);
+    expect(events).toEqual([{ type: 'credentialsrequired', detail: { types: ['password'] } }]);
+    expect(fails).toHaveLength(0);
+  });
+
+  it('uses noVNC credential verification when WebCrypto is available', () => {
+    const { rfb, events, fails } = makeHarness();
+    rfb._rfbAuthScheme = 30;
+    rfb._rfbCredentials = {};
+    Object.defineProperty(window, 'crypto', { configurable: true, value: globalThis.crypto });
+    try {
+      expect(rfb._negotiateAuthentication()).toBe(false);
+      expect(events).toEqual([{ type: 'credentialsrequired', detail: { types: ['username', 'password'] } }]);
+      expect(fails).toHaveLength(0);
+    } finally { Reflect.deleteProperty(window, 'crypto'); }
+  });
+});
+
 describe('ClipboardRFB protocol hardening', () => {
   it('decodes UTF-8 Chinese and falls back to ISO-8859-1 for classic ServerCutText', () => {
     const { events, fails, pushServerMessage } = makeHarness();

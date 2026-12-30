@@ -21,6 +21,16 @@ import {
   type RunbookParam,
 } from './template';
 
+// LAN HTTP has getRandomValues but does not expose randomUUID. Keep the
+// server's UUID format so cancellation always addresses the original run.
+function newRunId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
 const stages = [
   ['parameters', '填写参数'],
   ['review', '核对主机执行内容'],
@@ -188,7 +198,7 @@ export default function RunbooksWorkspace({
   }
 
   async function runOnHost() {
-    if (!current) return;
+    if (!current || !canRun || busy) return;
     if (current.risk === 'high') {
       const ok = await confirm({
         title: `确认执行高风险运维脚本「${current.name}」？`,
@@ -207,7 +217,13 @@ export default function RunbooksWorkspace({
       });
       if (!ok) return;
     }
-    const runId = crypto.randomUUID();
+    let runId: string;
+    try {
+      runId = newRunId();
+    } catch {
+      setError('浏览器无法生成任务编号，脚本尚未提交。请换用支持安全随机数的浏览器。');
+      return;
+    }
     setExecResult(null);
     showStep('result');
     setRunId(runId);
@@ -223,7 +239,7 @@ export default function RunbooksWorkspace({
       setExecResult(res);
       setNotice(res.cancelled ? '执行已停止。' : `执行结束（退出码 ${res.exitCode}，耗时 ${res.durationMs} ms）`);
     } catch (e) {
-      setError((e as Error).message);
+      setError(e instanceof Error && e.message ? e.message : '未收到执行结果，请先核对主机状态。');
     } finally {
       setBusy(false);
       setRunId('');

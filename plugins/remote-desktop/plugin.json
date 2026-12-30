@@ -16,7 +16,7 @@
   "capability": "workspace-ui-v1",
   "apiVersion": 4,
   "service": {},
-  "version": "1.7.0",
+  "version": "1.7.1",
   "contributes": {
     "workspaces": [],
     "protocols": [
@@ -24,8 +24,8 @@
       "rdp"
     ]
   },
-  "description": "在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。",
-  "descriptionEn": "Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.",
+  "description": "在独立会话中使用 VNC 或网页 RDP。网页支持手动传递文本和下载画面 PNG，桌面 RDP 使用系统客户端。",
+  "descriptionEn": "Open isolated VNC or web RDP sessions. Transfer text manually or download a PNG in the browser. Desktop RDP uses the system client.",
   "entry": "主机清单 → 远程桌面",
   "entryEn": "Hosts → Remote desktop",
   "input": "主机清单中的 VNC 或 RDP 连接",
@@ -127,7 +127,8 @@
         "vnc-password-save"
       ],
       "tips": [
-        "桌面与网页 VNC 均支持双向复制粘贴文字（及支持 DIB 的截图）；操作远端 Linux 终端时可勾选「终端复制粘贴」自动把 Ctrl+C/V 映射为终端快捷键。",
+        "在远端画面使用 Ctrl+C/V，操作 Linux 终端时可勾选「终端复制粘贴」。网页受限时展开「文本剪贴板」手动传递文本。直连支持 DIB 的目标时，图片无法自动复制可下载 PNG。",
+        "普通 VNC 可通过 HTTP 共享页直连。RA2ne 或 Apple 远程桌面认证请使用 HTTPS 共享页，或选择支持该认证的 guacd 网关。",
         "在总览粘贴 vnc://host:1，可自动带入新建表单。"
       ]
     },
@@ -149,7 +150,7 @@
       },
       "tips": [
         "桌面 RDP 使用系统客户端。Windows 使用 mstsc，Linux 使用 Remmina，macOS 使用 Windows App。",
-        "共享网页连接 RDP 或经网关连接 VNC 需部署 Apache Guacamole `guacd`（或 VNC 直连共享主机模式）。"
+        "共享网页连接 RDP 或经网关连接 VNC 需部署 Apache Guacamole `guacd`。可在「文本剪贴板」手动传递文本，或在画面工具中复制、下载当前画面。"
       ]
     }
   ],

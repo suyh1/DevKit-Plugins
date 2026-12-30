@@ -1,7 +1,7 @@
 {
   "schema": 3,
-  "sequence": 5,
-  "predecessor": "dbc4e0fa050927cafca3315a22f01ec6b96fc050f00c603620236ff0b0bde1ed",
-  "versionsSha256": "89aec2e4b110698e92ea4d8ee041da10fcbdf1c7bcb95bd89e75e5a4c21fda97",
-  "candidateSha256": "4feadf44e4756b75ce09cb67d46074bac03a0c582063beb7039d16639af56735"
+  "sequence": 6,
+  "predecessor": "47490f7cc6a91376c0d57785bd7e70e9cf0577078195d4aa667693f99fe8d42f",
+  "versionsSha256": "da0c567e685ea66913dad5d239087eeb846e1d71c74864e8a4441dcabe90674d",
+  "candidateSha256": "4ebd075aad426e5b3ffc9cff2f1627abadc70d04e8b86f5c5d2f86e5e168d9f9"
 }

@@ -14,6 +14,23 @@ function decodeClassicCutText(bytes) {
 // noVNC handles the display and keyboard. An oversized clipboard frame can span
 // several reads, so drain its declared payload before parsing the next RFB message.
 export default class ClipboardRFB extends RFB {
+  // Stop only after noVNC has selected a scheme that needs WebCrypto.
+  // Never reorder the server's offers or retry with a weaker scheme.
+  _secureAuthUnavailable(method) {
+    this.dispatchEvent(new CustomEvent('secureauthrequired', { detail: method }));
+    return this._fail(method + ' requires WebCrypto');
+  }
+
+  _negotiateRA2neAuth() {
+    if (!window.crypto?.subtle) return this._secureAuthUnavailable('RA2ne');
+    return super._negotiateRA2neAuth();
+  }
+
+  _negotiateARDAuth() {
+    if (!window.crypto?.subtle) return this._secureAuthUnavailable('Apple 远程桌面（ARD）');
+    return super._negotiateARDAuth();
+  }
+
   _connect() {
     super._connect();
     // On touch-capable devices noVNC paints the cursor in a fixed canvas

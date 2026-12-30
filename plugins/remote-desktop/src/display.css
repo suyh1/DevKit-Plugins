@@ -30,11 +30,17 @@
 .lan-vnc-menu .lan-tool-label { display:block; font-weight:600; color:var(--muted); }
 .lan-vnc-menu .lan-tool-group + .lan-tool-group { border-top:1px solid var(--line); }
 :is(.lan-layout-expanded, .lan-terminal-area:fullscreen) .lan-vnc-screen { min-height:0; }
-.lan-session-clipboard { font-size:13px; padding:4px 8px; }
-.lan-session-clipboard summary { width:fit-content; cursor:pointer; color:var(--accent); padding:5px; }
-.lan-session-clipboard > div { display:grid; gap:10px; max-height:min(36dvh,350px); overflow:auto; padding:5px; }
-.lan-session-clipboard section { display:grid; gap:8px; grid-template-columns:minmax(140px,1fr) minmax(240px,auto); align-items:center; }
-.lan-session-clipboard section > div { display:flex; flex-wrap:wrap; gap:6px; align-items:center; max-width:280px; }
+.lan-vnc-tools > [role=status] { overflow-wrap:anywhere; white-space:normal; }
+.lan-session-clipboard { font-size:13px; padding:4px 8px; min-width:0; max-width:100%; container-type:inline-size; }
+.lan-session-clipboard summary { width:fit-content; max-width:100%; cursor:pointer; color:var(--accent); padding:5px; }
+.lan-session-clipboard small { font:12px/1.5 var(--font-ui); color:var(--muted); }
+.lan-session-clipboard summary small { margin-inline-start:4px; }
+.lan-session-clipboard > div { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; max-height:min(36dvh,350px); overflow:auto; padding:5px; }
+.lan-session-clipboard section { display:grid; gap:8px; grid-template-columns:minmax(0,1fr) minmax(200px,auto); align-items:center; }
+.lan-session-clipboard section > div,.lan-clipboard-image { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.lan-session-clipboard section > div { max-width:280px; }
+.lan-clipboard-image { color:var(--muted); font-size:12px; }
+.lan-session-clipboard button { white-space:normal; }
 .lan-session-clipboard [role=status]:not(:empty) { flex-basis:100%; overflow-wrap:anywhere; font-size:12px; }
 .lan-session-clipboard label { display:grid; gap:3px; }
 .lan-session-clipboard textarea { width:100%; min-width:0; resize:vertical; padding:6px 8px; border-radius:8px; font:13px/1.5 var(--font-ui); }
@@ -45,9 +51,11 @@
 .lan-inline-tools .lan-gateway-tools { gap:6px; }
 .lan-inline-tools .lan-gateway-tools .lan-tool-group { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
 .lan-inline-tools .lan-gateway-tools .lan-tool-group + .lan-tool-group { padding-inline-start:10px; border-inline-start:1px solid var(--line); }
-@media(max-width:620px) {
+@container (max-width:560px) {
   .lan-session-clipboard section { grid-template-columns:minmax(0,1fr); }
   .lan-session-clipboard section > div { max-width:none; }
+}
+@media(max-width:620px) {
   .lan-inline-tools .lan-gateway-tools .lan-tool-group + .lan-tool-group { padding:0; border:0; }
   .lan-rdp-account:has(> :nth-child(2)) { grid-template-columns:minmax(0,1fr); }
 }

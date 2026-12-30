@@ -16,7 +16,7 @@ To select host folders directly in the shared web interface, use DevKit 4.2.0 or
 
 ## Install offline from a folder
 
-1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the offline signatures. For manual downloads, choose packages from the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3) and include the matching [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-5/plugin-catalog-v3.json).
+1. Choose **Online installation → Download all plugins** and select a destination. Copy the entire `DevKit-Plugins` folder, including packages for every platform grouped by category and the offline signatures. For manual downloads, choose packages from the [download index](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3) and include the matching [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-6/plugin-catalog-v3.json).
 2. Open **Official plugins → Offline installation → Choose folder** on the offline computer. DevKit scans subfolders at any depth, groups verified packages by metadata and shows the highest compatible version of each plugin. You can mix files or rename folders. The latest packages include bilingual descriptions, categories and platforms in `plugin.json`.
 3. Install one package or select several to install together. Installation stays offline and leaves the original files intact. After adding files, select **Rescan**.
 
@@ -406,15 +406,15 @@ Review and manage authorized forwarding jobs and gateway status.
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install relay` · [relay-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/relay-1.6.0.devkit-plugin)
 
-#### VNC and RDP remote desktop · v1.7.0
+#### VNC and RDP remote desktop · v1.7.1
 
-Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
+Open isolated VNC or web RDP sessions. Transfer text manually or download a PNG in the browser. Desktop RDP uses the system client.
 
 - **Open** Hosts → Remote desktop
 - **Input** A VNC or RDP connection from the host list
 - **Result** Separate sessions and connection status
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install remote-desktop` · [remote-desktop-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/remote-desktop-1.7.0.devkit-plugin)
+- `devkit plugin install remote-desktop` · [remote-desktop-1.7.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/remote-desktop-1.7.1.devkit-plugin)
 
 #### Telnet terminal · v1.4.2
 
@@ -534,7 +534,7 @@ Manage schedules and run history. Disabling the plugin pauses scheduling. Enabli
 - **Compatibility** Plugin API 4 · All desktop platforms
 - `devkit plugin install cron-jobs` · [cron-jobs-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/cron-jobs-1.9.0.devkit-plugin)
 
-#### Runbooks · v1.6.1
+#### Runbooks · v1.6.2
 
 Edit scripts and parameters and review authorized runs and audit history.
 
@@ -542,7 +542,7 @@ Edit scripts and parameters and review authorized runs and audit history.
 - **Input** Script, parameters and target host
 - **Result** Run output, cancellation status and history
 - **Compatibility** Plugin API 4 · All desktop platforms
-- `devkit plugin install runbooks` · [runbooks-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/runbooks-1.6.1.devkit-plugin)
+- `devkit plugin install runbooks` · [runbooks-1.6.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/runbooks-1.6.2.devkit-plugin)
 
 <a name="category-task.protect"></a>
 

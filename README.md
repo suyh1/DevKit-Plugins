@@ -15,7 +15,7 @@ Build DevKit's official plugins without a desktop checkout. This repository cont
 
 - **Use DevKit 4.0 or later** for this catalog. In **Official plugins**, check for updates. Reinstall any plugin marked incompatible from a verified source.
 - To select host folders directly in the shared web interface, use DevKit 4.2.0 or later on the host and update the relevant plugin. You need full remote administrator access and permission for the action in that workspace. For a shared password, use DevKit 4.2.1 or later and enable full remote management for that password on the host. Named visitors retain their own permissions.
-- **Choose individual plugins** from a category. Save the packages and [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-5/plugin-catalog-v3.json) together. This file contains the matching signed receipts. Keep its original filename.
+- **Choose individual plugins** from a category. Save the packages and [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-6/plugin-catalog-v3.json) together. This file contains the matching signed receipts. Keep its original filename.
 - **Get the whole library** in DevKit under **Official plugins → Online installation → Download all plugins**. Choose a destination and copy the entire `DevKit-Plugins` folder. It includes all platforms, category folders and the offline signatures.
 - **Install offline** under **Official plugins → Offline installation → Choose folder**. Install and enable the plugin to display its entries.
 
@@ -122,8 +122,8 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Manage FTP and FTPS transfers in the file panel. SFTP remains available separately.
 - **Network relays** · [relay-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/relay-1.6.0.devkit-plugin)<br>
   Review and manage authorized forwarding jobs and gateway status.
-- **VNC and RDP remote desktop** · [remote-desktop-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/remote-desktop-1.7.0.devkit-plugin)<br>
-  Use VNC or browser remote desktops in isolated sessions. Desktop RDP uses the system client.
+- **VNC and RDP remote desktop** · [remote-desktop-1.7.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/remote-desktop-1.7.1.devkit-plugin)<br>
+  Open isolated VNC or web RDP sessions. Transfer text manually or download a PNG in the browser. Desktop RDP uses the system client.
 - **Telnet terminal** · [telnet-1.4.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/telnet-1.4.2.devkit-plugin)<br>
   Telnet sends data in plain text. Open this terminal on a trusted network and disconnect to release the session.
 
@@ -156,7 +156,7 @@ For remote hosting, match the SSH target platform. Search requires API 2, tools 
   Inspect container status, logs and Compose projects on authorized hosts.
 - **Scheduled jobs** · [cron-jobs-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/cron-jobs-1.9.0.devkit-plugin)<br>
   Manage schedules and run history. Disabling the plugin pauses scheduling. Enabling it resumes at the next scheduled time.
-- **Runbooks** · [runbooks-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/runbooks-1.6.1.devkit-plugin)<br>
+- **Runbooks** · [runbooks-1.6.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/runbooks-1.6.2.devkit-plugin)<br>
   Edit scripts and parameters and review authorized runs and audit history.
 
 <a name="category-task.protect"></a>

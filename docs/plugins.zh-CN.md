@@ -16,7 +16,7 @@
 
 ## 从文件夹离线安装
 
-1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和离线签名文件。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)手动下载所需插件和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-5/plugin-catalog-v3.json)。
+1. 在 **在线安装 → 下载全部插件** 中选择保存位置。复制整个 `DevKit-Plugins` 文件夹，保留按分类存放的全平台插件包和离线签名文件。也可以从[下载目录](https://github.com/suyh1/DevKit-Plugins/releases/tag/plugin-catalog-v3)手动下载所需插件和配套的 [plugin-catalog-v3.json](https://github.com/suyh1/DevKit-Plugins/releases/download/catalog-v3-snapshot-6/plugin-catalog-v3.json)。
 2. 在离线电脑上打开 **官方插件 → 离线安装 → 选择文件夹**。DevKit 会扫描任意层级的子文件夹，按官方元数据归类，每个插件只显示最高可用版本。可以混放文件或重命名文件夹。新版包内的 `plugin.json` 含双语介绍、分类和平台信息。
 3. 可以单独安装，也可以勾选多个插件一起安装。安装过程无需联网，原文件保持不变。添加新包后点击 **重新扫描**。
 
@@ -406,15 +406,15 @@
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install relay` · [relay-1.6.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261228-27a895e98b03/relay-1.6.0.devkit-plugin)
 
-#### VNC 与 RDP 远程桌面 · v1.7.0
+#### VNC 与 RDP 远程桌面 · v1.7.1
 
-在隔离的会话中打开 VNC 或网页远程桌面，桌面 RDP 沿用本机客户端。
+在独立会话中使用 VNC 或网页 RDP。网页支持手动传递文本和下载画面 PNG，桌面 RDP 使用系统客户端。
 
 - **入口** 主机清单 → 远程桌面
 - **输入** 主机清单中的 VNC 或 RDP 连接
 - **结果** 独立会话和连接状态
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install remote-desktop` · [remote-desktop-1.7.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/remote-desktop-1.7.0.devkit-plugin)
+- `devkit plugin install remote-desktop` · [remote-desktop-1.7.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/remote-desktop-1.7.1.devkit-plugin)
 
 #### Telnet 终端 · v1.4.2
 
@@ -534,7 +534,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
 - `devkit plugin install cron-jobs` · [cron-jobs-1.9.0.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-a0eefd8e6f83/cron-jobs-1.9.0.devkit-plugin)
 
-#### 运维脚本库 · v1.6.1
+#### 运维脚本库 · v1.6.2
 
 维护脚本和运行参数，按主机授权执行并查看审计结果。
 
@@ -542,7 +542,7 @@ Telnet 使用明文传输。仅在可信网络中打开独立终端，断开后�
 - **输入** 脚本、参数和目标主机
 - **结果** 运行输出、取消状态和历史记录
 - **兼容性** 插件接口 4 · 通用包，适用于全部桌面平台
-- `devkit plugin install runbooks` · [runbooks-1.6.1.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261229-584284fb4b37/runbooks-1.6.1.devkit-plugin)
+- `devkit plugin install runbooks` · [runbooks-1.6.2.devkit-plugin](https://github.com/suyh1/DevKit-Plugins/releases/download/plugins-20261230-53f6ae99e815/runbooks-1.6.2.devkit-plugin)
 
 <a name="category-task.protect"></a>
 
